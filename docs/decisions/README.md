@@ -1,0 +1,57 @@
+# Decision records
+
+Each record states the problem, the choice, what else was considered and what the choice costs.
+
+- **A correction** to a record gives it a new version, as for every [document](../../CONTRIBUTING.md#the-documents-are-nearly-frozen).
+- **A different choice** is a new record with the next number. The old one is marked **Superseded** and moves to `docs/archive/decisions/`.
+
+## Choices that were replaced
+
+The design changed several times before any code. The reasons matter as much as the result:
+
+| First idea | Replaced by | Why |
+|---|---|---|
+| Embeddings from Gemini | Our own small model ([0004](0004-local-embedding-model-v1.md)) | A network call on every request |
+| Admin and viewer passwords in the environment | Supabase login ([0014](0014-supabase-login-v1.md)) | Shared passwords cannot separate 40 teams |
+| Refuse all requests when Redis is down | Limited service ([0019](0019-redis-outage-v1.md)) | Would have repeated the outage we were asked to fix |
+| Dashboard over raw traces, in the main database | Summaries, separate database ([0021](0021-telemetry-at-scale-v1.md), [0023](0023-separate-telemetry-database-v1.md)) | Slow, and able to block keys and money |
+| Semantic cache on for everyone | Off until chosen ([0009](0009-semantic-cache-safety-v1.md)) | No similarity threshold is safe alone |
+| Platform and team roles, then eight roles | Four roles in every team ([0015](0015-roles-and-permissions-v1.md)) | Simpler to explain, and custom roles cover the rest |
+| Customer chat as a console page | A separate public page ([0027](0027-customers-and-employees-v1.md)) | The console is for employees only |
+| MCP gateway in Python | Go ([0002](0002-go-python-typescript-v1.md)) | It does the same checks as the LLM gateway, so the security code is written once |
+| Capacity of 5 requests a second | 17 ([operations](../operations-v1.md#capacity-plan)) | The brief's test size was mistaken for a traffic forecast |
+
+## Index
+
+| No. | Decision | Status |
+|---|---|---|
+| [0001](0001-one-repository-several-services-v1.md) | One repository, several services | Accepted |
+| [0002](0002-go-python-typescript-v1.md) | Go for traffic, Python for AI work and administration, TypeScript for screens | Accepted |
+| [0003](0003-postgres-and-redis-only-v1.md) | Postgres and Redis only | Accepted |
+| [0004](0004-local-embedding-model-v1.md) | Run the embedding model ourselves | Accepted |
+| [0005](0005-provider-adapters-v1.md) | Start from OpenAI-format endpoints, add native adapters only on evidence | Accepted |
+| [0006](0006-money-and-budgets-v1.md) | Micro-rupees, reserve then settle | Accepted |
+| [0007](0007-exact-rate-limit-window-v1.md) | Exact sliding window for requests per minute | Accepted |
+| [0008](0008-circuit-breaker-and-chaos-v1.md) | Breaker per model in memory, separate breaker for chaos | Accepted |
+| [0009](0009-semantic-cache-safety-v1.md) | A cache hit must pass exact checks before the similarity check | Accepted |
+| [0010](0010-pii-placeholders-v1.md) | Replace personal data with placeholders and restore it for the caller | Accepted |
+| [0011](0011-custom-models-and-mcp-v1.md) | Custom models use the normal pipeline; MCP gets its own service | Accepted |
+| [0012](0012-settings-refresh-v1.md) | Settings snapshot in memory, refreshed by message and by timer | Accepted |
+| [0013](0013-console-hosting-v1.md) | Console on Vercel, reached through its own server side | Accepted |
+| [0014](0014-supabase-login-v1.md) | Supabase Auth for login only | Accepted |
+| [0015](0015-roles-and-permissions-v1.md) | Four roles, the same in every team, and custom roles when needed | Accepted |
+| [0016](0016-database-location-v1.md) | Keep our own Postgres; Supabase remains an option for deployment | Accepted |
+| [0017](0017-managed-knowledge-v1.md) | Knowledge bases owned by teams, searched as a tool | Accepted |
+| [0018](0018-agents-and-approvals-v1.md) | Agents are saved configurations; risky actions wait for a person | Accepted |
+| [0019](0019-redis-outage-v1.md) | Keep serving, within strict limits, when Redis is down | Accepted |
+| [0020](0020-resource-monitoring-v1.md) | Prometheus for resources, shown in our console | Accepted |
+| [0021](0021-telemetry-at-scale-v1.md) | Partitioned traces, separate bodies, ready-made summaries | Accepted |
+| [0022](0022-usage-journal-v1.md) | Write usage to disk as well as Redis | Accepted |
+| [0023](0023-separate-telemetry-database-v1.md) | Traces in their own database, money beside teams and keys | Accepted |
+| [0024](0024-identities-and-audit-v1.md) | Agents and services have their own identities | Accepted |
+| [0025](0025-fast-access-checks-v1.md) | Opaque keys and short passes, checked in memory | Accepted |
+| [0026](0026-logging-and-tracking-v1.md) | Four kinds of record, each with its own rules | Accepted |
+| [0027](0027-customers-and-employees-v1.md) | Customers use a separate chat, never the console | Accepted |
+| [0028](0028-test-hooks-v1.md) | Test hooks enter through the gateway and are fenced in | Accepted |
+
+New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

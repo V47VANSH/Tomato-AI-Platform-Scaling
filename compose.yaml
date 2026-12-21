@@ -1,0 +1,39 @@
+# Local stateful services. Application services are added here as they are built.
+# Ports avoid 5432 and 6379, which other local software often uses.
+name: tomato-ai-platform
+
+services:
+  postgres:
+    image: pgvector/pgvector:1.0.0-pg17-bookworm
+    environment:
+      POSTGRES_DB: tomato
+      POSTGRES_USER: tomato
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env first}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tomato -d tomato"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8.6-alpine
+    # noeviction: losing a budget counter silently would be worse than an error.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres-data:
+  redis-data:

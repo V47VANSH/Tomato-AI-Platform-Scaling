@@ -1,0 +1,45 @@
+# Private working notes. Nothing here is needed to understand or run the system.
+/lab/
+
+# Local assistant settings
+/CLAUDE.md
+/.claude/
+
+# Usage journal and settings copy written by a local gateway
+/.state/
+
+# Secrets. Only .env.example is tracked.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Go
+/gateway/bin/
+*.test
+*.out
+coverage.txt
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+.next/
+.vercel/
+*.tsbuildinfo
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini

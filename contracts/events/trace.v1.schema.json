@@ -1,0 +1,345 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tomato.example/contracts/trace.v1",
+  "title": "Trace record v1",
+  "description": "One request through the gateway. All text is already redacted; raw personal data must never appear here.",
+  "type": "object",
+  "required": [
+    "v",
+    "request_id",
+    "team_id",
+    "actor_kind",
+    "actor_id",
+    "application",
+    "environment",
+    "kind",
+    "route",
+    "strategy",
+    "requested_model",
+    "served_provider",
+    "served_model",
+    "status_code",
+    "is_stream",
+    "cache_result",
+    "fallback_count",
+    "attempts",
+    "guardrail_actions",
+    "input_tokens",
+    "output_tokens",
+    "cost_micro_inr",
+    "overhead_ms",
+    "total_ms",
+    "request_redacted",
+    "started_at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "request_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "parent_request_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "session_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "team_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "api_key_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null when the caller used a pass from the console"
+    },
+    "actor_kind": {
+      "enum": [
+        "person",
+        "application",
+        "agent",
+        "service"
+      ]
+    },
+    "actor_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "on_behalf_of": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Internal id of the person or customer an agent acts for"
+    },
+    "agent_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "application": {
+      "type": "string"
+    },
+    "environment": {
+      "enum": [
+        "development",
+        "staging",
+        "production"
+      ]
+    },
+    "kind": {
+      "enum": [
+        "live",
+        "shadow",
+        "eval"
+      ]
+    },
+    "route": {
+      "type": "string"
+    },
+    "strategy": {
+      "enum": [
+        "cheapest",
+        "fastest",
+        "best_quality",
+        "weighted",
+        "direct"
+      ]
+    },
+    "requested_model": {
+      "type": "string"
+    },
+    "served_provider": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "served_model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "prompt_version_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status_code": {
+      "type": "integer"
+    },
+    "error_code": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "is_stream": {
+      "type": "boolean"
+    },
+    "cache_result": {
+      "enum": [
+        "exact_hit",
+        "semantic_hit",
+        "miss",
+        "bypass"
+      ]
+    },
+    "fallback_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "attempts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "attempt_no",
+          "provider",
+          "model",
+          "outcome",
+          "breaker_state",
+          "is_chaos",
+          "latency_ms"
+        ],
+        "properties": {
+          "attempt_no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "success",
+              "http_error",
+              "rate_limited",
+              "timeout",
+              "connection_error",
+              "stream_broken",
+              "skipped_open_breaker"
+            ]
+          },
+          "status_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "breaker_state": {
+            "enum": [
+              "closed",
+              "open",
+              "half_open"
+            ]
+          },
+          "is_chaos": {
+            "type": "boolean"
+          },
+          "latency_ms": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "guardrail_actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "count"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "phone",
+              "email",
+              "aadhaar",
+              "pan",
+              "blocked_topic",
+              "schema_repair"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "input_tokens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "output_tokens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "cost_micro_inr": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "overhead_ms": {
+      "type": "number",
+      "minimum": 0
+    },
+    "first_token_ms": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "total_ms": {
+      "type": "number",
+      "minimum": 0
+    },
+    "request_redacted": {
+      "type": "object"
+    },
+    "response_redacted": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

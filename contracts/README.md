@@ -1,0 +1,14 @@
+# Contracts
+
+Formats that more than one service, or the outside world, depends on. A change starts here, then moves to the code.
+
+| File | Defines |
+|---|---|
+| [gateway.openapi.yaml](gateway.openapi.yaml) | The public gateway API, the evaluators' test hooks, headers and error codes |
+| [events/usage.v1.schema.json](events/usage.v1.schema.json) | The usage record, from the gateway to the ingester. Must never be lost |
+| [events/trace.v1.schema.json](events/trace.v1.schema.json) | The trace record, from the gateway to the ingester. May be dropped under extreme load |
+
+The control plane's own API is generated from its code, and the console's client is generated from that.
+
+An event version is never edited in a way that breaks a reader. A breaking change becomes `v2`, and the ingester reads
+both until the old messages are gone.

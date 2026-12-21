@@ -1,0 +1,115 @@
+# How we work in this repository
+
+## Commits
+
+- One commit is one reviewable idea. It builds and its tests pass.
+- Format: `type(scope): what changed`, in the imperative, under 72 characters. The body says why.
+- Types: `feat`, `fix`, `test`, `docs`, `refactor`, `perf`, `chore`, `ci`.
+- Scopes: `gateway`, `ingester`, `control`, `evals`, `mcp`, `embedder`, `agent`, `portal`, `contracts`, `infra`.
+
+Example:
+
+```
+feat(gateway): open the circuit breaker after repeated failures
+
+A provider that keeps timing out made every caller wait for the full
+timeout. The breaker now skips it for 30 s after 5 failures in a row.
+```
+
+## Readable code
+
+Someone who knows Python and Next.js, and is new to Go, must be able to read every file here. This comes before short code.
+
+- **One file, one job.** Its name says which. When a file needs scrolling to understand, split it.
+- **Whole words as names.** `remainingBudget`, not `rb`. A short name is fine only where the language expects it, such as `err` and `ctx` in Go.
+- **Plain steps over clever ones.** A loop with named steps beats a compressed line, even if it is longer.
+- **Small functions.** Each does what its name says and nothing else.
+- **Comments say why.** In Go, also explain an idiom the first time a file uses it.
+- **Every regular expression has an example** of what it matches beside it.
+- **No shell scripts.** Tools are Python or Go programs. A CI step is one command that also works on a PC.
+- **Each code folder has a README** that lists its files and says which to read first.
+
+## Code
+
+- **Small modules with one job.** A package depends on interfaces it declares, not on concrete neighbours.
+- **Domain logic is pure.** Routing order, breaker state, money and redaction take values and return values. HTTP,
+  Redis and Postgres live in adapters at the edge, so the rules can be tested without them.
+- **Names over comments.** Comments explain why, never what.
+- **No silent failure.** Every error is returned, handled or counted.
+- **No secrets, raw keys or personal data in logs, tests or fixtures.** Test data is invented.
+
+| Language | Format and lint | Types | Tests |
+|---|---|---|---|
+| Go | `gofmt`, `go vet`, `staticcheck` | compiler | `go test -race` |
+| Python | `ruff format`, `ruff check` | `mypy --strict` | `pytest` |
+| TypeScript | `prettier`, `eslint` | `tsc --strict` | `vitest`, `playwright` |
+
+## Tools
+
+| Tool | Version used | For |
+|---|---|---|
+| Docker Desktop | Compose 2.35 or later | Databases and, later, all services |
+| Go | 1.27.5 | Gateway, ingester, MCP gateway, mock provider |
+| Python with [uv](https://docs.astral.sh/uv/) | 3.13 | Control plane, evals, embedder, agents |
+| Node | 22 | Console and support chat |
+
+On Windows, `go test -race` needs a C compiler. It will run in CI and in a container instead.
+
+## Settings
+
+Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go only there: not in chat, notes or commits.
+
+## Ports
+
+| Port | Used by |
+|---|---|
+| 5433, 6380 | Our Postgres and Redis. The usual 5432 and 6379 are left free for other software |
+| 8090, 8091 | Gateway, ingester health |
+| 8000, 8100, 8200, 8300 | Control plane, MCP gateway, agent runtime, embedder |
+| 8900, 3000 | Mock provider, console |
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `docker compose up -d --wait` | Starts the databases |
+| `python scripts/check_databases.py` | Checks that they have the designed layout |
+| `python scripts/check_docs.py` | Checks links, versions, the change log and the decision index. Run it before every commit |
+| `python scripts/new_doc_version.py` | Starts a new version of a design document |
+| `docker compose down` | Stops the databases and keeps the data |
+| `docker compose down -v` | Stops them and **deletes the local data** |
+
+`infra/postgres/init.sql` runs only when the database is first created. After changing it, delete the local data and start again.
+
+CI runs the same checks, validates the contracts and the Compose file, and searches for secrets. Checks for each language are added with
+its first code.
+
+## The documents are nearly frozen
+
+`docs/` holds the agreed design. Code may change every day; these documents should not. Treat a change to them as a change to the
+agreement.
+
+- **The file name carries the version.** Every document starts at `v1`, such as `docs/architecture-v1.md`. Only the current version is in
+  `docs/`.
+- **A document changes only when** the design has changed, a measurement has replaced an estimate, or something in it is wrong or
+  misleading. "It could be nicer" is not a reason.
+- **Any change of meaning makes the next version**, `v2`. Only spelling and broken links are fixed without one.
+- **The reason is always written down**, in the [change log](docs/CHANGELOG.md): what changed, when and why.
+- **Older versions are kept** in `docs/archive/`, so any past version can still be read.
+- **A new document** needs a reason too. Ask first whether an existing one should carry it. Notes about work in progress never belong here.
+
+Start a new version with the script, then edit the new file. It archives the old version, renames the file, updates every link to it and
+adds the change log row:
+
+```
+python scripts/new_doc_version.py docs/database-v1.md --what "Added the invoices table" --why "Finance checks bills each month"
+```
+
+`python scripts/check_docs.py` checks names, versions, links and the change log. CI runs it on every pull request and on `main`.
+
+## Done means
+
+1. The behaviour has a test that fails without the change.
+2. The matching row in the [requirements](docs/product-v1.md#requirements) points to that test.
+3. A new design choice has a [decision record](docs/decisions/README.md), and a changed design has a new document version.
+4. A change to an API or event format changes [contracts](contracts/README.md) first.
