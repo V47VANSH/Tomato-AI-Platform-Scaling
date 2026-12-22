@@ -2,6 +2,7 @@
 
 from typing import Literal
 
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,3 +25,12 @@ class Settings(BaseSettings):
     internal_port: int = 8001
 
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+
+    # The main database, as compose.yaml starts it.
+    database_host: str = "127.0.0.1"
+    database_port: int = 5433
+    database_name: str = "tomato"
+
+    # Without a default, so a missing password stops the start and not the first request. SecretStr prints as stars.
+    # The name has no prefix, because the command that creates the database users reads the same variable.
+    control_app_password: SecretStr = Field(validation_alias="CONTROL_APP_DB_PASSWORD", min_length=1)

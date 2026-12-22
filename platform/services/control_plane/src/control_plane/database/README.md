@@ -15,6 +15,7 @@ Run it in `platform/`. It does only what is missing, so it is safe to run again.
 |---|---|
 | `__main__.py` | The command above: first the users, then the tables |
 | `users.py` | Creates one database user for each service, with no special powers. Needs the administrator |
+| `connection.py` | The connections of the running service, and whether the database is ready |
 | `migrate.py` | Moves the tables forwards, or back to nothing, as the user `migrator` |
 | `sql_files.py` | Runs the SQL files of a migration |
 | `migrations/versions/sql_0001/` | Teams, roles, keys, models, routes. **`4_row_rules.sql` is what keeps teams apart** |

@@ -3,6 +3,12 @@ from control_plane.settings import Settings
 from pydantic import ValidationError
 
 
+@pytest.fixture(autouse=True)
+def set_password(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The only setting without a default."""
+    monkeypatch.setenv("CONTROL_APP_DB_PASSWORD", "only-for-tests")
+
+
 def test_by_default_only_this_computer_can_reach_it() -> None:
     settings = Settings()
 
@@ -26,3 +32,17 @@ def test_an_error_does_not_print_the_wrong_value(monkeypatch: pytest.MonkeyPatch
 
     assert "port" in str(error.value)
     assert "a-password-in-the-wrong-place" not in str(error.value)
+
+
+@pytest.mark.parametrize("given", ["", None])
+def test_it_does_not_start_without_a_password(monkeypatch: pytest.MonkeyPatch, given: str | None) -> None:
+    monkeypatch.delenv("CONTROL_APP_DB_PASSWORD")
+    if given is not None:
+        monkeypatch.setenv("CONTROL_APP_DB_PASSWORD", given)
+
+    with pytest.raises(ValidationError, match="CONTROL_APP_DB_PASSWORD"):
+        Settings()
+
+
+def test_a_password_is_not_printed_by_mistake() -> None:
+    assert "only-for-tests" not in repr(Settings())

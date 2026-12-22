@@ -9,6 +9,7 @@ from tomato_common.logs import configure_logs
 from tomato_common.redaction import Redactor, find_secrets
 
 from control_plane.apps import create_internal_app, create_public_app
+from control_plane.database.connection import create_team_engine
 from control_plane.settings import Settings
 
 
@@ -24,9 +25,13 @@ def main() -> None:
 
 async def serve(settings: Settings) -> None:
     """Run both apps in one process until it is told to stop."""
+    engine = create_team_engine(settings)
     public = create_server(create_public_app(), settings.host, settings.port)
-    internal = create_server(create_internal_app(), settings.host, settings.internal_port)
-    await asyncio.gather(public.serve(), internal.serve())
+    internal = create_server(create_internal_app(engine), settings.host, settings.internal_port)
+    try:
+        await asyncio.gather(public.serve(), internal.serve())
+    finally:
+        await engine.dispose()
 
 
 def create_server(app: FastAPI, host: str, port: int) -> uvicorn.Server:

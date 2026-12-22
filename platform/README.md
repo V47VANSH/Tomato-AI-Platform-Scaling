@@ -35,4 +35,4 @@ Run them in this folder.
 | `uv run mypy` | Checks the types |
 | `uv run ruff check ..` and `uv run ruff format ..` | Finds mistakes, and formats all Python in the repository |
 | `uv run --env-file ../.env python -m control_plane.database` | Creates the database users and brings the [tables](services/control_plane/src/control_plane/database/README.md) up to date |
-| `uv run python -m control_plane` | Starts the control plane on ports 8000 and 8001 |
+| `uv run --env-file ../.env python -m control_plane` | Starts the control plane on ports 8000 and 8001 |

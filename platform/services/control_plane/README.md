@@ -18,7 +18,9 @@ The code grows in layers, `api` → `services` → `domain`, as the [architectur
 | Port | For | Addresses |
 |---|---|---|
 | 8000 | The console | `/health` |
-| 8001 | Our own services and monitoring. **Never published** ([why](../../../docs/decisions/0028-test-hooks-v1.md)) | `/health`, `/metrics` |
+| 8001 | Our own services and monitoring. **Never published** ([why](../../../docs/decisions/0028-test-hooks-v1.md)) | `/health`, `/ready`, `/metrics` |
+
+`/health` says that the process runs. `/ready` says that it can do its work: it reaches the database, logs in and finds the tables.
 
 ## Settings
 
@@ -27,3 +29,5 @@ The code grows in layers, `api` → `services` → `domain`, as the [architectur
 | `CONTROL_PLANE_HOST` | `127.0.0.1`, which only this computer can reach |
 | `CONTROL_PLANE_PORT`, `CONTROL_PLANE_INTERNAL_PORT` | `8000`, `8001` |
 | `CONTROL_PLANE_LOG_LEVEL` | `INFO` |
+| `CONTROL_PLANE_DATABASE_HOST`, `_PORT`, `_NAME` | The database of `compose.yaml`: `127.0.0.1`, `5433`, `tomato` |
+| `CONTROL_APP_DB_PASSWORD` | None. It must be set |

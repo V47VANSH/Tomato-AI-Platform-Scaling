@@ -8,6 +8,7 @@ not touched.
 | `test_team_isolation.py` | A team sees and changes only its own, even when our code forgets to filter |
 | `test_audit_log.py` | The audit log can only grow, and every later change shows |
 | `test_default_roles.py` | The default roles say what [the decision](../../../../../docs/decisions/0015-roles-and-permissions-v1.md) says |
+| `test_connection.py` | `/ready` says yes only when the service can log in and finds its tables |
 | `test_migrations.py` | Migrations run forwards and backwards, and the users have no special powers |
 | `throwaway_server.py`, `teams.py`, `conftest.py` | Helpers: the server, teams to test with, and what all tests share |
 

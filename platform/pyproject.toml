@@ -23,6 +23,7 @@ dev = [
 [tool.mypy]
 strict = true
 files = ["packages", "services"]
+plugins = ["pydantic.mypy"] # knows that settings come from the environment
 
 [tool.pytest.ini_options]
 testpaths = ["packages", "services"]
