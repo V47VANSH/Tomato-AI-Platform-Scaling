@@ -1,7 +1,10 @@
 package mockprovider
 
 import (
+	"context"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -46,6 +49,21 @@ func TestPlainAnswerTakesAsLongAsItsWords(t *testing.T) {
 		// 200 ms until the first word, then 20 ms for each of the 8 words after it.
 		if took := time.Since(start); took != 360*time.Millisecond {
 			t.Errorf("the answer took %s, expected 360ms", took)
+		}
+	})
+}
+
+func TestNothingIsSentToACallerThatLeft(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, stop := context.WithTimeout(t.Context(), time.Second)
+		defer stop()
+		recorder := httptest.NewRecorder()
+
+		NewServer(Settings{FirstWordDelay: time.Minute}).ServeHTTP(recorder,
+			httptest.NewRequestWithContext(ctx, http.MethodPost, chatAddress, strings.NewReader(plainRequest)))
+
+		if recorder.Body.Len() != 0 {
+			t.Errorf("it said %s", recorder.Body)
 		}
 	})
 }

@@ -47,7 +47,8 @@ replaced by `[hidden]`. The list grows until it is cleared: dropping old entries
 | `sending.go` | Sends JSON and errors |
 | `settings.go` | Reads the settings below |
 
-Each `_test.go` file tests the file it is named after. Tests about time use a pretend clock, so none of them waits.
+Each `_test.go` file here is a unit test of the file it is named after. Tests about time use a pretend clock, so none of them waits. What only shows on a
+real connection, or when the program starts, is tested in [tests/mockprovider](../../tests/mockprovider/program_test.go).
 
 ## Settings
 

@@ -2,9 +2,8 @@ package mockprovider
 
 import (
 	"context"
-	"errors"
+	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -66,60 +65,44 @@ func TestTimeoutIsSilentUntilTheCallerGivesUp(t *testing.T) {
 	})
 }
 
-// The tests below need a real connection, because they are about what happens to it.
-
-func callOverNetwork(ctx context.Context, server *httptest.Server, body string) (*http.Response, error) {
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, server.URL+chatAddress, strings.NewReader(body))
-	if err != nil {
-		return nil, err
-	}
-	return server.Client().Do(request)
+// cutOff sends a request to a model that breaks midway, and returns what arrived before the break.
+func cutOff(t *testing.T, body string) (recorder *httptest.ResponseRecorder) {
+	t.Helper()
+	recorder = httptest.NewRecorder()
+	// recover catches a panic, like "except" in Python. Go's web server does the same and then cuts the connection.
+	defer func() {
+		if reason := recover(); reason != http.ErrAbortHandler {
+			t.Errorf("expected the signal that cuts the connection, got %v", reason)
+		}
+	}()
+	NewServer(noDelays).ServeHTTP(recorder, httptest.NewRequest("POST", chatAddress, strings.NewReader(body)))
+	return recorder
 }
 
-func TestTimeoutNoticesThatTheCallerLeft(t *testing.T) {
-	server := httptest.NewServer(NewServer(noDelays))
-	defer server.Close() // Close waits for open requests, so this test would hang if the caller's leaving went unnoticed
+func TestHalfOfAPlainAnswerArrives(t *testing.T) {
+	log := captureLog(t)
+	received := cutOff(t, requestFor("mock-breaks-midway", false)).Body.Bytes()
 
-	ctx, stop := context.WithTimeout(t.Context(), 50*time.Millisecond)
-	defer stop()
-	response, err := callOverNetwork(ctx, server, requestFor("mock-timeout", false))
-
-	if !errors.Is(err, context.DeadlineExceeded) {
-		t.Errorf("expected the caller's own time limit, got %v", err)
+	if !strings.HasPrefix(string(received), `{"id":"chatcmpl-mock-`) {
+		t.Errorf("not the start of an answer: %s", received)
 	}
-	if err == nil {
-		response.Body.Close()
+	if json.Valid(received) {
+		t.Error("the whole answer arrived")
+	}
+	if log.Len() != 0 {
+		t.Errorf("a planned break is not a problem to report: %s", log)
 	}
 }
 
-func TestBreakingMidwayCutsTheConnection(t *testing.T) {
-	server := httptest.NewServer(NewServer(noDelays))
-	defer server.Close()
+func TestHalfOfAStreamArrives(t *testing.T) {
+	log := captureLog(t)
+	received := cutOff(t, requestFor("mock-breaks-midway", true)).Body.String()
 
-	for _, stream := range []bool{false, true} {
-		t.Run(fmt.Sprintf("stream=%t", stream), func(t *testing.T) {
-			response, err := callOverNetwork(t.Context(), server, requestFor("mock-breaks-midway", stream))
-			if err != nil {
-				t.Fatalf("the answer did not start: %v", err)
-			}
-			defer response.Body.Close()
-			received, err := io.ReadAll(response.Body)
-
-			if response.StatusCode != http.StatusOK {
-				t.Errorf("status is %d. The break must come after a good start", response.StatusCode)
-			}
-			if !errors.Is(err, io.ErrUnexpectedEOF) {
-				t.Errorf("expected a cut connection, got %v", err)
-			}
-			if len(received) == 0 {
-				t.Error("nothing arrived before the break")
-			}
-			if stream {
-				chunks, isComplete := readChunks(t, string(received))
-				if len(chunks) != 4 || isComplete { // half of 9 words, rounded down
-					t.Errorf("got %d chunks, complete: %v", len(chunks), isComplete)
-				}
-			}
-		})
+	chunks, isComplete := readChunks(t, received)
+	if len(chunks) != 4 || isComplete { // half of 9 words, rounded down
+		t.Errorf("got %d chunks, complete: %v", len(chunks), isComplete)
+	}
+	if log.Len() != 0 {
+		t.Errorf("a planned break is not a problem to report: %s", log)
 	}
 }

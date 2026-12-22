@@ -27,7 +27,9 @@ Run them in this folder.
 
 | Command | Does |
 |---|---|
-| `go test ./...` | Runs every test. `./...` means this folder and all below it |
+| `go test ./internal/...` | The unit tests, beside the code. `./...` means this folder and all below it |
+| `go test ./tests/...` | The integration tests: they compile the finished program, start it and call it over the network |
+| `go test -cover ./internal/...` | Also says how much of the code the tests reached |
 | `go vet ./...` | Finds likely mistakes |
 | `gofmt -l .` | Lists files that are not formatted; `gofmt -w .` formats them |
 | `go run ./cmd/mockprovider` | Starts the mock provider on port 8900. `docker compose up` in the main folder does so too, so stop that one first |
