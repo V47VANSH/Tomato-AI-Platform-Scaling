@@ -4,11 +4,14 @@ import io
 import json
 import logging
 import re
+import warnings
+from types import SimpleNamespace
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from tomato_common.logs import configure_logs, log_crash
+from prometheus_client import REGISTRY
+from tomato_common.logs import LIBRARIES_WITH_OWN_HANDLERS, configure_logs, log_crash
 from tomato_common.redaction import Redactor
 from tomato_common.web import add_metrics_page, create_app
 
@@ -96,6 +99,40 @@ def test_the_log_line_of_a_request(app: FastAPI, log: io.StringIO) -> None:
     assert line["route"] == "GET /teams/{team_id}"
     assert line["status"] == 200
     assert isinstance(line["duration_ms"], float)
+
+
+def test_the_reported_time_is_exact(app: FastAPI, log: io.StringIO, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every latency we will ever publish starts here, so a pretend clock checks the arithmetic."""
+    clock = iter([1.0, 2.23456])
+    monkeypatch.setattr("tomato_common.web.time", SimpleNamespace(perf_counter=lambda: next(clock)))
+    name, labels = "http_request_duration_seconds_sum", {"route": "GET /teams/{team_id}"}
+    before = REGISTRY.get_sample_value(name, labels) or 0
+
+    TestClient(app).get("/teams/7")
+
+    assert read_lines(log)[-1]["duration_ms"] == 1234.6
+    assert (REGISTRY.get_sample_value(name, labels) or 0) - before == pytest.approx(1.23456)
+
+
+@pytest.mark.filterwarnings("default")  # otherwise our tests turn every warning into an error
+def test_libraries_and_warnings_go_through_our_log_too(log: io.StringIO) -> None:
+    for name in LIBRARIES_WITH_OWN_HANDLERS:
+        logging.getLogger(name).warning("from %s with %s", name, OTHER_SECRET)
+    warnings.warn(f"old function used with {OTHER_SECRET}", stacklevel=1)
+
+    messages = [str(line["message"]) for line in read_lines(log)]
+    assert messages[:3] == [f"from {name} with [hidden]" for name in LIBRARIES_WITH_OWN_HANDLERS]
+    assert "old function used with [hidden]" in messages[3]
+
+
+def test_handlers_that_a_library_brought_are_removed() -> None:
+    library = logging.getLogger("uvicorn")
+    library.addHandler(logging.StreamHandler())
+    library.propagate = False
+
+    configure_logs("test-service", "INFO", Redactor(), io.StringIO())
+
+    assert (library.handlers, library.propagate) == ([], True)
 
 
 def test_a_line_break_cannot_forge_a_second_line(log: io.StringIO) -> None:

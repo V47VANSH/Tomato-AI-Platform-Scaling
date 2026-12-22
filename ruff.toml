@@ -12,4 +12,5 @@ select = ["E", "F", "I", "B", "UP", "S", "ANN", "SIM"]
 "scripts/**" = ["ANN", "S310", "S603"]
 # Tests are made of asserts, and their passwords are invented.
 "**/tests/**" = ["S101", "S105", "S106"]
-"tests/**" = ["S101"]
+# These start Git, Docker and our own tests, and call fixed addresses.
+"tests/**" = ["S101", "S310", "S603", "S607"]

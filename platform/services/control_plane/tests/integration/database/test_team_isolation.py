@@ -78,6 +78,19 @@ def test_before_choosing_a_team_a_person_sees_only_their_own(database: Database,
         assert count(app, "api_keys") == 0
 
 
+def test_after_choosing_a_team_a_persons_other_teams_are_hidden(database: Database, team_a: Team, team_b: Team) -> None:
+    with database.transaction("control_platform") as platform:
+        platform.execute(
+            "INSERT INTO control.team_members VALUES (%s, %s, %s)", [team_b.id, team_a.person, team_b.role]
+        )
+
+    with database.transaction("control_app", person=team_a.person) as app:
+        assert find_teams(app, "teams", "id") == {team_a.id, team_b.id}
+    with database.transaction("control_app", team_a.id, team_a.person) as app:
+        assert find_teams(app, "teams", "id") == {team_a.id}
+        assert find_teams(app, "team_members", "team_id") == {team_a.id}
+
+
 def test_a_team_cannot_read_how_a_provider_is_reached(database: Database, team_a: Team) -> None:
     with database.transaction("control_app", team_a.id) as app:
         app.execute("SELECT name FROM control.providers")

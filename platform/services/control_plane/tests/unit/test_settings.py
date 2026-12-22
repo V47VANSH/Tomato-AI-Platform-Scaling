@@ -15,6 +15,20 @@ def test_by_default_only_this_computer_can_reach_it() -> None:
     assert (settings.host, settings.port, settings.internal_port) == ("127.0.0.1", 8000, 8001)
 
 
+def test_the_default_database_is_the_one_of_compose_yaml() -> None:
+    settings = Settings()
+
+    database = (settings.database_host, settings.database_port, settings.database_name)
+    assert database == ("127.0.0.1", 5433, "tomato")
+
+
+def test_even_a_very_short_password_is_passed_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Judging passwords is not our job here. Only a missing one stops the start."""
+    monkeypatch.setenv("CONTROL_APP_DB_PASSWORD", "x")
+
+    assert Settings().control_app_password.get_secret_value() == "x"
+
+
 def test_settings_come_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CONTROL_PLANE_PORT", "9000")
     monkeypatch.setenv("CONTROL_PLANE_LOG_LEVEL", "DEBUG")

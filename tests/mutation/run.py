@@ -1,0 +1,200 @@
+"""Test the tests: break the code in many small ways, and see whether a test notices each one.
+
+Run:  python tests/mutation/run.py go
+      python tests/mutation/run.py python
+      python tests/mutation/run.py sql        needs Docker
+
+A break that no test notices "survives" and is listed. It ends with 1 if there is one that ACCEPTED does not explain.
+Everything happens in a temporary copy, so your own files are never broken. Needs uv and Go, and nothing installed.
+"""
+
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from sql_faults import FAULTS, Fault
+
+REPOSITORY = Path(__file__).resolve().parents[2]
+GREMLINS = "github.com/go-gremlins/gremlins/cmd/gremlins@v0.10.1"
+COSMIC_RAY = "cosmic-ray==8.9.0"
+
+COMMON = "packages/common/src/tomato_common"
+CONTROL_PLANE = "services/control_plane/src/control_plane"
+
+# File  ->  the tests that must protect it. Starting and connecting code is left out: only slow tests with a real
+# database reach it, and those run as they are.
+PYTHON_TARGETS = {
+    f"{COMMON}/redaction.py": "packages/common/tests/unit",
+    f"{COMMON}/logs.py": "packages/common/tests",
+    f"{COMMON}/tracing.py": "packages/common/tests/unit/test_tracing.py",
+    f"{COMMON}/metrics.py": "packages/common/tests/unit/test_metrics.py",
+    f"{COMMON}/web.py": "packages/common/tests",
+    f"{CONTROL_PLANE}/settings.py": "services/control_plane/tests/unit",
+}
+
+# Breaks that change nothing anybody could notice, each with its reason.
+ACCEPTED = {
+    'tracing.py:23 ReplaceComparisonOperator_NotEq_Gt: if match and match["trace_id"] > EMPTY_TRACE_ID:': (
+        "no id is smaller than one of only zeros, so 'not equal' and 'greater' mean the same"
+    ),
+}
+
+COPIES_AT_ONCE = 4
+
+
+def copy_repository(target: Path) -> None:
+    """Copy what the tests need, without installed libraries and private files."""
+    ignored = shutil.ignore_patterns(".venv", "__pycache__", ".*_cache", ".env")
+    for folder in ("gateway", "platform"):
+        shutil.copytree(REPOSITORY / folder, target / folder, ignore=ignored)
+    shutil.copy(REPOSITORY / "compose.yaml", target)
+
+
+def use_copy(target: Path) -> dict[str, str]:
+    """An environment in which Python takes our code from the copy and not from the repository."""
+    sources = [target / "platform/packages/common/src", target / "platform/services/control_plane/src"]
+    return {**os.environ, "PYTHONPATH": os.pathsep.join(str(source) for source in sources)}
+
+
+def find_python() -> str:
+    """The Python that has the libraries of platform/uv.lock and the mutation tool.
+
+    Its full path matters: on Windows a program started by Python would find another one under the name "python".
+    """
+    uv = ["uv", "run", "--project", str(REPOSITORY / "platform"), "--all-packages", "--with", COSMIC_RAY]
+    show_path = [*uv, "python", "-c", "import sys; print(sys.executable)"]
+    return Path(subprocess.run(show_path, capture_output=True, text=True, check=True).stdout.strip()).as_posix()
+
+
+def run_module(python: str, copy: Path, *command: str) -> subprocess.CompletedProcess[str]:
+    """Run a Python module in the copy."""
+    return subprocess.run(
+        [python, "-m", *command],
+        cwd=copy / "platform",
+        env=use_copy(copy),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+
+
+# Go: the tool finds, breaks and reports by itself.
+
+
+def test_go(work: Path) -> list[str]:
+    copy_repository(work / "go")
+    command = ["go", "run", GREMLINS, "unleash", "--timeout-coefficient", "10", "./internal/mockprovider"]
+    result = subprocess.run(command, cwd=work / "go/gateway", capture_output=True, text=True, encoding="utf-8")
+    lines = [line.strip() for line in result.stdout.splitlines()]
+    if not any(line.startswith("Killed:") for line in lines):
+        raise SystemExit(f"the tool did not finish:\n{result.stdout}\n{result.stderr}")
+    print("\n".join(line for line in lines if line.startswith(("Killed:", "Test efficacy:"))))
+    return [line for line in lines if line.startswith(("LIVED", "NOT COVERED"))]
+
+
+# Python: one copy for each file, so that several can run at the same time.
+
+
+def test_python(work: Path) -> list[str]:
+    python = find_python()
+    with ThreadPoolExecutor(COPIES_AT_ONCE) as pool:
+        results = pool.map(lambda target: test_python_file(python, work, *target), PYTHON_TARGETS.items())
+        return [survivor for survivors in results for survivor in survivors]
+
+
+def test_python_file(python: str, work: Path, file: str, tests: str) -> list[str]:
+    copy = work / Path(file).stem
+    copy_repository(copy)
+    settings = f"""
+[cosmic-ray]
+module-path = "{file}"
+timeout = 60.0
+excluded-modules = []
+test-command = '"{python}" -m pytest -x -q -p no:cacheprovider {tests}'
+[cosmic-ray.distributor]
+name = "local"
+"""
+    (copy / "platform/mutation.toml").write_text(settings, encoding="utf-8")
+
+    for step in ("init", "baseline", "exec"):
+        session = [] if step == "baseline" else ["session.sqlite"]
+        result = run_module(python, copy, "cosmic_ray.cli", step, "mutation.toml", *session)
+        if result.returncode != 0:
+            raise SystemExit(f"{file}, {step}: {result.stdout}\n{result.stderr}")
+
+    with sqlite3.connect(copy / "platform/session.sqlite") as session_file:
+        rows = session_file.execute(
+            """SELECT operator_name, start_pos_row, test_outcome, diff
+               FROM mutation_specs JOIN work_results USING (job_id)"""
+        ).fetchall()
+    survivors = [describe(file, *row) for row in rows if row[2] != "KILLED"]
+    print(f"{file}: {len(rows)} breaks, {len(survivors)} not noticed", flush=True)
+    return survivors
+
+
+def describe(file: str, operator: str, line: int, outcome: str, diff: str | None) -> str:
+    """tracing.py:34 AddNot: if not (match and ...)"""
+    added = [text[1:].strip() for text in (diff or "").splitlines() if text.startswith("+") and text[:3] != "+++"]
+    return f"{Path(file).name}:{line} {operator.removeprefix('core/')}: {' / '.join(added)}"
+
+
+# SQL: our own list of mistakes.
+
+
+def test_sql(work: Path) -> list[str]:
+    python = find_python()
+    with ThreadPoolExecutor(COPIES_AT_ONCE) as pool:
+        results = pool.map(lambda pair: test_sql_fault(python, work, *pair), enumerate(FAULTS))
+        survivors = [name for name in results if name]
+    print(f"SQL: {len(FAULTS)} breaks, {len(survivors)} not noticed")
+    return survivors
+
+
+def test_sql_fault(python: str, work: Path, number: int, fault: Fault) -> str | None:
+    """Return the name of the fault if no test noticed it."""
+    copy = work / f"sql{number}"
+    copy_repository(copy)
+    file = copy / "platform" / CONTROL_PLANE / "database/migrations/versions" / fault.file
+    text = file.read_text(encoding="utf-8")
+    if text.count(fault.right) != 1:
+        raise SystemExit(f"{fault.name}: {fault.file} no longer contains the text that should be broken")
+    file.write_text(text.replace(fault.right, fault.wrong), encoding="utf-8")
+
+    tests = [
+        f"services/control_plane/tests/integration/database/test_{name}.py"
+        for name in ("team_isolation", "audit_log", "migrations")
+    ]
+    result = run_module(python, copy, "pytest", "-x", "-q", "-p", "no:cacheprovider", "--tb=no", *tests)
+    failed = [line.split("::")[-1] for line in result.stdout.splitlines() if line.startswith("FAILED")]
+    if result.returncode == 0:
+        return fault.name
+    if not failed:
+        raise SystemExit(f"{fault.name}: the tests did not run\n{result.stdout}\n{result.stderr}")
+    print(f"noticed: {fault.name}  <-  {failed[0]}", flush=True)
+    return None
+
+
+KINDS = {"go": test_go, "python": test_python, "sql": test_sql}
+
+
+def main() -> int:
+    if len(sys.argv) != 2 or sys.argv[1] not in KINDS:
+        print(__doc__)
+        return 2
+    with tempfile.TemporaryDirectory(prefix="tomato-mutation-", ignore_cleanup_errors=True) as work:
+        survivors = KINDS[sys.argv[1]](Path(work))
+
+    unexplained = [survivor for survivor in survivors if survivor not in ACCEPTED]
+    for survivor in unexplained:
+        print(f"NOT NOTICED  {survivor}")
+    return 1 if unexplained else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

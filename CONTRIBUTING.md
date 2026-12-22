@@ -80,7 +80,7 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | `uv run --env-file ../.env python -m control_plane.database` in `platform/` | Creates the tables and database users, or brings them up to date. The first command does this as well |
 | `python scripts/check_docs.py` | Checks links, versions, the change log and the decision index. Run it before every commit |
 | `python scripts/new_doc_version.py` | Starts a new version of a design document |
-| `go test ./...` in `gateway/` | Runs the Go tests. More Go commands: [gateway](gateway/README.md#commands) |
+| `go test ./internal/...` in `gateway/`, or `./tests/...` | Runs the Go unit tests, or the integration tests. More Go commands: [gateway](gateway/README.md#commands) |
 | `uv run pytest -m unit` in `platform/`, or `-m integration` | Runs the Python tests of one kind. More Python commands: [platform](platform/README.md#commands) |
 | [Contract tests](tests/contract/README.md#run-them) | Call a running service with the official OpenAI SDK |
 | `python scripts/record_provider_answers.py` | Records missing [answers of real providers](gateway/internal/providers/testdata/README.md). Uses their free quota |
