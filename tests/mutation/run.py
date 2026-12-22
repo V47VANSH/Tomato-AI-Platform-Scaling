@@ -61,14 +61,19 @@ def use_copy(target: Path) -> dict[str, str]:
     return {**os.environ, "PYTHONPATH": os.pathsep.join(str(source) for source in sources)}
 
 
-def find_python() -> str:
-    """The Python that has the libraries of platform/uv.lock and the mutation tool.
+def install_python(work: Path) -> str:
+    """Make a Python with the libraries of platform/uv.lock and the mutation tool. Return its full path.
 
-    Its full path matters: on Windows a program started by Python would find another one under the name "python".
+    It stands in the work folder, because "uv run --with" may delete its own temporary one before we use it.
+    The full path matters: on Windows a program started by Python would find another one under the name "python".
     """
-    uv = ["uv", "run", "--project", str(REPOSITORY / "platform"), "--all-packages", "--with", COSMIC_RAY]
-    show_path = [*uv, "python", "-c", "import sys; print(sys.executable)"]
-    return Path(subprocess.run(show_path, capture_output=True, text=True, check=True).stdout.strip()).as_posix()
+    environment = work / "python"
+    python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    uses_it = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(environment)}
+    install_ours = ["uv", "sync", "--quiet", "--locked", "--all-packages", "--project", str(REPOSITORY / "platform")]
+    subprocess.run(install_ours, env=uses_it, check=True)
+    subprocess.run(["uv", "pip", "install", "--quiet", "--python", str(python), COSMIC_RAY], check=True)
+    return python.as_posix()
 
 
 def run_module(python: str, copy: Path, *command: str) -> subprocess.CompletedProcess[str]:
@@ -102,7 +107,7 @@ def test_go(work: Path) -> list[str]:
 
 
 def test_python(work: Path) -> list[str]:
-    python = find_python()
+    python = install_python(work)
     with ThreadPoolExecutor(COPIES_AT_ONCE) as pool:
         results = pool.map(lambda target: test_python_file(python, work, *target), PYTHON_TARGETS.items())
         return [survivor for survivors in results for survivor in survivors]
@@ -148,7 +153,7 @@ def describe(file: str, operator: str, line: int, outcome: str, diff: str | None
 
 
 def test_sql(work: Path) -> list[str]:
-    python = find_python()
+    python = install_python(work)
     with ThreadPoolExecutor(COPIES_AT_ONCE) as pool:
         results = pool.map(lambda pair: test_sql_fault(python, work, *pair), enumerate(FAULTS))
         survivors = [name for name in results if name]
