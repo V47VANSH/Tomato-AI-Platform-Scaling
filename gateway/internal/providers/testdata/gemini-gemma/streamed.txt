@@ -1,0 +1,30 @@
+data: {"choices":[{"delta":{"content":"<thought>*   Topic: Refund.","extra_content":{"google":{"thought":true}},"role":"assistant"},"index":0}],"created":1797955962,"id":"X6Eqa7btLdv84-EPxLKDmAQ","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":11,"total_tokens":17}}
+
+data: {"choices":[{"delta":{"content":"*   Topic: Refund.\n    *   Constraint 1:","extra_content":{"google":{"thought":true}},"role":"assistant"},"index":0}],"created":1797955967,"id":"X6Eqa7btLdv84-EPxLKDmAQ","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":11,"total_tokens":31}}
+
+data: {"choices":[{"delta":{"content":" One short sentence.\n    *   Constraint 2: Define what it is.\n\n    *   Money given back","extra_content":{"google":{"thought":true}},"role":"assistant"},"index":0}],"created":1797955967,"id":"X6Eqa7btLdv84-EPxLKDmAQ","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":11,"total_tokens":55}}
+
+data: {"choices":[{"delta":{"content":" to a customer.\n    *   Usually because of a return, dissatisfaction, or overpayment.\n    *   ","extra_content":{"google":{"thought":true}},"role":"assistant"},"index":0}],"created":1797955968,"id":"X6Eqa7btLdv84-EPxLKDmAQ","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":11,"total_tokens":79}}
+
+data: {"choices":[{"delta":{"content":"Reimbursement.\n\n    *   *Draft 1:* A refund is when a seller gives money back to a","extra_content":{"google":{"thought":true}},"role":"assistant"},"index":0}],"created":1797955969,"id":"X6Eqa7btLdv84-EPxLKDmAQ","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":11,"total_tokens":103}}
+
+data: {"choices":[{"delta":{"content":" buyer. (Simple, accurate)\n    *   *Draft 2:* A refund is the repayment of a sum","extra_content":{"google":{"thought":true}},"role":"assistant"},"index":0}],"created":1797955969,"id":"X6Eqa7btLdv84-EPxLKDmAQ","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":11,"total_tokens":127}}
+
+data: {"choices":[{"delta":{"content":" of money, typically to a customer who is dissatisfied with a product or service. (A bit long)\n    *","extra_content":{"google":{"thought":true}},"role":"assistant"},"index":0}],"created":1797955970,"id":"X6Eqa7btLdv84-EPxLKDmAQ","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":11,"total_tokens":151}}
+
+data: {"choices":[{"delta":{"content":"   *Draft 3:* A refund is a repayment of money given back to a customer. (Concise)\n\n","extra_content":{"google":{"thought":true}},"role":"assistant"},"index":0}],"created":1797955971,"id":"X6Eqa7btLdv84-EPxLKDmAQ","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":11,"total_tokens":175}}
+
+data: {"choices":[{"delta":{"content":"    *   \"A refund is the repayment of money to a customer, typically for a returned product or service.\" (","extra_content":{"google":{"thought":true}},"role":"assistant"},"index":0}],"created":1797955971,"id":"X6Eqa7btLdv84-EPxLKDmAQ","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":11,"total_tokens":199}}
+
+data: {"choices":[{"delta":{"content":"Balanced)\n    *   \"A refund is when money is returned to a customer.\" (Shortest)\n\n    ","extra_content":{"google":{"thought":true}},"role":"assistant"},"index":0}],"created":1797955972,"id":"X6Eqa7btLdv84-EPxLKDmAQ","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":11,"total_tokens":223}}
+
+data: {"choices":[{"delta":{"content":"\"A refund is the repayment of money to a customer, typically for a returned product or service.\"","extra_content":{"google":{"thought":true}},"role":"assistant"},"index":0}],"created":1797955973,"id":"X6Eqa7btLdv84-EPxLKDmAQ","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":11,"total_tokens":243}}
+
+data: {"choices":[{"delta":{"content":"</thought>A refund is","role":"assistant"},"index":0}],"created":1797955973,"id":"X6Eqa7btLdv84-EPxLKDmAQ","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":3,"prompt_tokens":11,"total_tokens":246}}
+
+data: {"choices":[{"delta":{"content":" the repayment of money to a customer, typically for a returned product or a canceled service.","role":"assistant"},"index":0}],"created":1797955973,"id":"X6Eqa7btLdv84-EPxLKDmAQ","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":21,"prompt_tokens":11,"total_tokens":264}}
+
+data: {"choices":[{"delta":{"role":"assistant"},"finish_reason":"stop","index":0}],"created":1797955973,"id":"X6Eqa7btLdv84-EPxLKDmAQ","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":21,"prompt_tokens":11,"total_tokens":264}}
+
+data: [DONE]
+

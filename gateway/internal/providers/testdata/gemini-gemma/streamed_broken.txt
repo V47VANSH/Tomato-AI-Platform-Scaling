@@ -1,0 +1,14 @@
+data: {"choices":[{"delta":{"content":"<thought>*   Topic: Refund.\n    *   Constraint 1:","extra_content":{"google":{"thought":true}},"role":"assistant"},"index":0}],"created":1797955708,"id":"ZqAqa-OpFZLA4t4P9eCiyQc","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":11,"total_tokens":25}}
+
+data: {"choices":[{"delta":{"content":" One short sentence.\n    *   Constraint 2: Define what it is.\n\n    *   A refund is","extra_content":{"google":{"thought":true}},"role":"assistant"},"index":0}],"created":1797955708,"id":"ZqAqa-OpFZLA4t4P9eCiyQc","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":11,"total_tokens":49}}
+
+data: {"choices":[{"delta":{"content":" when you get your money back after buying","extra_content":{"google":{"thought":true}},"role":"assistant"},"index":0}],"created":1797955708,"id":"ZqAqa-OpFZLA4t4P9eCiyQc","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":11,"total_tokens":57}}
+
+[{
+  "error": {
+    "code": 503,
+    "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+    "status": "UNAVAILABLE"
+  }
+}
+]

@@ -1,0 +1,41 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "headers": {
+    "plain.json": {
+      "content-type": "application/json",
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "99",
+      "x-ratelimit-remaining-tokens": "7509",
+      "x-ratelimit-reset-requests": "14m24s",
+      "x-ratelimit-reset-tokens": "3.682s"
+    },
+    "streamed.txt": {
+      "content-type": "text/event-stream",
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "98",
+      "x-ratelimit-remaining-tokens": "7357",
+      "x-ratelimit-reset-requests": "28m48s",
+      "x-ratelimit-reset-tokens": "4.822s"
+    },
+    "tool_call.json": {
+      "content-type": "application/json",
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "97",
+      "x-ratelimit-remaining-tokens": "7289",
+      "x-ratelimit-reset-requests": "43m12s",
+      "x-ratelimit-reset-tokens": "5.332s"
+    },
+    "streamed_tool_call.txt": {
+      "content-type": "text/event-stream",
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "96",
+      "x-ratelimit-remaining-tokens": "7153",
+      "x-ratelimit-reset-requests": "57m36s",
+      "x-ratelimit-reset-tokens": "6.352s"
+    }
+  }
+}

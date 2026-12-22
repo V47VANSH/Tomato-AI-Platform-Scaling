@@ -1,0 +1,14 @@
+{
+  "model": "glm-4.7-flash",
+  "headers": {
+    "streamed.txt": {
+      "content-type": "text/event-stream;charset=UTF-8"
+    },
+    "streamed_tool_call.txt": {
+      "content-type": "text/event-stream;charset=UTF-8"
+    },
+    "error_429.json": {
+      "content-type": "application/json; charset=UTF-8"
+    }
+  }
+}

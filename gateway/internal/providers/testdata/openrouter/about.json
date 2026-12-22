@@ -1,0 +1,17 @@
+{
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "headers": {
+    "plain.json": {
+      "content-type": "application/json"
+    },
+    "streamed.txt": {
+      "content-type": "text/event-stream"
+    },
+    "tool_call.json": {
+      "content-type": "application/json"
+    },
+    "streamed_tool_call.txt": {
+      "content-type": "text/event-stream"
+    }
+  }
+}

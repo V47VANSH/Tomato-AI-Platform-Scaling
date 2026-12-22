@@ -4,3 +4,5 @@
 *.jpg binary
 *.ico binary
 *.onnx binary
+# Recorded answers must stay exactly as the provider sent them.
+gateway/internal/providers/testdata/** -text

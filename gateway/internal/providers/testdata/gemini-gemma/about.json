@@ -1,0 +1,23 @@
+{
+  "model": "gemma-4-31b-it",
+  "headers": {
+    "plain.json": {
+      "content-type": "application/json"
+    },
+    "error_503.json": {
+      "content-type": "application/json; charset=UTF-8"
+    },
+    "streamed_tool_call.txt": {
+      "content-type": "text/event-stream"
+    },
+    "tool_call.json": {
+      "content-type": "application/json"
+    },
+    "streamed_broken.txt": {
+      "content-type": "text/event-stream"
+    },
+    "streamed.txt": {
+      "content-type": "text/event-stream"
+    }
+  }
+}

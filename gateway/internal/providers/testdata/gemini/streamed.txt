@@ -1,0 +1,10 @@
+data: {"choices":[{"delta":{"content":"A refund is the","role":"assistant"},"index":0}],"created":1797955596,"id":"BqAqa4ObMN_D4t4P-4CmmQg","model":"gemini-3.5-flash-lite","object":"chat.completion.chunk","usage":{"completion_tokens":4,"prompt_tokens":11,"total_tokens":15}}
+
+data: {"choices":[{"delta":{"content":" return of money to a customer, typically because they are unsatisfied with a product or service","role":"assistant"},"index":0}],"created":1797955596,"id":"BqAqa4ObMN_D4t4P-4CmmQg","model":"gemini-3.5-flash-lite","object":"chat.completion.chunk","usage":{"completion_tokens":21,"prompt_tokens":11,"total_tokens":32}}
+
+data: {"choices":[{"delta":{"content":", or because of an overpayment.","role":"assistant"},"index":0}],"created":1797955596,"id":"BqAqa4ObMN_D4t4P-4CmmQg","model":"gemini-3.5-flash-lite","object":"chat.completion.chunk","usage":{"completion_tokens":29,"prompt_tokens":11,"total_tokens":40}}
+
+data: {"choices":[{"delta":{"extra_content":{"google":{"thought_signature":"EqQBCqEBAVjVB3tMCjQpQpo1PC8GiJ3dZkSLzV9RDM3C1yWzPuFDi7ZePr7NV5MPXELj/U/pTqPZwjRXepbDf5lq7Kzz08PerXrsnLB+CZ5ZYbym6hskyOrzSwge3bROPirmJXNke6uScPCHz+BU/K10qkw3/lTeklo3Wt2AWEW9l7jI1uwzg55r/zwueWly26noZM5lcmGVAlbyETsh/osa9z8g0N8="}},"role":"assistant"},"finish_reason":"stop","index":0}],"created":1797955596,"id":"BqAqa4ObMN_D4t4P-4CmmQg","model":"gemini-3.5-flash-lite","object":"chat.completion.chunk","usage":{"completion_tokens":29,"prompt_tokens":11,"total_tokens":40}}
+
+data: [DONE]
+

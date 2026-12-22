@@ -1,0 +1,12 @@
+data: {"choices":[{"delta":{"content":"<thought>The user is asking for the status of order 1042","extra_content":{"google":{"thought":true}},"role":"assistant"},"index":0}],"created":1797955729,"id":"faAqa-PiLr6n694PuIGt-As","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":61,"total_tokens":75}}
+
+data: {"choices":[{"delta":{"content":" and explicitly requests to use a tool. I should look for a tool that can retrieve order information based on an order ID","extra_content":{"google":{"thought":true}},"role":"assistant"},"index":0}],"created":1797955730,"id":"faAqa-PiLr6n694PuIGt-As","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":61,"total_tokens":99}}
+
+data: {"choices":[{"delta":{"content":". The `lookup_order` tool seems appropriate for this task.","extra_content":{"google":{"thought":true}},"role":"assistant"},"index":0}],"created":1797955731,"id":"faAqa-PiLr6n694PuIGt-As","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":61,"total_tokens":113}}
+
+data: {"choices":[{"delta":{"content":"</thought>","role":"assistant","tool_calls":[{"extra_content":{"google":{"thought_signature":"EiYKJGUyNDgzMGE3LTVjZDYtNDJmZS05OThiLWVlNTM5ZTcyYjljMw=="}},"function":{"arguments":"{\"order_id\":\"1042\"}","name":"lookup_order"},"id":"call_1383014553050457447","type":"function"}]},"index":0}],"created":1797955731,"id":"faAqa-PiLr6n694PuIGt-As","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":21,"prompt_tokens":61,"total_tokens":134}}
+
+data: {"choices":[{"delta":{"role":"assistant"},"finish_reason":"stop","index":0}],"created":1797955731,"id":"faAqa-PiLr6n694PuIGt-As","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":21,"prompt_tokens":61,"total_tokens":134}}
+
+data: [DONE]
+

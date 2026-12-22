@@ -19,3 +19,9 @@ end_of_line = crlf
 
 [*.md]
 trim_trailing_whitespace = false
+
+# Recorded answers must stay exactly as the provider sent them.
+[gateway/internal/providers/testdata/*/**]
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
