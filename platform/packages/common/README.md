@@ -15,6 +15,6 @@ What every Python service needs around its own work.
 ## What never appears in a log
 
 Hidden by field name (`password`, `api_key`), by value (the secrets the service was started with) and by shape (keys, tokens, phone numbers, email
-addresses, Aadhaar and PAN). `tests/test_web.py` plants them everywhere and searches all output.
+addresses, Aadhaar and PAN). `tests/integration/test_requests_and_logs.py` plants them everywhere and searches all output.
 
 The redaction here is for our own logs. Personal data in customers' prompts is a different task and belongs to the gateway.

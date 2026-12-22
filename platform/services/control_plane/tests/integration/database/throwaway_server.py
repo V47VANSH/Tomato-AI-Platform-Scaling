@@ -18,7 +18,7 @@ import pytest
 from control_plane.database.users import MIGRATOR, SERVICES, password_variable, prepare_server
 from sqlalchemy import URL
 
-REPOSITORY = Path(__file__).resolve().parents[5]
+REPOSITORY = Path(__file__).resolve().parents[6]
 PASSWORD = "only-for-tests"
 
 

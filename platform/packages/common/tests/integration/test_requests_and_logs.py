@@ -4,7 +4,6 @@ import io
 import json
 import logging
 import re
-from collections.abc import Iterator
 
 import pytest
 from fastapi import FastAPI
@@ -21,14 +20,11 @@ logger = logging.getLogger("test")
 
 
 @pytest.fixture
-def log() -> Iterator[io.StringIO]:
+def log() -> io.StringIO:
     """Everything the service writes to its log during one test."""
-    root = logging.getLogger()
-    handlers, level = root.handlers, root.level
     output = io.StringIO()
     configure_logs("test-service", "DEBUG", Redactor([KNOWN_SECRET]), output)
-    yield output
-    root.handlers, root.level = handlers, level
+    return output
 
 
 @pytest.fixture

@@ -41,6 +41,15 @@ def test_the_password_in_an_address_is_hidden() -> None:
         ("mail asha@example.com now", "mail [email] now"),
         ("Aadhaar 2345 6789 0123 given", "Aadhaar [aadhaar] given"),
         ("PAN abcde1234f given", "PAN [pan] given"),
+        # The edges of each rule.
+        ("6000000000", "[phone]"),
+        ("919876543210", "[phone]"),  # 12 digits, but with the country code
+        ("91 98765 43210", "[phone]"),
+        ("09876543210", "[phone]"),
+        ("200000000000", "[aadhaar]"),
+        ("2345-6789-0123", "[aadhaar]"),
+        ("a.b+c@mail.example.co.in", "[email]"),
+        ("98765 43210, 98765 43211", "[phone], [phone]"),
     ],
 )
 def test_personal_data_is_hidden(text: str, expected: str) -> None:
@@ -54,6 +63,12 @@ def test_personal_data_is_hidden(text: str, expected: str) -> None:
         "request 0198f3a2-7c41-7d3e-9b1a-234567890123",  # an id whose last part looks like an Aadhaar number
         "trace 4bf92f3577b34da6a3ce929d0e0e4736",
         "created at 1797955590",
+        "5999999999",  # Indian mobile numbers begin with 6 to 9
+        "987654321",  # one digit short
+        "98765432101",  # one digit long
+        "199999999999",  # no Aadhaar number begins with 0 or 1
+        "ABCDE12345",  # a PAN ends with a letter
+        "asha@localhost",
         "GET /teams/{team_id} took 12.5 ms",
     ],
 )
@@ -95,6 +110,18 @@ def test_known_secrets_are_hidden_whatever_they_look_like() -> None:
     redactor = Redactor(["plain-looking-words", "plain-looking-words-and-more"])
 
     assert redactor.clean_text("got plain-looking-words-and-more") == f"got {HIDDEN}"
+
+
+def test_values_that_are_not_text_are_cleaned_as_text() -> None:
+    assert Redactor().clean(("tmt_abc", 1.5, {"tmt_abc"})) == [HIDDEN, 1.5, [HIDDEN]]
+    assert Redactor().clean({"tmt_abc": 1}) == {HIDDEN: 1}  # also the name of a field
+
+
+@pytest.mark.parametrize(("length", "is_hidden"), [(7, False), (8, True)])
+def test_the_shortest_known_secret(length: int, is_hidden: bool) -> None:
+    secret = "q" * length
+
+    assert (Redactor([secret]).clean_text(f"got {secret}") == f"got {HIDDEN}") == is_hidden
 
 
 def test_very_short_secrets_do_not_destroy_the_log() -> None:

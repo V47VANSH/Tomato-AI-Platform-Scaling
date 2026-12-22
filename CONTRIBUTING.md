@@ -81,7 +81,7 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | `python scripts/check_docs.py` | Checks links, versions, the change log and the decision index. Run it before every commit |
 | `python scripts/new_doc_version.py` | Starts a new version of a design document |
 | `go test ./...` in `gateway/` | Runs the Go tests. More Go commands: [gateway](gateway/README.md#commands) |
-| `uv run pytest` in `platform/` | Runs the Python tests. More Python commands: [platform](platform/README.md#commands) |
+| `uv run pytest -m unit` in `platform/`, or `-m integration` | Runs the Python tests of one kind. More Python commands: [platform](platform/README.md#commands) |
 | [Contract tests](tests/contract/README.md#run-them) | Call a running service with the official OpenAI SDK |
 | `python scripts/record_provider_answers.py` | Records missing [answers of real providers](gateway/internal/providers/testdata/README.md). Uses their free quota |
 | `docker compose down` | Stops everything and keeps the data |

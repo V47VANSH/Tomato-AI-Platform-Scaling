@@ -15,14 +15,16 @@ members = ["packages/*", "services/*"]
 [dependency-groups]
 dev = [
   "httpx2==2.18.1", # FastAPI's test client is built on it
+  "hypothesis==6.177.3", # invents test values, also ones we would not think of
   "mypy==2.5.0",
   "pytest==9.2.0",
+  "pytest-cov==7.1.0",
   "ruff==0.17.8",
 ]
 
 [tool.mypy]
 strict = true
-files = ["packages", "services"]
+files = ["conftest.py", "packages", "services"]
 plugins = ["pydantic.mypy"] # knows that settings come from the environment
 
 [tool.pytest.ini_options]
@@ -31,3 +33,18 @@ testpaths = ["packages", "services"]
 addopts = ["--import-mode=importlib"]
 # A warning today is an error after the next upgrade.
 filterwarnings = ["error"]
+markers = [
+  "unit: one rule alone, without network, database or Docker",
+  "integration: several parts together, with a real Postgres or a real process",
+]
+# A misspelled marker would silently select nothing.
+strict_markers = true
+
+[tool.coverage.run]
+branch = true # both ways out of every "if", not only the lines
+source_pkgs = ["tomato_common", "control_plane"]
+patch = ["subprocess"] # also count what runs in the processes that tests start
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

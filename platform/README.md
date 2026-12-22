@@ -31,7 +31,9 @@ Run them in this folder.
 | Command | Does |
 |---|---|
 | `uv sync --all-packages` | Installs everything into `.venv` |
-| `uv run pytest` | Runs every test. The [database tests](services/control_plane/tests/database/README.md) need Docker |
+| `uv run pytest -m unit` | One rule alone, in about 5 seconds. These tests cannot open a connection |
+| `uv run pytest -m integration` | Several parts together. The [database tests](services/control_plane/tests/integration/database/README.md) need Docker |
+| `uv run pytest --cov` | Both, and which branches of the code no test reached |
 | `uv run mypy` | Checks the types |
 | `uv run ruff check ..` and `uv run ruff format ..` | Finds mistakes, and formats all Python in the repository |
 | `uv run --env-file ../.env python -m control_plane.database` | Creates the database users and brings the [tables](services/control_plane/src/control_plane/database/README.md) up to date |
