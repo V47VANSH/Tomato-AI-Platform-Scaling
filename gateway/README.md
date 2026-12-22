@@ -14,11 +14,16 @@ Four programs from one Go module:
 
 Module layout and interfaces: [architecture](../docs/architecture-v1.md#gateway-modules).
 
-**Built so far:** the [mock provider](internal/mockprovider/README.md). Read it first; it is the smallest program here.
+**Built so far**, in reading order. Each folder has its own README:
+
+| Folder | Job |
+|---|---|
+| [internal/mockprovider](internal/mockprovider/README.md) | The mock provider. Read it first; it is the smallest program here |
+| [internal/chat](internal/chat/README.md) | The shapes of requests, answers and errors, which all other parts of the gateway use |
 
 ## Rules for the code here
 
-- Use the standard library first: `net/http`, `log/slog`, `encoding/json`, `testing`. A new dependency needs a reason in the commit.
+- Use the standard library first: `net/http`, `log/slog`, `encoding/json/v2`, `testing`. A new dependency needs a reason in the commit.
 - `cmd/<program>/main.go` only reads settings, connects the parts and starts. The work is in `internal/`.
 
 ## Commands

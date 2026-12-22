@@ -1,6 +1,6 @@
 """Test the tests: break the code in many small ways, and see whether a test notices each one.
 
-Run:  python tests/mutation/run.py go
+Run:  python tests/mutation/run.py go         or only some folders: go chat providers
       python tests/mutation/run.py python
       python tests/mutation/run.py sql        needs Docker
 
@@ -22,6 +22,9 @@ from sql_faults import FAULTS, Fault
 REPOSITORY = Path(__file__).resolve().parents[2]
 GREMLINS = "github.com/go-gremlins/gremlins/cmd/gremlins@v0.10.1"
 COSMIC_RAY = "cosmic-ray==8.9.0"
+
+# Folders of Go code that must be protected by the tests beside it.
+GO_FOLDERS = ["mockprovider", "chat"]
 
 COMMON = "packages/common/src/tomato_common"
 CONTROL_PLANE = "services/control_plane/src/control_plane"
@@ -93,13 +96,22 @@ def run_module(python: str, copy: Path, *command: str) -> subprocess.CompletedPr
 
 
 def test_go(work: Path) -> list[str]:
-    copy_repository(work / "go")
-    command = ["go", "run", GREMLINS, "unleash", "--timeout-coefficient", "10", "./internal/mockprovider"]
-    result = subprocess.run(command, cwd=work / "go/gateway", capture_output=True, text=True, encoding="utf-8")
+    folders = sys.argv[2:] or GO_FOLDERS
+    with ThreadPoolExecutor(COPIES_AT_ONCE) as pool:
+        results = pool.map(lambda folder: test_go_folder(work, folder), folders)
+        return [survivor for survivors in results for survivor in survivors]
+
+
+def test_go_folder(work: Path, folder: str) -> list[str]:
+    copy = work / f"go-{folder}"
+    copy_repository(copy)
+    command = ["go", "run", GREMLINS, "unleash", "--timeout-coefficient", "10", f"./internal/{folder}"]
+    result = subprocess.run(command, cwd=copy / "gateway", capture_output=True, text=True, encoding="utf-8")
     lines = [line.strip() for line in result.stdout.splitlines()]
-    if not any(line.startswith("Killed:") for line in lines):
-        raise SystemExit(f"the tool did not finish:\n{result.stdout}\n{result.stderr}")
-    print("\n".join(line for line in lines if line.startswith(("Killed:", "Test efficacy:"))))
+    totals = [line for line in lines if line.startswith("Killed:")]
+    if not totals:
+        raise SystemExit(f"{folder}: the tool did not finish:\n{result.stdout}\n{result.stderr}")
+    print(f"{folder}: {totals[0]}", flush=True)
     return [line for line in lines if line.startswith(("LIVED", "NOT COVERED"))]
 
 
@@ -189,7 +201,7 @@ KINDS = {"go": test_go, "python": test_python, "sql": test_sql}
 
 
 def main() -> int:
-    if len(sys.argv) != 2 or sys.argv[1] not in KINDS:
+    if len(sys.argv) < 2 or sys.argv[1] not in KINDS:
         print(__doc__)
         return 2
     with tempfile.TemporaryDirectory(prefix="tomato-mutation-", ignore_cleanup_errors=True) as work:

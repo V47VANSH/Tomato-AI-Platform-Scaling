@@ -92,3 +92,17 @@ The most important value: a mistake shows one team another team's data.
 | The caller's leaving | Every wait | `timing_test.go`, `plain_answer_test.go`, `streamed_answer_test.go`, program |
 | A connection that dies | Each of the twelve events of a stream | `sending_test.go` |
 | The body, by many callers at once | The list of requests | `request_log_test.go`, with the race detector |
+
+## A chat request and its answer
+
+Tests are in `gateway/internal/chat/`.
+
+| Set | Used | Test |
+|---|---|---|
+| By the caller, in a field we know | Sent to a provider | `request_test.go`: `ARequestLeavesAsItCame` |
+| By the caller, in a field we do not know, at any depth | Sent to a provider | same test, "unknown fields", "an agent's turns" |
+| By the caller, as 0 | Sent to a provider, and not taken for "missing" | same test, "zero is not nothing" |
+| By the caller, wrongly | The refusal: field, message, code | `RefusedRequests`; exactly at the limit: `ValuesAtTheLimitAreAccepted` |
+| By the caller, wrongly, with personal data | Any error, because errors are logged | `AnErrorNeverRepeatsTheCallersText` |
+| By a provider, in any field | Sent to the caller | `answer_test.go`: every recorded answer and every chunk |
+| By us, an error's code and status | The caller's SDK, which picks an exception by them | `errors_test.go`: `EachErrorAsTheCallerSeesIt` |
