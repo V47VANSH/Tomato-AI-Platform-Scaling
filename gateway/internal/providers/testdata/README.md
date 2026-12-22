@@ -9,7 +9,8 @@ using its quota.
 | `tool_call.json`, `streamed_tool_call.txt` | A call of the tool `lookup_order` |
 | `error_<status>.json` | An error, if one happened while recording |
 | `streamed_broken.txt` | A stream that broke in the middle, if one happened while recording |
-| `about.json` | The model, and the headers worth reading |
+| `refused_key.json`, `refused_model.json`, `refused_request.json` | The answer to a wrong key, an unknown model and a wrong role, asked on purpose |
+| `about.json` | The model, the headers worth reading, and the status of each refusal |
 
 `python scripts/record_provider_answers.py` records what is missing. Delete a file to record it again. Never edit one by hand: then it would no longer
 be what the provider sent.
@@ -31,4 +32,7 @@ All of them call their format OpenAI-compatible. These are the differences the a
 | Gemma | Reasoning is counted only in `total_tokens` | The cost is too low if we add prompt and answer |
 | Groq and OpenRouter | Reasoning is in a field of its own, `reasoning` | Lost, if we keep only the fields we know |
 | Gemini, broken stream | Status 200, some words, then a bare JSON error: no `data: ` before it and no `[DONE]` after it | Half an answer looks like a whole one |
+| Gemini, wrong key | Status 400 "bad request", not 401 | The caller is blamed for our key, and no other provider is tried |
+| OpenRouter, unknown model | Status 400, not 404 | Same |
+| OpenRouter, error | Holds the id of our account. The recorder hides it | A caller learns it, if we pass errors on whole |
 | Gemini, error | The error is inside a list: `[{"error": …}]` | The message is not found |

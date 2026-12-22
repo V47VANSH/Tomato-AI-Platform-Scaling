@@ -1,0 +1,28 @@
+# providers
+
+Sends a chat request to an LLM provider and returns the answer in OpenAI's form, whichever provider it was.
+
+There is one adapter for all providers, because all of them offer OpenAI's format ([decision](../../../docs/decisions/0005-provider-adapters-v1.md)).
+Each has habits that would break a caller's program. The [recorded answers](testdata/README.md) show them, and this folder repairs them.
+
+| File, in reading order | Job |
+|---|---|
+| `provider.go` | The interfaces: what the rest of the gateway may expect |
+| `failure.go` | The nine ways an attempt can fail |
+| `openai_format.go` | The adapter: sends a request, reads a whole answer |
+| `stream.go` | Reads an answer piece by piece |
+| `differences.go` | The repairs for a whole answer |
+| `streamed_differences.go` | The same repairs for a stream, which need a memory |
+| `refusal.go` | Reads an error, and decides whose fault it is |
+| `connection.go` | The network settings that all providers share |
+
+## Worth knowing
+
+- **`Stream` returns only when the first word is there.** Until then the gateway can still ask another provider without the caller noticing.
+- **The token count comes once, as the last piece**, also when the provider repeats it. Callers who did not ask for it do not get it; that is decided
+  outside.
+- **A caller sees a provider's message only when the request itself was wrong.** Other messages can describe our account.
+- **A failure says what happened, not what to do.** That is the job of `internal/resilience`.
+- **A streamed answer is read a few bytes past `[DONE]`.** Without that, Go opens a new connection for nearly every request.
+
+`pretend_connection_test.go` replaces the network in the unit tests. What needs a real one is in [tests/providers](../../tests/providers/network_test.go).

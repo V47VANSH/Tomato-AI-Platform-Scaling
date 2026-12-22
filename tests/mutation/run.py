@@ -24,7 +24,7 @@ GREMLINS = "github.com/go-gremlins/gremlins/cmd/gremlins@v0.10.1"
 COSMIC_RAY = "cosmic-ray==8.9.0"
 
 # Folders of Go code that must be protected by the tests beside it.
-GO_FOLDERS = ["mockprovider", "chat"]
+GO_FOLDERS = ["mockprovider", "chat", "providers"]
 
 COMMON = "packages/common/src/tomato_common"
 CONTROL_PLANE = "services/control_plane/src/control_plane"
@@ -45,6 +45,7 @@ ACCEPTED = {
     'tracing.py:23 ReplaceComparisonOperator_NotEq_Gt: if match and match["trace_id"] > EMPTY_TRACE_ID:': (
         "no id is smaller than one of only zeros, so 'not equal' and 'greater' mean the same"
     ),
+    "LIVED CONDITIONALS_BOUNDARY stream.go openAIStream.brokenOff": "one byte more or less of 4 MB for an error",
 }
 
 COPIES_AT_ONCE = 4
@@ -112,7 +113,17 @@ def test_go_folder(work: Path, folder: str) -> list[str]:
     if not totals:
         raise SystemExit(f"{folder}: the tool did not finish:\n{result.stdout}\n{result.stderr}")
     print(f"{folder}: {totals[0]}", flush=True)
-    return [line for line in lines if line.startswith(("LIVED", "NOT COVERED"))]
+    return [describe_go(line) for line in lines if line.startswith(("LIVED", "NOT COVERED"))]
+
+
+def describe_go(line: str) -> str:
+    """Shorten "LIVED X at stream.go:9:17 [internal/chat/stream.go:Stream.read:X#1]" to "LIVED X stream.go Stream.read".
+
+    Without line numbers, an entry of ACCEPTED stays right when the lines above it change.
+    """
+    found, _, place = line.partition(" at ")
+    _, file, function, _ = place.replace("[", ":").rsplit(":", 3)
+    return f"{found} {Path(file).name} {function}"
 
 
 # Python: one copy for each file, so that several can run at the same time.

@@ -20,6 +20,7 @@ Module layout and interfaces: [architecture](../docs/architecture-v1.md#gateway-
 |---|---|
 | [internal/mockprovider](internal/mockprovider/README.md) | The mock provider. Read it first; it is the smallest program here |
 | [internal/chat](internal/chat/README.md) | The shapes of requests, answers and errors, which all other parts of the gateway use |
+| [internal/providers](internal/providers/README.md) | Sends a request to a provider, and hides how providers differ |
 
 ## Rules for the code here
 

@@ -6,13 +6,14 @@ Run:  python scripts/record_provider_answers.py            all providers
 It records only what is missing, because each request uses the provider's free quota. To record an answer again, delete
 its file first. When a provider answers with an error, that is kept as well: every provider has its own way to say no.
 
-It reads the keys from .env, sends invented questions, and never writes a key. Look at the new files before you commit
-them.
+It reads the keys from .env, sends invented questions, and never writes a key or the id of our account. Look at the new
+files before you commit them.
 
 It uses only Python's standard library, so it runs before anything is installed.
 """
 
 import json
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -79,7 +80,12 @@ KINDS: dict[str, dict[str, Any]] = {
     "streamed.txt": {**WORDS_QUESTION, **STREAMED},
     "tool_call.json": TOOL_QUESTION,
     "streamed_tool_call.txt": {**TOOL_QUESTION, **STREAMED},
+    # Wrong on purpose. The gateway must know a mistake of ours, such as a wrong key, from a mistake of the caller.
+    "refused_key.json": WORDS_QUESTION,
+    "refused_model.json": {**WORDS_QUESTION, "model": "no-such-model"},
+    "refused_request.json": {"messages": [{"role": "no-such-role", "content": "Hello"}]},
 }
+WRONG_KEY = "this-is-not-a-key"
 
 
 def read_env_file() -> dict[str, str]:
@@ -117,7 +123,7 @@ def ask(source: Source, key: str, question: dict[str, Any]) -> Answer:
         response = error  # an answer like any other, with a status such as 429
     with response:
         text = response.read().decode("utf-8")
-        return Answer(response.status, text, choose_headers(dict(response.headers)))
+        return Answer(response.status, hide_account(text), choose_headers(dict(response.headers)))
 
 
 def choose_headers(headers: dict[str, str]) -> dict[str, str]:
@@ -144,7 +150,7 @@ def record(source: Source, settings: dict[str, str]) -> list[str]:
         if (folder / file_name).exists():
             continue
         try:
-            answer = ask(source, key, question)
+            answer = ask(source, WRONG_KEY if file_name == "refused_key.json" else key, question)
         except (urllib.error.URLError, TimeoutError) as error:
             problems.append(f"{source.folder}/{file_name}: {error}")
             continue
@@ -161,7 +167,7 @@ def record(source: Source, settings: dict[str, str]) -> list[str]:
 
 def choose_file_name(wanted: str, answer: Answer) -> str:
     """An answer that failed gets another name, so that it never passes for a good one."""
-    if answer.status != 200:
+    if answer.status != 200 and not wanted.startswith("refused_"):
         return f"error_{answer.status}.json"
 
     # A stream can begin with status 200 and still break. Only [DONE] at the end proves that it is complete.
@@ -180,8 +186,15 @@ def save(folder: Path, file_name: str, source: Source, answer: Answer) -> None:
     if about_path.exists():
         about = json.loads(about_path.read_text(encoding="utf-8"))
     about["headers"][file_name] = answer.headers
+    if file_name.startswith("refused_"):
+        about.setdefault("statuses", {})[file_name] = answer.status
     about_path.write_text(json.dumps(about, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"recorded {source.folder}/{file_name}", flush=True)
+
+
+def hide_account(text: str) -> str:
+    """Hide who we are at the provider. Matches "user_id":"user_abc" and keeps only the name of the field."""
+    return re.sub(r'("user_id":\s*)"[^"]*"', r'\1"[hidden]"', text)
 
 
 def contains_a_secret(text: str, settings: dict[str, str]) -> bool:

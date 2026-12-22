@@ -106,3 +106,22 @@ Tests are in `gateway/internal/chat/`.
 | By the caller, wrongly, with personal data | Any error, because errors are logged | `AnErrorNeverRepeatsTheCallersText` |
 | By a provider, in any field | Sent to the caller | `answer_test.go`: every recorded answer and every chunk |
 | By us, an error's code and status | The caller's SDK, which picks an exception by them | `errors_test.go`: `EachErrorAsTheCallerSeesIt` |
+
+## A provider's answer
+
+Tests are in `gateway/internal/providers/`; `network` is `gateway/tests/providers/network_test.go`.
+
+| Set | Used | Test |
+|---|---|---|
+| The words, thoughts and tool calls, by four real models | The caller's answer, whole and streamed | `recordings_test.go` |
+| A thought inside the answer, marked by Google or not | Kept out of the words, or left alone | `differences_test.go` |
+| The token count: once, twice, in every piece, without a total, without the thoughts | The count at the end, from which the cost is worked out | recordings; `FormsOfAGoodStream`, `CountingTokens` |
+| The number of a tool call: given, missing | Joining its pieces | `ToolCallsInPieces` |
+| The end: once, twice, missing | Whether the answer is whole | `FormsOfAGoodStream`, `StreamsThatBreak`, `TwoAnswersInOneStream` |
+| An error's status and words | Whose fault it is | `RecordedRefusals`, `WhoseFaultAStatusIs`, `AnswersThatAreNone` |
+| `Retry-After` in both forms, or nonsense | How long the model rests | `refusal_test.go` |
+| An error after status 200, before or after the first word | Whether another provider can still take over | `AFailureBeforeTheFirstWordComesFromStream`, `StreamsThatBreak`, `TheRecordedBrokenStream` |
+| The time until the first word, and until the end | The limits, one millisecond before and after | `TimeLimits`, with a pretend clock |
+| The caller's leaving, at three moments | The request to the provider | `WhenTheCallerLeaves`; network: `TheProviderNoticesThatTheCallerLeft` |
+| Our key | The provider's request, and nowhere else | `WhatTheProviderReceives`; network: `ARedirectIsNotFollowed` |
+| An open connection | The next request | network: `ConnectionsAreUsedAgain` |

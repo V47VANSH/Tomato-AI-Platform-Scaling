@@ -12,6 +12,20 @@
     },
     "streamed_tool_call.txt": {
       "content-type": "text/event-stream"
+    },
+    "refused_key.json": {
+      "content-type": "application/json; charset=UTF-8"
+    },
+    "refused_model.json": {
+      "content-type": "application/json; charset=UTF-8"
+    },
+    "refused_request.json": {
+      "content-type": "application/json; charset=UTF-8"
     }
+  },
+  "statuses": {
+    "refused_key.json": 400,
+    "refused_model.json": 404,
+    "refused_request.json": 400
   }
 }
