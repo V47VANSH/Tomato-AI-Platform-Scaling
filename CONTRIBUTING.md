@@ -77,6 +77,7 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | `python scripts/check_docs.py` | Checks links, versions, the change log and the decision index. Run it before every commit |
 | `python scripts/new_doc_version.py` | Starts a new version of a design document |
 | `go test ./...` in `gateway/` | Runs the Go tests. More Go commands: [gateway](gateway/README.md#commands) |
+| [Contract tests](tests/contract/README.md#run-them) | Call a running service with the official OpenAI SDK |
 | `docker compose down` | Stops the databases and keeps the data |
 | `docker compose down -v` | Stops them and **deletes the local data** |
 
