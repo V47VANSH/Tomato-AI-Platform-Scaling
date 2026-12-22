@@ -25,12 +25,13 @@ type answer struct {
 
 // answerInWords prepares the fixed answer. One word counts as one token, so a test can work out the usage itself.
 func answerInWords(chat chatRequest, receivedAt time.Time) answer {
-	pieces := splitIntoPieces(answerText)
+	text := answerText
+	pieces := splitIntoPieces(text)
 	return answer{
 		id:           newAnswerID(),
 		receivedAt:   receivedAt,
 		model:        chat.Model,
-		message:      answerMessage{Role: "assistant", Content: answerText},
+		message:      answerMessage{Role: "assistant", Content: &text},
 		pieces:       pieces,
 		finishReason: "stop",
 		usage:        countUsage(chat, len(pieces)),

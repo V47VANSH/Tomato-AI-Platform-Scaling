@@ -16,6 +16,15 @@ type chatRequest struct {
 	// Stream asks for the answer piece by piece.
 	Stream        bool          `json:"stream"`
 	StreamOptions streamOptions `json:"stream_options"`
+
+	// Tools are the functions the model may ask the caller to run.
+	Tools []offeredTool `json:"tools"`
+}
+
+type offeredTool struct {
+	Function struct {
+		Name string `json:"name"`
+	} `json:"function"`
 }
 
 type streamOptions struct {
@@ -72,8 +81,21 @@ type completionChoice struct {
 }
 
 type answerMessage struct {
-	Role    string `json:"role"`
-	Content string `json:"content"`
+	Role      string     `json:"role"`
+	Content   *string    `json:"content"` // null when the model calls a tool instead of speaking
+	ToolCalls []toolCall `json:"tool_calls,omitempty"`
+}
+
+// toolCall is the model asking the caller to run a function.
+type toolCall struct {
+	ID       string         `json:"id"`
+	Type     string         `json:"type"`
+	Function calledFunction `json:"function"`
+}
+
+type calledFunction struct {
+	Name      string `json:"name"`
+	Arguments string `json:"arguments"` // JSON inside a text, which is how OpenAI defined it
 }
 
 // chatChunk is one piece of a streamed answer.
@@ -94,8 +116,22 @@ type chunkChoice struct {
 
 // messagePiece is what one chunk adds to the message.
 type messagePiece struct {
-	Role    string `json:"role,omitempty"` // only in the first piece
-	Content string `json:"content,omitempty"`
+	Role      string          `json:"role,omitempty"` // only in the first piece
+	Content   string          `json:"content,omitempty"`
+	ToolCalls []toolCallPiece `json:"tool_calls,omitempty"`
+}
+
+// toolCallPiece adds to one tool call. Index says which one, because a real model may make several at once.
+type toolCallPiece struct {
+	Index    int           `json:"index"`
+	ID       string        `json:"id,omitempty"`   // only in the first piece
+	Type     string        `json:"type,omitempty"` // only in the first piece
+	Function functionPiece `json:"function"`
+}
+
+type functionPiece struct {
+	Name      string `json:"name,omitempty"` // only in the first piece
+	Arguments string `json:"arguments"`
 }
 
 type tokenUsage struct {

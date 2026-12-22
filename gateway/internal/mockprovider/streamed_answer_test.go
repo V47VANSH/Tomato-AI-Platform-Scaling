@@ -68,7 +68,7 @@ func TestStreamedWordsGiveTheSameText(t *testing.T) {
 	if role := chunks[0].Choices[0].Delta.Role; role != "assistant" {
 		t.Errorf("the first piece has the role %q", role)
 	}
-	if reason := chunks[9].Choices[0].FinishReason; reason == nil || *reason != "stop" { // *reason is the text that the pointer leads to
+	if reason := chunks[9].Choices[0].FinishReason; reason == nil || *reason != "stop" {
 		t.Error("the last chunk does not say why the answer ended")
 	}
 }

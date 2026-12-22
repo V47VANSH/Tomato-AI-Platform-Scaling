@@ -14,9 +14,10 @@ The model name in the request chooses the behaviour, so tests can run at the sam
 | Model | Behaviour |
 |---|---|
 | `mock-ok` | Says "This is a fixed answer from the mock provider." |
+| `mock-tool-call` | Calls the first tool in the request with the arguments `{"mock_argument": "mock value"}`. When the last message is a tool's result, it answers in words, so an agent's loop ends |
 | anything else | 404, so a wrong name in a test is noticed |
 
-One word counts as one token, so a test can work out the usage itself.
+One word, or one piece of a tool call, counts as one token, so a test can work out the usage itself.
 
 ## Files, in reading order
 
@@ -25,6 +26,7 @@ One word counts as one token, so a test can work out the usage itself.
 | `server.go` | Connects each address to the function that answers it |
 | `chat.go` | Reads a chat request and picks a behaviour from the model name |
 | `answer.go` | Prepares what is said, and counts tokens |
+| `tool_call.go` | Prepares an answer that calls a tool |
 | `plain_answer.go` | Sends the whole answer at once |
 | `streamed_answer.go` | Sends the same answer word by word |
 | `openai_format.go` | The shapes of requests, answers and errors |

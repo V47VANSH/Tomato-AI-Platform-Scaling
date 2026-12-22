@@ -23,8 +23,11 @@ func TestPlainAnswer(t *testing.T) {
 		t.Fatalf("got %d choices, expected 1", len(completion.Choices))
 	}
 	choice := completion.Choices[0]
-	if choice.Message.Role != "assistant" || choice.Message.Content != answerText || choice.FinishReason != "stop" {
+	if choice.Message.Role != "assistant" || choice.FinishReason != "stop" {
 		t.Errorf("wrong choice: %+v", choice)
+	}
+	if content := choice.Message.Content; content == nil || *content != answerText { // *content is the text the pointer leads to
+		t.Error("the answer does not hold the fixed text")
 	}
 	if expected := (tokenUsage{PromptTokens: 4, CompletionTokens: 9, TotalTokens: 13}); completion.Usage != expected {
 		t.Errorf("usage is %+v, expected %+v", completion.Usage, expected)
