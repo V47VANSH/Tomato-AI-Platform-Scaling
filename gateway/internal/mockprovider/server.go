@@ -8,6 +8,7 @@ import "net/http"
 // mockProvider holds what the functions that answer requests share.
 type mockProvider struct {
 	settings Settings
+	received requestLog
 }
 
 // NewServer connects each address to the function that answers it, as routes do in FastAPI.
@@ -19,6 +20,8 @@ func NewServer(settings Settings) http.Handler {
 	addresses := http.NewServeMux()
 	addresses.HandleFunc("GET /health", sayHealthy)
 	addresses.HandleFunc("POST /v1/chat/completions", provider.answerChat)
+	addresses.HandleFunc("GET /mock/requests", provider.showRequests)
+	addresses.HandleFunc("DELETE /mock/requests", provider.clearRequests)
 	return addresses
 }
 

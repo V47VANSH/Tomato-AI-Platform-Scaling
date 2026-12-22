@@ -24,6 +24,7 @@ func (provider *mockProvider) answerChat(response http.ResponseWriter, request *
 		sendUnreadableBody(response, err)
 		return
 	}
+	provider.received.add(request.Header, body, receivedAt) // before reading it, so that broken requests are listed too
 
 	chat, err := readChatRequest(body)
 	if err != nil {

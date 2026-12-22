@@ -7,6 +7,8 @@ Start it from `gateway/` with `go run ./cmd/mockprovider`, then open http://loca
 | Address | Does |
 |---|---|
 | `POST /v1/chat/completions` | Answers in the OpenAI format, whole or streamed |
+| `GET /mock/requests` | Lists the chat requests it received, oldest first |
+| `DELETE /mock/requests` | Clears that list |
 | `GET /health` | Says it is running |
 
 The model name in the request chooses the behaviour, so tests can run at the same time without sharing a setting:
@@ -23,6 +25,11 @@ The model name in the request chooses the behaviour, so tests can run at the sam
 
 One word, or one piece of a tool call, counts as one token, so a test can work out the usage itself.
 
+## The list of requests
+
+It proves what reached a provider, such as that no phone number did. Each entry has the exact text of the body and all headers, but the caller's key is
+replaced by `[hidden]`. The list grows until it is cleared: dropping old entries silently could make such a proof wrong. Clear it between tests.
+
 ## Files, in reading order
 
 | File | Job |
@@ -34,6 +41,7 @@ One word, or one piece of a tool call, counts as one token, so a test can work o
 | `plain_answer.go` | Sends the whole answer at once |
 | `streamed_answer.go` | Sends the same answer word by word |
 | `failures.go` | The four ways to fail |
+| `request_log.go` | Remembers every chat request, shows the list and clears it |
 | `openai_format.go` | The shapes of requests, answers and errors |
 | `timing.go` | When each word is due, and waiting for it |
 | `sending.go` | Sends JSON and errors |
