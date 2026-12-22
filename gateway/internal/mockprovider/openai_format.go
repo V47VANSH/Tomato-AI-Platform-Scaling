@@ -1,0 +1,86 @@
+package mockprovider
+
+import "encoding/json"
+
+// This file holds the shapes of the OpenAI chat format, like Pydantic models. The text after each field, such as
+// `json:"model"`, is its name in JSON.
+//
+// The mock provider has its own copy of these shapes on purpose. If it shared them with the gateway, a mistake in them
+// would be made on both sides and no test could notice it.
+
+// chatRequest holds the parts of a request that change what the mock provider does. Other fields are allowed and ignored.
+type chatRequest struct {
+	Model    string           `json:"model"`
+	Messages []requestMessage `json:"messages"`
+}
+
+type requestMessage struct {
+	Role string `json:"role"`
+
+	// Content is either a text or a list of parts, so it stays unread JSON until text() looks at it.
+	Content json.RawMessage `json:"content"`
+}
+
+// contentPart is one element of a message such as [{"type": "text", "text": "Hello"}, {"type": "image_url", ...}].
+type contentPart struct {
+	Text string `json:"text"`
+}
+
+// text returns what the message says. Parts that are not text, such as images, count as nothing.
+//
+// "(message requestMessage)" before the name makes this a method of requestMessage, like self in Python.
+func (message requestMessage) text() string {
+	var wholeText string
+	if json.Unmarshal(message.Content, &wholeText) == nil {
+		return wholeText
+	}
+
+	var parts []contentPart
+	if json.Unmarshal(message.Content, &parts) != nil {
+		return ""
+	}
+	joined := ""
+	for _, part := range parts {
+		joined += part.Text + " "
+	}
+	return joined
+}
+
+// chatCompletion is a whole answer, sent in one piece.
+type chatCompletion struct {
+	ID      string             `json:"id"`
+	Object  string             `json:"object"`
+	Created int64              `json:"created"` // seconds since 1970
+	Model   string             `json:"model"`
+	Choices []completionChoice `json:"choices"`
+	Usage   tokenUsage         `json:"usage"`
+}
+
+type completionChoice struct {
+	Index        int           `json:"index"`
+	Message      answerMessage `json:"message"`
+	FinishReason string        `json:"finish_reason"`
+}
+
+type answerMessage struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
+}
+
+type tokenUsage struct {
+	PromptTokens     int `json:"prompt_tokens"`
+	CompletionTokens int `json:"completion_tokens"`
+	TotalTokens      int `json:"total_tokens"`
+}
+
+// errorAnswer is the shape of every error, so that the official SDKs raise the right exception.
+type errorAnswer struct {
+	Error errorDetails `json:"error"`
+}
+
+type errorDetails struct {
+	Message string  `json:"message"`
+	Type    string  `json:"type"`
+	Param   *string `json:"param"` // always null here. A pointer can be nil, which becomes null in JSON
+	Code    string  `json:"code"`
+}

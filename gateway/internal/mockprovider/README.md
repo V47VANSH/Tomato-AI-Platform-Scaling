@@ -4,11 +4,31 @@ A pretend LLM provider for tests: it speaks the OpenAI format and always behaves
 
 Start it from `gateway/` with `go run ./cmd/mockprovider`, then open http://localhost:8900/health.
 
+| Address | Does |
+|---|---|
+| `POST /v1/chat/completions` | Answers in the OpenAI format |
+| `GET /health` | Says it is running |
+
+The model name in the request chooses the behaviour, so tests can run at the same time without sharing a setting:
+
+| Model | Behaviour |
+|---|---|
+| `mock-ok` | Says "This is a fixed answer from the mock provider." |
+| anything else | 404, so a wrong name in a test is noticed |
+
+One word counts as one token, so a test can work out the usage itself.
+
 ## Files, in reading order
 
 | File | Job |
 |---|---|
 | `server.go` | Connects each address to the function that answers it |
+| `chat.go` | Reads a chat request and picks a behaviour from the model name |
+| `answer.go` | Prepares what is said, and counts tokens |
+| `plain_answer.go` | Sends the whole answer at once |
+| `openai_format.go` | The shapes of requests, answers and errors |
+| `timing.go` | When each word is due, and waiting for it |
+| `sending.go` | Sends JSON and errors |
 | `settings.go` | Reads the settings below |
 
 Each `_test.go` file tests the file it is named after.
