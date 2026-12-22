@@ -1,0 +1,15 @@
+# Format and lint rules for all Python in this repository: platform/, scripts/ and tests/.
+line-length = 120
+target-version = "py313"
+
+[lint]
+# E, F: likely mistakes. I: order of imports. B: common traps. UP: old ways of writing things.
+# S: security. ANN: missing types. SIM: needlessly complicated code.
+select = ["E", "F", "I", "B", "UP", "S", "ANN", "SIM"]
+
+[lint.per-file-ignores]
+# Small helpers that run on our own PC and in CI. They start Git and Docker, and open fixed addresses.
+"scripts/**" = ["ANN", "S310", "S603"]
+# Tests are made of asserts, and their passwords are invented.
+"**/tests/**" = ["S101", "S105", "S106"]
+"tests/**" = ["S101"]

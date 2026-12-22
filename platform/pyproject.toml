@@ -1,0 +1,32 @@
+# The workspace: one lock file and one set of tools for every Python service.
+# Each package lists what it needs itself in its own pyproject.toml.
+
+[project]
+name = "tomato-platform"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*", "services/*"]
+
+[dependency-groups]
+dev = [
+  "httpx2==2.18.1", # FastAPI's test client is built on it
+  "mypy==2.5.0",
+  "pytest==9.2.0",
+  "ruff==0.17.8",
+]
+
+[tool.mypy]
+strict = true
+files = ["packages", "services"]
+
+[tool.pytest.ini_options]
+testpaths = ["packages", "services"]
+# Several packages may have a test file with the same name.
+addopts = ["--import-mode=importlib"]
+# A warning today is an error after the next upgrade.
+filterwarnings = ["error"]

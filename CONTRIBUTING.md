@@ -66,6 +66,7 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | 5433, 6380 | Our Postgres and Redis. The usual 5432 and 6379 are left free for other software |
 | 8090, 8091 | Gateway, ingester health |
 | 8000, 8100, 8200, 8300 | Control plane, MCP gateway, agent runtime, embedder |
+| 8001 | Control plane, internal: for our own services and monitoring, never published |
 | 8900, 3000 | Mock provider, console |
 
 ## Commands
@@ -77,6 +78,7 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | `python scripts/check_docs.py` | Checks links, versions, the change log and the decision index. Run it before every commit |
 | `python scripts/new_doc_version.py` | Starts a new version of a design document |
 | `go test ./...` in `gateway/` | Runs the Go tests. More Go commands: [gateway](gateway/README.md#commands) |
+| `uv run pytest` in `platform/` | Runs the Python tests. More Python commands: [platform](platform/README.md#commands) |
 | [Contract tests](tests/contract/README.md#run-them) | Call a running service with the official OpenAI SDK |
 | `python scripts/record_provider_answers.py` | Records missing [answers of real providers](gateway/internal/providers/testdata/README.md). Uses their free quota |
 | `docker compose down` | Stops the databases and keeps the data |

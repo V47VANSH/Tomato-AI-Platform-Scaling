@@ -9,7 +9,10 @@ from openai import OpenAI
 from openai.types.chat import ChatCompletionToolParam, ChatCompletionUserMessageParam
 from openai.types.completion_usage import CompletionUsage
 
-QUESTION: ChatCompletionUserMessageParam = {"role": "user", "content": "What is the status of order 1042? Use the tool if you have one."}
+QUESTION: ChatCompletionUserMessageParam = {
+    "role": "user",
+    "content": "What is the status of order 1042? Use the tool if you have one.",
+}
 
 LOOKUP_ORDER: ChatCompletionToolParam = {
     "type": "function",

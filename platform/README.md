@@ -11,11 +11,26 @@ One `uv` workspace. Each service is its own package; shared database models live
 
 **Rule:** no package here calls an LLM provider directly. Everything goes through the gateway with a team key.
 
-Layers inside each package: [architecture](../docs/architecture-v1.md#python-and-console-structure). Not implemented yet.
+Layers inside each package: [architecture](../docs/architecture-v1.md#python-and-console-structure).
 
-## Starting point for the first code
+**Built so far:** [common](packages/common/README.md) and the frame of the [control plane](services/control_plane/README.md). Read them in that order.
 
-- Python 3.13. One `pyproject.toml` here lists the packages of the workspace; each package has its own beside its code.
-- Libraries: FastAPI, Pydantic, SQLAlchemy 2, Alembic, `asyncpg`, `httpx`, `prometheus-client`. Tests use `pytest`.
+## Rules for the code here
+
+- Python 3.13. `pyproject.toml` here lists the packages of the workspace and the tools; each package has its own beside its code. Versions are exact, and
+  `uv.lock` fixes everything below them.
+- Libraries: FastAPI, Pydantic, SQLAlchemy 2, Alembic, `asyncpg`, `prometheus-client`. Tests use `pytest`.
 - Shared code, such as logging that removes secrets, goes in `packages/common`. Database models go in `packages/database`.
-- Services are in `services/<name>`, for example `services/control_plane`, with the four layers linked above.
+- Services are in `services/<name>`, for example `services/control_plane`, with the layers linked above.
+
+## Commands
+
+Run them in this folder.
+
+| Command | Does |
+|---|---|
+| `uv sync --all-packages` | Installs everything into `.venv` |
+| `uv run pytest` | Runs every test |
+| `uv run mypy` | Checks the types |
+| `uv run ruff check ..` and `uv run ruff format ..` | Finds mistakes, and formats all Python in the repository |
+| `uv run python -m control_plane` | Starts the control plane on ports 8000 and 8001 |

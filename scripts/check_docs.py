@@ -170,7 +170,9 @@ def main():
 
     for problem in problems:
         print(problem)
-    print(f"{len(files)} files checked, {len(design_documents)} of them design documents, {len(problems)} problems found")
+    print(
+        f"{len(files)} files checked, {len(design_documents)} of them design documents, {len(problems)} problems found"
+    )
     return 1 if problems else 0
 
 

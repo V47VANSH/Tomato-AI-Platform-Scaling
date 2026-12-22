@@ -18,7 +18,7 @@ def client(pytestconfig: pytest.Config) -> OpenAI:
     """The official SDK with nothing changed but the address, which is all a product team has to change."""
     return OpenAI(
         base_url=pytestconfig.getoption("--address") + "/v1",
-        # From the environment, because a command stays visible in the terminal's history. The mock provider needs no key.
+        # From the environment, because a command stays visible in the terminal's history. The mock needs no key.
         api_key=os.environ.get("CONTRACT_API_KEY", "no-key-needed"),
         timeout=60,
         # A hidden second attempt could turn a failure into a pass.
