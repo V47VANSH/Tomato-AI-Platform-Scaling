@@ -76,6 +76,7 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | `python scripts/check_databases.py` | Checks that they have the designed layout |
 | `python scripts/check_docs.py` | Checks links, versions, the change log and the decision index. Run it before every commit |
 | `python scripts/new_doc_version.py` | Starts a new version of a design document |
+| `go test ./...` in `gateway/` | Runs the Go tests. More Go commands: [gateway](gateway/README.md#commands) |
 | `docker compose down` | Stops the databases and keeps the data |
 | `docker compose down -v` | Stops them and **deletes the local data** |
 

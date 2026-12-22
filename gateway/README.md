@@ -12,23 +12,22 @@ Four programs from one Go module:
 **May depend on:** Redis, the embedder, the `cache` schema, the control plane's settings snapshot.
 **Must not:** read the `control` schema, or make a caller wait for telemetry.
 
-Module layout and interfaces: [architecture](../docs/architecture-v1.md#gateway-modules). Not implemented yet.
+Module layout and interfaces: [architecture](../docs/architecture-v1.md#gateway-modules).
 
-## Starting point for the first code
+**Built so far:** the [mock provider](internal/mockprovider/README.md). Read it first; it is the smallest program here.
 
-- Module name: `tomato-ai-platform/gateway`. Go 1.27.
+## Rules for the code here
+
 - Use the standard library first: `net/http`, `log/slog`, `encoding/json`, `testing`. A new dependency needs a reason in the commit.
 - `cmd/<program>/main.go` only reads settings, connects the parts and starts. The work is in `internal/`.
 
-The mock provider lives in `internal/mockprovider/` and listens on port 8900:
+## Commands
 
-| Address | Does |
+Run them in this folder.
+
+| Command | Does |
 |---|---|
-| `POST /v1/chat/completions` | Answers in the OpenAI format, plain or streamed. If the request has `tools`, it can answer with a tool call |
-| `GET /mock/requests` | Lists the requests it received, so a test can prove that personal data never arrived |
-| `DELETE /mock/requests` | Clears that list |
-| `GET /health` | Says it is running |
-
-The model name in a request chooses the behaviour, so tests can run side by side without shared settings: `mock-ok`, `mock-tool-call`,
-`mock-error-429`, `mock-error-500`, `mock-timeout`, `mock-breaks-midway`. The delays before the first word and between words are settings,
-because the load test must know them exactly.
+| `go test ./...` | Runs every test. `./...` means this folder and all below it |
+| `go vet ./...` | Finds likely mistakes |
+| `gofmt -l .` | Lists files that are not formatted; `gofmt -w .` formats them |
+| `go run ./cmd/mockprovider` | Starts the mock provider on port 8900 |
