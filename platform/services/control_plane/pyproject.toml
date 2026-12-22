@@ -4,8 +4,11 @@ version = "0.1.0"
 description = "Owns all settings and the console's API"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+  "alembic==1.20.1",
   "fastapi==0.168.4",
+  "psycopg[binary]==3.3.10",
   "pydantic-settings==2.16.4",
+  "sqlalchemy==2.1.10",
   "tomato-common",
   "uvicorn==0.58.0",
 ]

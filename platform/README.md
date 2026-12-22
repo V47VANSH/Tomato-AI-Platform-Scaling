@@ -13,13 +13,14 @@ One `uv` workspace. Each service is its own package; shared database models live
 
 Layers inside each package: [architecture](../docs/architecture-v1.md#python-and-console-structure).
 
-**Built so far:** [common](packages/common/README.md) and the frame of the [control plane](services/control_plane/README.md). Read them in that order.
+**Built so far:** [common](packages/common/README.md) and the frame and tables of the [control plane](services/control_plane/README.md). Read them in that order.
 
 ## Rules for the code here
 
 - Python 3.13. `pyproject.toml` here lists the packages of the workspace and the tools; each package has its own beside its code. Versions are exact, and
   `uv.lock` fixes everything below them.
-- Libraries: FastAPI, Pydantic, SQLAlchemy 2, Alembic, `asyncpg`, `prometheus-client`. Tests use `pytest`.
+- Libraries: FastAPI, Pydantic, SQLAlchemy 2, Alembic, `asyncpg`, `prometheus-client`. Migrations use `psycopg`, which can run a file of several
+  statements. Tests use `pytest`.
 - Shared code, such as logging that removes secrets, goes in `packages/common`. Database models go in `packages/database`.
 - Services are in `services/<name>`, for example `services/control_plane`, with the layers linked above.
 
@@ -30,7 +31,8 @@ Run them in this folder.
 | Command | Does |
 |---|---|
 | `uv sync --all-packages` | Installs everything into `.venv` |
-| `uv run pytest` | Runs every test |
+| `uv run pytest` | Runs every test. The [database tests](services/control_plane/tests/database/README.md) need Docker |
 | `uv run mypy` | Checks the types |
 | `uv run ruff check ..` and `uv run ruff format ..` | Finds mistakes, and formats all Python in the repository |
+| `uv run --env-file ../.env python -m control_plane.database` | Creates the database users and brings the [tables](services/control_plane/src/control_plane/database/README.md) up to date |
 | `uv run python -m control_plane` | Starts the control plane on ports 8000 and 8001 |

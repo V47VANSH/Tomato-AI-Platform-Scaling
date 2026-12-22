@@ -75,6 +75,7 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 |---|---|
 | `docker compose up -d --wait` | Starts the databases |
 | `python scripts/check_databases.py` | Checks that they have the designed layout |
+| `uv run --env-file ../.env python -m control_plane.database` in `platform/` | Creates the tables and database users, or brings them up to date |
 | `python scripts/check_docs.py` | Checks links, versions, the change log and the decision index. Run it before every commit |
 | `python scripts/new_doc_version.py` | Starts a new version of a design document |
 | `go test ./...` in `gateway/` | Runs the Go tests. More Go commands: [gateway](gateway/README.md#commands) |

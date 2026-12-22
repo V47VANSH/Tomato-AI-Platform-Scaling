@@ -1,6 +1,6 @@
 # control_plane
 
-Owns all settings: teams, people, keys, models, routes. So far it is only the frame: it starts, says that it is healthy, and reports metrics.
+Owns all settings: teams, people, keys, models, routes. So far it has its tables, and a frame that starts, says that it is healthy and reports metrics.
 
 ## Files, in reading order
 
@@ -9,6 +9,7 @@ Owns all settings: teams, people, keys, models, routes. So far it is only the fr
 | `src/control_plane/__main__.py` | Reads the settings and starts both apps |
 | `src/control_plane/apps.py` | The public app and the internal one |
 | `src/control_plane/settings.py` | What can be chosen at the start |
+| [`src/control_plane/database/`](src/control_plane/database/README.md) | The tables, the rules that keep teams apart, and the database users |
 
 The code grows in layers, `api` → `services` → `domain`, as the [architecture](../../../docs/architecture-v1.md#python-and-console-structure) describes.
 

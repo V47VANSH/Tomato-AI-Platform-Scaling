@@ -1,0 +1,13 @@
+# Database tests
+
+They need Docker. Each run starts its own empty Postgres in memory, of the version in `compose.yaml`, and removes it at the end. Your local data is
+not touched.
+
+| File | Proves that |
+|---|---|
+| `test_team_isolation.py` | A team sees and changes only its own, even when our code forgets to filter |
+| `test_default_roles.py` | The default roles say what [the decision](../../../../../docs/decisions/0015-roles-and-permissions-v1.md) says |
+| `test_migrations.py` | Migrations run forwards and backwards, and the users have no special powers |
+| `throwaway_server.py`, `teams.py`, `conftest.py` | Helpers: the server, teams to test with, and what all tests share |
+
+A test logs in as the real database user of a service, because an administrator is not bound by any of the rules.

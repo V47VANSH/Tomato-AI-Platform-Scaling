@@ -1,0 +1,70 @@
+"""Teams for the tests, made with the same rights our services will have."""
+
+import uuid
+from dataclasses import dataclass
+
+import psycopg
+
+from .throwaway_server import Database
+
+
+@dataclass
+class Team:
+    """A team with one person, one role and one route of its own, and one key."""
+
+    id: uuid.UUID
+    person: uuid.UUID
+    role: uuid.UUID
+    route: uuid.UUID
+    key: uuid.UUID
+
+
+def create_team(database: Database) -> Team:
+    """Create a team with the same rights our services will have: the platform makes it, and the team does the rest."""
+    unique = uuid.uuid4().hex
+    person = uuid.uuid4()
+    with database.transaction("control_platform") as platform:
+        platform.execute("INSERT INTO control.users VALUES (%s, %s, 'Asha')", [person, f"{unique}@example.com"])
+        team = insert(platform, "INSERT INTO control.teams (slug, name) VALUES (%s, %s) RETURNING id", unique, unique)
+
+    with database.transaction("control_app", team) as app:
+        role = insert(app, "INSERT INTO control.roles (team_id, name) VALUES (%s, 'Tester') RETURNING id", team)
+        app.execute("INSERT INTO control.role_permissions VALUES (%s, %s, 'usage.read')", [role, team])
+        app.execute("INSERT INTO control.team_members VALUES (%s, %s, %s)", [team, person, role])
+        route = insert(
+            app,
+            "INSERT INTO control.routes (team_id, name, strategy) VALUES (%s, 'chat', 'cheapest') RETURNING id",
+            team,
+        )
+        key = insert_key(app, team, role_id=role)
+    return Team(team, person, role, route, key)
+
+
+def insert(connection: psycopg.Connection, statement: str, *values: object) -> uuid.UUID:
+    """Run an INSERT that ends with "RETURNING id"."""
+    row = connection.execute(statement.encode(), values).fetchone()
+    assert row is not None
+    assert isinstance(row[0], uuid.UUID)
+    return row[0]
+
+
+def insert_key(connection: psycopg.Connection, team: uuid.UUID, **changes: object) -> uuid.UUID:
+    """Insert an ordinary application key, with some columns changed."""
+    columns: dict[str, object] = {
+        "team_id": team,
+        "owner_kind": "application",
+        "name": "chat",
+        "prefix": "tmt_Test",
+        "key_hash": uuid.uuid4().hex * 2,
+        "uses": ["models"],
+        "application": "support-chat",
+        "environment": "production",
+        **changes,
+    }
+    names = ", ".join(columns)
+    places = ", ".join(["%s"] * len(columns))
+    return insert(
+        connection,
+        f"INSERT INTO control.api_keys ({names}) VALUES ({places}) RETURNING id",  # noqa: S608
+        *columns.values(),
+    )
