@@ -1,0 +1,20 @@
+# Changes to the main compose.yaml for load tests. run.py starts both files together as a project of its own, so your
+# local data and a running platform are not touched. No port is published; the load comes from inside the network.
+#
+# The limits are the sizes planned for the launch (docs/operations, "Size of each service"). Without them a result would
+# say how big this computer is, and not how much one copy of a service can do.
+services:
+  postgres:
+    ports: !reset []
+    cpus: 2
+    mem_limit: 2g
+  redis:
+    ports: !reset []
+  control-plane:
+    ports: !reset []
+    cpus: 0.5
+    mem_limit: 512m
+  mock-provider:
+    ports: !reset []
+    cpus: 2
+    mem_limit: 1g
