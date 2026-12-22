@@ -1,7 +1,7 @@
 """Record one real answer of each kind from every provider, as test data for the gateway.
 
 Run:  python scripts/record_provider_answers.py            all providers
-      python scripts/record_provider_answers.py groq zai   only these
+      python scripts/record_provider_answers.py groq       only this one
 
 It records only what is missing, because each request uses the provider's free quota. To record an answer again, delete
 its file first. When a provider answers with an error, that is kept as well: every provider has its own way to say no.
@@ -51,7 +51,6 @@ SOURCES = [
         "OPENROUTER_API_KEY",
         "nvidia/nemotron-3.5-lightning:free",
     ),
-    Source("zai", "https://api.z.ai/api/paas/v4/chat/completions", "ZAI_API_KEY", "glm-4.7-flash"),
 ]
 
 WORDS_QUESTION = {"messages": [{"role": "user", "content": "In one short sentence: what is a refund?"}]}
