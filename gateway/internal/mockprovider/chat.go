@@ -36,6 +36,14 @@ func (provider *mockProvider) answerChat(response http.ResponseWriter, request *
 		provider.sendAnswer(response, request, chat, answerInWords(chat, receivedAt))
 	case "mock-tool-call":
 		provider.answerWithTool(response, request, chat, receivedAt)
+	case "mock-error-429":
+		failWithTooManyRequests(response)
+	case "mock-error-500":
+		failWithServerError(response)
+	case "mock-timeout":
+		failWithSilence(request)
+	case "mock-breaks-midway":
+		provider.failMidway(response, request, chat, answerInWords(chat, receivedAt))
 	default:
 		// A strict answer, so that a wrong name in a test is noticed.
 		message := fmt.Sprintf("The mock provider has no model named %q.", chat.Model)
