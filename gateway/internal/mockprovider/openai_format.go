@@ -12,6 +12,15 @@ import "encoding/json"
 type chatRequest struct {
 	Model    string           `json:"model"`
 	Messages []requestMessage `json:"messages"`
+
+	// Stream asks for the answer piece by piece.
+	Stream        bool          `json:"stream"`
+	StreamOptions streamOptions `json:"stream_options"`
+}
+
+type streamOptions struct {
+	// IncludeUsage asks for the token count in one more chunk at the end.
+	IncludeUsage bool `json:"include_usage"`
 }
 
 type requestMessage struct {
@@ -65,6 +74,28 @@ type completionChoice struct {
 type answerMessage struct {
 	Role    string `json:"role"`
 	Content string `json:"content"`
+}
+
+// chatChunk is one piece of a streamed answer.
+type chatChunk struct {
+	ID      string        `json:"id"`
+	Object  string        `json:"object"`
+	Created int64         `json:"created"`
+	Model   string        `json:"model"`
+	Choices []chunkChoice `json:"choices"`
+	Usage   *tokenUsage   `json:"usage,omitempty"` // omitempty leaves the field out when there is nothing in it
+}
+
+type chunkChoice struct {
+	Index        int          `json:"index"`
+	Delta        messagePiece `json:"delta"`
+	FinishReason *string      `json:"finish_reason"` // null until the last piece
+}
+
+// messagePiece is what one chunk adds to the message.
+type messagePiece struct {
+	Role    string `json:"role,omitempty"` // only in the first piece
+	Content string `json:"content,omitempty"`
 }
 
 type tokenUsage struct {

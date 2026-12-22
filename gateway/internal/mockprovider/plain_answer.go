@@ -5,10 +5,10 @@ import (
 	"net/http"
 )
 
-// sendPlainAnswer sends the whole answer as one JSON document, at the moment the last word would be ready.
+// sendPlainAnswer sends the whole answer as one JSON document, at the moment the last piece of a stream would leave.
 func (provider *mockProvider) sendPlainAnswer(response http.ResponseWriter, request *http.Request, reply answer) {
-	lastWord := reply.usage.CompletionTokens - 1
-	if !waitUntil(request.Context(), provider.settings.dueTime(reply.receivedAt, lastWord)) {
+	lastPiece := len(reply.pieces) - 1
+	if !waitUntil(request.Context(), provider.settings.dueTime(reply.receivedAt, lastPiece)) {
 		slog.Info("the caller left before the answer was ready", "answer", reply.id)
 		return
 	}

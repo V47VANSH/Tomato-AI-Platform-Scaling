@@ -33,11 +33,20 @@ func (provider *mockProvider) answerChat(response http.ResponseWriter, request *
 
 	switch chat.Model {
 	case "mock-ok":
-		provider.sendPlainAnswer(response, request, answerInWords(chat, receivedAt))
+		provider.sendAnswer(response, request, chat, answerInWords(chat, receivedAt))
 	default:
 		// A strict answer, so that a wrong name in a test is noticed.
 		message := fmt.Sprintf("The mock provider has no model named %q.", chat.Model)
 		sendError(response, http.StatusNotFound, "invalid_request_error", "model_not_found", message)
+	}
+}
+
+// sendAnswer sends the answer the way the caller asked for it.
+func (provider *mockProvider) sendAnswer(response http.ResponseWriter, request *http.Request, chat chatRequest, reply answer) {
+	if chat.Stream {
+		provider.sendStreamedAnswer(response, request, reply, chat.StreamOptions.IncludeUsage)
+	} else {
+		provider.sendPlainAnswer(response, request, reply)
 	}
 }
 

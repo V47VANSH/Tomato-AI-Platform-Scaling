@@ -6,7 +6,7 @@ Start it from `gateway/` with `go run ./cmd/mockprovider`, then open http://loca
 
 | Address | Does |
 |---|---|
-| `POST /v1/chat/completions` | Answers in the OpenAI format |
+| `POST /v1/chat/completions` | Answers in the OpenAI format, whole or streamed |
 | `GET /health` | Says it is running |
 
 The model name in the request chooses the behaviour, so tests can run at the same time without sharing a setting:
@@ -26,6 +26,7 @@ One word counts as one token, so a test can work out the usage itself.
 | `chat.go` | Reads a chat request and picks a behaviour from the model name |
 | `answer.go` | Prepares what is said, and counts tokens |
 | `plain_answer.go` | Sends the whole answer at once |
+| `streamed_answer.go` | Sends the same answer word by word |
 | `openai_format.go` | The shapes of requests, answers and errors |
 | `timing.go` | When each word is due, and waiting for it |
 | `sending.go` | Sends JSON and errors |
