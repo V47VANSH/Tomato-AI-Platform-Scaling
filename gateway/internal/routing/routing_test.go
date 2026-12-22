@@ -1,0 +1,180 @@
+package routing
+
+import (
+	"fmt"
+	"math"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+)
+
+func names(candidates []Candidate) string {
+	var list []string
+	for _, candidate := range candidates {
+		list = append(list, candidate.Model)
+	}
+	return strings.Join(list, " ")
+}
+
+func order(t *testing.T, strategyName string, candidates []Candidate, situation Situation) string {
+	t.Helper()
+	strategy, exists := Find(strategyName)
+	if !exists {
+		t.Fatalf("there is no strategy %q", strategyName)
+	}
+	before := names(candidates)
+	ordered := strategy.Order(candidates, situation)
+	if names(candidates) != before {
+		t.Error("the route itself was changed, which other requests use at the same time")
+	}
+	return names(ordered)
+}
+
+func TestWhoCanServeARequest(t *testing.T) {
+	candidates := []Candidate{
+		{Model: "small", ContextWindow: 1000},
+		{Model: "tools", ContextWindow: 1000, SupportsTools: true},
+		{Model: "large", ContextWindow: 1001},
+	}
+	cases := []struct {
+		needs    Needs
+		expected string
+	}{
+		{Needs{}, "small tools large"},
+		{Needs{Tools: true}, "tools"},
+		{Needs{InputTokens: 600, OutputTokens: 400}, "small tools large"},
+		{Needs{InputTokens: 601, OutputTokens: 400}, "large"},
+		{Needs{InputTokens: 600, OutputTokens: 401}, "large"},
+		{Needs{InputTokens: 601, OutputTokens: 401}, ""},
+		{Needs{Tools: true, InputTokens: 1001}, ""},
+	}
+	for _, testCase := range cases {
+		if got := names(Capable(candidates, testCase.needs)); got != testCase.expected {
+			t.Errorf("%+v: %q, expected %q", testCase.needs, got, testCase.expected)
+		}
+	}
+}
+
+func TestUnknownStrategy(t *testing.T) {
+	if _, exists := Find("random"); exists {
+		t.Error("a strategy that nobody wrote was found")
+	}
+}
+
+func TestCheapest(t *testing.T) {
+	candidates := []Candidate{
+		{Model: "cheap-answer", InputPrice: 300, OutputPrice: 100, Position: 1},
+		{Model: "cheap-question", InputPrice: 100, OutputPrice: 300, Position: 2},
+	}
+	cases := []struct {
+		needs    Needs
+		expected string
+	}{
+		{Needs{InputTokens: 100, OutputTokens: 10}, "cheap-question cheap-answer"},
+		{Needs{InputTokens: 10, OutputTokens: 100}, "cheap-answer cheap-question"},
+		{Needs{InputTokens: 50, OutputTokens: 50}, "cheap-answer cheap-question"}, // equal, so the team's order counts
+	}
+	for _, testCase := range cases {
+		if got := order(t, "cheapest", candidates, Situation{Needs: testCase.needs}); got != testCase.expected {
+			t.Errorf("%+v: %q, expected %q", testCase.needs, got, testCase.expected)
+		}
+	}
+}
+
+func TestFastest(t *testing.T) {
+	speeds := map[string]time.Duration{"slow": 900 * time.Millisecond, "quick": 200 * time.Millisecond, "also-quick": 200 * time.Millisecond}
+	situation := Situation{FirstWord: func(model string) (time.Duration, bool) {
+		speed, isKnown := speeds[model]
+		return speed, isKnown
+	}}
+	candidates := []Candidate{{Model: "slow", Position: 1}, {Model: "also-quick", Position: 3}, {Model: "quick", Position: 2}, {Model: "new", Position: 4}}
+	if got := order(t, "fastest", candidates, situation); got != "new quick also-quick slow" {
+		t.Errorf("the order is %q", got)
+	}
+}
+
+func TestBestQuality(t *testing.T) {
+	score := func(value float64) *float64 { return &value }
+	candidates := []Candidate{
+		{Model: "unknown", Position: 1}, {Model: "worst", Quality: score(0), Position: 2},
+		{Model: "good", Quality: score(0.7), Position: 3}, {Model: "best", Quality: score(1), Position: 4},
+	}
+	if got := order(t, "best_quality", candidates, Situation{}); got != "best good worst unknown" {
+		t.Errorf("the order is %q", got)
+	}
+}
+
+func TestWeightsBecomeShares(t *testing.T) {
+	candidates := []Candidate{{Model: "a", Weight: 70}, {Model: "b", Weight: 20}, {Model: "c", Weight: 10}, {Model: "reserve", Weight: 0}}
+	const sessions = 20_000
+	first := map[string]int{}
+	for number := range sessions {
+		got := order(t, "weighted", candidates, Situation{Session: fmt.Sprintf("session-%d", number)})
+		if !strings.HasSuffix(got, " reserve") {
+			t.Fatalf("a model without weight is not last: %q", got)
+		}
+		first[got[:1]]++
+	}
+	for _, candidate := range candidates[:3] {
+		share := 100 * float64(first[candidate.Model]) / sessions
+		if math.Abs(share-float64(candidate.Weight)) > 1.5 { // about four times the normal spread
+			t.Errorf("%s got %.1f%% of the sessions, expected %d%%", candidate.Model, share, candidate.Weight)
+		}
+	}
+}
+
+func TestASessionKeepsItsModel(t *testing.T) {
+	candidates := []Candidate{{Model: "a", Weight: 1}, {Model: "b", Weight: 1}, {Model: "c", Weight: 1}}
+	withoutC := candidates[:2]
+	for number := range 200 {
+		situation := Situation{Session: fmt.Sprintf("session-%d", number)}
+		before := order(t, "weighted", candidates, situation)
+		if again := order(t, "weighted", candidates, situation); again != before {
+			t.Fatalf("the order changed from %q to %q", before, again)
+		}
+		// When a model leaves the route, only its own sessions move.
+		if after := order(t, "weighted", withoutC, situation); !strings.HasPrefix(before, "c") && after[0] != before[0] {
+			t.Errorf("a session moved from %q to %q", before, after)
+		}
+	}
+}
+
+func TestADrawIsNeverZero(t *testing.T) {
+	var draws []float64
+	for number := range 10_000 {
+		draws = append(draws, draw(fmt.Sprint(number), "model"))
+	}
+	if slices.Min(draws) <= 0 || slices.Max(draws) > 1 {
+		t.Errorf("the draws are between %v and %v", slices.Min(draws), slices.Max(draws))
+	}
+	if draw("ab", "c") == draw("a", "bc") {
+		t.Error("two different pairs of names give the same number")
+	}
+}
+
+func TestSpeeds(t *testing.T) {
+	start := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	speeds := NewSpeeds()
+	expect := func(now time.Time, expected time.Duration, isKnown bool) {
+		t.Helper()
+		if got, known := speeds.FirstWord("model", now); got != expected || known != isKnown {
+			t.Errorf("got %s and %t, expected %s and %t", got, known, expected, isKnown)
+		}
+	}
+	expect(start, 0, false)
+
+	speeds.Add("model", start, 100*time.Millisecond)
+	expect(start, 100*time.Millisecond, true)
+	speeds.Add("model", start, 200*time.Millisecond)
+	expect(start, 120*time.Millisecond, true) // a fifth of the way to the new one
+	speeds.Add("model", start, 20*time.Millisecond)
+	expect(start, 100*time.Millisecond, true)
+	speeds.Add("other", start, time.Second)
+	expect(start, 100*time.Millisecond, true)
+
+	expect(start.Add(5*time.Minute), 100*time.Millisecond, true)
+	expect(start.Add(5*time.Minute+1), 0, false)
+	speeds.Add("model", start.Add(6*time.Minute), 300*time.Millisecond) // the old average no longer counts
+	expect(start.Add(6*time.Minute), 300*time.Millisecond, true)
+}

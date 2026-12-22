@@ -24,7 +24,7 @@ GREMLINS = "github.com/go-gremlins/gremlins/cmd/gremlins@v0.10.1"
 COSMIC_RAY = "cosmic-ray==8.9.0"
 
 # Folders of Go code that must be protected by the tests beside it.
-GO_FOLDERS = ["mockprovider", "chat", "providers"]
+GO_FOLDERS = ["mockprovider", "chat", "providers", "resilience", "routing"]
 
 COMMON = "packages/common/src/tomato_common"
 CONTROL_PLANE = "services/control_plane/src/control_plane"
@@ -46,6 +46,8 @@ ACCEPTED = {
         "no id is smaller than one of only zeros, so 'not equal' and 'greater' mean the same"
     ),
     "LIVED CONDITIONALS_BOUNDARY stream.go openAIStream.brokenOff": "one byte more or less of 4 MB for an error",
+    "LIVED INCREMENT_DECREMENT breaker.go Breaker.changeTo": "a round only has to differ from the one before",
+    "LIVED CONDITIONALS_BOUNDARY strategy.go weighted.Order": "dividing by a weight of 0 gives infinity as well",
 }
 
 COPIES_AT_ONCE = 4

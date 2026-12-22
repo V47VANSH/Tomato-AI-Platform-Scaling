@@ -125,3 +125,32 @@ Tests are in `gateway/internal/providers/`; `network` is `gateway/tests/provider
 | The caller's leaving, at three moments | The request to the provider | `WhenTheCallerLeaves`; network: `TheProviderNoticesThatTheCallerLeft` |
 | Our key | The provider's request, and nowhere else | `WhatTheProviderReceives`; network: `ARedirectIsNotFollowed` |
 | An open connection | The next request | network: `ConnectionsAreUsedAgain` |
+
+## How an attempt ended
+
+Tests are in `gateway/internal/resilience/`. The time is always a chosen value.
+
+| Set | Used | Test |
+|---|---|---|
+| Each of the nine kinds of failure, first and second attempt | What happens next, and what the breaker learns | `reaction_test.go`; it fails when a new kind has no line |
+| Failures in a row, broken by a success or by nothing | Closed to open, at exactly the fifth | `FiveFailuresInARowOpenIt`, `ASuccessBreaksTheRow` |
+| The last 20 calls: 9 or 10 failures, 19 or 21 calls, 30 s or just more | Closed to open | `HalfOfTheLastTwentyCallsOpenIt` |
+| The end of the wait, a billionth of a second before and at it | Open to half open | `ThreeSuccessfulTrialsCloseIt`, `TheWaitDoublesUpToFiveMinutes` |
+| Trials: worked, failed, unknown, three running | Half open to closed or open | `OnlyThreeTrialsAtOnce`, `ManyCallersAtOnce` |
+| A result from an earlier round | Nothing | `LateResultsAreIgnored` |
+| `Retry-After`: none, short, longer than we follow | How long the model rests | `Rest`, `TheLaterOfRestAndWaitCounts` |
+| The last use of a name | Memory | `breakers_test.go` |
+
+## The order of the models
+
+Tests are in `gateway/internal/routing/`.
+
+| Set | Used | Test |
+|---|---|---|
+| Tools, and the length of question and answer | Who can serve it: exactly at the limit and one token above | `WhoCanServeARequest` |
+| Prices and both lengths | cheapest | `Cheapest` |
+| Speeds: known, unknown, equal, five minutes old | fastest | `Fastest`, `Speeds` |
+| Scores: 0, 1, none | best_quality | `BestQuality` |
+| Weights, also 0 | weighted: the shares of 20,000 sessions | `WeightsBecomeShares` |
+| The session | The same model every time, also after another model leaves | `ASessionKeepsItsModel` |
+| The team's own order | Every tie | in each of the tests above |
