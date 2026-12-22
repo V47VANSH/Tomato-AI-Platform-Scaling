@@ -1,0 +1,29 @@
+name: Thorough checks
+
+# Too slow for every change. They run each Sunday night, and whenever somebody starts them on GitHub's "Actions" page.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 20 * * 0"
+
+permissions:
+  contents: read
+
+jobs:
+  mutation:
+    name: Tests notice mistakes (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [go, python, sql]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: gateway/go.mod
+          cache-dependency-path: gateway/go.mod
+      - name: Break the code and expect a failing test
+        run: python3 tests/mutation/run.py ${{ matrix.part }}

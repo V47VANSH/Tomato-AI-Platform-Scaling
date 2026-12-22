@@ -83,6 +83,8 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | `go test ./internal/...` in `gateway/`, or `./tests/...` | Runs the Go unit tests, or the integration tests. More Go commands: [gateway](gateway/README.md#commands) |
 | `uv run pytest -m unit` in `platform/`, or `-m integration` | Runs the Python tests of one kind. More Python commands: [platform](platform/README.md#commands) |
 | [Contract tests](tests/contract/README.md#run-them) | Call a running service with the official OpenAI SDK |
+| `python tests/mutation/run.py go`, or `python`, `sql` | [Breaks the code on purpose](tests/mutation/README.md) to see whether the tests notice |
+| `python tests/load/run.py` | [Measures](tests/load/README.md) how much each part can do. About 7 minutes |
 | `python scripts/record_provider_answers.py` | Records missing [answers of real providers](gateway/internal/providers/testdata/README.md). Uses their free quota |
 | `docker compose down` | Stops everything and keeps the data |
 | `docker compose down -v` | Stops them and **deletes the local data** |
@@ -116,7 +118,7 @@ python scripts/new_doc_version.py docs/database-v1.md --what "Added the invoices
 
 ## Done means
 
-1. The behaviour has a test that fails without the change.
+1. The behaviour has a test that fails without the change, and its values are in the [data flows](tests/data-flow.md).
 2. The matching row in the [requirements](docs/product-v1.md#requirements) points to that test.
 3. A new design choice has a [decision record](docs/decisions/README.md), and a changed design has a new document version.
 4. A change to an API or event format changes [contracts](contracts/README.md) first.

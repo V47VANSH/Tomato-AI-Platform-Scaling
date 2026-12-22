@@ -48,8 +48,10 @@ jobs:
         run: go vet ./...
       - name: No doubtful or unused code
         run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
-      - name: Tests pass, and no two goroutines disturb each other
-        run: go test -race ./...
+      - name: Unit tests pass, and no two goroutines disturb each other
+        run: go test -race -cover ./internal/...
+      - name: Integration tests pass
+        run: go test -race ./tests/...
 
   python:
     name: Python services
@@ -69,8 +71,10 @@ jobs:
         run: uv run ruff check ..
       - name: The types fit together
         run: uv run mypy
-      - name: Tests pass, also those on a real Postgres
-        run: uv run pytest
+      - name: Unit tests pass
+        run: uv run pytest -m unit
+      - name: Integration tests pass, on a real Postgres
+        run: uv run pytest -m integration
 
   everything:
     name: One command starts everything

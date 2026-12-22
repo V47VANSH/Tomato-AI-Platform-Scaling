@@ -1,0 +1,94 @@
+# Data flows and their tests
+
+How we choose test cases. For each value that matters, this page lists **where it is set**, **where it is used**, and the test for each way from one to the
+other. A way without a test is a gap. A new value gets its rows here in the same commit as its code.
+
+The method is known as "all uses" data flow testing. Coverage by lines cannot replace it: a line can run in a test that never looks at what it did.
+
+Read a row like this: "when the team is *set here* and *used there*, this test proves that the result is right."
+Test files: `isolation`, `audit`, `connection`, `commands` and `migrations` are in
+`platform/services/control_plane/tests/integration/database/`; `redaction`, `tracing`, `logs` in `platform/packages/common/tests/unit/`; `requests` is
+`platform/packages/common/tests/integration/test_requests_and_logs.py`; `*.go` in `gateway/internal/mockprovider/`; `program` is `gateway/tests/mockprovider/`.
+
+## The team of a request (`app.team`)
+
+The most important value: a mistake shows one team another team's data.
+
+| Set | Used | Test |
+|---|---|---|
+| To a team | Row rules, reading each of the seven team tables | isolation: `a_team_sees_only_its_own_rows_and_shared_ones` |
+| To a team | Row rules, writing for another team, or with its role or route | isolation: `a_team_cannot`, ten attempts |
+| To a team | Row rules, changing rows of another team | isolation: `a_team_cannot_change_rows_it_does_not_see` |
+| To a team | The audit entry names another team | audit: `a_service_records_only_for_the_current_team` |
+| To a team | The audit entry names no team | audit: same test, second case |
+| Never | Row rules, reading | isolation: `without_a_team_nothing_is_visible` |
+| Never | The audit entry names a team, or none | audit: same test, last two cases |
+| Never, but a person is set | Choosing a team after signing in | isolation: `before_choosing_a_team_a_person_sees_only_their_own` |
+| To a team, and a person is set | The person's other teams must disappear | isolation: `after_choosing_a_team_a_persons_other_teams_are_hidden` |
+| In the transaction before | The next request on the same connection | isolation: `the_team_is_forgotten_when_the_transaction_ends` |
+
+## A permission
+
+| Set | Used | Test |
+|---|---|---|
+| By the migration | The four default roles, in every team and in the Platform team | `test_default_roles.py`, each role against a second copy of the decision |
+| By a team, in its own role | Its own members and keys | every test with a team; `teams.py` does it with the team's own rights |
+| By a team, in another team's or a shared role | | isolation: `a_team_cannot` |
+| A `platform.` permission, outside the Platform team | | isolation: `platform_permissions_exist_only_in_the_platform_team`, with and without a team |
+
+## An audit entry
+
+| Set | Used | Test |
+|---|---|---|
+| Who wrote it, by the database | Reading the log | audit: `an_entry_records_who_really_wrote` |
+| The kind of action, by a service | The list of allowed kinds | audit: `a_service_records_only_its_own_kinds_of_action` |
+| The hash of the entry before | Checking the chain | audit: twelve writers at once; every column edited; entry removed, moved, reordered |
+| The time | The hash, when checked in another time zone | audit: `the_chain_is_whole_in_every_time_zone` |
+| In a transaction that fails | The log | audit: `an_entry_disappears_with_the_change_it_describes` |
+
+## A password or key
+
+| Set | Used | Test |
+|---|---|---|
+| In the environment | Logging in | connection, commands |
+| Missing or empty | The start | `test_settings.py`, `test_users_and_migrations.py`, commands |
+| Wrong | `/ready`, and the log line about it | connection: `not_ready_with_a_wrong_password` |
+| In the environment | Any log line, in a message, field, error, crash or library | requests: `planted_secrets_are_never_written` |
+| By a caller, in a header or address | Any log line | same test |
+| By a caller, in a header | The mock provider's list of requests | `request_log_test.go`: `TheKeyIsHidden` |
+| At the creation of a database user | The database's own log | migrations: `the_server_never_sees_a_password` |
+
+## Personal data in our logs
+
+| Set | Used | Test |
+|---|---|---|
+| Phone, email, Aadhaar, PAN in any spelling | A log line | redaction: examples, and the edges of each rule |
+| A number that only looks similar | A log line | redaction: `ordinary_text_is_left_alone` |
+| Any text at all | A log line | `test_redaction_properties.py`: rules checked with invented values |
+
+## The trace id
+
+| Set | Used | Test |
+|---|---|---|
+| By the caller, valid | Every log line of the request, and the answer | requests: `all_lines_of_a_request_share_the_callers_trace` |
+| By the caller, wrong in eight ways | A new one is made | tracing: `anything_else_starts_a_new_trace` |
+| By us | The error that a caller sees, and our log line about it | requests: `an_error_tells_the_caller_only_an_id` |
+
+## The time a request took
+
+| Set | Used | Test |
+|---|---|---|
+| Start and end of a request | The log line and the metric | requests: `the_reported_time_is_exact`, with a pretend clock |
+
+## A chat request to the mock provider
+
+| Set | Used | Test |
+|---|---|---|
+| The model name | Which behaviour is chosen, plain and streamed | `chat_test.go`, `failures_test.go`, `tool_call_test.go` |
+| The messages | The token count | `answer_test.go`: text, parts, none |
+| `stream`, `include_usage` | The form of the answer | `streamed_answer_test.go` |
+| The tools, or none, or a tool's result | A tool call, a refusal, or words | `tool_call_test.go` |
+| The moment it arrived | When each word leaves | `streamed_answer_test.go` with a pretend clock; program over a real network |
+| The caller's leaving | Every wait | `timing_test.go`, `plain_answer_test.go`, `streamed_answer_test.go`, program |
+| A connection that dies | Each of the twelve events of a stream | `sending_test.go` |
+| The body, by many callers at once | The list of requests | `request_log_test.go`, with the race detector |

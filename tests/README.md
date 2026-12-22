@@ -1,15 +1,36 @@
 # Testing
 
+## How we choose and check tests
+
+1. **Follow the data.** For each value that matters, list where it is set and where it is used, and test every way between them:
+   [data flows](data-flow.md).
+2. **Go to the edges.** For each rule: just below, exactly at and just above the limit; empty, missing and wrong. Where a rule must hold for
+   everything, a tool invents hundreds of values.
+3. **Break the code.** [Mutation tests](mutation/README.md) make small mistakes on purpose. A mistake that no test notices is a gap. This is our
+   measure of good tests, because coverage only says that a line ran.
+4. **Measure the limits.** [Load tests](load/README.md) push one part at a time until something runs out, and log what it was.
+
+Unit and integration tests are separate, in folders and in commands:
+
+| | Unit | Integration |
+|---|---|---|
+| Tests | One rule alone | Several parts together, with real databases, networks and processes |
+| Python | `tests/unit/` of each package, `uv run pytest -m unit` | `tests/integration/`, `uv run pytest -m integration` |
+| Go | Beside the code, `go test ./internal/...` | `gateway/tests/`, `go test ./tests/...` |
+| Takes | Seconds | Up to a minute |
+| Kept apart by | A Python unit test that opens a connection fails | |
+
 ## Folders here
 
 | Folder | Contents |
 |---|---|
 | `contract/` | The brief's contract, run with the official OpenAI SDK against any address |
 | `chaos/` | Provider and service failures |
-| `load/` | k6 scripts for the 50-stream test |
+| `load/` | How much each part can do, and what runs out first |
+| `mutation/` | Breaks the code on purpose, to test the tests |
 | `datasets/` | PII, cache-pair and refund correctness sets |
 
-Unit and integration tests stay beside the code they test. Folders appear with their first test.
+Unit and integration tests stay with the code they test. Folders appear with their first test.
 
 ## Levels
 
@@ -19,7 +40,8 @@ The test levels answer different questions. A lower level never replaces a highe
 |---|---|---|---|
 | Unit | Is this rule right? | Nothing external; a fake clock where time matters | Beside the code |
 | Adapter | Do we translate each provider correctly? | Recorded real responses | `gateway/internal/providers/testdata` |
-| Integration | Do our services work together? | Real Postgres and Redis, mock provider | Each service's `tests/` |
+| Integration | Do our services work together? | Real Postgres and Redis, mock provider | `platform/*/*/tests/integration`, `gateway/tests` |
+| Mutation | Would our tests notice a mistake? | A copy of the code, broken on purpose | `tests/mutation` |
 | Contract | Would the evaluators' tests pass? | A running deployment and the official OpenAI SDK | `tests/contract` |
 | Chaos | Does it survive failure? | Mock provider told to fail, services stopped | `tests/chaos` |
 | Load | Is it fast enough? | k6 and a mock provider with fixed delay | `tests/load` |
@@ -60,7 +82,10 @@ miss) and `refund_scenarios.jsonl`. They live in `tests/datasets`.
 
 ## Load test method
 
-Three runs, because one number proves little:
+**Each part alone, first.** Every service has a test that raises the load step by step, with fixed limits for CPU and memory, until something runs out. The method and
+what we learned: [load tests](load/README.md). A new service gets its test in the stage that builds it.
+
+**Then the whole, once the gateway exists.** Three runs, because one number proves little:
 
 1. **50 streams, 1 minute.** The brief's requirement.
 2. **500 streams, two gateways.** Above our estimated launch peak of 333, to find what gives way first. The 10 times case of 3,333 streams needs larger
