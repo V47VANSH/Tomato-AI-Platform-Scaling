@@ -10,7 +10,7 @@ The official OpenAI Python SDK, unchanged, against any service that speaks its f
 
 ## Run them
 
-Against the mock provider. Start it first with `go run ./cmd/mockprovider` in `gateway/`, then in the main folder:
+Against the mock provider, which `docker compose up -d --wait` starts. In the main folder:
 
 ```
 uv run --no-project --with-requirements tests/contract/requirements.txt pytest tests/contract

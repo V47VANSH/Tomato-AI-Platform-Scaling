@@ -1,0 +1,18 @@
+# One recipe for every Go program here:  docker build --build-arg PROGRAM=mockprovider gateway
+
+# Stage 1 has the Go compiler, about 1 GB. Nothing of it stays, except the program that we copy out in stage 2.
+FROM golang:1.27.5-bookworm AS build
+ARG PROGRAM
+WORKDIR /source
+COPY . .
+# CGO_ENABLED=0 makes one file that needs no system library, so it also runs on Alpine.
+# The two cache folders make the next build fast. They are not part of the image.
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 go build -trimpath -o /program ./cmd/${PROGRAM}
+
+# Stage 2 is what runs. Alpine is small, and has the certificates for HTTPS and "wget" for the health check.
+FROM alpine:3.22
+COPY --from=build /program /usr/local/bin/program
+# Not root. If somebody breaks into the program, they are a user without rights.
+USER 10001:10001
+CMD ["program"]

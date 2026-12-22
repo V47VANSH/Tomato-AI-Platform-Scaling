@@ -1,0 +1,6 @@
+# Tests and notes do not change the program, so changing them should not rebuild it.
+**/*_test.go
+**/testdata
+**/*.md
+Dockerfile
+.dockerignore

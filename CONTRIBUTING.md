@@ -73,22 +73,23 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 
 | Command | Does |
 |---|---|
-| `docker compose up -d --wait` | Starts the databases |
+| `docker compose up -d --wait` | **Starts everything:** the databases, their tables, and every service built so far |
+| `docker compose up -d --wait --build` | The same after a change to the code |
+| `docker compose logs -f control-plane` | Follows the log of one service |
 | `python scripts/check_databases.py` | Checks that they have the designed layout |
-| `uv run --env-file ../.env python -m control_plane.database` in `platform/` | Creates the tables and database users, or brings them up to date |
+| `uv run --env-file ../.env python -m control_plane.database` in `platform/` | Creates the tables and database users, or brings them up to date. The first command does this as well |
 | `python scripts/check_docs.py` | Checks links, versions, the change log and the decision index. Run it before every commit |
 | `python scripts/new_doc_version.py` | Starts a new version of a design document |
 | `go test ./...` in `gateway/` | Runs the Go tests. More Go commands: [gateway](gateway/README.md#commands) |
 | `uv run pytest` in `platform/` | Runs the Python tests. More Python commands: [platform](platform/README.md#commands) |
 | [Contract tests](tests/contract/README.md#run-them) | Call a running service with the official OpenAI SDK |
 | `python scripts/record_provider_answers.py` | Records missing [answers of real providers](gateway/internal/providers/testdata/README.md). Uses their free quota |
-| `docker compose down` | Stops the databases and keeps the data |
+| `docker compose down` | Stops everything and keeps the data |
 | `docker compose down -v` | Stops them and **deletes the local data** |
 
 `infra/postgres/init.sql` runs only when the database is first created. After changing it, delete the local data and start again.
 
-CI runs the same checks, validates the contracts and the Compose file, and searches for secrets. Checks for each language are added with
-its first code.
+CI runs the same checks, validates the contracts, starts everything with the one command, and searches for secrets.
 
 ## The documents are nearly frozen
 

@@ -1,6 +1,22 @@
-# Local stateful services. Application services are added here as they are built.
-# Ports avoid 5432 and 6379, which other local software often uses.
+# Everything on one computer:  docker compose up -d --wait
+# Services are added here as they are built. Ports avoid 5432 and 6379, which other local software often uses.
 name: tomato-ai-platform
+
+# Settings that each of our own services repeats, "<<: *our-service". They need nothing from the system, so they get
+# nothing: no administrator rights, no way to gain any, and no place to write except memory.
+x-our-service: &our-service
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  tmpfs: [/tmp]
+
+# The control plane's image has two uses: preparing the database, and the service itself.
+x-control-plane-image: &control-plane-image
+  image: tomato/control-plane
+  build:
+    context: platform
+    args:
+      SERVICE: control-plane
 
 services:
   postgres:
@@ -15,7 +31,8 @@ services:
       - postgres-data:/var/lib/postgresql/data
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U tomato -d tomato"]
+      # "-h" matters: during its first setup Postgres already answers inside the container, but not yet over the network.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "tomato", "-d", "tomato"]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -33,6 +50,61 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+
+  # Creates the database users and brings the tables up to date, then ends. The only service with the administrator's
+  # password.
+  prepare-database:
+    <<: [*our-service, *control-plane-image]
+    command: ["python", "-m", "control_plane.database"]
+    environment:
+      DATABASE_URL: postgresql://tomato:${POSTGRES_PASSWORD}@postgres:5432/tomato
+      MIGRATOR_DB_PASSWORD: ${MIGRATOR_DB_PASSWORD:?copy it from .env.example to .env}
+      CONTROL_APP_DB_PASSWORD: ${CONTROL_APP_DB_PASSWORD:?copy it from .env.example to .env}
+      CONTROL_PLATFORM_DB_PASSWORD: ${CONTROL_PLATFORM_DB_PASSWORD:?copy it from .env.example to .env}
+      CONTROL_SNAPSHOT_DB_PASSWORD: ${CONTROL_SNAPSHOT_DB_PASSWORD:?copy it from .env.example to .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  control-plane:
+    <<: [*our-service, *control-plane-image]
+    command: ["python", "-m", "control_plane"]
+    environment:
+      CONTROL_PLANE_HOST: 0.0.0.0 # inside its container, so that others can reach it
+      CONTROL_PLANE_DATABASE_HOST: postgres
+      CONTROL_PLANE_DATABASE_PORT: 5432
+      CONTROL_APP_DB_PASSWORD: ${CONTROL_APP_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:8000:8000" # 8001 is internal and never published
+    depends_on:
+      prepare-database:
+        condition: service_completed_successfully
+    healthcheck:
+      # Python, because this image has no program for web requests. A 503 counts as a failure.
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8001/ready', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # A pretend LLM provider for tests. Not part of a deployment.
+  mock-provider:
+    <<: *our-service
+    image: tomato/mock-provider
+    build:
+      context: gateway
+      args:
+        PROGRAM: mockprovider
+    environment:
+      MOCK_PROVIDER_ADDRESS: 0.0.0.0:8900
+      MOCK_PROVIDER_FIRST_WORD_DELAY: ${MOCK_PROVIDER_FIRST_WORD_DELAY:-200ms}
+      MOCK_PROVIDER_WORD_DELAY: ${MOCK_PROVIDER_WORD_DELAY:-20ms}
+    ports:
+      - "127.0.0.1:8900:8900"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8900/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
 volumes:
   postgres-data:

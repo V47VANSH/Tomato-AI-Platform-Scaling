@@ -30,4 +30,5 @@ Run them in this folder.
 | `go test ./...` | Runs every test. `./...` means this folder and all below it |
 | `go vet ./...` | Finds likely mistakes |
 | `gofmt -l .` | Lists files that are not formatted; `gofmt -w .` formats them |
-| `go run ./cmd/mockprovider` | Starts the mock provider on port 8900 |
+| `go run ./cmd/mockprovider` | Starts the mock provider on port 8900. `docker compose up` in the main folder does so too, so stop that one first |
+| `docker build --build-arg PROGRAM=mockprovider .` | Builds the image of one program |

@@ -1,0 +1,7 @@
+# Windows files that do not work in the image, and files that do not change the service.
+.venv
+**/__pycache__
+**/.*_cache
+**/tests
+Dockerfile
+.dockerignore

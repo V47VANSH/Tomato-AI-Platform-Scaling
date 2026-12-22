@@ -7,8 +7,9 @@ Tomato has 40 product teams calling five LLM providers directly. The bill is unp
 outage took customer support down for three hours, nobody knows which prompt version is live, and customer
 phone numbers leak into logs. This platform puts one controlled door in front of every provider.
 
-> **Status: design final, build starting.** No service is implemented yet. This section will carry the
-> live links and load-test numbers once they exist.
+> **Status: the foundation is built.** The database with its safety rules, the frame of the control plane and a mock LLM
+> provider run with one command. The gateway itself is next. This section will carry the live links and load-test
+> numbers once they exist.
 
 ## What is in it
 
@@ -51,7 +52,7 @@ tests/       Tests that cross service boundaries: contract, chaos, load
 docs/        Versioned design documents, decisions, archive and change log
 ```
 
-## Run the local databases
+## Run it
 
 Needs Docker Desktop.
 
@@ -60,6 +61,12 @@ cp .env.example .env
 docker compose up -d --wait
 ```
 
-This starts Postgres with pgvector on port 5433, holding the main and telemetry databases, and Redis on port
-6380. `python scripts/check_databases.py` confirms the layout. The services are added to the same file as they are
-built.
+This starts everything built so far, creates the tables, and waits until all of it is healthy.
+
+| Address | What |
+|---|---|
+| `http://localhost:8000/health` | Control plane |
+| `http://localhost:8900/v1` | [Mock provider](gateway/internal/mockprovider/README.md), a pretend LLM provider in OpenAI's format |
+| `localhost:5433`, `localhost:6380` | Postgres with pgvector, holding the main and telemetry databases, and Redis |
+
+`python scripts/check_databases.py` confirms the layout of the databases. All other commands: [contributing](CONTRIBUTING.md#commands).
