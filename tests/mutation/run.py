@@ -24,7 +24,7 @@ GREMLINS = "github.com/go-gremlins/gremlins/cmd/gremlins@v0.10.1"
 COSMIC_RAY = "cosmic-ray==8.9.0"
 
 # Folders of Go code that must be protected by the tests beside it.
-GO_FOLDERS = ["mockprovider", "chat", "providers", "resilience", "routing", "config", "auth"]
+GO_FOLDERS = ["mockprovider", "chat", "providers", "resilience", "routing", "config", "auth", "overload", "pipeline"]
 
 COMMON = "packages/common/src/tomato_common"
 CONTROL_PLANE = "services/control_plane/src/control_plane"

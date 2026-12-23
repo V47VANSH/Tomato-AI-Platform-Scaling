@@ -179,3 +179,23 @@ Tests are in `gateway/internal/auth/`.
 | In the header; the control plane cannot be asked | A 503, never a 401 | `AKeyThatCannotBeCheckedIsNotCalledWrong` |
 | Its end: a billionth of a second before, and at it | Whether it works | `AKeyEndsAtItsTime` |
 | Its uses, its owner's kind and role | Whether it may ask a model | `WhoMayAskModels` |
+
+## One request through the pipeline
+
+Tests are in `gateway/internal/pipeline/`, with pretend providers and a pretend clock.
+
+| Set | Used | Test |
+|---|---|---|
+| The name in the request: a model, a route, a route of another team, one for tests, unknown | Which models are asked, in what order | `choose_test.go`: ten meanings, five refusals |
+| Every kind of failure, whole and streamed | The next attempt, and what the caller gets | `WhatHappensAfterAFailure` |
+| The time of arrival | Whether another attempt begins: at 30 s, and a billionth of a second before | `NoAttemptBeginsAfterThirtySeconds` |
+| The end of a stream: whole, broken off, caller left | What the breaker learns | `WhatTheBreakerLearnsFromAStream` |
+| A break in the middle of a whole answer | A second attempt, without mixing the two | `ABreakInTheMiddleOfAWholeAnswerIsHidden` |
+| The rest that each provider wants | `Retry-After` when all fail | `EveryProviderFails` |
+| The chaos header | The breaker of this key, and of nobody else | `Chaos` |
+| The places of a model | Whether it is asked; given back when the stream ends | `AModelHasALimitedNumberOfPlaces` |
+| The time to the first word | The order of the strategy "fastest" | `TheFastestIsLearned` |
+
+## Places and shares
+
+`gateway/internal/overload/overload_test.go`: exactly at the limit and one above; given back once, twice, never; 200 callers at once, with the race detector.
