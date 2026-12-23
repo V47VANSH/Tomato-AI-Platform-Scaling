@@ -35,7 +35,7 @@ func TestWhoCanServeARequest(t *testing.T) {
 	candidates := []Candidate{
 		{Model: "small", ContextWindow: 1000},
 		{Model: "tools", ContextWindow: 1000, SupportsTools: true},
-		{Model: "large", ContextWindow: 1001},
+		{Model: "large", ContextWindow: 1001, SupportsJSONSchema: true},
 	}
 	cases := []struct {
 		needs    Needs
@@ -46,13 +46,21 @@ func TestWhoCanServeARequest(t *testing.T) {
 		{Needs{InputTokens: 600, OutputTokens: 400}, "small tools large"},
 		{Needs{InputTokens: 601, OutputTokens: 400}, "large"},
 		{Needs{InputTokens: 600, OutputTokens: 401}, "large"},
-		{Needs{InputTokens: 601, OutputTokens: 401}, ""},
-		{Needs{Tools: true, InputTokens: 1001}, ""},
+		{Needs{InputTokens: 601, OutputTokens: 401}, "small tools large"}, // too long for all, by our estimate
+		{Needs{Tools: true, InputTokens: 1001}, "tools"},
+		{Needs{JSONSchema: true}, "large"},
+		{Needs{JSONSchema: true, Tools: true}, "tools"}, // nobody can do both, and tools are a must
 	}
 	for _, testCase := range cases {
 		if got := names(Capable(candidates, testCase.needs)); got != testCase.expected {
 			t.Errorf("%+v: %q, expected %q", testCase.needs, got, testCase.expected)
 		}
+	}
+}
+
+func TestNoModelHasTools(t *testing.T) {
+	if got := Capable([]Candidate{{Model: "small", ContextWindow: 1000}}, Needs{Tools: true}); len(got) != 0 {
+		t.Errorf("got %v", got)
 	}
 }
 

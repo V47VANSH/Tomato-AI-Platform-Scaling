@@ -51,17 +51,6 @@ func (provider *OpenAIFormat) Name() string {
 	return provider.name
 }
 
-// Complete is part of the interface Provider. It asks for a stream as well, so that a silent provider is noticed after
-// ten seconds and not after sixty.
-func (provider *OpenAIFormat) Complete(ctx context.Context, request chat.Request) (chat.Completion, error) {
-	stream, err := provider.Stream(ctx, request)
-	if err != nil {
-		return chat.Completion{}, err
-	}
-	defer stream.Close()
-	return Collect(stream)
-}
-
 // send makes the request and returns the answer once its headers are there and say 200.
 func (provider *OpenAIFormat) send(ctx context.Context, request chat.Request) (*http.Response, error) {
 	request.Tomato = nil // our own extension is no business of a provider

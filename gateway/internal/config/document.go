@@ -30,16 +30,17 @@ type ProviderDocument struct {
 }
 
 type ModelDocument struct {
-	ID            string   `json:"id"`
-	Name          string   `json:"name"`
-	Provider      string   `json:"provider"`
-	UpstreamName  string   `json:"upstream_name"`
-	SupportsTools bool     `json:"supports_tools"`
-	ContextWindow int      `json:"context_window"`
-	PriceID       string   `json:"price_id"`
-	InputPrice    int64    `json:"input_price"`
-	OutputPrice   int64    `json:"output_price"`
-	Quality       *float64 `json:"quality"`
+	ID                 string   `json:"id"`
+	Name               string   `json:"name"`
+	Provider           string   `json:"provider"`
+	UpstreamName       string   `json:"upstream_name"`
+	SupportsTools      bool     `json:"supports_tools"`
+	SupportsJSONSchema bool     `json:"supports_json_schema"`
+	ContextWindow      int      `json:"context_window"`
+	PriceID            string   `json:"price_id"`
+	InputPrice         int64    `json:"input_price"`
+	OutputPrice        int64    `json:"output_price"`
+	Quality            *float64 `json:"quality"`
 }
 
 type RouteDocument struct {

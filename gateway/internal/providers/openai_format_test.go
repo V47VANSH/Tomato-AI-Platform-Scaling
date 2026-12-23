@@ -40,7 +40,7 @@ func TestWhatTheProviderReceives(t *testing.T) {
 			if testCase.stream {
 				_, _ = connect(connection).Stream(t.Context(), request)
 			} else {
-				_, _ = connect(connection).Complete(t.Context(), request)
+				_, _ = askForWhole(t.Context(), connect(connection), request)
 			}
 
 			if connection.askedBody != testCase.expected {
@@ -64,7 +64,7 @@ func TestWhatTheProviderReceives(t *testing.T) {
 func TestWithoutAKeyNoKeyIsSent(t *testing.T) {
 	connection := saying(wholeAnswer)
 	provider := NewOpenAIFormat("local", "http://localhost", "", &http.Client{Transport: connection}, DefaultTimeLimits)
-	if _, err := provider.Complete(t.Context(), question(t)); err != nil {
+	if _, err := askForWhole(t.Context(), provider, question(t)); err != nil {
 		t.Fatal(err)
 	}
 	if _, isSent := connection.asked.Header["Authorization"]; isSent {
@@ -122,7 +122,7 @@ func askToTheEnd(t *testing.T, ctx context.Context, connection *pretendConnectio
 	t.Helper()
 	provider := connect(connection)
 	if !stream {
-		_, err := provider.Complete(ctx, question(t))
+		_, err := askForWhole(ctx, provider, question(t))
 		return err
 	}
 	answer, err := provider.Stream(ctx, question(t))
@@ -196,7 +196,7 @@ func TestAnswersThatAreNone(t *testing.T) {
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, err := connect(saying(testCase.body)).Complete(t.Context(), question(t))
+			_, err := askForWhole(t.Context(), connect(saying(testCase.body)), question(t))
 			if failure := expectFailure(t, err, testCase.kind); failure.Status != testCase.status {
 				t.Errorf("the status is %d, expected %d", failure.Status, testCase.status)
 			}
@@ -206,14 +206,14 @@ func TestAnswersThatAreNone(t *testing.T) {
 
 func TestAnAddressThatIsNone(t *testing.T) {
 	provider := NewOpenAIFormat("groq", "http://bad host", "", NewClient(), DefaultTimeLimits)
-	_, err := provider.Complete(t.Context(), question(t))
+	_, err := askForWhole(t.Context(), provider, question(t))
 	expectFailure(t, err, OurMistake)
 }
 
 func TestARequestThatCannotBeWritten(t *testing.T) {
 	request := question(t)
 	request.Unknown = jsontext.Value(`{"half":`)
-	_, err := connect(saying(wholeAnswer)).Complete(t.Context(), request)
+	_, err := askForWhole(t.Context(), connect(saying(wholeAnswer)), request)
 	expectFailure(t, err, CallersMistake)
 }
 

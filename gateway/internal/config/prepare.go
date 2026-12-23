@@ -86,7 +86,7 @@ func (work *preparation) addModels(document Document, connect Connect, getenv fu
 			IsTest: provider.IsTest, Provider: connection,
 			Facts: routing.Candidate{
 				Model: model.Name, Provider: model.Provider,
-				SupportsTools: model.SupportsTools, ContextWindow: model.ContextWindow,
+				SupportsTools: model.SupportsTools, SupportsJSONSchema: model.SupportsJSONSchema, ContextWindow: model.ContextWindow,
 				InputPrice: model.InputPrice, OutputPrice: model.OutputPrice, Quality: model.Quality,
 			},
 		}

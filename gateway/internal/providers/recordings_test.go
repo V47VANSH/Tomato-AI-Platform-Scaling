@@ -66,7 +66,7 @@ func TestTheSignatureSurvives(t *testing.T) {
 
 func completeRecording(t *testing.T, name string) chat.Completion {
 	t.Helper()
-	answer, err := connect(saying(readRecording(t, name))).Complete(t.Context(), question(t))
+	answer, err := askForWhole(t.Context(), connect(saying(readRecording(t, name))), question(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +181,7 @@ func TestRecordedRefusals(t *testing.T) {
 func askBothWays(t *testing.T, connection *pretendConnection) map[string]error {
 	t.Helper()
 	provider := connect(connection)
-	_, wholeError := provider.Complete(t.Context(), question(t))
+	_, wholeError := askForWhole(t.Context(), provider, question(t))
 	_, streamError := provider.Stream(t.Context(), question(t))
 	return map[string]error{"whole": wholeError, "streamed": streamError}
 }

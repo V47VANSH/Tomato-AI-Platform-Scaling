@@ -1,6 +1,7 @@
 package providers
 
 import (
+	"context"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"testing"
@@ -11,7 +12,7 @@ import (
 // complete asks for a whole answer from a provider that streams these pieces.
 func complete(t *testing.T, pieces ...string) (chat.Completion, error) {
 	t.Helper()
-	return connect(saying(events(append(pieces, "[DONE]")...))).Complete(t.Context(), question(t))
+	return askForWhole(t.Context(), connect(saying(events(append(pieces, "[DONE]")...))), question(t))
 }
 
 func choicePiece(fields string) string {
@@ -116,4 +117,14 @@ func TestRecordedReasoningDetailsBecomeOneItem(t *testing.T) {
 	if len(fields.Details) != 1 || fields.Details[0].Text != message.Reasoning {
 		t.Errorf("there are %d items: %+v", len(fields.Details), fields.Details)
 	}
+}
+
+// askForWhole asks for an answer in one piece, as the pipeline does.
+func askForWhole(ctx context.Context, provider Provider, request chat.Request) (chat.Completion, error) {
+	stream, err := provider.Stream(ctx, request)
+	if err != nil {
+		return chat.Completion{}, err
+	}
+	defer stream.Close()
+	return Collect(stream)
 }

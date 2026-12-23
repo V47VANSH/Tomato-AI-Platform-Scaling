@@ -42,6 +42,9 @@ var reactions = map[providers.FailureKind]Reaction{
 	// The provider did its work: it read the request and found it wrong.
 	providers.CallersMistake: {GiveUp, Worked},
 
+	// A test of the way to the next model. It counts in a breaker of the caller's own (docs/decisions/0008).
+	providers.Chaos: {NextModel, Failed},
+
 	// We hung up, so we cannot know how it would have ended.
 	providers.CallerLeft: {GiveUp, Unknown},
 }

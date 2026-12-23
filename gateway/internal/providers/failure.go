@@ -18,6 +18,7 @@ const (
 	CallersMistake FailureKind = "callers_mistake" // the provider refuses the content of the request
 	BrokenAnswer   FailureKind = "broken_answer"   // the answer stopped in the middle or cannot be read
 	CallerLeft     FailureKind = "caller_left"     // nobody waits for the answer any more. Not the provider's fault
+	Chaos          FailureKind = "chaos"           // the caller's chaos header asked for a failure. Nobody was asked
 )
 
 // Failure is an attempt that did not work.

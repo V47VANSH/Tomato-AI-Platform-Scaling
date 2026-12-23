@@ -10,8 +10,8 @@ import (
 
 // Collect reads a stream to its end and puts the pieces together into one whole answer.
 //
-// The adapter asks every provider for a stream, also when the caller wants the answer in one piece. Only a stream shows
-// early that a provider is alive (docs/decisions/0029).
+// Every provider is asked for a stream, also when the caller wants the answer in one piece. Only a stream shows early
+// that a provider is alive (docs/decisions/0029).
 func Collect(stream Stream) (chat.Completion, error) {
 	answer := chat.Completion{Object: "chat.completion"}
 	choices := map[int]*collectedChoice{}

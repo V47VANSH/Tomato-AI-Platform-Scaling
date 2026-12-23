@@ -9,8 +9,9 @@ type Candidate struct {
 	Model    string // our own name for it, such as "groq-large"
 	Provider string // such as "groq"
 
-	SupportsTools bool
-	ContextWindow int // how many tokens question and answer may have together
+	SupportsTools      bool
+	SupportsJSONSchema bool
+	ContextWindow      int // how many tokens question and answer may have together
 
 	// Prices are for a million tokens, in micro-rupees: ₹1 is 1,000,000. Whole numbers cannot be rounded wrongly.
 	InputPrice  int64
@@ -26,21 +27,42 @@ type Candidate struct {
 // Needs is what a request demands from a model.
 type Needs struct {
 	Tools        bool
-	InputTokens  int // estimated
-	OutputTokens int // the most that the caller allows, or a usual length
+	JSONSchema   bool // the answer has to follow a schema
+	InputTokens  int  // estimated
+	OutputTokens int  // the most that the caller allows, or a usual length
 }
 
-// Capable keeps the models that can serve the request at all.
+// Capable keeps the models that can serve the request.
+//
+// Only tools are a must: a model without them would ignore half of the question. The rest is a preference. The length is
+// our own estimate, and an estimate must not refuse a request that a provider might accept.
 func Capable(candidates []Candidate, needs Needs) []Candidate {
-	var capable []Candidate
+	capable := keep(candidates, func(candidate Candidate) bool {
+		return candidate.SupportsTools || !needs.Tools
+	})
+	capable = prefer(capable, func(candidate Candidate) bool {
+		return needs.InputTokens+needs.OutputTokens <= candidate.ContextWindow
+	})
+	return prefer(capable, func(candidate Candidate) bool {
+		return candidate.SupportsJSONSchema || !needs.JSONSchema
+	})
+}
+
+// keep returns the models for which the rule says yes. A function can be a value in Go, as in Python.
+func keep(candidates []Candidate, rule func(Candidate) bool) []Candidate {
+	var kept []Candidate
 	for _, candidate := range candidates {
-		if needs.Tools && !candidate.SupportsTools {
-			continue
+		if rule(candidate) {
+			kept = append(kept, candidate)
 		}
-		if needs.InputTokens+needs.OutputTokens > candidate.ContextWindow {
-			continue
-		}
-		capable = append(capable, candidate)
 	}
-	return capable
+	return kept
+}
+
+// prefer is the same, but if the rule leaves nobody, it does not count.
+func prefer(candidates []Candidate, rule func(Candidate) bool) []Candidate {
+	if kept := keep(candidates, rule); len(kept) > 0 {
+		return kept
+	}
+	return candidates
 }

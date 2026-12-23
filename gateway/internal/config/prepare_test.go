@@ -25,7 +25,7 @@ func TestAModelIsReadyToBeAsked(t *testing.T) {
 		t.Errorf("it is connected to %+v", model.Provider)
 	}
 	facts := model.Facts
-	if facts.Model != "groq-large" || facts.Provider != "groq" || !facts.SupportsTools || facts.ContextWindow != 131072 ||
+	if facts.Model != "groq-large" || facts.Provider != "groq" || !facts.SupportsTools || !facts.SupportsJSONSchema || facts.ContextWindow != 131072 ||
 		facts.InputPrice != 13_000_000 || facts.OutputPrice != 52_000_000 || *facts.Quality != 0.8 {
 		t.Errorf("routing would decide by %+v", facts)
 	}

@@ -71,7 +71,7 @@ func TestBothFormsOfAnAnswer(t *testing.T) {
 	const fixedAnswer = "This is a fixed answer from the mock provider."
 	provider := connect(startMockProvider(t).URL)
 
-	answer, err := provider.Complete(t.Context(), ask(t, "mock-ok"))
+	answer, err := askForWhole(t.Context(), provider, ask(t, "mock-ok"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ func TestEachFailureOfTheMockProvider(t *testing.T) {
 	}
 	for model, kind := range expected {
 		t.Run(model, func(t *testing.T) {
-			_, err := provider.Complete(t.Context(), ask(t, model))
+			_, err := askForWhole(t.Context(), provider, ask(t, model))
 			expectKind(t, err, kind)
 
 			stream, err := provider.Stream(t.Context(), ask(t, model))
@@ -118,7 +118,7 @@ func TestNobodyListens(t *testing.T) {
 	address := "http://" + listener.Addr().String()
 	listener.Close() // the address was free a moment ago, so nobody answers there now
 
-	_, err = connect(address).Complete(t.Context(), ask(t, "mock-ok"))
+	_, err = askForWhole(t.Context(), connect(address), ask(t, "mock-ok"))
 	expectKind(t, err, providers.Unreachable)
 }
 
@@ -151,7 +151,7 @@ func TestARedirectIsNotFollowed(t *testing.T) {
 	server := httptest.NewServer(http.RedirectHandler(elsewhere.URL, http.StatusTemporaryRedirect))
 	defer server.Close()
 
-	_, err := connect(server.URL).Complete(t.Context(), ask(t, "mock-ok"))
+	_, err := askForWhole(t.Context(), connect(server.URL), ask(t, "mock-ok"))
 	expectKind(t, err, providers.OurMistake)
 	if visits.Load() != 0 {
 		t.Error("the question was sent to another address")
@@ -200,7 +200,7 @@ func TestOurOwnFieldsStayWithUs(t *testing.T) {
 	server := startMockProvider(t)
 	request := ask(t, "mock-ok")
 	request.Tomato = &chat.Extension{}
-	if _, err := connect(server.URL).Complete(t.Context(), request); err != nil {
+	if _, err := askForWhole(t.Context(), connect(server.URL), request); err != nil {
 		t.Fatal(err)
 	}
 
@@ -228,4 +228,14 @@ func TestOurOwnFieldsStayWithUs(t *testing.T) {
 	if _, isThere := fields["tomato"]; isThere || fields["tools"] == nil {
 		t.Errorf("the provider received %v", fields)
 	}
+}
+
+// askForWhole asks for an answer in one piece, as the pipeline does.
+func askForWhole(ctx context.Context, provider providers.Provider, request chat.Request) (chat.Completion, error) {
+	stream, err := provider.Stream(ctx, request)
+	if err != nil {
+		return chat.Completion{}, err
+	}
+	defer stream.Close()
+	return providers.Collect(stream)
 }

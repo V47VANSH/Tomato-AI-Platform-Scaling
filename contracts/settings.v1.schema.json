@@ -33,7 +33,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "name", "provider", "upstream_name", "supports_tools", "context_window", "price_id", "input_price", "output_price", "quality"],
+        "required": ["id", "name", "provider", "upstream_name", "supports_tools", "supports_json_schema", "context_window", "price_id", "input_price", "output_price", "quality"],
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "#/$defs/id" },
@@ -41,6 +41,7 @@
           "provider": { "$ref": "#/$defs/name" },
           "upstream_name": { "type": "string", "description": "What the provider calls it" },
           "supports_tools": { "type": "boolean" },
+          "supports_json_schema": { "type": "boolean" },
           "context_window": { "type": "integer", "minimum": 1, "description": "Tokens of question and answer together" },
           "price_id": { "$ref": "#/$defs/id" },
           "input_price": { "$ref": "#/$defs/price" },

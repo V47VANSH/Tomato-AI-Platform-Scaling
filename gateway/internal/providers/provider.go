@@ -20,11 +20,8 @@ type Provider interface {
 	// Name is how people and the chaos header call it, such as "groq".
 	Name() string
 
-	// Complete returns the whole answer at once.
-	Complete(ctx context.Context, request chat.Request) (chat.Completion, error)
-
 	// Stream returns as soon as the first words are there. Until then, a failure can still be hidden by asking another
-	// provider. The caller must close the stream.
+	// provider. The caller must close the stream. Who needs the answer in one piece gives the stream to Collect.
 	Stream(ctx context.Context, request chat.Request) (Stream, error)
 }
 

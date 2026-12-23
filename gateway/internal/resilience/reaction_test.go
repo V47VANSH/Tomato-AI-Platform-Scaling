@@ -21,6 +21,7 @@ func TestTheReactionToEachFailure(t *testing.T) {
 		{providers.OurMistake, NextModel, NextModel, Failed},
 		{providers.RateLimited, NextModel, NextModel, Unknown},
 		{providers.CallersMistake, GiveUp, GiveUp, Worked},
+		{providers.Chaos, NextModel, NextModel, Failed},
 		{providers.CallerLeft, GiveUp, GiveUp, Unknown},
 	}
 	for _, testCase := range cases {

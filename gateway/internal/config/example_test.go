@@ -40,10 +40,6 @@ func (provider pretendProvider) Stream(context.Context, chat.Request) (providers
 	panic("nobody asks it in these tests")
 }
 
-func (provider pretendProvider) Complete(context.Context, chat.Request) (chat.Completion, error) {
-	panic("nobody asks it in these tests")
-}
-
 func connect(name, baseURL, key string) providers.Provider {
 	return pretendProvider{name, baseURL, key}
 }
