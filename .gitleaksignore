@@ -1,0 +1,9 @@
+# What the search for secrets finds by mistake. Each line is one place in one commit, so a real secret is still found.
+
+# The invented key that shows how a key looks.
+8f7846e39b2982fcf411c49467eb900eefdb5fc0:gateway/internal/auth/key.go:generic-api-key:27
+# The hash of a key made of the letter A.
+8f7846e39b2982fcf411c49467eb900eefdb5fc0:gateway/internal/auth/key_test.go:generic-api-key:19
+# The SHA-256 of an empty text and of "abc", which stand in every textbook.
+8f7846e39b2982fcf411c49467eb900eefdb5fc0:gateway/internal/config/example_test.go:generic-api-key:17
+8f7846e39b2982fcf411c49467eb900eefdb5fc0:gateway/internal/config/example_test.go:generic-api-key:18
