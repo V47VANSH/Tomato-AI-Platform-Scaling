@@ -123,6 +123,7 @@ Tests are in `gateway/internal/providers/`; `network` is `gateway/tests/provider
 | An error after status 200, before or after the first word | Whether another provider can still take over | `AFailureBeforeTheFirstWordComesFromStream`, `StreamsThatBreak`, `TheRecordedBrokenStream` |
 | The time until the first word, and until the end | The limits, one millisecond before and after | `TimeLimits`, with a pretend clock |
 | The caller's leaving, at three moments | The request to the provider | `WhenTheCallerLeaves`; network: `TheProviderNoticesThatTheCallerLeft` |
+| The pieces of an answer, also in fields we do not know | One whole answer | `collect_test.go`; the same recordings, whole and streamed, must say the same |
 | Our key | The provider's request, and nowhere else | `WhatTheProviderReceives`; network: `ARedirectIsNotFollowed` |
 | An open connection | The next request | network: `ConnectionsAreUsedAgain` |
 

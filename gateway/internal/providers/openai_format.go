@@ -25,15 +25,15 @@ type OpenAIFormat struct {
 
 // TimeLimits say how long one attempt may take.
 type TimeLimits struct {
-	FirstWord time.Duration // of a streamed answer. A whole answer gives no sign of life before it is finished
+	FirstWord time.Duration // or first thought
 	Whole     time.Duration
 }
 
 // DefaultTimeLimits are those of docs/architecture-v1.md, "One request, step by step".
 var DefaultTimeLimits = TimeLimits{FirstWord: 10 * time.Second, Whole: 60 * time.Second}
 
-// largestAnswer protects our memory from a provider that never stops. A long answer is well below 1 MB.
-const largestAnswer = 16 << 20 // 16 MB
+// largestRefusal protects our memory from an error answer that never stops.
+const largestRefusal = 1 << 20 // 1 MB
 
 // The reasons why we end a request ourselves. context.Cause tells later which one it was.
 var (
@@ -51,37 +51,15 @@ func (provider *OpenAIFormat) Name() string {
 	return provider.name
 }
 
-// Complete is part of the interface Provider.
+// Complete is part of the interface Provider. It asks for a stream as well, so that a silent provider is noticed after
+// ten seconds and not after sixty.
 func (provider *OpenAIFormat) Complete(ctx context.Context, request chat.Request) (chat.Completion, error) {
-	ctx, stop := context.WithTimeoutCause(ctx, provider.limits.Whole, errTooLong)
-	defer stop()
-
-	request.Stream = false
-	request.StreamOptions = nil // providers refuse it without a stream
-	response, err := provider.send(ctx, request)
+	stream, err := provider.Stream(ctx, request)
 	if err != nil {
 		return chat.Completion{}, err
 	}
-	defer response.Body.Close()
-
-	body, err := io.ReadAll(io.LimitReader(response.Body, largestAnswer))
-	if err != nil {
-		return chat.Completion{}, provider.explain(ctx, err, BrokenAnswer)
-	}
-	return provider.readAnswer(body)
-}
-
-func (provider *OpenAIFormat) readAnswer(body []byte) (chat.Completion, error) {
-	var answer chat.Completion
-	if err := json.Unmarshal(body, &answer); err != nil || len(answer.Choices) == 0 {
-		// Some providers report an error with status 200.
-		if told, isRefusal := readRefusal(body); isRefusal {
-			return chat.Completion{}, provider.refusedLate(told)
-		}
-		return chat.Completion{}, &Failure{Kind: BrokenAnswer, Provider: provider.name, Status: http.StatusOK}
-	}
-	repairAnswer(&answer)
-	return answer, nil
+	defer stream.Close()
+	return Collect(stream)
 }
 
 // send makes the request and returns the answer once its headers are there and say 200.
@@ -115,7 +93,7 @@ func (provider *OpenAIFormat) send(ctx context.Context, request chat.Request) (*
 // refused turns an answer with an error status into a Failure.
 func (provider *OpenAIFormat) refused(response *http.Response) *Failure {
 	// If the body cannot be read, the status still says enough.
-	body, _ := io.ReadAll(io.LimitReader(response.Body, largestAnswer))
+	body, _ := io.ReadAll(io.LimitReader(response.Body, largestRefusal))
 	told, _ := readRefusal(body)
 	return &Failure{
 		Kind:        kindOf(response.StatusCode, told.Message),

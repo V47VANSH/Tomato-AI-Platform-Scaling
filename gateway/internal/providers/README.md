@@ -9,10 +9,11 @@ Each has habits that would break a caller's program. The [recorded answers](test
 |---|---|
 | `provider.go` | The interfaces: what the rest of the gateway may expect |
 | `failure.go` | The nine ways an attempt can fail |
-| `openai_format.go` | The adapter: sends a request, reads a whole answer |
+| `openai_format.go` | The adapter: sends a request |
 | `stream.go` | Reads an answer piece by piece |
-| `differences.go` | The repairs for a whole answer |
-| `streamed_differences.go` | The same repairs for a stream, which need a memory |
+| `differences.go` | Repairs what providers do differently |
+| `collect.go` | Puts the pieces together, for a caller who wants a whole answer |
+| `merge.go` | How `collect.go` joins fields that we do not know by name |
 | `refusal.go` | Reads an error, and decides whose fault it is |
 | `connection.go` | The network settings that all providers share |
 
@@ -22,6 +23,7 @@ Each has habits that would break a caller's program. The [recorded answers](test
 - **The token count comes once, as the last piece**, also when the provider repeats it. Callers who did not ask for it do not get it; that is decided
   outside.
 - **A caller sees a provider's message only when the request itself was wrong.** Other messages can describe our account.
+- **Every provider is asked for a stream**, also for a whole answer ([decision](../../../docs/decisions/0029-whole-answers-from-streams-v1.md)). Only a stream shows early that a provider is alive.
 - **A failure says what happened, not what to do.** That is the job of `internal/resilience`.
 - **A streamed answer is read a few bytes past `[DONE]`.** Without that, Go opens a new connection for nearly every request.
 

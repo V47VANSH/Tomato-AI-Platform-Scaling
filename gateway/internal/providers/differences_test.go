@@ -1,48 +1,11 @@
 package providers
 
 import (
-	"encoding/json/jsontext"
-	"encoding/json/v2"
+	"strings"
 	"testing"
 
 	"tomato-ai-platform/gateway/internal/chat"
 )
-
-const googlesMark = `{"extra_content":{"google":{"thought":true}}}`
-
-func TestThoughtsInAWholeAnswer(t *testing.T) {
-	cases := []struct {
-		name, content, unknown string
-		tools                  int
-		spoken, thought        string // spoken is JSON, so that null and "" differ
-	}{
-		{"marked", "<thought>Hm</thought>Yes", googlesMark, 0, `"Yes"`, "Hm"},
-		{"not marked", "<thought>Hm</thought>Yes", ``, 0, `"<thought>Hm</thought>Yes"`, ""},
-		{"marked as no thought", "<thought>Hm</thought>Yes", `{"extra_content":{"google":{"thought":false}}}`, 0, `"<thought>Hm</thought>Yes"`, ""},
-		{"marked, but not at the start", "Yes <thought>Hm</thought>", googlesMark, 0, `"Yes <thought>Hm</thought>"`, ""},
-		{"stopped while thinking", "<thought>Hm", googlesMark, 0, `""`, "Hm"},
-		{"then a tool", "<thought>Hm</thought>", googlesMark, 1, `null`, "Hm"},
-		{"then words and a tool", "<thought>Hm</thought>Wait", googlesMark, 1, `"Wait"`, "Hm"},
-	}
-	for _, testCase := range cases {
-		t.Run(testCase.name, func(t *testing.T) {
-			message := chat.AnswerMessage{Content: &testCase.content, Unknown: jsontext.Value(testCase.unknown), ToolCalls: make([]chat.ToolCall, testCase.tools)}
-			answer := chat.Completion{Choices: []chat.Choice{{Message: message, FinishReason: "length"}}}
-			repairAnswer(&answer)
-
-			repaired := answer.Choices[0]
-			if spoken, _ := json.Marshal(repaired.Message.Content); string(spoken) != testCase.spoken {
-				t.Errorf("it says %s, expected %s", spoken, testCase.spoken)
-			}
-			if repaired.Message.Reasoning != testCase.thought {
-				t.Errorf("it thinks %q", repaired.Message.Reasoning)
-			}
-			if repaired.FinishReason != "length" {
-				t.Errorf("it ends with %q", repaired.FinishReason)
-			}
-		})
-	}
-}
 
 func TestThoughtsInAStream(t *testing.T) {
 	marked := func(text string) string {
@@ -57,6 +20,9 @@ func TestThoughtsInAStream(t *testing.T) {
 		{"in one piece", []string{marked("<thought>Hm</thought>Yes")}, "Yes", "Hm"},
 		{"the end alone", []string{marked("<thought>Hm"), textPiece("</thought>"), textPiece("Yes")}, "Yes", "Hm"},
 		{"not marked", []string{textPiece("<thought>Hm"), textPiece("</thought>Yes")}, "<thought>Hm</thought>Yes", ""},
+		{"marked as no thought", []string{strings.ReplaceAll(marked("<thought>Hm"), "true", "false")}, "<thought>Hm", ""},
+		{"marked, but not at the start", []string{marked("Yes <thought>Hm")}, "Yes <thought>Hm", ""},
+		{"stopped while thinking", []string{marked("<thought>Hm")}, "", "Hm"},
 		{"an end without a start", []string{textPiece("a</thought>b")}, "a</thought>b", ""},
 	}
 	for _, testCase := range cases {
@@ -72,12 +38,6 @@ func TestThoughtsInAStream(t *testing.T) {
 // If a provider uses both ways to report a thought, both are kept.
 func TestThoughtsFromTwoPlaces(t *testing.T) {
 	const both = `"content":"<thought>two</thought>Yes","reasoning":"one ","extra_content":{"google":{"thought":true}}`
-
-	whole := `{"choices":[{"message":{` + both + `}}]}`
-	answer, err := connect(saying(whole)).Complete(t.Context(), question(t))
-	if err != nil || answer.Choices[0].Message.Reasoning != "one two" {
-		t.Errorf("whole: %+v, %v", answer, err)
-	}
 
 	piece := pieceStart + `"choices":[{"index":0,"delta":{` + both + `},"finish_reason":null}]}`
 	if all, _ := readStream(t, events(piece, lastPiece, "[DONE]")); all.reasoning != "one two" {

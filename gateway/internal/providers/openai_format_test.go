@@ -14,20 +14,18 @@ import (
 	"tomato-ai-platform/gateway/internal/chat"
 )
 
-const wholeAnswer = `{"id":"1","object":"chat.completion","created":1,"model":"m","choices":[{"index":0,"message":{"role":"assistant","content":"Hi"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}`
+var wholeAnswer = events(textPiece("Hi"), lastPiece, countPiece, "[DONE]")
 
 func TestWhatTheProviderReceives(t *testing.T) {
+	const usual = `{"model":"some-model","messages":[{"role":"user","content":"Hello"}],"stream":true,"stream_options":{"include_usage":true},"seed":7}`
 	cases := []struct {
 		name     string
 		stream   bool
 		options  *chat.StreamOptions
 		expected string
 	}{
-		{"whole", false, nil, `{"model":"some-model","messages":[{"role":"user","content":"Hello"}],"seed":7}`},
-		{"whole, though the caller sent stream options", false, &chat.StreamOptions{IncludeUsage: true},
-			`{"model":"some-model","messages":[{"role":"user","content":"Hello"}],"seed":7}`},
-		{"streamed", true, nil,
-			`{"model":"some-model","messages":[{"role":"user","content":"Hello"}],"stream":true,"stream_options":{"include_usage":true},"seed":7}`},
+		{"whole, which we also ask for as a stream", false, nil, usual},
+		{"streamed", true, nil, usual},
 		{"streamed, with an option we do not know", true, &chat.StreamOptions{Unknown: jsontext.Value(`{"new":1}`)},
 			`{"model":"some-model","messages":[{"role":"user","content":"Hello"}],"stream":true,"stream_options":{"include_usage":true,"new":1},"seed":7}`},
 	}
@@ -89,9 +87,10 @@ func TestTimeLimits(t *testing.T) {
 		takes      time.Duration
 		kind       FailureKind // empty if it works
 	}{
-		{"whole answer, just in time", false, &pretendConnection{parts: []part{{wait: whole - almost, text: wholeAnswer}}}, whole - almost, ""},
-		{"whole answer, too late", false, &pretendConnection{parts: []part{{wait: whole + almost, text: wholeAnswer}}}, whole, TimedOut},
-		{"whole answer, no sign of life", false, &pretendConnection{untilHead: whole + almost}, whole, TimedOut},
+		{"whole answer, no sign of life", false, &pretendConnection{untilHead: first + almost}, first, TooSlow},
+		{"whole answer, first word too late", false, &pretendConnection{parts: []part{{wait: first + almost, text: word}}}, first, TooSlow},
+		{"whole answer, just in time", false, &pretendConnection{parts: []part{{text: word}, {wait: whole - almost, text: end}}}, whole - almost, ""},
+		{"whole answer, does not end", false, &pretendConnection{parts: []part{{text: word}, {wait: whole + almost, text: end}}}, whole, TimedOut},
 		{"stream, first word just in time", true, &pretendConnection{parts: []part{{wait: first - almost, text: word}, {text: end}}}, first - almost, ""},
 		{"stream, first word too late", true, &pretendConnection{parts: []part{{wait: first + almost, text: word}}}, first, TooSlow},
 		{"stream, no sign of life", true, &pretendConnection{untilHead: first + almost}, first, TooSlow},
@@ -170,8 +169,8 @@ func TestBrokenConnections(t *testing.T) {
 			t.Errorf("%s: the error is %q", name, failure)
 		}
 	}
-	for name, err := range askBothWays(t, &pretendConnection{parts: []part{{text: `{"id":`}, {err: broken}}}) {
-		if failure := expectFailure(t, err, BrokenAnswer); name == "whole" && !errors.Is(failure, broken) {
+	for name, err := range askBothWays(t, &pretendConnection{parts: []part{{text: ": hello\n"}, {err: broken}}}) {
+		if failure := expectFailure(t, err, BrokenAnswer); !errors.Is(failure, broken) {
 			t.Errorf("%s: the error is %q", name, failure)
 		}
 	}
@@ -186,6 +185,7 @@ func TestAnswersThatAreNone(t *testing.T) {
 		{"nothing", ``, BrokenAnswer, 200},
 		{"a web page", `<html>Please log in</html>`, BrokenAnswer, 200},
 		{"no choices", `{"id":"1","choices":[]}`, BrokenAnswer, 200},
+		{"a whole answer, though we asked for a stream", `{"id":"1","choices":[{"message":{"content":"Hi"}}]}`, BrokenAnswer, 200},
 		{"an empty list", `[]`, BrokenAnswer, 200},
 		{"a list without an error", `[{}]`, BrokenAnswer, 200},
 		{"our request is wrong, with status 200", `{"error":{"message":"Bad","code":400}}`, CallersMistake, 400},

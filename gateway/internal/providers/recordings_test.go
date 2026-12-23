@@ -15,33 +15,19 @@ var folders = []string{"gemini", "gemini-gemma", "groq", "openrouter"}
 
 const endOfGemmasAnswer = "for a returned product or a canceled service."
 
+// A whole answer is put together from a stream, so it must say exactly what the stream says.
 func TestWholeAnswersInWords(t *testing.T) {
-	expected := map[string]struct {
-		begins, thinks string
-		usage          [3]int // of the question, of the answer, together
-	}{
-		"gemini":       {"A refund is the repayment", "", [3]int{11, 28, 39}},
-		"gemini-gemma": {"A refund is the return", `*   Topic: "refund"`, [3]int{11, 252, 263}}, // 20 are reported, 232 were thought
-		"groq":         {"A refund is a repayment", "The user asks", [3]int{81, 61, 142}},
-		"openrouter":   {"A refund is money returned", "Here's a thinking process", [3]int{26, 283, 309}},
-	}
 	for _, folder := range folders {
 		t.Run(folder, func(t *testing.T) {
-			answer, err := connect(saying(readRecording(t, folder+"/plain.json"))).Complete(t.Context(), question(t))
-			if err != nil {
-				t.Fatal(err)
+			name := folder + "/streamed.txt"
+			streamed := readRecordedStream(t, name)
+			choice := completeRecording(t, name).Choices[0]
+			if *choice.Message.Content != streamed.text || choice.Message.Reasoning != streamed.reasoning {
+				t.Errorf("it says %q and thinks %q", *choice.Message.Content, choice.Message.Reasoning)
 			}
-			choice, wanted := answer.Choices[0], expected[folder]
-			if !strings.HasPrefix(*choice.Message.Content, wanted.begins) {
-				t.Errorf("it says %q", *choice.Message.Content)
+			if choice.FinishReason != "stop" || choice.Message.Role != "assistant" {
+				t.Errorf("it ends with %q, as %q", choice.FinishReason, choice.Message.Role)
 			}
-			if !strings.HasPrefix(choice.Message.Reasoning, wanted.thinks) || (wanted.thinks == "") != (choice.Message.Reasoning == "") {
-				t.Errorf("it thinks %q", choice.Message.Reasoning)
-			}
-			if choice.FinishReason != "stop" {
-				t.Errorf("it ends with %q", choice.FinishReason)
-			}
-			expectUsage(t, answer.Usage, wanted.usage)
 		})
 	}
 }
@@ -49,10 +35,7 @@ func TestWholeAnswersInWords(t *testing.T) {
 func TestWholeAnswersWithATool(t *testing.T) {
 	for _, folder := range folders {
 		t.Run(folder, func(t *testing.T) {
-			answer, err := connect(saying(readRecording(t, folder+"/tool_call.json"))).Complete(t.Context(), question(t))
-			if err != nil {
-				t.Fatal(err)
-			}
+			answer := completeRecording(t, folder+"/streamed_tool_call.txt")
 			choice := answer.Choices[0]
 			if choice.Message.Content != nil {
 				t.Errorf("it says %q", *choice.Message.Content)
@@ -60,9 +43,34 @@ func TestWholeAnswersWithATool(t *testing.T) {
 			if choice.FinishReason != "tool_calls" {
 				t.Errorf("it ends with %q", choice.FinishReason)
 			}
-			expectOrderLookup(t, []chat.CalledFunction{choice.Message.ToolCalls[0].Function})
+			call := choice.Message.ToolCalls[0]
+			if call.ID == "" || call.Type != "function" || call.Index != nil {
+				t.Errorf("the call is %+v", call)
+			}
+			expectOrderLookup(t, []chat.CalledFunction{call.Function})
 		})
 	}
+}
+
+// Google may ask for this signature in the next turn, so it must survive being put together.
+func TestTheSignatureSurvives(t *testing.T) {
+	answer := completeRecording(t, "gemini/streamed_tool_call.txt")
+	if fields := string(answer.Choices[0].Message.ToolCalls[0].Unknown); !strings.Contains(fields, `"thought_signature":"EqQBCqEBAVj`) {
+		t.Errorf("the tool call carries %s", fields)
+	}
+	answer = completeRecording(t, "gemini/streamed.txt")
+	if fields := string(answer.Choices[0].Message.Unknown); !strings.Contains(fields, `"thought_signature":"EqQBCqEBAVj`) {
+		t.Errorf("the message carries %s", fields)
+	}
+}
+
+func completeRecording(t *testing.T, name string) chat.Completion {
+	t.Helper()
+	answer, err := connect(saying(readRecording(t, name))).Complete(t.Context(), question(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return answer
 }
 
 func TestStreamedAnswersInWords(t *testing.T) {
