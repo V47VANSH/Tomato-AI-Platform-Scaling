@@ -58,15 +58,24 @@ func (cheapest) Order(candidates []Candidate, situation Situation) []Candidate {
 	})
 }
 
-// Order asks the model first that lately needed least time for its first word. A model we know nothing about comes
-// before all others: one request is enough to learn its speed.
+// tryShare is how many requests go first to a model whose speed we do not know: one in twenty.
+const tryShare = 0.05
+
+// Order asks the model first that lately needed least time for its first word.
+//
+// A model we know nothing about must get a request now and then, or we would never learn its speed. But only a few:
+// if all went there until the first answer came, hundreds of callers at once could wait for a slow model.
 func (fastest) Order(candidates []Candidate, situation Situation) []Candidate {
 	return sortedBy(candidates, func(candidate Candidate) float64 {
 		wait, isKnown := situation.FirstWord(candidate.Model)
-		if !isKnown {
-			return 0
+		switch {
+		case isKnown:
+			return wait.Seconds()
+		case draw(situation.Session, candidate.Model) <= tryShare:
+			return 0 // this request tries it
+		default:
+			return math.Inf(1) // after all that we know
 		}
-		return wait.Seconds()
 	})
 }
 

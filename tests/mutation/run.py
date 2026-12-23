@@ -58,6 +58,7 @@ ACCEPTED = {
     "LIVED CONDITIONALS_BOUNDARY stream.go openAIStream.brokenOff": "one byte more or less of 4 MB for an error",
     "LIVED INCREMENT_DECREMENT breaker.go Breaker.changeTo": "a round only has to differ from the one before",
     "LIVED CONDITIONALS_BOUNDARY strategy.go weighted.Order": "dividing by a weight of 0 gives infinity as well",
+    "LIVED CONDITIONALS_BOUNDARY strategy.go fastest.Order": "nobody ever draws exactly 0.05",
 }
 
 COPIES_AT_ONCE = 4

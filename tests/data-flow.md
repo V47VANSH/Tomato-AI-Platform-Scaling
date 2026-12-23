@@ -150,7 +150,7 @@ Tests are in `gateway/internal/routing/`.
 |---|---|---|
 | Tools, and the length of question and answer | Who can serve it: exactly at the limit and one token above | `WhoCanServeARequest` |
 | Prices and both lengths | cheapest | `Cheapest` |
-| Speeds: known, unknown, equal, five minutes old | fastest | `Fastest`, `Speeds` |
+| Speeds: known, unknown, equal, none at all, five minutes old | fastest | `Fastest`, `OneInTwentyTriesAnUnknownModel`, `Speeds` |
 | Scores: 0, 1, none | best_quality | `BestQuality` |
 | Weights, also 0 | weighted: the shares of 20,000 sessions | `WeightsBecomeShares` |
 | The session | The same model every time, also after another model leaves | `ASessionKeepsItsModel` |

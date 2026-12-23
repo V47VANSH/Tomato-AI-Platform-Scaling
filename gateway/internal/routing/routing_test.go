@@ -92,13 +92,36 @@ func TestCheapest(t *testing.T) {
 
 func TestFastest(t *testing.T) {
 	speeds := map[string]time.Duration{"slow": 900 * time.Millisecond, "quick": 200 * time.Millisecond, "also-quick": 200 * time.Millisecond}
-	situation := Situation{FirstWord: func(model string) (time.Duration, bool) {
+	situation := Situation{Session: "one that tries nothing", FirstWord: func(model string) (time.Duration, bool) {
 		speed, isKnown := speeds[model]
 		return speed, isKnown
 	}}
 	candidates := []Candidate{{Model: "slow", Position: 1}, {Model: "also-quick", Position: 3}, {Model: "quick", Position: 2}, {Model: "new", Position: 4}}
-	if got := order(t, "fastest", candidates, situation); got != "new quick also-quick slow" {
+	if got := order(t, "fastest", candidates, situation); got != "quick also-quick slow new" {
 		t.Errorf("the order is %q", got)
+	}
+
+	clear(speeds) // we know nothing at all, so the team's own order counts
+	if got := order(t, "fastest", candidates, situation); got != "slow quick also-quick new" {
+		t.Errorf("without any measurement the order is %q", got)
+	}
+}
+
+// Enough requests to learn the speed of a new model soon, and so few that hardly anybody notices if it is slow.
+func TestOneInTwentyTriesAnUnknownModel(t *testing.T) {
+	candidates := []Candidate{{Model: "known"}, {Model: "new"}}
+	const requests = 20_000
+	tried := 0
+	for number := range requests {
+		situation := Situation{Session: fmt.Sprintf("request-%d", number), FirstWord: func(model string) (time.Duration, bool) {
+			return time.Second, model == "known"
+		}}
+		if order(t, "fastest", candidates, situation) == "new known" {
+			tried++
+		}
+	}
+	if share := 100 * float64(tried) / requests; math.Abs(share-5) > 0.6 { // about four times the normal spread
+		t.Errorf("%.1f%% of the requests tried the new model, expected 5%%", share)
 	}
 }
 

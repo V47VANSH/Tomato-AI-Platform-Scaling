@@ -3,6 +3,7 @@ package pipeline
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -296,14 +297,20 @@ func TestTheFastestIsLearned(t *testing.T) {
 		world.says("a", behaviour{firstWord: 3 * time.Second})
 		world.says("b", behaviour{firstWord: time.Second})
 		world.says("c", behaviour{firstWord: 2 * time.Second})
-		for range 4 {
-			if _, problem := world.ask(world.question("team", "auto")); problem != nil {
+		for number := range 200 {
+			question := world.question("team", "auto")
+			question.Session = fmt.Sprintf("request-%d", number)
+			if _, problem := world.ask(question); problem != nil {
 				t.Fatal(problem)
 			}
 		}
-		// Three times one that nobody has measured yet, then the fastest.
-		if asked := world.asked(); asked != "a b c b" {
-			t.Errorf("asked were %q", asked)
+		asked := strings.Fields(world.asked())
+		// A few tried the others. Once all are measured, every request goes to the fastest.
+		if last := asked[len(asked)-1]; last != "b" {
+			t.Errorf("the last one went to %s", last)
+		}
+		if quickest := strings.Count(strings.Join(asked, ""), "b"); quickest < 100 {
+			t.Errorf("only %d of 200 went to the fastest model", quickest)
 		}
 	})
 }
