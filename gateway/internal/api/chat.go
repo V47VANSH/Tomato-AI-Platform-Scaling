@@ -101,7 +101,7 @@ func readQuestion(exchange *exchange, caller auth.Caller) (pipeline.Question, *c
 		session = uuid.New().String() // a conversation of its own
 	}
 
-	body, problem := readBody(exchange)
+	body, problem := readBody(exchange, largestBody)
 	if problem != nil {
 		return pipeline.Question{}, problem
 	}
@@ -114,19 +114,19 @@ func readQuestion(exchange *exchange, caller auth.Caller) (pipeline.Question, *c
 	}, nil
 }
 
-func readBody(exchange *exchange) ([]byte, *chat.Error) {
+func readBody(exchange *exchange, largest int64) ([]byte, *chat.Error) {
 	// A caller who sends one byte a minute would otherwise hold a place for hours. The limit must go away afterwards, or
 	// Go would take a long answer for a dead connection.
 	connection := http.NewResponseController(exchange.response)
 	_ = connection.SetReadDeadline(time.Now().Add(longestUpload)) // only a test's pretend connection cannot do this
-	body, err := io.ReadAll(io.LimitReader(exchange.request.Body, largestBody+1))
+	body, err := io.ReadAll(io.LimitReader(exchange.request.Body, largest+1))
 	_ = connection.SetReadDeadline(time.Time{})
 
 	if err != nil {
 		return nil, chat.InvalidRequest("", "The body did not arrive completely.")
 	}
-	if len(body) > largestBody {
-		return nil, chat.InvalidRequest("", "The body is larger than 10 MB.")
+	if int64(len(body)) > largest {
+		return nil, chat.InvalidRequest("", fmt.Sprintf("The body is larger than %d MB.", largest>>20))
 	}
 	return body, nil
 }

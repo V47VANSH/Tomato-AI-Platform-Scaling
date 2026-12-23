@@ -19,6 +19,11 @@ type Settings struct {
 	Limits           api.Limits
 	RequestsPerModel int
 
+	// HasTestHooks opens the two addresses of the evaluators, which need no key.
+	HasTestHooks  bool
+	TestRoute     string // the shared route of their teams
+	IsBehindProxy bool   // every call comes through our own proxy, so its header with the caller's address can be trusted
+
 	// PauseBeforeStopping is the time between "no new requests, please" and closing the door. The load balancer needs it
 	// to notice.
 	PauseBeforeStopping time.Duration
@@ -33,6 +38,7 @@ const (
 	defaultRequestsPerModel = 400
 	defaultBodyMegabytes    = 256
 	defaultPause            = 5 * time.Second
+	defaultTestRoute        = "default"
 )
 
 // ReadSettings reads the environment. It gets the function that reads one variable, so that a test can use its own.
@@ -48,6 +54,9 @@ func ReadSettings(getenv func(name string) string) (Settings, error) {
 			BodyBytes:       int64(read.number("GATEWAY_BODY_MEGABYTES", defaultBodyMegabytes)) << 20,
 		},
 		RequestsPerModel:    read.number("GATEWAY_REQUESTS_PER_MODEL", defaultRequestsPerModel),
+		HasTestHooks:        read.switchedOn("TOMATO_EVAL_HOOKS"),
+		TestRoute:           read.text("TOMATO_EVAL_ROUTE", defaultTestRoute),
+		IsBehindProxy:       read.switchedOn("GATEWAY_BEHIND_PROXY"),
 		PauseBeforeStopping: read.duration("GATEWAY_PAUSE_BEFORE_STOPPING", defaultPause),
 	}
 	if settings.Token == "" {
@@ -85,6 +94,15 @@ func (read *reader) number(name string, otherwise int) int {
 		read.refuse("%s must be a whole number above 0", name)
 	}
 	return number
+}
+
+// switchedOn accepts only 1 and 0. Whoever writes "no" must not switch something on by mistake.
+func (read *reader) switchedOn(name string) bool {
+	text := read.getenv(name)
+	if text != "" && text != "0" && text != "1" {
+		read.refuse("%s must be 1 or 0", name)
+	}
+	return text == "1"
 }
 
 func (read *reader) duration(name string, otherwise time.Duration) time.Duration {

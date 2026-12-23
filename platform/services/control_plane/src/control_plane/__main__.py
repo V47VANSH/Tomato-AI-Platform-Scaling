@@ -10,7 +10,9 @@ from tomato_common.redaction import Redactor, find_secrets
 
 from control_plane.api.service_access import ServiceAccess
 from control_plane.apps import create_internal_app, create_public_app
-from control_plane.database.connection import connect
+from control_plane.database.connection import Database, connect
+from control_plane.domain.eval_team import EvalLimits
+from control_plane.services.eval_teams import EvalTeams
 from control_plane.settings import Settings
 
 
@@ -29,11 +31,29 @@ async def serve(settings: Settings) -> None:
     database = connect(settings)
     access = ServiceAccess({"gateway": settings.gateway_token.get_secret_value()})
     public = create_server(create_public_app(), settings.host, settings.port)
-    internal = create_server(create_internal_app(database, access), settings.host, settings.internal_port)
+    internal = create_server(
+        create_internal_app(database, access, create_eval_teams(settings, database)),
+        settings.host,
+        settings.internal_port,
+    )
     try:
         await asyncio.gather(public.serve(), internal.serve())
     finally:
         await database.close()
+
+
+def create_eval_teams(settings: Settings, database: Database) -> EvalTeams | None:
+    """Return None if the hook is switched off."""
+    if not settings.eval_hooks:
+        return None
+    limits = EvalLimits(
+        per_minute=settings.eval_teams_per_minute,
+        per_day=settings.eval_teams_per_day,
+        per_day_in_total=settings.eval_teams_per_day_in_total,
+        default_rpm=settings.eval_default_rpm,
+        default_budget_inr=settings.eval_default_budget_inr,
+    )
+    return EvalTeams(database.platform, limits, settings.eval_route)
 
 
 def create_server(app: FastAPI, host: str, port: int) -> uvicorn.Server:

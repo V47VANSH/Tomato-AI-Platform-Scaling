@@ -8,7 +8,8 @@ Holds the settings that the control plane prepares, ready to be looked up. A req
 | `settings.go` | The same, ready for use: what a key, a team, a route and a model are |
 | `prepare.go` | Turns the first into the second, and refuses what does not fit together |
 | `store.go` | Holds the newest settings, and gets newer ones |
-| `control_plane.go` | Asks the control plane |
+| `control_plane.go` | Asks the control plane for settings |
+| `test_teams.go` | Asks it for a team, for the evaluators' test hook |
 
 ## Worth knowing
 

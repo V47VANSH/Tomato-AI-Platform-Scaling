@@ -8,9 +8,11 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 ADD_TEAM = """
 INSERT INTO control.teams (slug, name, default_route_id, is_eval)
-VALUES (:slug, :name, (SELECT id FROM control.routes WHERE team_id IS NULL AND name = :shared_route), :is_test)
+VALUES (:slug, :name, :default_route_id, :is_test)
 RETURNING id
 """
+
+FIND_SHARED_ROUTE = "SELECT id FROM control.routes WHERE team_id IS NULL AND name = :name"
 
 FIND_TEAM = "SELECT id FROM control.teams WHERE slug = :slug"
 
@@ -34,11 +36,17 @@ RETURNING id
 
 
 async def add_team(
-    connection: AsyncConnection, *, slug: str, name: str, shared_route: str | None, is_test: bool
+    connection: AsyncConnection, *, slug: str, name: str, default_route_id: UUID | None, is_test: bool
 ) -> UUID:
-    values = {"slug": slug, "name": name, "shared_route": shared_route, "is_test": is_test}
+    values = {"slug": slug, "name": name, "default_route_id": default_route_id, "is_test": is_test}
     team_id: UUID = (await connection.execute(text(ADD_TEAM), values)).scalar_one()
     return team_id
+
+
+async def find_shared_route(connection: AsyncConnection, name: str) -> UUID:
+    """Raises an error if there is none. A team must not silently get another route than the one chosen for it."""
+    route_id: UUID = (await connection.execute(text(FIND_SHARED_ROUTE), {"name": name})).scalar_one()
+    return route_id
 
 
 async def find_team(connection: AsyncConnection, slug: str) -> UUID | None:

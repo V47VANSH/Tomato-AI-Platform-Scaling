@@ -36,6 +36,9 @@ type Server struct {
 	shares *overload.Shares
 	bodies *overload.Limit
 
+	testHooks  *TestHooks // nil: switched off
+	teamPlaces *overload.Limit
+
 	isStopping atomic.Bool
 }
 
@@ -62,6 +65,10 @@ func (server *Server) Handler() http.Handler {
 	handle("GET /v1/models", server.listModels)
 	handle("GET /health", server.sayHealthy)
 	handle("GET /ready", server.sayReady)
+	if server.testHooks != nil {
+		handle("POST /api/eval/team", server.createTestTeam)
+		handle("GET /api/eval/providers", server.listTestProviders)
+	}
 	handle("/", refuseUnknownAddress) // everything else
 	return addresses
 }
@@ -103,7 +110,7 @@ func (exchange *exchange) log(pattern string) {
 }
 
 func refuseUnknownAddress(exchange *exchange) {
-	exchange.refuse(&chat.Error{Status: http.StatusNotFound, Code: chat.CodeInvalidRequest, Message: "There is nothing at this address."})
+	exchange.refuse(chat.NoSuchAddress())
 }
 
 // sayHealthy: the process runs. A restart would not help with anything else.

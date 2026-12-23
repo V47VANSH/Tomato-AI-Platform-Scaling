@@ -19,6 +19,7 @@ const (
 	CodeInvalidRequest     = "invalid_request"
 	CodeInvalidKey         = "invalid_api_key"
 	CodePermissionDenied   = "permission_denied"
+	CodeRateLimitExceeded  = "rate_limit_exceeded"
 	CodeAllProvidersFailed = "all_providers_failed"
 	CodeServiceUnavailable = "service_unavailable"
 )
@@ -43,6 +44,16 @@ func InvalidKey() *Error {
 // PermissionDenied is a good key that may not do this.
 func PermissionDenied(message string) *Error {
 	return &Error{Status: http.StatusForbidden, Code: CodePermissionDenied, Message: message}
+}
+
+// NoSuchAddress is for an address that does not exist, and for one that is switched off: nobody can tell them apart.
+func NoSuchAddress() *Error {
+	return &Error{Status: http.StatusNotFound, Code: CodeInvalidRequest, Message: "There is nothing at this address."}
+}
+
+// TooManyRequests is for a caller who has reached a limit.
+func TooManyRequests(message string, retryAfter time.Duration) *Error {
+	return &Error{Status: http.StatusTooManyRequests, Code: CodeRateLimitExceeded, Message: message, RetryAfter: retryAfter}
 }
 
 // AllProvidersFailed means that every model of the route was tried or is resting.

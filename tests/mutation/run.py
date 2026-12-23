@@ -46,6 +46,7 @@ PYTHON_TARGETS = {
     f"{COMMON}/web.py": "packages/common/tests",
     f"{CONTROL_PLANE}/settings.py": "services/control_plane/tests/unit",
     f"{CONTROL_PLANE}/domain/catalog.py": "services/control_plane/tests/unit/test_catalog.py",
+    f"{CONTROL_PLANE}/domain/eval_team.py": "services/control_plane/tests/unit/test_eval_team.py",
     f"{CONTROL_PLANE}/domain/keys.py": "services/control_plane/tests/unit/test_keys.py",
     f"{CONTROL_PLANE}/api/service_access.py": "services/control_plane/tests/unit/test_service_access.py",
 }
@@ -55,6 +56,8 @@ ACCEPTED = {
     'tracing.py:23 ReplaceComparisonOperator_NotEq_Gt: if match and match["trace_id"] > EMPTY_TRACE_ID:': (
         "no id is smaller than one of only zeros, so 'not equal' and 'greater' mean the same"
     ),
+    "eval_team.py:63 ReplaceComparisonOperator_Eq_LtE: "
+    'return f"{address}/{32 if ip_address(address).version <= 4 else 64}"': "there is no IP version below 4",
     "LIVED CONDITIONALS_BOUNDARY stream.go openAIStream.brokenOff": "one byte more or less of 4 MB for an error",
     "LIVED INCREMENT_DECREMENT breaker.go Breaker.changeTo": "a round only has to differ from the one before",
     "LIVED CONDITIONALS_BOUNDARY strategy.go weighted.Order": "dividing by a weight of 0 gives infinity as well",
@@ -220,7 +223,7 @@ def test_sql_fault(python: str, work: Path, number: int, fault: Fault) -> str | 
 
     tests = [
         f"services/control_plane/tests/integration/database/test_{name}.py"
-        for name in ("team_isolation", "audit_log", "settings_version", "snapshot", "migrations")
+        for name in ("team_isolation", "audit_log", "settings_version", "snapshot", "eval_hook", "migrations")
     ]
     result = run_module(python, copy, "pytest", "-x", "-q", "-p", "no:cacheprovider", "--tb=no", *tests)
     failed = [line.split("::")[-1] for line in result.stdout.splitlines() if line.startswith("FAILED")]

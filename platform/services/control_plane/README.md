@@ -16,6 +16,7 @@ Owns all settings: teams, people, keys, models, routes. So far it has its tables
 | `src/control_plane/catalog/real.toml` | **The providers, models, prices and routes of a new installation**, each price with its source. `test.toml` holds the pretend ones |
 | `src/control_plane/domain/catalog.py`, `services/catalog.py`, `repositories/catalog.py` | Read these files, turn dollars into rupees, and add what does not exist yet |
 | `src/control_plane/domain/keys.py`, `services/teams.py`, `repositories/teams.py` | How a key is made; creating teams, giving and revoking keys |
+| `src/control_plane/domain/eval_team.py`, `services/eval_teams.py`, `repositories/eval_teams.py`, `api/eval_hook.py` | The evaluators' test hook: a team without a login, and the limits that fence it in |
 | `src/control_plane/operate.py` | The same from the terminal, until the console can do it |
 | `src/control_plane/repositories/audit.py` | Adds to the audit log, in the same transaction as the change |
 | [`src/control_plane/database/`](src/control_plane/database/README.md) | The tables, the rules that keep teams apart, and the database users |
@@ -28,7 +29,7 @@ The code is in layers: `api` (HTTP) → `services` (one piece of work each) → 
 | Port | For | Addresses |
 |---|---|---|
 | 8000 | The console | `/health` |
-| 8001 | Our own services and monitoring. **Never published** ([why](../../../docs/decisions/0028-test-hooks-v1.md)) | `/health`, `/ready`, `/metrics`, `/internal/settings` (only the gateway) |
+| 8001 | Our own services and monitoring. **Never published** ([why](../../../docs/decisions/0028-test-hooks-v1.md)) | `/health`, `/ready`, `/metrics`, `/internal/settings` and `/internal/eval/team` (only the gateway) |
 
 `/health` says that the process runs. `/ready` says that it can do its work: each of its three database users can log in and finds
 the tables.
@@ -53,3 +54,6 @@ A key is printed once and stored only as a hash. A revoked key never works again
 | `CONTROL_PLANE_DATABASE_HOST`, `_PORT`, `_NAME` | The database of `compose.yaml`: `127.0.0.1`, `5433`, `tomato` |
 | `CONTROL_APP_DB_PASSWORD`, `CONTROL_PLATFORM_DB_PASSWORD`, `CONTROL_SNAPSHOT_DB_PASSWORD` | None. They must be set |
 | `TOMATO_GATEWAY_TOKEN` | None. It must be set, and the gateway needs the same one |
+| `TOMATO_EVAL_HOOKS`, `TOMATO_EVAL_ROUTE` | `0`: no test hook. The shared route of its teams: `default`. The gateway needs the same two |
+| `CONTROL_PLANE_EVAL_TEAMS_PER_MINUTE`, `_PER_DAY`, `_PER_DAY_IN_TOTAL` | `60` and `300` from one address, `1000` in total |
+| `CONTROL_PLANE_EVAL_DEFAULT_RPM`, `CONTROL_PLANE_EVAL_DEFAULT_BUDGET_INR` | `600`, `100`: what a test team gets if its creator asked for nothing |

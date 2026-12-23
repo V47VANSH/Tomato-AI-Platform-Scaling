@@ -72,6 +72,7 @@ func startPlatform(t *testing.T, limits api.Limits, models ...string) *platform 
 	settings := startup.Settings{
 		Address: platform.address, ControlPlane: controlPlane.URL, Token: token,
 		Limits: limits, RequestsPerModel: limits.Requests, PauseBeforeStopping: 300 * time.Millisecond,
+		HasTestHooks: true, TestRoute: "default",
 	}
 	ctx, stop := context.WithCancel(context.Background())
 	platform.stopGateway = stop
@@ -114,6 +115,11 @@ func (platform *platform) answerAsControlPlane(response http.ResponseWriter, req
 	platform.lock.Lock()
 	defer platform.lock.Unlock()
 	switch {
+	case !platform.isDown && request.URL.Path == "/internal/eval/team":
+		key := newKey(fmt.Sprintf("test%d", len(platform.document.Keys)))
+		platform.document.Keys = append(platform.document.Keys, describeKey(key))
+		platform.document.Version += "."
+		_ = json.NewEncoder(response).Encode(map[string]string{"api_key": key})
 	case platform.isDown:
 		response.WriteHeader(http.StatusInternalServerError)
 	case request.Header.Get("Authorization") != "Bearer "+token:

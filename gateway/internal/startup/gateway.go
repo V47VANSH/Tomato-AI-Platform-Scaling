@@ -31,11 +31,14 @@ func Run(ctx context.Context, settings Settings, getenv func(string) string) err
 	prepare := func(document config.Document) (*config.Settings, error) {
 		return config.Prepare(document, getenv, connect)
 	}
-	source := config.NewControlPlane(settings.ControlPlane, settings.Token, &http.Client{})
-	store := config.NewStore(source, prepare)
+	controlPlane := config.NewControlPlane(settings.ControlPlane, settings.Token, &http.Client{})
+	store := config.NewStore(controlPlane, prepare)
 	go store.KeepCurrent(ctx, nil)
 
 	server := api.NewServer(store, pipeline.New(settings.RequestsPerModel), settings.Limits)
+	if settings.HasTestHooks {
+		server.AddTestHooks(api.TestHooks{Teams: controlPlane, Route: settings.TestRoute, IsBehindProxy: settings.IsBehindProxy})
+	}
 	return serve(ctx, settings, server)
 }
 

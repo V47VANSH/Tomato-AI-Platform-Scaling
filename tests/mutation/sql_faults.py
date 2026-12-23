@@ -23,6 +23,7 @@ AUDIT = "sql_0002/1_audit_log.sql"
 POLICIES = "sql_0003/1_team_policies.sql"
 VERSION = "sql_0003/2_settings_version.sql"
 SNAPSHOT = "../../../repositories/snapshot.py"
+HOOK = "../../../repositories/eval_teams.py"
 
 FAULTS = [
     # Keeping teams apart
@@ -196,4 +197,16 @@ FAULTS = [
     Fault("a model of a switched-off provider is sent", SNAPSHOT, "AND providers.enabled AND", "AND"),
     Fault("a switched-off provider is sent", SNAPSHOT, "WHERE enabled AND", "WHERE"),
     Fault("the order of a route is lost", SNAPSHOT, "ORDER BY targets.position", "ORDER BY targets.position DESC"),
+    # The test hook, which works without a login
+    Fault("the limit counts every address", HOOK, "source_ip <<= network(:network) AND created_at", "created_at"),
+    Fault("a limit for a minute that lasts a day", HOOK, "interval '1 minute'", "interval '1 day'"),
+    Fault("yesterday's teams still count", HOOK, " AND created_at > now() - interval '1 day'", ""),
+    Fault(
+        "two callers can both be the last one allowed",
+        HOOK,
+        "pg_advisory_xact_lock(hashtextextended('test hook', 0))",
+        "1",
+    ),
+    Fault("real teams are disabled when they are old", HOOK, "WHERE is_eval AND", "WHERE"),
+    Fault("test teams stay for ever", HOOK, "created_at < now() - make_interval(days => :days)", ":days < 0"),
 ]

@@ -152,7 +152,7 @@ func TestTheBodyHasALimitThatEndsWithIt(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		connection := &slowConnection{ResponseRecorder: httptest.NewRecorder()}
 		request := httptest.NewRequest("POST", "/", strings.NewReader("hello"))
-		if body, problem := readBody(newExchange(connection, request)); string(body) != "hello" || problem != nil {
+		if body, problem := readBody(newExchange(connection, request), largestBody); string(body) != "hello" || problem != nil {
 			t.Errorf("got %q and %v", body, problem)
 		}
 		expectLimit(t, connection.readLimits)

@@ -21,11 +21,12 @@ Run it in `platform/`. It does only what is missing, so it is safe to run again.
 | `migrations/versions/sql_0001/` | Teams, roles, keys, models, routes. **`4_row_rules.sql` is what keeps teams apart** |
 | `migrations/versions/sql_0002/` | The audit log and the function that adds to it |
 | `migrations/versions/sql_0003/` | A team's budget and guardrail policy, and the one version that changes with every setting |
+| `migrations/versions/sql_0004/` | An index that counts the uses of the test hook |
 | `migrations/env.py` | Alembic, the tool that remembers which migrations have run, starts here |
 
 ## Add a migration
 
-1. Add `migrations/versions/0004_<name>.py`, a copy of `0002_audit_log.py` with new numbers, and the folder `sql_0004/`.
+1. Add `migrations/versions/0005_<name>.py`, a copy of `0002_audit_log.py` with new numbers, and the folder `sql_0005/`.
 2. Write `1_<name>.sql`, and `undo.sql` that takes all of it back.
 3. A new table needs `ENABLE ROW LEVEL SECURITY`, its rules, and rights for the users that need it. The tests fail without the first.
 4. A new table in `control` also needs the trigger `settings_change`, or gateways will not notice its changes. The tests check this too.

@@ -254,3 +254,20 @@ Unit tests are in `gateway/internal/api/`; `whole` is `gateway/tests/gateway/`, 
 | Key, question, answer, address | The log, where they must not be | `TheLogLine`, `UnknownAddresses` |
 | The sign to stop | `/ready`, the open answers, late requests | `HealthyAndReady`; whole: `StoppingLosesNoAnswer` |
 | Each setting from the environment: missing, right, wrong | The start | `gateway/internal/startup/settings_test.go`; whole: `TheProgramDoesNotStart` |
+
+## A test team
+
+Anybody can ask for one, so the limits matter more than the wish. `rules` is `test_eval_team.py`; `hook` is `test_eval_hook.py`, beside `isolation`; the gateway's tests are `test_teams_test.go`
+and `test_hooks_test.go`.
+
+| Set | Used | Test |
+|---|---|---|
+| By the evaluator: nothing, zero, the most, in twelve wrong ways | The team's budget, limit and topics, or the refusal | rules: `what_is_accepted`, `what_is_refused_names_the_field_and_repeats_nothing`; hook: `a_team_gets_what_was_asked_for` |
+| Earlier uses: one below each limit, at it, a minute later, a day later | Whether one more is allowed | rules: `the_last_one_allowed_is_allowed`, `one_more_is_refused`; hook: `one_address_can_do_only_so_much` |
+| Uses by twelve callers at once | The same | hook: `the_limit_holds_when_all_come_at_once` |
+| The caller's address: another one, another of the same network, invented in a header | Whose uses are counted | hook: `other_addresses_go_on_until_the_limit_for_all`, `with_ipv6_a_whole_network_is_one_caller`; gateway: `WhereACallComesFrom` |
+| The new key | The answer once; the next settings; no log and no cache | hook: `the_key_is_in_the_next_settings_and_nowhere_else`, `nobody_may_store_the_answer`; gateway: `ATestTeam` |
+| Its age: just under and just over 7 days | The team is disabled, and a real team never is | hook: `old_teams_are_disabled` |
+| The switch: on, off, off in one of the two services | The address exists, or looks like any other that does not | rules: `the_hook_exists_only_when_it_is_switched_on`; hook: `switched_off_there_is_no_such_address`; gateway: `SwitchedOffHooksLookLikeNothing`, `WhatTheEvaluatorIsToldAboutARefusal` |
+| Each answer of the control plane, or none | What the evaluator is told | gateway: `WhatTheEvaluatorIsToldAboutARefusal`, `NoTestTeamWithoutAControlPlane`, `ASilentControlPlaneIsGivenUpAfterTenSeconds` |
+| The names in the list | The chaos header, one after the other | whole gateway: `AnEvaluatorsVisit` |

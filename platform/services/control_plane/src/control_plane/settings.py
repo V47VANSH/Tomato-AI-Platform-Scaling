@@ -37,5 +37,14 @@ class Settings(BaseSettings):
     control_platform_password: SecretStr = Field(validation_alias="CONTROL_PLATFORM_DB_PASSWORD", min_length=1)
     control_snapshot_password: SecretStr = Field(validation_alias="CONTROL_SNAPSHOT_DB_PASSWORD", min_length=1)
 
+    # The evaluators' test hook: teams without a login. Off, unless the deployment is there to be tested.
+    eval_hooks: bool = Field(default=False, validation_alias="TOMATO_EVAL_HOOKS")
+    eval_route: str = Field(default="default", validation_alias="TOMATO_EVAL_ROUTE")  # "test": pretend providers
+    eval_teams_per_minute: int = 60  # from one address
+    eval_teams_per_day: int = 300  # from one address
+    eval_teams_per_day_in_total: int = 1000
+    eval_default_rpm: int = 600  # high enough for a load test
+    eval_default_budget_inr: int = 100
+
     # What the gateway proves itself with. The gateway reads the same variable.
     gateway_token: SecretStr = Field(validation_alias="TOMATO_GATEWAY_TOKEN", min_length=1)

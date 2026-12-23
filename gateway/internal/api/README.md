@@ -9,6 +9,7 @@ The gateway's face to the outside: addresses, headers and bytes. What to do with
 | `chat.go` | `POST /v1/chat/completions`, step by step |
 | `streamed.go` | Passes an answer on word by word |
 | `models.go` | `GET /v1/models` |
+| `test_hooks.go` | The evaluators' two addresses, which exist only when they are switched on |
 
 ## Worth knowing
 

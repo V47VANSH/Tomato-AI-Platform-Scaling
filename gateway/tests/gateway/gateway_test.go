@@ -2,9 +2,11 @@ package gateway_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -177,5 +179,55 @@ func TestStoppingLosesNoAnswer(t *testing.T) {
 	}
 	if _, err := platform.ask(t.Context(), newKey("first"), "auto", false); err == nil {
 		t.Error("it still answers")
+	}
+}
+
+// What an evaluator does: list the providers, create a team, and ask with every provider failing in turn.
+func TestAnEvaluatorsVisit(t *testing.T) {
+	platform := startPlatform(t, manyPlaces, "one/mock-ok", "two/mock-ok")
+	providers := struct {
+		Providers []string `json:"providers"`
+	}{}
+	response, err := http.Get("http://" + platform.address + "/api/eval/providers")
+	readJSON(t, response, err, &providers)
+	if !slices.Equal(providers.Providers, []string{"one", "two"}) {
+		t.Fatalf("the providers are %v", providers.Providers)
+	}
+
+	team := struct {
+		Key string `json:"api_key"`
+	}{}
+	response, err = http.Post("http://"+platform.address+"/api/eval/team", "application/json", nil)
+	readJSON(t, response, err, &team)
+	for _, failing := range providers.Providers {
+		response, err := platform.ask(t.Context(), team.Key, "auto", false, "X-Tomato-Chaos", "fail-provider="+failing)
+		if err != nil {
+			t.Fatal(err)
+		}
+		response.Body.Close()
+		if by := response.Header.Get("X-Tomato-Provider"); response.StatusCode != http.StatusOK || by == failing {
+			t.Errorf("with %s failing: status %d from %s", failing, response.StatusCode, by)
+		}
+	}
+
+	platform.controlPlaneIsDown(true)
+	response, err = http.Post("http://"+platform.address+"/api/eval/team", "application/json", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusServiceUnavailable {
+		t.Errorf("without a control plane: status %d", response.StatusCode)
+	}
+}
+
+func readJSON(t *testing.T, response *http.Response, err error, into any) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if err := json.NewDecoder(response.Body).Decode(into); err != nil || response.StatusCode != http.StatusOK {
+		t.Fatalf("status %d, %v", response.StatusCode, err)
 	}
 }
