@@ -9,7 +9,7 @@ phone numbers leak into logs. This platform puts one controlled door in front of
 
 > **Status: the gateway works.** One command starts two gateways, the control plane that gives them teams, keys and models,
 > and a mock LLM provider. Budgets, guardrails, traces and the console are next. This section will carry the live links
-> and load-test numbers once they exist.
+> once they exist.
 
 ## What is in it
 
@@ -22,6 +22,17 @@ phone numbers leak into logs. This platform puts one controlled door in front of
 | **MCP gateway** | Registers MCP tool servers and controls which team may use which tool |
 | **Support chat** | Where customers talk to the refund agent. Separate from the console, which is for employees |
 | **Agent runtime** | Runs agents that teams set up in the console, with their own documents and tools. A refund agent is the first |
+
+## How fast it is
+
+| Streams at once | Delay we add, p95 | |
+|---|---|---|
+| **50, for a minute, through the proxy and two gateways** | **3.6 ms** | The goal is less than 50 ms |
+| 500, the same way | 43 ms | 11 and 17 ms in two earlier runs. The gateways use less than half of their CPU |
+| 2,000, the same way | 98 ms | More than two gateways accept. The rest is told at once to come back in a second, and no accepted answer broke |
+
+Everything above the fixed time of the mock provider counts as our delay. All ran on one PC, with every part limited to the cores planned for the launch. Method, limits and trade-offs: [load tests](tests/load/README.md).
+All numbers, with commit and machine: [results](tests/load/results.md).
 
 ## Where to read
 

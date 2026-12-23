@@ -85,13 +85,13 @@ miss) and `refund_scenarios.jsonl`. They live in `tests/datasets`.
 **Each part alone, first.** Every service has a test that raises the load step by step, with fixed limits for CPU and memory, until something runs out. The method and
 what we learned: [load tests](load/README.md). A new service gets its test in the stage that builds it.
 
-**Then the whole, once the gateway exists.** Three runs, because one number proves little:
+**Then the whole.** Three runs, because one number proves little:
 
 1. **50 streams, 1 minute.** The brief's requirement.
 2. **500 streams, two gateways.** Above our estimated launch peak of 333, to find what gives way first. The 10 times case of 3,333 streams needs larger
    machines and is run before we claim it. If the PC runs out before the gateway does, the
    report says so.
-3. **50 streams while Redis, Postgres and one gateway are stopped in turn.** Shows the failure table is true.
+3. **50 streams while Redis, Postgres and one gateway are stopped in turn.** Shows the failure table is true: [chaos tests](chaos/README.md).
 
 Rules for all of them:
 

@@ -2,7 +2,7 @@
 
 Written by `run.py`. What they mean: [README](README.md).
 
-Commit `dfdabb0` on Windows 11, 16 logical cores, Docker with 7.4 GB. Each step lasted 10 seconds. Limits: gateway-alone 2 cores, gateway-1 2 cores, gateway-2 2 cores, proxy 2 cores, mock-provider 4 cores, control-plane 0.5 cores, postgres 2 cores.
+Commit `afe2724` on Windows 11, 16 logical cores, Docker with 7.4 GB. Each step lasted 10 seconds, and the one of `one-minute` a minute. Limits: gateway-alone 2 cores, gateway-1 2 cores, gateway-2 2 cores, proxy 2 cores, mock-provider 4 cores, control-plane 0.5 cores, postgres 2 cores.
 
 ### mock-stream
 
@@ -10,11 +10,11 @@ How many streams can the mock provider hold? The gateway can never be measured b
 
 | Callers | Per second | Delay p50 / p95 / p99, ms | Refused | Failed | CPU, of its limit | Memory | Postgres CPU | Load tool, cores | Postgres waits for |
 |---|---|---|---|---|---|---|---|---|---|
-| 50 | 140 | 1.0 / 2.5 / 4.8 | 0 | 0 | 2% | 13 MiB | 4% | 0.1 | - |
-| 500 | 1,400 | 0.9 / 3.1 / 10.8 | 0 | 0 | 13% | 51 MiB | 4% | 0.8 | - |
-| 1000 | 2,700 | 1.1 / 12.1 / 80.5 | 0 | 0 | 26% | 105 MiB | 4% | 1.5 | - |
-| 2000 | 5,363 | 2.1 / 31.6 / 65.8 | 0 | 0 | 54% | 209 MiB | 5% | 3.0 | - |
-| 4000 | 7,547 | 104.6 / 485.2 / 747.7 | 0 | 0 | 83% | 380 MiB | 9% | 4.5 | - |
+| 50 | 140 | 1.1 / 2.5 / 3.3 | 0 | 0 | 2% | 13 MiB | 4% | 0.1 | - |
+| 500 | 1,380 | 0.9 / 2.8 / 5.3 | 0 | 0 | 15% | 56 MiB | 5% | 0.9 | - |
+| 1000 | 2,800 | 1.0 / 4.7 / 9.6 | 0 | 0 | 25% | 116 MiB | 5% | 1.7 | - |
+| 2000 | 5,335 | 7.3 / 42.8 / 73.9 | 0 | 0 | 65% | 241 MiB | 6% | 4.2 | - |
+| 4000 | 9,051 | 45.4 / 259.4 / 354.9 | 0 | 0 | 86% | 454 MiB | 4% | 5.1 | - |
 
 ### gateway-stream
 
@@ -22,10 +22,10 @@ How many streams can one gateway pass on, if nothing but the hardware limits it?
 
 | Callers | Per second | Delay p50 / p95 / p99, ms | Refused | Failed | CPU, of its limit | Memory | Postgres CPU | Load tool, cores | Postgres waits for |
 |---|---|---|---|---|---|---|---|---|---|
-| 50 | 140 | 1.7 / 4.8 / 68.9 | 0 | 0 | 6% | 35 MiB | 4% | 0.1 | - |
-| 500 | 1,340 | 1.9 / 25.8 / 183.6 | 0 | 0 | 58% | 82 MiB | 6% | 1.1 | - |
-| 1000 | 2,226 | 65.0 / 235.3 / 359.3 | 0 | 0 | 90% | 150 MiB | 5% | 1.6 | - |
-| 2000 | 2,336 | 306.8 / 2107.2 / 2912.2 | 0 | 0 | 101% | 280 MiB | 5% | 1.0 | - |
+| 50 | 135 | 1.6 / 4.2 / 5.9 | 0 | 0 | 7% | 36 MiB | 4% | 0.1 | - |
+| 500 | 1,360 | 1.6 / 11.9 / 22.2 | 0 | 0 | 50% | 84 MiB | 4% | 1.0 | - |
+| 1000 | 2,355 | 51.1 / 166.6 / 231.9 | 0 | 0 | 85% | 145 MiB | 5% | 1.4 | - |
+| 2000 | 2,867 | 309.2 / 490.3 / 592.1 | 0 | 0 | 101% | 284 MiB | 4% | 1.5 | - |
 
 ### gateway-whole
 
@@ -33,10 +33,10 @@ The same for callers who want the answer in one piece, which the gateway collect
 
 | Callers | Per second | Delay p50 / p95 / p99, ms | Refused | Failed | CPU, of its limit | Memory | Postgres CPU | Load tool, cores | Postgres waits for |
 |---|---|---|---|---|---|---|---|---|---|
-| 50 | 140 | 1.6 / 4.3 / 7.8 | 0 | 0 | 4% | 267 MiB | 4% | 0.1 | - |
-| 500 | 1,326 | 1.6 / 97.8 / 332.8 | 0 | 0 | 52% | 239 MiB | 4% | 0.3 | - |
-| 1000 | 1,274 | 92.4 / 1796.8 / 2755.3 | 0 | 0 | 94% | 289 MiB | 6% | 0.5 | - |
-| 2000 | 2,302 | 266.8 / 1670.8 / 1967.7 | 0 | 0 | 100% | 385 MiB | 5% | 0.9 | - |
+| 50 | 140 | 1.6 / 4.0 / 6.4 | 0 | 0 | 4% | 277 MiB | 4% | 0.0 | - |
+| 500 | 1,374 | 1.7 / 14.5 / 29.1 | 0 | 0 | 44% | 253 MiB | 4% | 0.5 | - |
+| 1000 | 2,721 | 3.7 / 31.3 / 54.2 | 0 | 0 | 70% | 318 MiB | 4% | 1.0 | - |
+| 2000 | 4,496 | 74.5 / 189.4 / 241.8 | 0 | 0 | 95% | 417 MiB | 5% | 1.6 | - |
 
 ### two-gateways
 
@@ -44,10 +44,18 @@ The way callers go: through the proxy, to two gateways with their normal limits,
 
 | Callers | Per second | Delay p50 / p95 / p99, ms | Refused | Failed | CPU, of its limit | Memory | Postgres CPU | Load tool, cores | Postgres waits for |
 |---|---|---|---|---|---|---|---|---|---|
-| 50 | 140 | 1.8 / 5.8 / 94.8 | 0 | 0 | 4% | 34 MiB | 3% | 0.1 | - |
-| 500 | 1,325 | 1.9 / 59.8 / 409.1 | 0 | 0 | 33% | 60 MiB | 5% | 1.0 | - |
-| 1000 | 1,624 | 4.3 / 36.0 / 72.9 | 4002 | 0 | 42% | 71 MiB | 5% | 1.2 | - |
-| 2000 | 1,556 | 10.4 / 258.0 / 465.8 | 12691 | 0 | 49% | 74 MiB | 5% | 1.6 | - |
+| 50 | 135 | 2.0 / 5.2 / 11.0 | 0 | 0 | 6% | 32 MiB | 5% | 0.1 | - |
+| 500 | 1,356 | 5.9 / 42.6 / 62.2 | 0 | 0 | 38% | 56 MiB | 5% | 1.1 | - |
+| 1000 | 1,629 | 6.0 / 50.9 / 76.9 | 3643 | 0 | 44% | 72 MiB | 5% | 1.5 | - |
+| 2000 | 1,574 | 12.6 / 97.7 / 185.8 | 13261 | 0 | 49% | 83 MiB | 7% | 1.9 | - |
+
+### one-minute
+
+Our promise: 50 streams for a minute, the same way, with less than 50 ms of delay for 95 of 100.
+
+| Callers | Per second | Delay p50 / p95 / p99, ms | Refused | Failed | CPU, of its limit | Memory | Postgres CPU | Load tool, cores | Postgres waits for |
+|---|---|---|---|---|---|---|---|---|---|
+| 50 | 138 | 1.9 / 3.6 / 4.8 | 0 | 0 | 4% | 76 MiB | 4% | 0.1 | - |
 
 ### settings
 
@@ -55,8 +63,8 @@ How quickly do gateways get settings with 400 teams and 10,000 keys after a chan
 
 | Callers | Per second | Time p50 / p95 / p99, ms | Refused | Failed | CPU, of its limit | Memory | Postgres CPU | Load tool, cores | Postgres waits for |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 94 | 7.3 / 33.3 / 67.1 | 0 | 0 | 98% | 96 MiB | 7% | 0.6 | - |
-| 4 | 97 | 20.4 / 92.6 / 97.2 | 0 | 0 | 99% | 96 MiB | 8% | 0.7 | - |
+| 1 | 99 | 7.0 / 30.3 / 76.6 | 0 | 0 | 100% | 101 MiB | 8% | 0.6 | - |
+| 4 | 101 | 18.9 / 92.9 / 97.2 | 0 | 0 | 101% | 101 MiB | 6% | 0.7 | - |
 
 ### control-frame
 
@@ -64,10 +72,10 @@ What does our frame around each request cost, without any work inside?
 
 | Callers | Per second | Time p50 / p95 / p99, ms | Refused | Failed | CPU, of its limit | Memory | Postgres CPU | Load tool, cores | Postgres waits for |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 642 | 0.6 / 1.0 / 48.8 | 0 | 0 | 101% | 96 MiB | 3% | 0.2 | - |
-| 10 | 727 | 5.4 / 58.0 / 82.3 | 0 | 0 | 100% | 106 MiB | 4% | 0.3 | - |
-| 50 | 775 | 76.6 / 101.7 / 186.1 | 0 | 0 | 100% | 106 MiB | 4% | 0.2 | - |
-| 200 | 710 | 271.4 / 414.0 / 500.3 | 0 | 0 | 98% | 112 MiB | 4% | 0.2 | - |
+| 1 | 696 | 0.6 / 0.9 / 47.5 | 0 | 0 | 99% | 100 MiB | 4% | 0.2 | - |
+| 10 | 745 | 5.5 / 57.8 / 78.9 | 0 | 0 | 99% | 104 MiB | 4% | 0.3 | - |
+| 50 | 757 | 76.4 / 129.1 / 192.1 | 0 | 0 | 98% | 104 MiB | 4% | 0.3 | - |
+| 200 | 693 | 272.6 / 471.2 / 604.1 | 0 | 0 | 97% | 111 MiB | 3% | 0.2 | - |
 
 ### control-database
 
@@ -75,10 +83,10 @@ The same, with one database query inside.
 
 | Callers | Per second | Time p50 / p95 / p99, ms | Refused | Failed | CPU, of its limit | Memory | Postgres CPU | Load tool, cores | Postgres waits for |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 124 | 4.2 / 40.5 / 79.1 | 0 | 0 | 97% | 99 MiB | 10% | 0.1 | - |
-| 10 | 158 | 75.1 / 108.9 / 189.5 | 0 | 0 | 101% | 110 MiB | 12% | 0.1 | - |
-| 50 | 162 | 290.5 / 506.3 / 746.3 | 0 | 0 | 100% | 114 MiB | 12% | 0.1 | - |
-| 200 | 141 | 1103.4 / 1917.1 / 2006.0 | 0 | 326 | 100% | 116 MiB | 11% | 0.1 | - |
+| 1 | 139 | 4.1 / 39.4 / 43.2 | 0 | 0 | 100% | 109 MiB | 10% | 0.1 | - |
+| 10 | 144 | 76.8 / 115.0 / 187.3 | 0 | 0 | 100% | 110 MiB | 12% | 0.1 | - |
+| 50 | 157 | 290.9 / 500.2 / 581.7 | 0 | 0 | 101% | 111 MiB | 13% | 0.1 | - |
+| 200 | 97 | 783.7 / 1791.8 / 2035.2 | 0 | 573 | 98% | 117 MiB | 12% | 0.1 | - |
 
 ### team-page
 
@@ -86,10 +94,10 @@ A team reads its own keys, chosen by the row rules.
 
 | Callers | Per second | Time p50 / p95 / p99, ms | Refused | Failed | CPU, of its limit | Memory | Postgres CPU | Load tool, cores | Postgres waits for |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 2,271 | 0.4 / 0.6 / 0.7 | 0 | 0 | 36% | 75 MiB | 36% | 0.3 | working 100% |
-| 8 | 5,215 | 0.6 / 0.8 / 61.2 | 0 | 0 | 103% | 90 MiB | 103% | 1.1 | working 100% |
-| 32 | 5,585 | 1.0 / 77.8 / 83.6 | 0 | 0 | 105% | 135 MiB | 105% | 0.8 | working 100% |
-| 80 | 5,318 | 2.0 / 88.0 / 93.1 | 0 | 0 | 105% | 222 MiB | 105% | 0.8 | working 100% |
+| 1 | 2,034 | 0.5 / 0.7 / 0.8 | 0 | 0 | 36% | 80 MiB | 36% | 0.3 | working 100% |
+| 8 | 4,605 | 0.6 / 1.1 / 60.9 | 0 | 0 | 103% | 95 MiB | 103% | 1.0 | working 100% |
+| 32 | 5,111 | 1.1 / 79.5 / 82.9 | 0 | 0 | 101% | 140 MiB | 101% | 0.8 | working 100% |
+| 80 | 4,767 | 2.1 / 89.3 / 97.5 | 0 | 0 | 104% | 228 MiB | 104% | 0.8 | working 100% |
 
 ### team-page-without-rules
 
@@ -97,10 +105,10 @@ The same page without row rules. The difference is what the second lock costs.
 
 | Callers | Per second | Time p50 / p95 / p99, ms | Refused | Failed | CPU, of its limit | Memory | Postgres CPU | Load tool, cores | Postgres waits for |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 2,279 | 0.4 / 0.6 / 0.7 | 0 | 0 | 35% | 78 MiB | 35% | 0.3 | working 100% |
-| 8 | 5,534 | 0.5 / 0.8 / 60.4 | 0 | 0 | 102% | 92 MiB | 102% | 1.1 | working 100% |
-| 32 | 5,997 | 0.9 / 78.6 / 83.2 | 0 | 0 | 102% | 133 MiB | 102% | 0.8 | working 100% |
-| 80 | 5,720 | 1.9 / 87.8 / 92.1 | 0 | 0 | 105% | 221 MiB | 105% | 0.8 | working 100% |
+| 1 | 2,063 | 0.4 / 0.7 / 0.8 | 0 | 0 | 37% | 83 MiB | 37% | 0.3 | working 100% |
+| 8 | 4,825 | 0.6 / 0.9 / 61.2 | 0 | 0 | 104% | 97 MiB | 104% | 1.0 | working 100% |
+| 32 | 5,552 | 1.0 / 78.7 / 83.7 | 0 | 0 | 105% | 139 MiB | 105% | 0.8 | working 100% |
+| 80 | 4,460 | 2.2 / 89.6 / 99.5 | 0 | 0 | 104% | 222 MiB | 104% | 0.8 | working 100% |
 
 ### key-lookup
 
@@ -108,10 +116,10 @@ Finding one key among 10,000.
 
 | Callers | Per second | Time p50 / p95 / p99, ms | Refused | Failed | CPU, of its limit | Memory | Postgres CPU | Load tool, cores | Postgres waits for |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 6,289 | 0.1 / 0.2 / 0.3 | 0 | 0 | 39% | 77 MiB | 39% | 0.2 | working 100% |
-| 8 | 13,747 | 0.2 / 0.3 / 0.4 | 0 | 0 | 103% | 92 MiB | 103% | 0.7 | working 100% |
-| 32 | 14,190 | 0.3 / 0.9 / 85.2 | 0 | 0 | 104% | 132 MiB | 104% | 0.5 | working 100% |
-| 80 | 12,205 | 0.6 / 84.1 / 89.2 | 0 | 0 | 102% | 217 MiB | 102% | 0.5 | working 100% |
+| 1 | 5,737 | 0.2 / 0.3 / 0.3 | 0 | 0 | 40% | 82 MiB | 40% | 0.3 | working 100% |
+| 8 | 13,157 | 0.2 / 0.3 / 0.5 | 0 | 0 | 104% | 94 MiB | 104% | 0.7 | working 100% |
+| 32 | 12,771 | 0.3 / 1.4 / 84.1 | 0 | 0 | 100% | 139 MiB | 100% | 0.5 | working 100% |
+| 80 | 11,076 | 0.7 / 84.4 / 90.0 | 0 | 0 | 104% | 223 MiB | 104% | 0.5 | working 100% |
 
 ### audit-many-teams
 
@@ -119,10 +127,10 @@ Audit entries of 400 teams at once.
 
 | Callers | Per second | Time p50 / p95 / p99, ms | Refused | Failed | CPU, of its limit | Memory | Postgres CPU | Load tool, cores | Postgres waits for |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 485 | 2.0 / 2.7 / 3.2 | 0 | 0 | 21% | 84 MiB | 21% | 0.1 | working 50% |
-| 8 | 1,830 | 2.8 / 5.4 / 45.4 | 0 | 0 | 100% | 106 MiB | 100% | 0.3 | LWLock WALWrite 59% |
-| 32 | 2,043 | 4.3 / 78.0 / 81.9 | 0 | 0 | 99% | 178 MiB | 99% | 0.4 | LWLock WALWrite 78% |
-| 80 | 1,957 | 9.3 / 94.4 / 106.1 | 0 | 0 | 102% | 307 MiB | 102% | 0.4 | LWLock WALWrite 68% |
+| 1 | 407 | 2.0 / 3.2 / 14.8 | 0 | 0 | 20% | 85 MiB | 20% | 0.1 | IO WalSync 73% |
+| 8 | 2,130 | 2.5 / 6.7 / 31.2 | 0 | 0 | 97% | 111 MiB | 97% | 0.5 | LWLock WALWrite 63% |
+| 32 | 2,018 | 4.7 / 76.0 / 79.8 | 0 | 0 | 101% | 180 MiB | 101% | 0.4 | LWLock WALWrite 77% |
+| 80 | 1,733 | 32.9 / 95.3 / 139.6 | 0 | 0 | 88% | 311 MiB | 88% | 0.3 | LWLock WALWrite 79% |
 
 ### audit-one-team
 
@@ -130,7 +138,7 @@ Audit entries of a single team, which must wait for each other.
 
 | Callers | Per second | Time p50 / p95 / p99, ms | Refused | Failed | CPU, of its limit | Memory | Postgres CPU | Load tool, cores | Postgres waits for |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 563 | 1.7 / 2.3 / 2.6 | 0 | 0 | 17% | 107 MiB | 17% | 0.1 | IO WalSync 64% |
-| 8 | 598 | 12.9 / 17.1 / 19.4 | 0 | 0 | 25% | 127 MiB | 25% | 0.1 | Lock advisory 84% |
-| 32 | 592 | 52.3 / 60.6 / 79.3 | 0 | 0 | 25% | 190 MiB | 25% | 0.1 | Lock advisory 97% |
-| 80 | 328 | 155.9 / 870.8 / 1352.5 | 0 | 0 | 19% | 313 MiB | 19% | 0.1 | Lock advisory 98% |
+| 1 | 405 | 2.0 / 3.3 / 4.7 | 0 | 0 | 18% | 109 MiB | 18% | 0.1 | IO WalSync 70% |
+| 8 | 456 | 15.3 / 27.5 / 55.8 | 0 | 0 | 28% | 129 MiB | 28% | 0.1 | Lock advisory 86% |
+| 32 | 562 | 54.0 / 71.2 / 111.2 | 0 | 0 | 27% | 192 MiB | 27% | 0.1 | Lock advisory 96% |
+| 80 | 534 | 140.6 / 173.0 / 285.5 | 0 | 0 | 28% | 316 MiB | 28% | 0.1 | Lock advisory 98% |
