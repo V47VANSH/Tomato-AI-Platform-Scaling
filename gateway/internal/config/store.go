@@ -26,6 +26,7 @@ var ErrNoSettings = errors.New("the gateway has no settings yet")
 type Store struct {
 	source  Source
 	prepare func(Document) (*Settings, error)
+	copies  *Copies // nil if there are none
 
 	// An atomic.Pointer can be read by thousands of requests while it is replaced, without a lock.
 	current atomic.Pointer[Settings]
@@ -149,5 +150,6 @@ func (store *Store) ask() error {
 		return nil
 	}
 	slog.Info("new settings are in use", "version", document.Version)
+	store.saveCopy(*document)
 	return nil
 }

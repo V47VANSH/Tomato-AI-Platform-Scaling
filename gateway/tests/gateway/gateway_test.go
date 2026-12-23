@@ -174,7 +174,8 @@ func TestStoppingLosesNoAnswer(t *testing.T) {
 		if err != nil {
 			t.Errorf("it stopped with %v", err)
 		}
-	case <-time.After(5 * time.Second):
+	// Go waits five seconds for a connection that was opened and has not asked anything yet, and clients open spare ones.
+	case <-time.After(10 * time.Second):
 		t.Error("it does not stop")
 	}
 	if _, err := platform.ask(t.Context(), newKey("first"), "auto", false); err == nil {

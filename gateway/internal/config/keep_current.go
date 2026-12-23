@@ -19,6 +19,7 @@ func (store *Store) KeepCurrent(ctx context.Context, changed <-chan struct{}) {
 	for {
 		if err := store.Refresh(ctx); err != nil && ctx.Err() == nil {
 			slog.Warn("newer settings could not be fetched", "error", err)
+			store.startWithCopy(ctx)
 		}
 		wait := askEvery
 		if store.Current() == nil {

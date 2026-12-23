@@ -23,4 +23,6 @@ Keeps answers coming while a provider fails. Only rules: no network, and no look
 `Enter` gives a visit, or nil when the model must be left alone. Every visit ends with `Finish`. A visit that began before the last change of state
 is ignored: an answer can take a minute, and its news is then old.
 
+`OpenFor` opens it from outside: another gateway has found out that the model is broken. The longer of two periods counts.
+
 A model that says "too many requests" is healthy, so it does not count as a failure. It rests for as long as the provider asks, at most 5 minutes.

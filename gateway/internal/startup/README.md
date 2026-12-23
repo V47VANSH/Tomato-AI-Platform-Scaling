@@ -4,6 +4,7 @@
 |---|---|
 | `settings.go` | What can be chosen when the gateway starts |
 | `gateway.go` | Connects the parts, serves, and stops without losing an answer |
+| `others.go` | Connects us with Redis: new settings, copies of them, and what other gateways found out |
 
 **How it stops:** `/ready` says no, a pause lets the load balancer notice, the door closes, and open answers finish. No request lasts longer than 90 seconds, so 95 are enough.
 
@@ -12,6 +13,9 @@
 | Variable | Default | Meaning |
 |---|---|---|
 | `TOMATO_GATEWAY_TOKEN` | none, must be set | Proves to the control plane that we are the gateway |
+| `TOMATO_ENCRYPTION_KEY` | none, must be set | Opens and seals the copies of the settings. The control plane needs the same one |
+| `REDIS_LIMITS_URL` | `redis://127.0.0.1:6380/0` | Redis. The gateway also runs without it, but learns of changes later |
+| `TOMATO_STATE_DIR` | `.state` | Our own folder on disk |
 | `GATEWAY_ADDRESS` | `127.0.0.1:8090` | Where callers reach us |
 | `GATEWAY_CONTROL_PLANE` | `http://127.0.0.1:8001` | The control plane's internal address |
 | `GATEWAY_REQUESTS` | 1000 | Answers in progress at once |

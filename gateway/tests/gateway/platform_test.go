@@ -8,6 +8,7 @@ import (
 	"bufio"
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -18,8 +19,11 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/alicebob/miniredis/v2"
 
 	"tomato-ai-platform/gateway/internal/api"
 	"tomato-ai-platform/gateway/internal/config"
@@ -44,15 +48,25 @@ func newKey(name string) string {
 	return "tmt_" + name + strings.Repeat("0", 43-len(name))
 }
 
-// platform is everything around the gateway.
-type platform struct {
-	t       *testing.T
-	address string // of the gateway
-	mock    *httptest.Server
+// An invented key: 32 times the letter k.
+var encryptionKey = base64.StdEncoding.EncodeToString([]byte(strings.Repeat("k", 32)))
 
-	lock        sync.Mutex
-	document    config.Document
-	isDown      bool
+// platform is everything around the gateways, and the gateway that is asked at the moment.
+type platform struct {
+	*gateway
+	t         *testing.T
+	mock      *httptest.Server
+	redis     *miniredis.Miniredis
+	settings  startup.Settings // of all gateways, without an address
+	mockCalls atomic.Int64     // how often the mock provider was asked
+
+	lock     sync.Mutex
+	document config.Document
+	isDown   bool
+}
+
+type gateway struct {
+	address     string
 	stopGateway context.CancelFunc
 	stopped     chan error
 }
@@ -61,25 +75,45 @@ type platform struct {
 // written as "provider/name of a mock model".
 func startPlatform(t *testing.T, limits api.Limits, models ...string) *platform {
 	t.Helper()
-	platform := &platform{t: t, stopped: make(chan error, 1)}
-	platform.mock = httptest.NewServer(mockprovider.NewServer(mockprovider.Settings{FirstWordDelay: firstWord, WordDelay: wordPause}))
+	platform := newPlatform(t, limits, models...)
+	platform.startGateway()
+	platform.waitUntilReady()
+	return platform
+}
+
+func newPlatform(t *testing.T, limits api.Limits, models ...string) *platform {
+	t.Helper()
+	platform := &platform{t: t, redis: miniredis.RunT(t)}
+	mock := mockprovider.NewServer(mockprovider.Settings{FirstWordDelay: firstWord, WordDelay: wordPause})
+	platform.mock = httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		platform.mockCalls.Add(1)
+		mock.ServeHTTP(response, request)
+	}))
 	t.Cleanup(platform.mock.Close)
 	platform.document = platform.describe(models)
 	controlPlane := httptest.NewServer(http.HandlerFunc(platform.answerAsControlPlane))
 	t.Cleanup(controlPlane.Close)
 
-	platform.address = findFreeAddress(t)
-	settings := startup.Settings{
-		Address: platform.address, ControlPlane: controlPlane.URL, Token: token,
+	platform.settings = startup.Settings{
+		ControlPlane: controlPlane.URL, Token: token,
+		Redis: "redis://" + platform.redis.Addr(), EncryptionKey: encryptionKey, StateFolder: t.TempDir(),
 		Limits: limits, RequestsPerModel: limits.Requests, PauseBeforeStopping: 300 * time.Millisecond,
 		HasTestHooks: true, TestRoute: "default",
 	}
-	ctx, stop := context.WithCancel(context.Background())
-	platform.stopGateway = stop
-	go func() { platform.stopped <- startup.Run(ctx, settings, os.Getenv) }()
-	t.Cleanup(stop)
-	platform.waitUntilReady()
 	return platform
+}
+
+// startGateway starts one more gateway. From now on it is the one that is asked.
+func (platform *platform) startGateway() *gateway {
+	platform.t.Helper()
+	settings := platform.settings
+	settings.Address = findFreeAddress(platform.t)
+	ctx, stop := context.WithCancel(context.Background())
+	started := &gateway{address: settings.Address, stopGateway: stop, stopped: make(chan error, 1)}
+	go func() { started.stopped <- startup.Run(ctx, settings, os.Getenv) }()
+	platform.t.Cleanup(stop)
+	platform.gateway = started
+	return started
 }
 
 var manyPlaces = api.Limits{Requests: 1000, RequestsPerTeam: 1000, BodyBytes: 1 << 30}

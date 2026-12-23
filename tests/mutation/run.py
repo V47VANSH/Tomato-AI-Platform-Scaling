@@ -26,12 +26,12 @@ COSMIC_RAY = "cosmic-ray==8.9.0"
 # Folders of Go code that must be protected by the tests beside it.
 GO_FOLDERS = [
     *("mockprovider", "chat", "providers", "resilience", "routing"),
-    *("config", "auth", "overload", "pipeline", "api", "startup"),
+    *("config", "auth", "overload", "pipeline", "api", "startup", "sealed", "shared"),
 ]
 
 # Files that only connect parts and start them. The tests of a whole gateway cover them, and those are too slow to
 # repeat for every break.
-GO_LEFT_OUT = ["gateway.go"]
+GO_LEFT_OUT = ["gateway.go", "others.go"]
 
 COMMON = "packages/common/src/tomato_common"
 CONTROL_PLANE = "services/control_plane/src/control_plane"
@@ -48,6 +48,8 @@ PYTHON_TARGETS = {
     f"{CONTROL_PLANE}/domain/catalog.py": "services/control_plane/tests/unit/test_catalog.py",
     f"{CONTROL_PLANE}/domain/eval_team.py": "services/control_plane/tests/unit/test_eval_team.py",
     f"{CONTROL_PLANE}/domain/keys.py": "services/control_plane/tests/unit/test_keys.py",
+    f"{CONTROL_PLANE}/domain/sealing.py": "services/control_plane/tests/unit/test_sealing.py",
+    f"{CONTROL_PLANE}/services/announcer.py": "services/control_plane/tests/unit/test_announcer.py",
     f"{CONTROL_PLANE}/api/service_access.py": "services/control_plane/tests/unit/test_service_access.py",
 }
 
@@ -58,7 +60,11 @@ ACCEPTED = {
     ),
     "eval_team.py:63 ReplaceComparisonOperator_Eq_LtE: "
     'return f"{address}/{32 if ip_address(address).version <= 4 else 64}"': "there is no IP version below 4",
+    "settings.py:61 RemoveDecorator: ": "pydantic makes a class method of a validator by itself",
+    "announcer.py:36 NumberReplacer: self._announced_at = 1.0": "the first look always announces",
+    "announcer.py:36 NumberReplacer: self._announced_at = -1.0": "the same",
     "LIVED CONDITIONALS_BOUNDARY stream.go openAIStream.brokenOff": "one byte more or less of 4 MB for an error",
+    "LIVED CONDITIONALS_BOUNDARY sealed.go Box.Open": "without its 16 last bytes it is refused anyway",
     "LIVED INCREMENT_DECREMENT breaker.go Breaker.changeTo": "a round only has to differ from the one before",
     "LIVED CONDITIONALS_BOUNDARY strategy.go weighted.Order": "dividing by a weight of 0 gives infinity as well",
     "LIVED CONDITIONALS_BOUNDARY strategy.go fastest.Order": "nobody ever draws exactly 0.05",

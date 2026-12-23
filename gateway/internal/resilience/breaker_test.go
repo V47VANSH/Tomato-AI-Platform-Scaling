@@ -226,3 +226,46 @@ func TestManyCallersAtOnce(t *testing.T) {
 		t.Errorf("%d passed and it opened %d times", passed.Load(), openings.Load())
 	}
 }
+
+func TestAnotherGatewayOpensIt(t *testing.T) {
+	breaker := NewBreaker()
+	breaker.OpenFor(at(0), time.Minute)
+	expectPass(t, breaker, at(time.Minute-1), false)
+	if breaker.AvailableAt() != at(time.Minute) {
+		t.Errorf("available at %s", breaker.AvailableAt())
+	}
+
+	// From here on it goes as always: a failed trial doubles the wait.
+	attempt(t, breaker, at(time.Minute), Failed)
+	expectPass(t, breaker, at(3*time.Minute-1), false)
+	expectPass(t, breaker, at(3*time.Minute), true)
+}
+
+func TestTheLongerPeriodCountsWhenBothKnow(t *testing.T) {
+	breaker := openAt(t, at(0))
+	breaker.OpenFor(at(0), 10*time.Second)
+	if breaker.AvailableAt() != at(30*time.Second) {
+		t.Errorf("a shorter one was taken: %s", breaker.AvailableAt())
+	}
+	breaker.OpenFor(at(20*time.Second), time.Minute)
+	if breaker.AvailableAt() != at(80*time.Second) {
+		t.Errorf("a longer one was not taken: %s", breaker.AvailableAt())
+	}
+}
+
+func TestNobodyCanCloseAModelForLong(t *testing.T) {
+	breaker := NewBreaker()
+	breaker.OpenFor(at(0), 24*time.Hour)
+	if breaker.AvailableAt() != at(5*time.Minute) {
+		t.Errorf("available at %s", breaker.AvailableAt())
+	}
+}
+
+func TestAVisitFromBeforeTheMessageSaysNothing(t *testing.T) {
+	breaker := NewBreaker()
+	visit := breaker.Enter(at(0))
+	breaker.OpenFor(at(0), time.Minute)
+	if visit.Finish(at(1), Failed) || breaker.AvailableAt() != at(time.Minute) {
+		t.Error("it changed the breaker")
+	}
+}

@@ -24,6 +24,8 @@ Module layout and interfaces: [architecture](../docs/architecture-v1.md#gateway-
 | [internal/resilience](internal/resilience/README.md) | What to do after a failure, and the circuit breaker |
 | [internal/routing](internal/routing/README.md) | Which models can answer a request, and in what order |
 | [internal/config](internal/config/README.md) | The settings in memory: models, routes, teams and keys |
+| [internal/sealed](internal/sealed/README.md) | Protects the copies of the settings outside our memory |
+| [internal/shared](internal/shared/README.md) | What gateways hear through Redis: new settings, broken models |
 | [internal/auth](internal/auth/README.md) | Who is calling, and whether they may |
 | [internal/overload](internal/overload/README.md) | Says no at once when there is too much work |
 | [internal/pipeline](internal/pipeline/README.md) | The steps of one request. Here all parts above come together |

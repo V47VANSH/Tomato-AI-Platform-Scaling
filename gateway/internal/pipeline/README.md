@@ -14,6 +14,7 @@ choose the models  ->  for each, in order:  may it be asked?  ->  ask it  ->  le
 | `choose.go` | What the name in a request means, and which models follow from it |
 | `estimate.go` | How long question and answer will probably be |
 | `permit.go` | May this model be asked now? Tells the breaker how it ended |
+| `broken_models.go` | Tells the other gateways about a broken model, and listens to them |
 | `watched_stream.go` | A streamed answer that reports its own end |
 | `chaos.go` | The header with which tests let a provider fail |
 | `problems.go` | What a caller is told when no other model could help |

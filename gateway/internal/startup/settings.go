@@ -16,6 +16,10 @@ type Settings struct {
 	ControlPlane string // its internal address
 	Token        string // proves to it that we are the gateway
 
+	Redis         string // its address
+	EncryptionKey string // opens and seals the copies of the settings
+	StateFolder   string // on our own disk
+
 	Limits           api.Limits
 	RequestsPerModel int
 
@@ -33,6 +37,8 @@ type Settings struct {
 const (
 	defaultAddress          = "127.0.0.1:8090"
 	defaultControlPlane     = "http://127.0.0.1:8001"
+	defaultRedis            = "redis://127.0.0.1:6380/0"
+	defaultStateFolder      = ".state"
 	defaultRequests         = 1000
 	defaultRequestsPerTeam  = 400
 	defaultRequestsPerModel = 400
@@ -47,7 +53,12 @@ func ReadSettings(getenv func(name string) string) (Settings, error) {
 	settings := Settings{
 		Address:      read.text("GATEWAY_ADDRESS", defaultAddress),
 		ControlPlane: read.text("GATEWAY_CONTROL_PLANE", defaultControlPlane),
-		Token:        read.text("TOMATO_GATEWAY_TOKEN", ""),
+		Token:        read.required("TOMATO_GATEWAY_TOKEN"),
+
+		Redis:         read.text("REDIS_LIMITS_URL", defaultRedis),
+		EncryptionKey: read.required("TOMATO_ENCRYPTION_KEY"),
+		StateFolder:   read.text("TOMATO_STATE_DIR", defaultStateFolder),
+
 		Limits: api.Limits{
 			Requests:        read.number("GATEWAY_REQUESTS", defaultRequests),
 			RequestsPerTeam: read.number("GATEWAY_REQUESTS_PER_TEAM", defaultRequestsPerTeam),
@@ -58,9 +69,6 @@ func ReadSettings(getenv func(name string) string) (Settings, error) {
 		TestRoute:           read.text("TOMATO_EVAL_ROUTE", defaultTestRoute),
 		IsBehindProxy:       read.switchedOn("GATEWAY_BEHIND_PROXY"),
 		PauseBeforeStopping: read.duration("GATEWAY_PAUSE_BEFORE_STOPPING", defaultPause),
-	}
-	if settings.Token == "" {
-		read.refuse("TOMATO_GATEWAY_TOKEN is not set. Copy it from .env.example to .env")
 	}
 	return settings, read.problem
 }
@@ -82,6 +90,14 @@ func (read *reader) text(name, otherwise string) string {
 		return text
 	}
 	return otherwise
+}
+
+func (read *reader) required(name string) string {
+	text := read.getenv(name)
+	if text == "" {
+		read.refuse("%s is not set. Copy it from .env.example to .env", name)
+	}
+	return text
 }
 
 func (read *reader) number(name string, otherwise int) int {

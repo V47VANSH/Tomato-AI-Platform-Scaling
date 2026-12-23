@@ -23,17 +23,23 @@ func TestTheProgramDoesNotStart(t *testing.T) {
 
 	for name, testCase := range map[string]struct{ setting, reason string }{
 		"without a token":         {"TOMATO_GATEWAY_TOKEN=", "TOMATO_GATEWAY_TOKEN is not set"},
+		"with a wrong key":        {"TOMATO_ENCRYPTION_KEY=short", "TOMATO_ENCRYPTION_KEY: the encryption key must be"},
+		"without redis's address": {"REDIS_LIMITS_URL=somewhere:secret", "REDIS_LIMITS_URL is not an address"},
 		"on a port that is taken": {"GATEWAY_ADDRESS=" + taken, taken},
 	} {
 		t.Run(name, func(t *testing.T) {
 			command := exec.Command(program)
-			command.Env = append(os.Environ(), "TOMATO_GATEWAY_TOKEN=a", testCase.setting)
+			command.Env = append(os.Environ(), "TOMATO_GATEWAY_TOKEN=a", "TOMATO_ENCRYPTION_KEY="+encryptionKey,
+				"TOMATO_STATE_DIR="+t.TempDir(), testCase.setting)
 			output, err := command.Output()
 			if exit, ok := errors.AsType[*exec.ExitError](err); !ok || exit.ExitCode() != 1 {
 				t.Errorf("expected exit code 1, got %v", err)
 			}
 			if !strings.Contains(string(output), testCase.reason) {
 				t.Errorf("the log does not name the reason: %s", output)
+			}
+			if strings.Contains(string(output), "secret") {
+				t.Errorf("the log repeats a value that can hold a password: %s", output)
 			}
 		})
 	}

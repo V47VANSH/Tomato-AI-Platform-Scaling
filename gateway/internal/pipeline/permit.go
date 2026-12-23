@@ -15,6 +15,7 @@ type permit struct {
 	breaker  *resilience.Breaker
 	visit    *resilience.Visit
 	giveBack func() // the place
+	opened   func() // is called when this attempt opened the breaker
 }
 
 // enter returns nil if the model must not be asked now.
@@ -29,7 +30,11 @@ func (pipeline *Pipeline) enter(question Question, model *config.Model) *permit 
 		giveBack()
 		return nil
 	}
-	return &permit{breaker: breaker, visit: visit, giveBack: giveBack}
+	opened := func() { pipeline.tellOthers(model, breaker) }
+	if question.wantsToFail(model) {
+		opened = func() {} // a test by one key is nobody else's business
+	}
+	return &permit{breaker: breaker, visit: visit, giveBack: giveBack, opened: opened}
 }
 
 // breakerFor returns the breaker that decides. Failures by the chaos header count only for the key that sent it, so that
@@ -48,7 +53,9 @@ func (permit *permit) finish(failure *providers.Failure) {
 		permit.visit.Finish(time.Now(), resilience.Worked)
 		return
 	}
-	permit.visit.Finish(time.Now(), resilience.ReactTo(failure.Kind, false).Outcome)
+	if permit.visit.Finish(time.Now(), resilience.ReactTo(failure.Kind, false).Outcome) {
+		permit.opened()
+	}
 	if failure.Kind == providers.RateLimited {
 		permit.breaker.Rest(time.Now(), failure.RetryAfter)
 	}

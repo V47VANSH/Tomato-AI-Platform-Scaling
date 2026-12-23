@@ -28,6 +28,7 @@ type Pipeline struct {
 	chaosBreakers *resilience.Breakers // one for each key and model, for failures that the chaos header asked for
 	speeds        *routing.Speeds
 	places        *overload.Shares // for each model
+	tellBroken    TellBroken       // nil if there is nobody to tell
 }
 
 // New returns a pipeline that has learned nothing yet. placesPerModel is how many requests one model may work on.

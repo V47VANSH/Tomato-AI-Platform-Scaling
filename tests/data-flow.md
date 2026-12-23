@@ -203,6 +203,27 @@ Tests are in `gateway/internal/config/`; `snapshot` is `test_snapshot.py`, besid
 | A key made a moment ago: before, during and after a question to the control plane | Finding it | `store_test.go` |
 | The version we have | The question for a newer one | `control_plane_test.go`, `AKeyMadeAMomentAgoIsFound` |
 
+## The copies of the settings, and what gateways tell each other
+
+"Announcer" is `test_announcer.py`, "Redis" is `test_announcing.py` with a real Postgres and Redis, "whole" is `several_gateways_test.go`.
+
+| Set | Used | Test |
+|---|---|---|
+| The settings version: changed, the same, unreadable | Whether a message is sent, once | announcer: `each_version_is_announced_once`, `a_failure_is_logged_once_and_made_up_for`; Redis: `a_revoked_key_is_announced_and_missing_in_the_copy` |
+| The age of the copy: just under and at 60 s | Whether it is stored again | announcer: `after_a_minute_the_copy_is_put_there_again` |
+| Sealed in Python | Opened in Go | `TheControlPlanesSealIsUnderstood` |
+| A sealed copy: each byte changed, cut at each length, another key | It is refused | `EveryChangeIsNoticed` |
+| The encryption key: missing, no base64, too short, too long | The start, in both services | `test_settings.py`, `WrongKeys`; whole: `AWrongEncryptionKeyStopsTheStart` |
+| The copies in Redis and on disk: good, changed, not settings, missing, in eight combinations | Which one a start uses | `WhichCopyIsUsed`; whole: `AGatewayStartsWithoutTheControlPlane`, `AGatewayStartsWithNothingButItsDisk` |
+| New settings from the control plane | The copy on disk; a disk that is full | `NewSettingsAreSavedOnDisk`, `AFullDiskIsNoReasonToStop` |
+| Settings we have, and an older copy | The settings stay | `ACopyIsOnlyForAGatewayWithoutSettings` |
+| A key that is missing in a copy | A 503 and not a 401 | `AStartWithoutTheControlPlane` |
+| The message "changed": once, three times, nobody takes it | One question | `ChangedSettingsAreSignalled`; whole: `ARevokedKeyStopsWorkingSoonOnEveryGateway` |
+| A breaker that opens: by failures, by the chaos header, by a message | Whether others are told | `TheOthersAreToldOnce`, `ChaosIsNotToldToOthers`, `WhatAnotherGatewayFoundOut` |
+| The period in a message: shorter, longer, a day, zero, negative, too large for a number | Until when the model is left alone | `TheLongerPeriodCountsWhenBothKnow`, `NobodyCanCloseAModelForLong`, `StrangeMessagesAreIgnored` |
+| Who sent it: we, another gateway | Whether it counts | `ABrokenModelIsToldToTheOthersOnly`; whole: `OneGatewayWarnsTheOthersOfABrokenModel` |
+| Redis: away, back again | Later messages arrive, and no request waits | `ItWorksAgainAfterRedisWasDown`, `TellingNeverWaits` |
+
 ## An API key
 
 Tests are in `gateway/internal/auth/`; `operate` is `test_operate.py`, beside `isolation`.

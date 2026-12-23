@@ -6,7 +6,7 @@
 /.claude/
 
 # Usage journal and settings copy written by a local gateway
-/.state/
+.state/
 
 # Secrets. Only .env.example is tracked.
 .env

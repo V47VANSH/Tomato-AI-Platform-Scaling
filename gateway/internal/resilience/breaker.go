@@ -122,6 +122,18 @@ func (breaker *Breaker) Rest(now time.Time, advice time.Duration) {
 	breaker.restUntil = now.Add(min(advice, longestWait))
 }
 
+// OpenFor opens the breaker because somebody else found out that the model is broken. A breaker that is open for longer
+// already stays as it is.
+func (breaker *Breaker) OpenFor(now time.Time, wait time.Duration) {
+	wait = min(wait, longestWait)
+	breaker.lock.Lock()
+	defer breaker.lock.Unlock()
+	if breaker.state == open && !now.Add(wait).After(breaker.openUntil) {
+		return
+	}
+	breaker.open(now, wait)
+}
+
 // AvailableAt returns when the model may be tried again. A moment that is not after now means: already.
 func (breaker *Breaker) AvailableAt() time.Time {
 	breaker.lock.Lock()

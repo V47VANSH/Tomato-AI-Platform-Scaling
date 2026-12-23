@@ -8,6 +8,8 @@ Holds the settings that the control plane prepares, ready to be looked up. A req
 | `settings.go` | The same, ready for use: what a key, a team, a route and a model are |
 | `prepare.go` | Turns the first into the second, and refuses what does not fit together |
 | `store.go` | Holds the newest settings, and gets newer ones |
+| `keep_current.go` | Asks for newer ones after a message, and every ten seconds |
+| `copies.go` | The copies in Redis and on disk, for a start while the control plane is down |
 | `control_plane.go` | Asks the control plane for settings |
 | `test_teams.go` | Asks it for a team, for the evaluators' test hook |
 
@@ -15,6 +17,7 @@ Holds the settings that the control plane prepares, ready to be looked up. A req
 
 - **Settings never change. They are replaced.** A request takes one version at its beginning and keeps it to its end.
 - **An unknown key asks for newer settings first**, because it may have been made a moment ago ([decision](../../../docs/decisions/0031-one-settings-version-v1.md)).
+- **A copy is only for a gateway without settings.** The control plane comes first, then Redis, then our disk ([decision](../../../docs/decisions/0033-copies-of-the-settings-v1.md)).
 - **"I could not check" is not "wrong".** `FindKey` returns an error for the first and an empty key for the second.
 - **A provider without a key in our environment is switched off**, together with its models. The rest works.
 

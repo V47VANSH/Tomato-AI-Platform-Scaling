@@ -13,9 +13,10 @@ func read(changes map[string]string) (Settings, error) {
 }
 
 func TestTheDefaults(t *testing.T) {
-	settings, err := read(map[string]string{"TOMATO_GATEWAY_TOKEN": "a token"})
+	settings, err := read(map[string]string{"TOMATO_GATEWAY_TOKEN": "a token", "TOMATO_ENCRYPTION_KEY": "a key"})
 	expected := Settings{
 		Address: "127.0.0.1:8090", ControlPlane: "http://127.0.0.1:8001", Token: "a token",
+		Redis: "redis://127.0.0.1:6380/0", EncryptionKey: "a key", StateFolder: ".state",
 		Limits:           api.Limits{Requests: 1000, RequestsPerTeam: 400, BodyBytes: 268_435_456},
 		RequestsPerModel: 400, PauseBeforeStopping: 5 * time.Second, TestRoute: "default",
 	}
@@ -29,9 +30,10 @@ func TestEverythingCanBeChosen(t *testing.T) {
 		"TOMATO_GATEWAY_TOKEN": "a token", "GATEWAY_ADDRESS": ":1", "GATEWAY_CONTROL_PLANE": "http://x", "GATEWAY_REQUESTS": "1",
 		"GATEWAY_REQUESTS_PER_TEAM": "2", "GATEWAY_REQUESTS_PER_MODEL": "3", "GATEWAY_BODY_MEGABYTES": "4", "GATEWAY_PAUSE_BEFORE_STOPPING": "0s",
 		"TOMATO_EVAL_HOOKS": "1", "TOMATO_EVAL_ROUTE": "test", "GATEWAY_BEHIND_PROXY": "1",
+		"TOMATO_ENCRYPTION_KEY": "a key", "REDIS_LIMITS_URL": "redis://y", "TOMATO_STATE_DIR": "/state",
 	})
 	expected := Settings{
-		Address: ":1", ControlPlane: "http://x", Token: "a token",
+		Address: ":1", ControlPlane: "http://x", Token: "a token", Redis: "redis://y", EncryptionKey: "a key", StateFolder: "/state",
 		Limits: api.Limits{Requests: 1, RequestsPerTeam: 2, BodyBytes: 4 << 20}, RequestsPerModel: 3,
 		HasTestHooks: true, TestRoute: "test", IsBehindProxy: true,
 	}
@@ -42,14 +44,14 @@ func TestEverythingCanBeChosen(t *testing.T) {
 
 func TestWrongSettings(t *testing.T) {
 	cases := []struct{ name, value string }{
-		{"TOMATO_GATEWAY_TOKEN", ""},
+		{"TOMATO_GATEWAY_TOKEN", ""}, {"TOMATO_ENCRYPTION_KEY", ""},
 		{"GATEWAY_REQUESTS", "0"}, {"GATEWAY_REQUESTS", "many"}, {"GATEWAY_REQUESTS_PER_TEAM", "-1"},
 		{"GATEWAY_REQUESTS_PER_MODEL", "1.5"}, {"GATEWAY_BODY_MEGABYTES", "x"},
 		{"GATEWAY_PAUSE_BEFORE_STOPPING", "5"}, {"GATEWAY_PAUSE_BEFORE_STOPPING", "-1s"},
 		{"TOMATO_EVAL_HOOKS", "no"}, {"GATEWAY_BEHIND_PROXY", "true"},
 	}
 	for _, testCase := range cases {
-		changes := map[string]string{"TOMATO_GATEWAY_TOKEN": "a token"}
+		changes := map[string]string{"TOMATO_GATEWAY_TOKEN": "a token", "TOMATO_ENCRYPTION_KEY": "a key"}
 		changes[testCase.name] = testCase.value
 		if _, err := read(changes); err == nil || !strings.Contains(err.Error(), testCase.name) {
 			t.Errorf("%s=%q: got %v", testCase.name, testCase.value, err)
@@ -58,15 +60,15 @@ func TestWrongSettings(t *testing.T) {
 }
 
 func TestASwitchThatIsSetToZeroIsOff(t *testing.T) {
-	settings, err := read(map[string]string{"TOMATO_GATEWAY_TOKEN": "a token", "TOMATO_EVAL_HOOKS": "0"})
+	settings, err := read(map[string]string{"TOMATO_GATEWAY_TOKEN": "a token", "TOMATO_ENCRYPTION_KEY": "a key", "TOMATO_EVAL_HOOKS": "0"})
 	if err != nil || settings.HasTestHooks {
 		t.Errorf("got %+v and %v", settings, err)
 	}
 }
 
 func TestTheFirstProblemIsNamed(t *testing.T) {
-	_, err := read(map[string]string{"GATEWAY_REQUESTS": "x"})
-	if err == nil || !strings.Contains(err.Error(), "GATEWAY_REQUESTS") {
+	_, err := read(map[string]string{"TOMATO_GATEWAY_TOKEN": "a token", "GATEWAY_REQUESTS": "x"}) // and no encryption key
+	if err == nil || !strings.Contains(err.Error(), "TOMATO_ENCRYPTION_KEY") {
 		t.Errorf("got %v", err)
 	}
 }

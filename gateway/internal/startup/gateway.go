@@ -33,9 +33,14 @@ func Run(ctx context.Context, settings Settings, getenv func(string) string) err
 	}
 	controlPlane := config.NewControlPlane(settings.ControlPlane, settings.Token, &http.Client{})
 	store := config.NewStore(controlPlane, prepare)
-	go store.KeepCurrent(ctx, nil)
+	requests := pipeline.New(settings.RequestsPerModel)
+	disconnect, err := connectOthers(ctx, settings, store, requests)
+	if err != nil {
+		return err
+	}
+	defer disconnect()
 
-	server := api.NewServer(store, pipeline.New(settings.RequestsPerModel), settings.Limits)
+	server := api.NewServer(store, requests, settings.Limits)
 	if settings.HasTestHooks {
 		server.AddTestHooks(api.TestHooks{Teams: controlPlane, Route: settings.TestRoute, IsBehindProxy: settings.IsBehindProxy})
 	}
