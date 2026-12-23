@@ -1,0 +1,225 @@
+// Package gateway_test runs a whole gateway against a pretend control plane and the mock provider, over real connections.
+//
+// The rules have unit tests beside the code. Here is what only shows when everything runs: words that arrive one by one,
+// callers who leave, a new key that works at once, and stopping without losing an answer.
+package gateway_test
+
+import (
+	"bufio"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"tomato-ai-platform/gateway/internal/api"
+	"tomato-ai-platform/gateway/internal/config"
+	"tomato-ai-platform/gateway/internal/mockprovider"
+	"tomato-ai-platform/gateway/internal/startup"
+)
+
+const (
+	token      = "the gateway's own token"
+	firstWord  = 100 * time.Millisecond
+	wordPause  = 30 * time.Millisecond
+	mockAnswer = "This is a fixed answer from the mock provider."
+)
+
+func TestMain(m *testing.M) {
+	slog.SetDefault(slog.New(slog.DiscardHandler))
+	os.Exit(m.Run())
+}
+
+// newKey makes a key with the form of a real one from a short name.
+func newKey(name string) string {
+	return "tmt_" + name + strings.Repeat("0", 43-len(name))
+}
+
+// platform is everything around the gateway.
+type platform struct {
+	t       *testing.T
+	address string // of the gateway
+	mock    *httptest.Server
+
+	lock        sync.Mutex
+	document    config.Document
+	isDown      bool
+	stopGateway context.CancelFunc
+	stopped     chan error
+}
+
+// startPlatform starts one gateway whose team has the key "first". Its route asks the models in this order. A model is
+// written as "provider/name of a mock model".
+func startPlatform(t *testing.T, limits api.Limits, models ...string) *platform {
+	t.Helper()
+	platform := &platform{t: t, stopped: make(chan error, 1)}
+	platform.mock = httptest.NewServer(mockprovider.NewServer(mockprovider.Settings{FirstWordDelay: firstWord, WordDelay: wordPause}))
+	t.Cleanup(platform.mock.Close)
+	platform.document = platform.describe(models)
+	controlPlane := httptest.NewServer(http.HandlerFunc(platform.answerAsControlPlane))
+	t.Cleanup(controlPlane.Close)
+
+	platform.address = findFreeAddress(t)
+	settings := startup.Settings{
+		Address: platform.address, ControlPlane: controlPlane.URL, Token: token,
+		Limits: limits, RequestsPerModel: limits.Requests, PauseBeforeStopping: 300 * time.Millisecond,
+	}
+	ctx, stop := context.WithCancel(context.Background())
+	platform.stopGateway = stop
+	go func() { platform.stopped <- startup.Run(ctx, settings, os.Getenv) }()
+	t.Cleanup(stop)
+	platform.waitUntilReady()
+	return platform
+}
+
+var manyPlaces = api.Limits{Requests: 1000, RequestsPerTeam: 1000, BodyBytes: 1 << 30}
+
+func (platform *platform) describe(models []string) config.Document {
+	document := config.Document{Format: 1, Version: "1"}
+	route := config.RouteDocument{ID: "route", Name: "default", Strategy: "cheapest"}
+	seen := map[string]bool{}
+	for position, name := range models {
+		provider, upstream, _ := strings.Cut(name, "/")
+		if !seen[provider] {
+			seen[provider] = true
+			document.Providers = append(document.Providers, config.ProviderDocument{Name: provider, BaseURL: platform.mock.URL + "/v1"})
+		}
+		document.Models = append(document.Models, config.ModelDocument{
+			Name: name, Provider: provider, UpstreamName: upstream, SupportsTools: true, ContextWindow: 10_000, InputPrice: int64(position),
+		})
+		route.Targets = append(route.Targets, config.TargetDocument{Model: name, Weight: 1})
+	}
+	document.Routes = []config.RouteDocument{route}
+	document.Roles = []config.RoleDocument{{ID: "role"}}
+	document.Teams = []config.TeamDocument{{ID: "team", DefaultRouteID: "route"}}
+	document.Keys = []config.KeyDocument{describeKey(newKey("first"))}
+	return document
+}
+
+func describeKey(key string) config.KeyDocument {
+	digest := sha256.Sum256([]byte(key))
+	return config.KeyDocument{ID: key[4:9], Hash: hex.EncodeToString(digest[:]), TeamID: "team", RoleID: "role", OwnerKind: "application", Uses: []string{"models"}}
+}
+
+func (platform *platform) answerAsControlPlane(response http.ResponseWriter, request *http.Request) {
+	platform.lock.Lock()
+	defer platform.lock.Unlock()
+	switch {
+	case platform.isDown:
+		response.WriteHeader(http.StatusInternalServerError)
+	case request.Header.Get("Authorization") != "Bearer "+token:
+		response.WriteHeader(http.StatusUnauthorized)
+	case request.Header.Get("If-None-Match") == `"`+platform.document.Version+`"`:
+		response.WriteHeader(http.StatusNotModified)
+	default:
+		_ = json.NewEncoder(response).Encode(platform.document)
+	}
+}
+
+// change changes the settings, as the console does.
+func (platform *platform) change(change func(*config.Document)) {
+	platform.lock.Lock()
+	defer platform.lock.Unlock()
+	change(&platform.document)
+	platform.document.Version += "."
+}
+
+func (platform *platform) controlPlaneIsDown(isDown bool) {
+	platform.lock.Lock()
+	defer platform.lock.Unlock()
+	platform.isDown = isDown
+}
+
+func findFreeAddress(t *testing.T) string {
+	t.Helper()
+	listener, err := net.Listen("tcp", "127.0.0.1:0") // port 0: the system chooses one
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	return listener.Addr().String()
+}
+
+func (platform *platform) waitUntilReady() {
+	platform.t.Helper()
+	for range 200 {
+		if platform.ready() == http.StatusOK {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	platform.t.Fatal("the gateway does not become ready")
+}
+
+func (platform *platform) ready() int {
+	response, err := http.Get("http://" + platform.address + "/ready")
+	if err != nil {
+		return 0
+	}
+	response.Body.Close()
+	return response.StatusCode
+}
+
+// ask sends a question. The caller closes the body.
+func (platform *platform) ask(ctx context.Context, key, model string, stream bool, headers ...string) (*http.Response, error) {
+	body := fmt.Sprintf(`{"model": %q, "stream": %t, "messages": [{"role": "user", "content": "Where is my order?"}]}`, model, stream)
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://"+platform.address+"/v1/chat/completions", strings.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Authorization", "Bearer "+key)
+	for position := 0; position < len(headers); position += 2 {
+		request.Header.Set(headers[position], headers[position+1])
+	}
+	return http.DefaultClient.Do(request)
+}
+
+// streamed is what a caller saw of a streamed answer.
+type streamed struct {
+	text     string
+	arrivals []time.Duration // of each word
+	isWhole  bool            // [DONE] came
+	hasError bool
+}
+
+func readStream(response *http.Response, begin time.Time) streamed {
+	defer response.Body.Close()
+	var seen streamed
+	lines := bufio.NewScanner(response.Body)
+	for lines.Scan() {
+		data, isData := strings.CutPrefix(lines.Text(), "data: ")
+		if !isData {
+			continue
+		}
+		if data == "[DONE]" {
+			seen.isWhole = true
+			continue
+		}
+		var piece struct {
+			Error   *struct{} `json:"error"`
+			Choices []struct {
+				Delta struct {
+					Content string `json:"content"`
+				} `json:"delta"`
+			} `json:"choices"`
+		}
+		_ = json.Unmarshal([]byte(data), &piece) // what cannot be read has no words, and the test sees that
+		seen.hasError = seen.hasError || piece.Error != nil
+		for _, choice := range piece.Choices {
+			if choice.Delta.Content != "" {
+				seen.text += choice.Delta.Content
+				seen.arrivals = append(seen.arrivals, time.Since(begin))
+			}
+		}
+	}
+	return seen
+}

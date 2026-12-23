@@ -1,0 +1,100 @@
+// Package startup reads the environment, connects the parts of the gateway, and stops them in the right order.
+package startup
+
+import (
+	"fmt"
+	"strconv"
+	"time"
+
+	"tomato-ai-platform/gateway/internal/api"
+)
+
+// Settings are chosen when the gateway starts. What can change while it runs comes from the control plane instead.
+type Settings struct {
+	Address string // where callers reach us. 127.0.0.1 means: only from this computer
+
+	ControlPlane string // its internal address
+	Token        string // proves to it that we are the gateway
+
+	Limits           api.Limits
+	RequestsPerModel int
+
+	// PauseBeforeStopping is the time between "no new requests, please" and closing the door. The load balancer needs it
+	// to notice.
+	PauseBeforeStopping time.Duration
+}
+
+// The numbers are first guesses, to be corrected by the load tests.
+const (
+	defaultAddress          = "127.0.0.1:8090"
+	defaultControlPlane     = "http://127.0.0.1:8001"
+	defaultRequests         = 1000
+	defaultRequestsPerTeam  = 400
+	defaultRequestsPerModel = 400
+	defaultBodyMegabytes    = 256
+	defaultPause            = 5 * time.Second
+)
+
+// ReadSettings reads the environment. It gets the function that reads one variable, so that a test can use its own.
+func ReadSettings(getenv func(name string) string) (Settings, error) {
+	read := reader{getenv: getenv}
+	settings := Settings{
+		Address:      read.text("GATEWAY_ADDRESS", defaultAddress),
+		ControlPlane: read.text("GATEWAY_CONTROL_PLANE", defaultControlPlane),
+		Token:        read.text("TOMATO_GATEWAY_TOKEN", ""),
+		Limits: api.Limits{
+			Requests:        read.number("GATEWAY_REQUESTS", defaultRequests),
+			RequestsPerTeam: read.number("GATEWAY_REQUESTS_PER_TEAM", defaultRequestsPerTeam),
+			BodyBytes:       int64(read.number("GATEWAY_BODY_MEGABYTES", defaultBodyMegabytes)) << 20,
+		},
+		RequestsPerModel:    read.number("GATEWAY_REQUESTS_PER_MODEL", defaultRequestsPerModel),
+		PauseBeforeStopping: read.duration("GATEWAY_PAUSE_BEFORE_STOPPING", defaultPause),
+	}
+	if settings.Token == "" {
+		read.refuse("TOMATO_GATEWAY_TOKEN is not set. Copy it from .env.example to .env")
+	}
+	return settings, read.problem
+}
+
+// reader remembers the first problem, so that the list above needs no check after each line.
+type reader struct {
+	getenv  func(name string) string
+	problem error
+}
+
+func (read *reader) refuse(format string, values ...any) {
+	if read.problem == nil {
+		read.problem = fmt.Errorf(format, values...)
+	}
+}
+
+func (read *reader) text(name, otherwise string) string {
+	if text := read.getenv(name); text != "" {
+		return text
+	}
+	return otherwise
+}
+
+func (read *reader) number(name string, otherwise int) int {
+	text := read.getenv(name)
+	if text == "" {
+		return otherwise
+	}
+	number, err := strconv.Atoi(text)
+	if err != nil || number < 1 {
+		read.refuse("%s must be a whole number above 0", name)
+	}
+	return number
+}
+
+func (read *reader) duration(name string, otherwise time.Duration) time.Duration {
+	text := read.getenv(name)
+	if text == "" {
+		return otherwise
+	}
+	duration, err := time.ParseDuration(text)
+	if err != nil || duration < 0 {
+		read.refuse("%s must be a time such as 5s", name)
+	}
+	return duration
+}

@@ -41,6 +41,13 @@ func (source *pretendSource) change(change func()) {
 	change()
 }
 
+// questions returns how often it was asked.
+func (source *pretendSource) questions() int {
+	source.lock.Lock()
+	defer source.lock.Unlock()
+	return len(source.asked)
+}
+
 func newExampleStore(t *testing.T) (*Store, *pretendSource) {
 	t.Helper()
 	source := &pretendSource{document: readExample(t)}
@@ -66,8 +73,8 @@ func TestAKnownKeyNeedsNoQuestion(t *testing.T) {
 	if err != nil || key == nil || settings != store.Current() {
 		t.Errorf("got %v, %v, %v", key, settings, err)
 	}
-	if len(source.asked) != 1 {
-		t.Errorf("the source was asked %d times", len(source.asked))
+	if source.questions() != 1 {
+		t.Errorf("the source was asked %d times", source.questions())
 	}
 }
 
@@ -134,8 +141,8 @@ func TestManyCallersShareAQuestion(t *testing.T) {
 		}
 		callers.Wait()
 
-		if len(source.asked) != 2 {
-			t.Errorf("the source was asked %d times, for 51 callers", len(source.asked))
+		if source.questions() != 2 {
+			t.Errorf("the source was asked %d times, for 51 callers", source.questions())
 		}
 	})
 }
@@ -149,8 +156,8 @@ func TestAfterAQuestionTheNextOneStartsAfresh(t *testing.T) {
 			}
 			synctest.Wait()
 		}
-		if len(source.asked) != 3 {
-			t.Errorf("the source was asked %d times", len(source.asked))
+		if source.questions() != 3 {
+			t.Errorf("the source was asked %d times", source.questions())
 		}
 	})
 }

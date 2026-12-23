@@ -199,3 +199,21 @@ Tests are in `gateway/internal/pipeline/`, with pretend providers and a pretend 
 ## Places and shares
 
 `gateway/internal/overload/overload_test.go`: exactly at the limit and one above; given back once, twice, never; 200 callers at once, with the race detector.
+
+## A call from outside
+
+Unit tests are in `gateway/internal/api/`; `whole` is `gateway/tests/gateway/`, a running gateway with a pretend control plane and the mock provider.
+
+| Set | Used | Test |
+|---|---|---|
+| The key, the chaos header, the session, the body: right and wrong | The refusal, or the question for the pipeline | `RequestsThatAreRefused`, `AnotherProviderTakesOver`, `ASessionStaysWithItsModel` |
+| The length of the body: at 10 MB, one byte more, not said | The refusal; the memory it counts for | `LargeBodies`, `ABodyOfUnknownLengthCountsWithTheMost` |
+| The places of the gateway, of the team, and the memory: the last one taken | A 503 at once; free again afterwards | `AFullGateway`; whole: `ACallerWhoLeavesFreesTheirPlace` |
+| `stream`, `include_usage` | The exact bytes that leave | `AWholeAnswer`, `AStreamedAnswer` |
+| Each word, by the provider | The moment the caller gets it | whole: `WordsArriveOneByOneThroughTheGateway` |
+| A failure: before the first word, in the middle, everywhere | Another provider, an error event, a 503 | whole: `EveryWayAProviderCanFail`, `ABreakInTheMiddle`, `AllProvidersFail` |
+| The time limit of one read or write | The next request on the same connection | `EveryWriteHasALimitThatEndsWithIt`, `TheBodyHasALimitThatEndsWithIt` |
+| A key made a moment ago, by 50 callers; with the control plane down | 200, or 503 but never 401 | whole: `ANewKeyWorksAtOnce` |
+| Key, question, answer, address | The log, where they must not be | `TheLogLine`, `UnknownAddresses` |
+| The sign to stop | `/ready`, the open answers, late requests | `HealthyAndReady`; whole: `StoppingLosesNoAnswer` |
+| Each setting from the environment: missing, right, wrong | The start | `gateway/internal/startup/settings_test.go`; whole: `TheProgramDoesNotStart` |

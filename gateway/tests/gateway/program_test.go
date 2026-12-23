@@ -1,0 +1,40 @@
+package gateway_test
+
+import (
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+)
+
+// The finished program must say why it does not start.
+func TestTheProgramDoesNotStart(t *testing.T) {
+	program := filepath.Join(t.TempDir(), "gateway")
+	if runtime.GOOS == "windows" {
+		program += ".exe"
+	}
+	if output, err := exec.Command("go", "build", "-o", program, "tomato-ai-platform/gateway/cmd/gateway").CombinedOutput(); err != nil {
+		t.Fatalf("the program does not compile: %v\n%s", err, output)
+	}
+	taken := startPlatform(t, manyPlaces, "a/mock-ok").address
+
+	for name, testCase := range map[string]struct{ setting, reason string }{
+		"without a token":         {"TOMATO_GATEWAY_TOKEN=", "TOMATO_GATEWAY_TOKEN is not set"},
+		"on a port that is taken": {"GATEWAY_ADDRESS=" + taken, taken},
+	} {
+		t.Run(name, func(t *testing.T) {
+			command := exec.Command(program)
+			command.Env = append(os.Environ(), "TOMATO_GATEWAY_TOKEN=a", testCase.setting)
+			output, err := command.Output()
+			if exit, ok := errors.AsType[*exec.ExitError](err); !ok || exit.ExitCode() != 1 {
+				t.Errorf("expected exit code 1, got %v", err)
+			}
+			if !strings.Contains(string(output), testCase.reason) {
+				t.Errorf("the log does not name the reason: %s", output)
+			}
+		})
+	}
+}

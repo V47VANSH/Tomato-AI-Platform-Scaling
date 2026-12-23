@@ -1,0 +1,61 @@
+package api
+
+import (
+	"encoding/json/v2"
+	"io"
+	"net/http"
+
+	"tomato-ai-platform/gateway/internal/chat"
+	"tomato-ai-platform/gateway/internal/providers"
+)
+
+// sendStream passes the pieces on as they come, as "server-sent events": lines "data: {…}" with an empty line after each,
+// and "data: [DONE]" at the end.
+func (exchange *exchange) sendStream(stream providers.Stream, wantsUsage bool) {
+	defer stream.Close()
+	header := exchange.response.Header()
+	header.Set("Cache-Control", "no-cache")
+	header.Set("X-Accel-Buffering", "no") // asks a proxy in front of us to pass each piece on at once
+	exchange.begin(http.StatusOK, "text/event-stream")
+
+	for {
+		chunk, err := stream.Next()
+		if err == io.EOF {
+			exchange.sendEvent([]byte("[DONE]"))
+			return
+		}
+		if err != nil {
+			// The status 200 has left long ago. An event with an error is all that we can still say. Without [DONE], a
+			// program knows that the answer is not whole.
+			exchange.note("broke_off", err.Error())
+			exchange.sendEventJSON(chat.Unavailable("The provider broke off in the middle of the answer.", 0).Body())
+			return
+		}
+		if chunk.Usage != nil {
+			exchange.noteUsage(*chunk.Usage)
+			if !wantsUsage {
+				continue
+			}
+		}
+		if !exchange.sendEventJSON(chunk) {
+			return
+		}
+	}
+}
+
+func (exchange *exchange) sendEventJSON(value any) (isDelivered bool) {
+	text, err := json.Marshal(value)
+	if err != nil {
+		exchange.note("broke_off", err.Error())
+		return false
+	}
+	return exchange.sendEvent(text)
+}
+
+func (exchange *exchange) sendEvent(data []byte) (isDelivered bool) {
+	event := make([]byte, 0, len(data)+8)
+	event = append(event, "data: "...)
+	event = append(event, data...)
+	event = append(event, "\n\n"...)
+	return exchange.write(event)
+}

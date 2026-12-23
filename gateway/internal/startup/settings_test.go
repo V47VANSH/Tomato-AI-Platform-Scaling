@@ -1,0 +1,62 @@
+package startup
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"tomato-ai-platform/gateway/internal/api"
+)
+
+func read(changes map[string]string) (Settings, error) {
+	return ReadSettings(func(name string) string { return changes[name] })
+}
+
+func TestTheDefaults(t *testing.T) {
+	settings, err := read(map[string]string{"TOMATO_GATEWAY_TOKEN": "a token"})
+	expected := Settings{
+		Address: "127.0.0.1:8090", ControlPlane: "http://127.0.0.1:8001", Token: "a token",
+		Limits:           api.Limits{Requests: 1000, RequestsPerTeam: 400, BodyBytes: 268_435_456},
+		RequestsPerModel: 400, PauseBeforeStopping: 5 * time.Second,
+	}
+	if err != nil || settings != expected {
+		t.Errorf("got %+v and %v", settings, err)
+	}
+}
+
+func TestEverythingCanBeChosen(t *testing.T) {
+	settings, err := read(map[string]string{
+		"TOMATO_GATEWAY_TOKEN": "a token", "GATEWAY_ADDRESS": ":1", "GATEWAY_CONTROL_PLANE": "http://x", "GATEWAY_REQUESTS": "1",
+		"GATEWAY_REQUESTS_PER_TEAM": "2", "GATEWAY_REQUESTS_PER_MODEL": "3", "GATEWAY_BODY_MEGABYTES": "4", "GATEWAY_PAUSE_BEFORE_STOPPING": "0s",
+	})
+	expected := Settings{
+		Address: ":1", ControlPlane: "http://x", Token: "a token",
+		Limits: api.Limits{Requests: 1, RequestsPerTeam: 2, BodyBytes: 4 << 20}, RequestsPerModel: 3,
+	}
+	if err != nil || settings != expected {
+		t.Errorf("got %+v and %v", settings, err)
+	}
+}
+
+func TestWrongSettings(t *testing.T) {
+	cases := []struct{ name, value string }{
+		{"TOMATO_GATEWAY_TOKEN", ""},
+		{"GATEWAY_REQUESTS", "0"}, {"GATEWAY_REQUESTS", "many"}, {"GATEWAY_REQUESTS_PER_TEAM", "-1"},
+		{"GATEWAY_REQUESTS_PER_MODEL", "1.5"}, {"GATEWAY_BODY_MEGABYTES", "x"},
+		{"GATEWAY_PAUSE_BEFORE_STOPPING", "5"}, {"GATEWAY_PAUSE_BEFORE_STOPPING", "-1s"},
+	}
+	for _, testCase := range cases {
+		changes := map[string]string{"TOMATO_GATEWAY_TOKEN": "a token"}
+		changes[testCase.name] = testCase.value
+		if _, err := read(changes); err == nil || !strings.Contains(err.Error(), testCase.name) {
+			t.Errorf("%s=%q: got %v", testCase.name, testCase.value, err)
+		}
+	}
+}
+
+func TestTheFirstProblemIsNamed(t *testing.T) {
+	_, err := read(map[string]string{"GATEWAY_REQUESTS": "x"})
+	if err == nil || !strings.Contains(err.Error(), "GATEWAY_REQUESTS") {
+		t.Errorf("got %v", err)
+	}
+}

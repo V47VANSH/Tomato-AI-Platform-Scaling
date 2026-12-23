@@ -27,6 +27,8 @@ Module layout and interfaces: [architecture](../docs/architecture-v1.md#gateway-
 | [internal/auth](internal/auth/README.md) | Who is calling, and whether they may |
 | [internal/overload](internal/overload/README.md) | Says no at once when there is too much work |
 | [internal/pipeline](internal/pipeline/README.md) | The steps of one request. Here all parts above come together |
+| [internal/api](internal/api/README.md) | The addresses, headers and bytes that callers see |
+| [internal/startup](internal/startup/README.md) | Reads the settings, connects the parts, stops them in order |
 
 ## Rules for the code here
 

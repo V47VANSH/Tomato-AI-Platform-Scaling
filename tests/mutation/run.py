@@ -24,7 +24,14 @@ GREMLINS = "github.com/go-gremlins/gremlins/cmd/gremlins@v0.10.1"
 COSMIC_RAY = "cosmic-ray==8.9.0"
 
 # Folders of Go code that must be protected by the tests beside it.
-GO_FOLDERS = ["mockprovider", "chat", "providers", "resilience", "routing", "config", "auth", "overload", "pipeline"]
+GO_FOLDERS = [
+    *("mockprovider", "chat", "providers", "resilience", "routing"),
+    *("config", "auth", "overload", "pipeline", "api", "startup"),
+]
+
+# Files that only connect parts and start them. The tests of a whole gateway cover them, and those are too slow to
+# repeat for every break.
+GO_LEFT_OUT = ["gateway.go"]
 
 COMMON = "packages/common/src/tomato_common"
 CONTROL_PLANE = "services/control_plane/src/control_plane"
@@ -115,7 +122,8 @@ def test_go_folder(work: Path, folder: str) -> list[str]:
     if not totals:
         raise SystemExit(f"{folder}: the tool did not finish:\n{result.stdout}\n{result.stderr}")
     print(f"{folder}: {totals[0]}", flush=True)
-    return [describe_go(line) for line in lines if line.startswith(("LIVED", "NOT COVERED"))]
+    survivors = [describe_go(line) for line in lines if line.startswith(("LIVED", "NOT COVERED"))]
+    return [survivor for survivor in survivors if not any(f" {file} " in survivor for file in GO_LEFT_OUT)]
 
 
 def describe_go(line: str) -> str:

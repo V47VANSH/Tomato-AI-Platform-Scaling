@@ -1,0 +1,181 @@
+package gateway_test
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net/http"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"tomato-ai-platform/gateway/internal/api"
+	"tomato-ai-platform/gateway/internal/config"
+)
+
+func TestWordsArriveOneByOneThroughTheGateway(t *testing.T) {
+	platform := startPlatform(t, manyPlaces, "a/mock-ok")
+	begin := time.Now()
+	response, err := platform.ask(t.Context(), newKey("first"), "auto", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := readStream(response, begin)
+
+	if seen.text != mockAnswer || !seen.isWhole {
+		t.Fatalf("got %+v", seen)
+	}
+	last := len(seen.arrivals) - 1
+	if seen.arrivals[0] < firstWord {
+		t.Errorf("the first word came after %s", seen.arrivals[0])
+	}
+	if spread := seen.arrivals[last] - seen.arrivals[0]; spread < time.Duration(last)*wordPause/2 {
+		t.Errorf("all words came within %s, so somebody collected them", spread)
+	}
+}
+
+func TestEveryWayAProviderCanFail(t *testing.T) {
+	for _, broken := range []string{"mock-error-429", "mock-error-500", "no-such-model"} {
+		platform := startPlatform(t, manyPlaces, "a/"+broken, "b/mock-ok")
+		for _, stream := range []bool{false, true} {
+			response, err := platform.ask(t.Context(), newKey("first"), "auto", stream)
+			if err != nil {
+				t.Fatal(err)
+			}
+			body, _ := io.ReadAll(response.Body)
+			response.Body.Close()
+			if response.StatusCode != http.StatusOK || response.Header.Get("X-Tomato-Provider") != "b" {
+				t.Errorf("%s, stream=%t: %d by %q: %s", broken, stream, response.StatusCode, response.Header.Get("X-Tomato-Provider"), body)
+			}
+		}
+	}
+}
+
+func TestABreakInTheMiddle(t *testing.T) {
+	platform := startPlatform(t, manyPlaces, "a/mock-breaks-midway", "b/mock-ok")
+
+	whole, err := platform.ask(t.Context(), newKey("first"), "auto", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(whole.Body)
+	whole.Body.Close()
+	if whole.StatusCode != http.StatusOK || !strings.Contains(string(body), mockAnswer) || whole.Header.Get("X-Tomato-Provider") != "b" {
+		t.Errorf("whole: %d %s", whole.StatusCode, body)
+	}
+
+	response, err := platform.ask(t.Context(), newKey("first"), "auto", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if seen := readStream(response, time.Now()); seen.isWhole || !seen.hasError || seen.text == "" {
+		t.Errorf("streamed: %+v", seen)
+	}
+}
+
+func TestAllProvidersFail(t *testing.T) {
+	platform := startPlatform(t, manyPlaces, "a/mock-ok", "a/mock-error-500")
+	response, err := platform.ask(t.Context(), newKey("first"), "auto", false, "X-Tomato-Chaos", "fail-provider=a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	body, _ := io.ReadAll(response.Body)
+	if response.StatusCode != http.StatusServiceUnavailable || !strings.Contains(string(body), "all_providers_failed") || response.Header.Get("Retry-After") == "" {
+		t.Errorf("got %d %s with %v", response.StatusCode, body, response.Header)
+	}
+}
+
+// The evaluators create a team and use its key at once.
+func TestANewKeyWorksAtOnce(t *testing.T) {
+	platform := startPlatform(t, manyPlaces, "a/mock-ok")
+	status := func(key string) int {
+		response, err := platform.ask(t.Context(), key, "auto", false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		response.Body.Close()
+		return response.StatusCode
+	}
+	if got := status(newKey("second")); got != http.StatusUnauthorized {
+		t.Errorf("before it was made: %d", got)
+	}
+	platform.change(func(document *config.Document) {
+		document.Keys = append(document.Keys, describeKey(newKey("second")))
+	})
+	var callers sync.WaitGroup
+	for range 50 {
+		callers.Go(func() {
+			if got := status(newKey("second")); got != http.StatusOK {
+				t.Errorf("after it was made: %d", got)
+			}
+		})
+	}
+	callers.Wait()
+
+	platform.controlPlaneIsDown(true)
+	if got := status(newKey("third")); got != http.StatusServiceUnavailable {
+		t.Errorf("a key that cannot be checked: %d", got)
+	}
+	if got := status(newKey("second")); got != http.StatusOK {
+		t.Errorf("a known key without the control plane: %d", got)
+	}
+}
+
+func TestACallerWhoLeavesFreesTheirPlace(t *testing.T) {
+	platform := startPlatform(t, api.Limits{Requests: 1, RequestsPerTeam: 1, BodyBytes: 1 << 20}, "a/mock-timeout")
+	ctx, leave := context.WithTimeout(t.Context(), 200*time.Millisecond)
+	defer leave()
+	if _, err := platform.ask(ctx, newKey("first"), "auto", false); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("got %v", err)
+	}
+	// The place is free as soon as the gateway notices, long before the provider's ten seconds are over.
+	for range 50 {
+		response, err := platform.ask(t.Context(), newKey("first"), "a/unknown", false, "X-Tomato-Chaos", "fail-provider=a")
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ := io.ReadAll(response.Body)
+		response.Body.Close()
+		if strings.Contains(string(body), "all_providers_failed") {
+			return // it had a place
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Error("the place was never freed")
+}
+
+func TestStoppingLosesNoAnswer(t *testing.T) {
+	platform := startPlatform(t, manyPlaces, "a/mock-ok")
+	response, err := platform.ask(t.Context(), newKey("first"), "auto", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	platform.stopGateway()
+
+	for platform.ready() == http.StatusOK { // until the load balancer would notice
+		time.Sleep(5 * time.Millisecond)
+	}
+	late, err := platform.ask(t.Context(), newKey("first"), "auto", true)
+	if err != nil {
+		t.Fatalf("a request during the pause was lost: %v", err)
+	}
+	if seen := readStream(response, time.Now()); !seen.isWhole {
+		t.Error("the open answer was cut off")
+	}
+	if seen := readStream(late, time.Now()); !seen.isWhole {
+		t.Error("the answer that began during the pause was cut off")
+	}
+	select {
+	case err := <-platform.stopped:
+		if err != nil {
+			t.Errorf("it stopped with %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Error("it does not stop")
+	}
+	if _, err := platform.ask(t.Context(), newKey("first"), "auto", false); err == nil {
+		t.Error("it still answers")
+	}
+}

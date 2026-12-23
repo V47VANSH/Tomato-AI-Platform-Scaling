@@ -1,0 +1,181 @@
+package api
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"tomato-ai-platform/gateway/internal/chat"
+	"tomato-ai-platform/gateway/internal/config"
+	"tomato-ai-platform/gateway/internal/pipeline"
+	"tomato-ai-platform/gateway/internal/providers"
+)
+
+const goodKey = "tmt_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+
+const question = `{"model": "auto", "messages": [{"role": "user", "content": "My number is 98765 43210"}]}`
+
+// pretendProvider says "It" and "works", unless the test gives it something else to do.
+type pretendProvider struct {
+	name  string
+	first func(ctx context.Context) error // runs before the first word
+	last  error                           // comes after the words, in place of the end
+}
+
+func (provider *pretendProvider) Name() string { return provider.name }
+
+func (provider *pretendProvider) Stream(ctx context.Context, _ chat.Request) (providers.Stream, error) {
+	if provider.first != nil {
+		if err := provider.first(ctx); err != nil {
+			return nil, err
+		}
+	}
+	return &pretendStream{last: provider.last, chunks: []chat.Chunk{
+		sayWord("It"), sayWord("works"), {ID: "1", Object: "chat.completion.chunk", Created: 5, Choices: []chat.ChunkChoice{}, Usage: &chat.Usage{PromptTokens: 9, CompletionTokens: 2, TotalTokens: 11}},
+	}}, nil
+}
+
+func sayWord(word string) chat.Chunk {
+	return chat.Chunk{ID: "1", Object: "chat.completion.chunk", Created: 5, Choices: []chat.ChunkChoice{{Delta: chat.Delta{Content: &word}}}}
+}
+
+type pretendStream struct {
+	chunks []chat.Chunk
+	last   error
+}
+
+func (stream *pretendStream) Next() (chat.Chunk, error) {
+	if len(stream.chunks) == 1 && stream.last != nil {
+		return chat.Chunk{}, stream.last
+	}
+	if len(stream.chunks) == 0 {
+		return chat.Chunk{}, io.EOF
+	}
+	chunk := stream.chunks[0]
+	stream.chunks = stream.chunks[1:]
+	return chunk, nil
+}
+
+func (stream *pretendStream) Close() {}
+
+// world is a gateway with two providers, "one" and "two", and one team.
+type world struct {
+	t        *testing.T
+	one, two *pretendProvider
+	store    *config.Store
+	server   *Server
+}
+
+func (world *world) FetchSettings(context.Context, string) (*config.Document, error) {
+	digest := sha256.Sum256([]byte(goodKey))
+	return &config.Document{
+		Format: 1, Version: "1",
+		Providers: []config.ProviderDocument{{Name: "one"}, {Name: "two"}},
+		Models: []config.ModelDocument{
+			{Name: "model-one", Provider: "one", ContextWindow: 1000, InputPrice: 1},
+			{Name: "model-two", Provider: "two", ContextWindow: 1000, InputPrice: 2},
+		},
+		Routes: []config.RouteDocument{
+			{ID: "route", Name: "default", Strategy: "cheapest", Targets: []config.TargetDocument{{Model: "model-one"}, {Model: "model-two"}}},
+			{ID: "by weight", Name: "shared-by-weight", Strategy: "weighted", Targets: []config.TargetDocument{{Model: "model-one", Weight: 1}, {Model: "model-two", Weight: 1}}},
+		},
+		Roles: []config.RoleDocument{{ID: "role"}},
+		Teams: []config.TeamDocument{{ID: "the-team", DefaultRouteID: "route"}},
+		Keys:  []config.KeyDocument{{ID: "the-key", Hash: hex.EncodeToString(digest[:]), TeamID: "the-team", RoleID: "role", Uses: []string{"models"}}},
+	}, nil
+}
+
+func newWorld(t *testing.T) *world {
+	t.Helper()
+	world := &world{t: t, one: &pretendProvider{name: "one"}, two: &pretendProvider{name: "two"}}
+	connect := func(name, _, _ string) providers.Provider {
+		if name == "one" {
+			return world.one
+		}
+		return world.two
+	}
+	world.store = config.NewStore(world, func(document config.Document) (*config.Settings, error) {
+		return config.Prepare(document, func(string) string { return "" }, connect)
+	})
+	world.restart(Limits{Requests: 10, RequestsPerTeam: 10, BodyBytes: 1 << 20})
+	return world
+}
+
+func (world *world) restart(limits Limits) {
+	world.server = NewServer(world.store, pipeline.New(10), limits)
+}
+
+// send sends one request. headers are names and values in turn.
+func (world *world) send(method, address, body string, headers ...string) *httptest.ResponseRecorder {
+	request := httptest.NewRequestWithContext(world.t.Context(), method, address, strings.NewReader(body))
+	request.Header.Set("Authorization", "Bearer "+goodKey)
+	for position := 0; position < len(headers); position += 2 {
+		request.Header.Set(headers[position], headers[position+1])
+	}
+	return world.sendRequest(request)
+}
+
+func (world *world) sendRequest(request *http.Request) *httptest.ResponseRecorder {
+	response := httptest.NewRecorder()
+	world.server.Handler().ServeHTTP(response, request)
+	return response
+}
+
+func (world *world) ask(body string, headers ...string) *httptest.ResponseRecorder {
+	return world.send("POST", "/v1/chat/completions", body, headers...)
+}
+
+// holdOne makes the first provider wait. It returns after a request has arrived there, with a function that lets it go on.
+func (world *world) holdOne() (letGo func()) {
+	arrived, goOn, done := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	world.one.first = func(context.Context) error {
+		close(arrived)
+		<-goOn
+		return nil
+	}
+	go func() {
+		defer close(done)
+		if response := world.ask(question); response.Code != http.StatusOK {
+			world.t.Errorf("the one who had a place got %d", response.Code)
+		}
+	}()
+	<-arrived
+	world.one.first = nil
+	return func() {
+		close(goOn)
+		<-done
+	}
+}
+
+func expectError(t *testing.T, response *httptest.ResponseRecorder, status int, code, words string) {
+	t.Helper()
+	if response.Code != status || !strings.Contains(response.Body.String(), `"code":"`+code+`"`) || !strings.Contains(response.Body.String(), words) {
+		t.Errorf("got %d %s, expected %d %s with %q", response.Code, response.Body, status, code, words)
+	}
+}
+
+// readLog collects the log of a test.
+func readLog(t *testing.T) *bytes.Buffer {
+	t.Helper()
+	before := slog.Default()
+	log := &bytes.Buffer{}
+	slog.SetDefault(slog.New(slog.NewJSONHandler(log, &slog.HandlerOptions{Level: slog.LevelDebug})))
+	t.Cleanup(func() { slog.SetDefault(before) })
+	return log
+}
+
+var second = time.Second
+
+// TestMain runs before all tests of this folder. It keeps their output readable; tests of the log use readLog.
+func TestMain(m *testing.M) {
+	slog.SetDefault(slog.New(slog.DiscardHandler))
+	m.Run()
+}
