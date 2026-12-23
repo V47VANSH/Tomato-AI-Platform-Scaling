@@ -33,14 +33,15 @@ type Settings struct {
 	PauseBeforeStopping time.Duration
 }
 
-// The numbers are first guesses, to be corrected by the load tests.
+// On 2 cores, one gateway adds less than 50 ms to 500 streams at once, and more to 1,000 (tests/load/results.md).
+// Whoever comes after the 500th is told at once to come back, which is better than making everybody slow.
 const (
 	defaultAddress          = "127.0.0.1:8090"
 	defaultControlPlane     = "http://127.0.0.1:8001"
 	defaultRedis            = "redis://127.0.0.1:6380/0"
 	defaultStateFolder      = ".state"
-	defaultRequests         = 1000
-	defaultRequestsPerTeam  = 400
+	defaultRequests         = 500
+	defaultRequestsPerTeam  = 300
 	defaultRequestsPerModel = 400
 	defaultBodyMegabytes    = 256
 	defaultPause            = 5 * time.Second

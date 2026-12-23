@@ -20,8 +20,8 @@
 | `TOMATO_STATE_DIR` | `.state` | Our own folder on disk |
 | `GATEWAY_ADDRESS` | `127.0.0.1:8090` | Where callers reach us |
 | `GATEWAY_CONTROL_PLANE` | `http://127.0.0.1:8001` | The control plane's internal address |
-| `GATEWAY_REQUESTS` | 1000 | Answers in progress at once |
-| `GATEWAY_REQUESTS_PER_TEAM`, `GATEWAY_REQUESTS_PER_MODEL` | 400 each | Of these, for one team, or by one model |
+| `GATEWAY_REQUESTS` | 500 | Answers in progress at once. [Measured](../../../tests/load/README.md) for 2 cores |
+| `GATEWAY_REQUESTS_PER_TEAM`, `GATEWAY_REQUESTS_PER_MODEL` | 300, 400 | Of these, for one team, or by one model |
 | `GATEWAY_BODY_MEGABYTES` | 256 | Memory for all request bodies together |
 | `TOMATO_EVAL_HOOKS`, `TOMATO_EVAL_ROUTE` | `0`, `default` | The evaluators' test hooks, and the shared route of their teams. The control plane needs the same two |
 | `GATEWAY_BEHIND_PROXY` | `0` | `1`: every call comes through our own proxy, so its header with the caller's address can be trusted |

@@ -16,5 +16,30 @@ services:
     mem_limit: 512m
   mock-provider:
     ports: !reset []
+    cpus: 4 # more than it gets elsewhere, so that it is not full before the gateway
+    mem_limit: 1g
+  gateway-1: &gateway
+    ports: !reset []
     cpus: 2
     mem_limit: 1g
+  gateway-2: *gateway
+  proxy:
+    ports: !reset []
+    cpus: 2
+    mem_limit: 256m
+  # One more gateway that accepts everything, to find out where the hardware ends. The other two have their normal limits.
+  gateway-alone:
+    extends:
+      file: compose.yaml # seen from the main folder, because the main file comes first
+      service: gateway-1
+    ports: !reset []
+    volumes: !override [gateway-alone-state:/state]
+    cpus: 2
+    mem_limit: 1g
+    environment:
+      GATEWAY_REQUESTS: 100000
+      GATEWAY_REQUESTS_PER_TEAM: 100000
+      GATEWAY_REQUESTS_PER_MODEL: 100000
+
+volumes:
+  gateway-alone-state:

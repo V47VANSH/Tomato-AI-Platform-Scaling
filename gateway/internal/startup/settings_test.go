@@ -17,7 +17,7 @@ func TestTheDefaults(t *testing.T) {
 	expected := Settings{
 		Address: "127.0.0.1:8090", ControlPlane: "http://127.0.0.1:8001", Token: "a token",
 		Redis: "redis://127.0.0.1:6380/0", EncryptionKey: "a key", StateFolder: ".state",
-		Limits:           api.Limits{Requests: 1000, RequestsPerTeam: 400, BodyBytes: 268_435_456},
+		Limits:           api.Limits{Requests: 500, RequestsPerTeam: 300, BodyBytes: 268_435_456},
 		RequestsPerModel: 400, PauseBeforeStopping: 5 * time.Second, TestRoute: "default",
 	}
 	if err != nil || settings != expected {

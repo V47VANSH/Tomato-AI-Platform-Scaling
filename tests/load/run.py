@@ -1,6 +1,6 @@
 """Find out how much one copy of each part can do, and what runs out first.
 
-Run:  python tests/load/run.py                      everything, about 7 minutes
+Run:  python tests/load/run.py                      everything, about 12 minutes
       python tests/load/run.py mock-stream audit    only the tests whose name contains one of these words
 
 It starts a separate copy of the platform with fixed limits, sends more and more load to one part at a time, and removes
@@ -27,14 +27,21 @@ PROJECT = "tomato-load"
 GENERATOR = "tomato-load-generator"
 K6_IMAGE = "grafana/k6:2.4.0"
 SECONDS = 10
+WARM_UP_SECONDS = 2  # before the callers of a web address are counted
 
 COMPOSE = [
     *("docker", "compose", "-p", PROJECT, "--env-file", str(REPOSITORY / ".env.example")),
+    *("--env-file", str(REPOSITORY / "tests/test-hooks.env")),
     *("-f", str(REPOSITORY / "compose.yaml"), "-f", str(HERE / "compose.yaml")),
 ]
 
 # Cores each service may use. The same numbers as in compose.yaml here.
-CORES = {"mock-provider": 2, "control-plane": 0.5, "postgres": 2}
+CORES = {
+    **{"gateway-alone": 2, "gateway-1": 2, "gateway-2": 2, "proxy": 2},
+    **{"mock-provider": 4, "control-plane": 0.5, "postgres": 2},
+}
+CHAT = "/v1/chat/completions"
+GATEWAY_TOKEN = "local-dev-only-gateway"  # the public one of .env.example
 
 
 @dataclass
@@ -46,16 +53,55 @@ class LoadTest:
     callers: list[int]
     user: str = ""  # for the database: who logs in
     known_wait_ms: float = 0  # what the answer takes on purpose. Everything above it is delay
+    model: str = "auto"
+    stream: bool = True
+    key: str = ""  # empty: the key of a test team
 
+
+MOCK_WAIT_MS = 360  # 200 ms before the first word, then 8 times 20 ms
 
 TESTS = [
     LoadTest(
         "mock-stream",
         "How many streams can the mock provider hold? The gateway can never be measured beyond this.",
         "mock-provider",
-        "http://mock-provider:8900/v1/chat/completions",
+        "http://mock-provider:8900" + CHAT,
         [50, 500, 1000, 2000, 4000],
-        known_wait_ms=360,  # 200 ms before the first word, then 8 times 20 ms
+        known_wait_ms=MOCK_WAIT_MS,
+        model="mock-ok",
+    ),
+    LoadTest(
+        "gateway-stream",
+        "How many streams can one gateway pass on, if nothing but the hardware limits it?",
+        "gateway-alone",
+        "http://gateway-alone:8090" + CHAT,
+        [50, 500, 1000, 2000],
+        known_wait_ms=MOCK_WAIT_MS,
+    ),
+    LoadTest(
+        "gateway-whole",
+        "The same for callers who want the answer in one piece, which the gateway collects for them",
+        "gateway-alone",
+        "http://gateway-alone:8090" + CHAT,
+        [50, 500, 1000, 2000],
+        known_wait_ms=MOCK_WAIT_MS,
+        stream=False,
+    ),
+    LoadTest(
+        "two-gateways",
+        "The way callers go: through the proxy, to two gateways with their normal limits, all from one team",
+        "gateway-1",
+        "http://proxy:8090" + CHAT,
+        [50, 500, 1000, 2000],
+        known_wait_ms=MOCK_WAIT_MS,
+    ),
+    LoadTest(
+        "settings",
+        "How quickly do gateways get settings with 400 teams and 10,000 keys after a change?",
+        "control-plane",
+        "http://control-plane:8001/internal/settings",
+        [1, 4],
+        key=GATEWAY_TOKEN,
     ),
     LoadTest(
         "control-frame",
@@ -123,6 +169,7 @@ class Step:
     p50_ms: float
     p95_ms: float
     p99_ms: float
+    refused: int
     failed: int
     cpu_of_limit: float
     memory_mib: float
@@ -145,20 +192,54 @@ def start_platform() -> None:
     run([*COMPOSE, "exec", "-T", "postgres", "psql", "-U", "tomato", "-d", "tomato", "-v", "ON_ERROR_STOP=1"], seed)
 
 
+def create_team() -> str:
+    """Return the key of a test team, made as the evaluators make one."""
+    ask = ["wget", "-q", "-O", "-", "--post-data", "{}", "http://127.0.0.1:8090/api/eval/team"]
+    return str(json.loads(run([*COMPOSE, "exec", "-T", "gateway-1", *ask]))["api_key"])
+
+
 def prepare_generator(*options: str) -> list[str]:
     """The load comes from a container of its own, so that its work is not counted as the work of the service."""
     mount = f"{HERE.as_posix()}:/load:ro"
     return ["docker", "run", "--rm", "--name", GENERATOR, "--network", f"{PROJECT}_default", "-v", mount, *options]
 
 
-def send_requests(test: LoadTest, callers: int) -> tuple[int, int, list[float]]:
-    """Return how many requests were made, how many failed, and p50, p95 and p99 in milliseconds."""
-    k6 = [K6_IMAGE, "run", "--quiet", "--vus", str(callers), "--duration", f"{SECONDS}s", "/load/request.js"]
-    summary = json.loads(run(prepare_generator("-e", f"ADDRESS={test.target}") + k6).splitlines()[-1])
-    return summary["requests"], summary["failed"], [summary["p50_ms"], summary["p95_ms"], summary["p99_ms"]]
+@dataclass
+class Sent:
+    """What became of the requests."""
+
+    answered: int
+    refused: int  # "too much work, come back in a second"
+    failed: int
+    times_ms: list[float]  # p50, p95 and p99 of those that were answered
 
 
-def send_transactions(test: LoadTest, callers: int) -> tuple[int, int, list[float]]:
+def send_requests(test: LoadTest, callers: int, team_key: str) -> Sent:
+    choices = {
+        "ADDRESS": test.target,
+        "MODEL": test.model,
+        "STREAM": "true" if test.stream else "false",
+        "KEY": test.key or team_key,
+        "WARM_UP_SECONDS": WARM_UP_SECONDS,
+    }
+    environment = [text for name, value in choices.items() for text in ("-e", f"{name}={value}")]
+    k6 = [
+        K6_IMAGE,
+        "run",
+        "--quiet",
+        "--vus",
+        str(callers),
+        "--duration",
+        f"{WARM_UP_SECONDS + SECONDS}s",
+        "/load/request.js",
+    ]
+    found = json.loads(run(prepare_generator(*environment) + k6).splitlines()[-1])
+    return Sent(
+        found["answered"], found["refused"], found["failed"], [found["p50_ms"], found["p95_ms"], found["p99_ms"]]
+    )
+
+
+def send_transactions(test: LoadTest, callers: int) -> Sent:
     """The same for the database, with pgbench. It logs the time of every single transaction, and we read them all."""
     pgbench = (
         f"pgbench -n -h postgres -U {test.user} -c {callers} -j {min(callers, 8)} -T {SECONDS}"
@@ -169,23 +250,27 @@ def send_transactions(test: LoadTest, callers: int) -> tuple[int, int, list[floa
     # "0 1 2345 0 1797955590 123456": caller, number, microseconds, file, time. A failure has a word as its time.
     times = [line.split()[2] for line in output.splitlines()]
     good = sorted(int(value) / 1000 for value in times if value.isdigit())
-    return len(times), len(times) - len(good), [good[int(len(good) * share)] for share in (0.5, 0.95, 0.99)]
+    percentiles = [good[int(len(good) * share)] for share in (0.5, 0.95, 0.99)]
+    return Sent(len(good), 0, len(times) - len(good), percentiles)
 
 
-def measure(test: LoadTest, callers: int) -> Step:
-    send = send_requests if test.target.startswith("http") else send_transactions
+def measure(test: LoadTest, callers: int, team_key: str) -> Step:
     containers = {service: f"{PROJECT}-{service}-1" for service in CORES} | {"generator": GENERATOR}
     with ResourceLog(containers) as log:
-        count, failed, times = send(test, callers)
+        if test.target.startswith("http"):
+            sent = send_requests(test, callers, team_key)
+        else:
+            sent = send_transactions(test, callers)
     write_samples(f"{test.name}-{callers}", log)
-    p50, p95, p99 = (value - test.known_wait_ms for value in times)
+    p50, p95, p99 = (value - test.known_wait_ms for value in sent.times_ms)
     return Step(
         callers=callers,
-        per_second=(count - failed) / SECONDS,
+        per_second=sent.answered / SECONDS,
         p50_ms=p50,
         p95_ms=p95,
         p99_ms=p99,
-        failed=failed,
+        refused=sent.refused,
+        failed=sent.failed,
         cpu_of_limit=log.read_cpu(test.service) / CORES[test.service],
         memory_mib=log.read_memory_peak(test.service),
         postgres_cpu_of_limit=log.read_cpu("postgres") / CORES["postgres"],
@@ -210,14 +295,15 @@ def describe(test: LoadTest, steps: list[Step]) -> str:
         "",
         f"{test.question}.".replace("?.", "?").replace("..", "."),
         "",
-        f"| Callers | Per second | {title} | Failed | CPU, of its limit | Memory | Postgres CPU | Load tool, cores"
-        " | Postgres waits for |",
-        "|---|---|---|---|---|---|---|---|---|",
+        f"| Callers | Per second | {title} | Refused | Failed | CPU, of its limit | Memory"
+        " | Postgres CPU | Load tool, cores | Postgres waits for |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for step in steps:
         lines.append(
             f"| {step.callers} | {step.per_second:,.0f} | {step.p50_ms:.1f} / {step.p95_ms:.1f} / {step.p99_ms:.1f}"
-            f" | {step.failed} | {step.cpu_of_limit:.0%} | {step.memory_mib:.0f} MiB | {step.postgres_cpu_of_limit:.0%}"
+            f" | {step.refused} | {step.failed} | {step.cpu_of_limit:.0%} | {step.memory_mib:.0f} MiB"
+            f" | {step.postgres_cpu_of_limit:.0%}"
             f" | {step.generator_cores:.1f} | {step.waits} |"
         )
     return "\n".join(lines)
@@ -244,10 +330,11 @@ def main() -> int:
     sections = []
     try:
         start_platform()
+        team_key = create_team()
         for test in chosen:
             steps = []
             for callers in test.callers:
-                steps.append(measure(test, callers))
+                steps.append(measure(test, callers, team_key))
                 time.sleep(1)
             sections.append(describe(test, steps))
             print(f"\n{sections[-1]}", flush=True)
