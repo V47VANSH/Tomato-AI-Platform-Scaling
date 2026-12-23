@@ -28,6 +28,7 @@ class Check:
     command: list[str]
     passed: str  # what one passed test looks like in the output
     folder: str = "."
+    not_passed: str = ""  # only if "passed" counts everything: what has to be taken away
 
 
 CHECKS = {
@@ -67,7 +68,8 @@ CHECKS = {
     "mutation-python": Check(
         "The same for the rules in Python",
         [sys.executable, "tests/mutation/run.py", "python"],
-        r": (\d+) breaks",  # "src/x.py: 51 breaks, 0 not noticed"
+        r": (\d+) breaks",  # "src/x.py: 51 breaks, 1 not noticed"
+        not_passed=r"(\d+) not noticed$",
     ),
     "mutation-sql": Check(
         "The same for the rules inside the database",
@@ -99,7 +101,7 @@ def record(name: str, commit: str) -> bool:
         f"Computer: {platform.system()} {platform.release()}, {os.cpu_count()} logical cores\n"
         f"Took: {seconds:.0f} seconds\n"
         f"Exit code: {result.returncode}\n"
-        f"Passed: {count_passed(result.stdout, check.passed)}\n"
+        f"Passed: {count(result.stdout, check.passed) - count(result.stdout, check.not_passed)}\n"
     )
     text = hide_this_computer(f"{head}\n{result.stdout}")
     (HERE / f"{name}.txt").write_text(text, encoding="utf-8", newline="\n")
@@ -107,9 +109,9 @@ def record(name: str, commit: str) -> bool:
     return result.returncode == 0
 
 
-def count_passed(output: str, pattern: str) -> int:
+def count(output: str, pattern: str) -> int:
     """Count the matches. If the pattern has a number in brackets, add up the numbers instead."""
-    found = re.findall(pattern, output, re.MULTILINE)
+    found = re.findall(pattern, output, re.MULTILINE) if pattern else []
     return sum(int(match) if match.isdigit() else 1 for match in found)
 
 
