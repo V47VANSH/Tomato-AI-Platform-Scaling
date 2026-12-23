@@ -16,6 +16,6 @@ python tests/results/record.py
 
 - Each file begins with the command, the commit and the computer. Below that is the complete output. Nothing is left out; only the folders of the computer are replaced by `<repository>` and `<home>`.
 - They are recorded again at the end of each stage. Between that, CI runs the same tests for every change, but deletes its logs after some months.
-- A failed run is kept as well, and the summary says so.
+- Each file holds the newest run, also when it failed. The summary then says so.
 - Load tests: [their runs](../load/runs/README.md), with every sample.
 - The test data itself: [which values we test](../data-flow.md), [recorded answers of real providers](../../gateway/internal/providers/testdata/README.md), and the [examples of the contracts](../../contracts/README.md).

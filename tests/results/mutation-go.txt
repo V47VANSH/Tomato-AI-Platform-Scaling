@@ -1,0 +1,21 @@
+Question: Do the tests notice small mistakes in the Go code?
+Command: <home>\AppData\Local\Programs\Python\Python313\python.exe tests/mutation/run.py go
+Commit: 69a1418
+Computer: Windows 11, 16 logical cores
+Took: 224 seconds
+Exit code: 0
+Passed: 494
+
+chat: Killed: 39, Lived: 0, Not covered: 0
+mockprovider: Killed: 43, Lived: 0, Not covered: 0
+resilience: Killed: 51, Lived: 1, Not covered: 0
+auth: Killed: 9, Lived: 0, Not covered: 0
+routing: Killed: 26, Lived: 2, Not covered: 0
+overload: Killed: 12, Lived: 0, Not covered: 0
+pipeline: Killed: 45, Lived: 0, Not covered: 0
+providers: Killed: 119, Lived: 1, Not covered: 0
+sealed: Killed: 10, Lived: 1, Not covered: 0
+api: Killed: 44, Lived: 0, Not covered: 0
+startup: Killed: 20, Lived: 3, Not covered: 5
+shared: Killed: 14, Lived: 0, Not covered: 0
+config: Killed: 62, Lived: 0, Not covered: 0

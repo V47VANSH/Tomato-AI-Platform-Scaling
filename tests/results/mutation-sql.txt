@@ -1,0 +1,50 @@
+Question: The same for the rules inside the database
+Command: <home>\AppData\Local\Programs\Python\Python313\python.exe tests/mutation/run.py sql
+Commit: 84c522c
+Computer: Windows 11, 16 logical cores
+Took: 315 seconds
+Exit code: 0
+Passed: 41
+
+noticed: shared roles are visible before a team is chosen  <-  test_without_a_team_nothing_is_visible
+noticed: a team may give a key another team's role  <-  test_a_team_cannot[key_with_another_teams_role]
+noticed: a team may give a member another team's role  <-  test_a_team_cannot[member_with_another_teams_role]
+noticed: a table without row rules  <-  test_every_table_has_row_rules
+noticed: a person's own teams stay visible after choosing one  <-  test_after_choosing_a_team_a_persons_other_teams_are_hidden
+noticed: a team can read a provider's credential  <-  test_a_team_cannot_read_how_a_provider_is_reached
+noticed: a team can create a default role  <-  test_a_team_cannot[default_role]
+noticed: functions stay open to everyone  <-  test_functions_are_not_open_to_everyone
+noticed: a platform permission in a shared role  <-  test_platform_permissions_exist_only_in_the_platform_team[False]
+noticed: no lock between two writers  <-  test_writers_at_the_same_time_keep_one_chain
+noticed: an entry that belongs to nobody  <-  test_a_service_records_only_for_the_current_team[control_app-key.created]
+noticed: any kind of action is accepted  <-  test_a_service_records_only_its_own_kinds_of_action[control_app-refund.approved]
+noticed: a hash that depends on the time zone  <-  test_the_chain_is_whole_in_every_time_zone
+noticed: an undo that forgets something  <-  test_forwards_backwards_and_forwards_again
+noticed: a hash without the outcome  <-  test_an_edited_entry_is_found[outcome]
+noticed: a team can read every audit entry  <-  test_a_team_reads_only_its_own_entries
+noticed: a team can raise its own cap  <-  test_a_team_cannot_raise_its_own_cap
+noticed: a limit in rupees can be removed under a cap  <-  test_a_budget_stays_within_the_cap[None-False]
+noticed: a table of settings that nobody watches  <-  test_every_table_of_settings_is_watched
+noticed: deleting is not noticed  <-  test_adding_changing_and_deleting_each_give_a_new_version
+noticed: only the first change ever is noticed  <-  test_adding_changing_and_deleting_each_give_a_new_version
+noticed: the service that reads the version can write it  <-  test_nobody_can_write_the_version
+noticed: a revoked key is sent  <-  test_keys_that_have_ended_are_left_out[changes2-False]
+noticed: an expired key is sent  <-  test_keys_that_have_ended_are_left_out[changes1-False]
+noticed: the key of a disabled person is sent  <-  test_a_persons_key_follows_the_person
+noticed: a key without a role is sent  <-  test_a_persons_key_follows_the_person
+noticed: a disabled team is sent  <-  test_a_disabled_team_disappears_with_its_routes_and_keys
+noticed: a team without any route is sent  <-  test_without_a_default_route_nothing_half_finished_is_sent
+noticed: a team's own default route is ignored  <-  test_a_team_without_a_choice_uses_the_shared_default_route
+noticed: the routes of a disabled team are sent  <-  test_a_disabled_team_disappears_with_its_routes_and_keys
+noticed: the oldest price counts  <-  test_models_and_shared_routes
+noticed: a switched-off model is sent  <-  test_what_is_switched_off_disappears_also_from_routes[UPDATE control.models SET enabled = false WHERE alias = 'large'-UPDATE control.models SET enabled = true WHERE alias = 'large'-1]
+noticed: a model of a switched-off provider is sent  <-  test_what_is_switched_off_disappears_also_from_routes[UPDATE control.providers SET enabled = false WHERE name = 'groq'-UPDATE control.providers SET enabled = true WHERE name = 'groq'-0]
+noticed: a switched-off provider is sent  <-  test_what_is_switched_off_disappears_also_from_routes[UPDATE control.providers SET enabled = false WHERE name = 'groq'-UPDATE control.providers SET enabled = true WHERE name = 'groq'-0]
+noticed: the order of a route is lost  <-  test_targets_keep_the_order_of_the_team
+noticed: the limit counts every address  <-  test_other_addresses_go_on_until_the_limit_for_all
+noticed: real teams are disabled when they are old  <-  test_old_teams_are_disabled
+noticed: test teams stay for ever  <-  test_old_teams_are_disabled
+noticed: a limit for a minute that lasts a day  <-  test_one_address_can_do_only_so_much
+noticed: yesterday's teams still count  <-  test_one_address_can_do_only_so_much
+noticed: two callers can both be the last one allowed  <-  test_the_limit_holds_when_all_come_at_once
+SQL: 41 breaks, 0 not noticed

@@ -108,6 +108,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Tests are chosen by data flow and judged by mutation tests | Coverage says only that a line ran | [Testing](../../tests/README.md) |
 | `startup/gateway.go` is left out of the mutation tests | It only connects parts. Tests with a whole gateway cover it, and are too slow to repeat for every break | `tests/mutation/run.py` |
 | Go mutation tests use 16 workers together, not one for each core and copy | 64 used up the memory of a PC. Tests that could not start then counted as noticed breaks | `tests/mutation/run.py` |
+| A test that lost its connection is repeated, and does not count as a noticed break | Two breaks in the database rules once counted as noticed, only because Windows had no free port left | `tests/mutation/run.py` |
 | Mutation tests keep no compiled Python and read output as UTF-8 | On Windows some breaks were wrongly called "not noticed" | `tests/mutation/run.py` |
 | Load tests do not count the first two seconds | All callers connect at the same instant there, as real ones never do | `tests/load/request.js` |
 | The mock provider gets 4 cores in load tests | With 2 it is full before the gateway, and we would measure the mock | `tests/load/compose.yaml` |

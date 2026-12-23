@@ -1,0 +1,1045 @@
+Question: Do the gateway and the mock provider do what they should, also when many requests come at once?
+Command: docker run --rm -w /src/gateway -v <repository>/gateway:/src/gateway:ro -v <repository>/contracts:/src/contracts:ro -v tomato-go-cache:/root/.cache -v tomato-go-modules:/go/pkg/mod golang:1.27.5-bookworm go test -race -v -count=1 ./internal/... ./tests/...
+Commit: 69a1418
+Computer: Windows 11, 16 logical cores
+Took: 24 seconds
+Exit code: 0
+Passed: 502
+
+=== RUN   TestAWholeAnswer
+--- PASS: TestAWholeAnswer (0.00s)
+=== RUN   TestAStreamedAnswer
+--- PASS: TestAStreamedAnswer (0.00s)
+=== RUN   TestAnotherProviderTakesOver
+--- PASS: TestAnotherProviderTakesOver (0.00s)
+=== RUN   TestAStreamThatBreaksOff
+--- PASS: TestAStreamThatBreaksOff (0.00s)
+=== RUN   TestTheTimesAreTold
+--- PASS: TestTheTimesAreTold (0.00s)
+=== RUN   TestRequestsThatAreRefused
+--- PASS: TestRequestsThatAreRefused (0.00s)
+=== RUN   TestTheProvidersRefusalReachesTheCaller
+--- PASS: TestTheProvidersRefusalReachesTheCaller (0.00s)
+=== RUN   TestASessionStaysWithItsModel
+--- PASS: TestASessionStaysWithItsModel (0.05s)
+=== RUN   TestLargeBodies
+--- PASS: TestLargeBodies (0.65s)
+=== RUN   TestABodyThatDoesNotArrive
+--- PASS: TestABodyThatDoesNotArrive (0.00s)
+=== RUN   TestAFullGateway
+=== RUN   TestAFullGateway/no_place
+=== RUN   TestAFullGateway/the_team_has_no_place
+=== RUN   TestAFullGateway/no_memory
+--- PASS: TestAFullGateway (0.00s)
+    --- PASS: TestAFullGateway/no_place (0.00s)
+    --- PASS: TestAFullGateway/the_team_has_no_place (0.00s)
+    --- PASS: TestAFullGateway/no_memory (0.00s)
+=== RUN   TestABodyOfUnknownLengthCountsWithTheMost
+--- PASS: TestABodyOfUnknownLengthCountsWithTheMost (0.00s)
+=== RUN   TestTheLogLine
+--- PASS: TestTheLogLine (0.00s)
+=== RUN   TestTheReasonOfABreakIsLogged
+--- PASS: TestTheReasonOfABreakIsLogged (0.00s)
+=== RUN   TestTheListOfModels
+--- PASS: TestTheListOfModels (0.00s)
+=== RUN   TestHealthyAndReady
+--- PASS: TestHealthyAndReady (0.00s)
+=== RUN   TestUnknownAddresses
+--- PASS: TestUnknownAddresses (0.00s)
+=== RUN   TestACrashIsNobodyElsesProblem
+--- PASS: TestACrashIsNobodyElsesProblem (0.00s)
+=== RUN   TestACrashAfterTheBeginningOnlyEndsTheAnswer
+--- PASS: TestACrashAfterTheBeginningOnlyEndsTheAnswer (0.00s)
+=== RUN   TestRetryAfterIsRoundedUp
+--- PASS: TestRetryAfterIsRoundedUp (0.00s)
+=== RUN   TestWhatIsNoJSON
+--- PASS: TestWhatIsNoJSON (0.00s)
+=== RUN   TestEveryWriteHasALimitThatEndsWithIt
+--- PASS: TestEveryWriteHasALimitThatEndsWithIt (0.00s)
+=== RUN   TestTheBodyHasALimitThatEndsWithIt
+--- PASS: TestTheBodyHasALimitThatEndsWithIt (0.00s)
+=== RUN   TestACallerWhoIsGone
+--- PASS: TestACallerWhoIsGone (0.00s)
+=== RUN   TestATestTeam
+--- PASS: TestATestTeam (0.00s)
+=== RUN   TestATestTeamThatIsRefused
+--- PASS: TestATestTeamThatIsRefused (0.03s)
+=== RUN   TestOnlyFiftyTestTeamsAtOnce
+--- PASS: TestOnlyFiftyTestTeamsAtOnce (0.01s)
+=== RUN   TestTheNamesForTheChaosHeader
+--- PASS: TestTheNamesForTheChaosHeader (0.00s)
+=== RUN   TestTheNamesBeforeThereAreSettings
+--- PASS: TestTheNamesBeforeThereAreSettings (0.00s)
+=== RUN   TestSwitchedOffHooksLookLikeNothing
+--- PASS: TestSwitchedOffHooksLookLikeNothing (0.00s)
+=== RUN   TestWhereACallComesFrom
+--- PASS: TestWhereACallComesFrom (0.00s)
+PASS
+ok  	tomato-ai-platform/gateway/internal/api	1.811s
+=== RUN   TestAGoodKey
+--- PASS: TestAGoodKey (0.00s)
+=== RUN   TestWhatDoesNotLookLikeAKeyIsRefusedWithoutAQuestion
+--- PASS: TestWhatDoesNotLookLikeAKeyIsRefusedWithoutAQuestion (0.00s)
+=== RUN   TestAKeyThatDoesNotExist
+--- PASS: TestAKeyThatDoesNotExist (0.00s)
+=== RUN   TestAKeyThatCannotBeCheckedIsNotCalledWrong
+2026/12/23 20:01:44 WARN a key could not be checked error="no connection"
+--- PASS: TestAKeyThatCannotBeCheckedIsNotCalledWrong (0.00s)
+=== RUN   TestAKeyEndsAtItsTime
+--- PASS: TestAKeyEndsAtItsTime (0.00s)
+=== RUN   TestWhoMayAskModels
+=== RUN   TestWhoMayAskModels/an_application
+=== RUN   TestWhoMayAskModels/an_agent,_for_models_and_tools
+=== RUN   TestWhoMayAskModels/a_service,_for_tools_only
+=== RUN   TestWhoMayAskModels/a_developer
+=== RUN   TestWhoMayAskModels/a_former_developer
+=== RUN   TestWhoMayAskModels/a_report_key
+--- PASS: TestWhoMayAskModels (0.03s)
+    --- PASS: TestWhoMayAskModels/an_application (0.00s)
+    --- PASS: TestWhoMayAskModels/an_agent,_for_models_and_tools (0.00s)
+    --- PASS: TestWhoMayAskModels/a_service,_for_tools_only (0.00s)
+    --- PASS: TestWhoMayAskModels/a_developer (0.00s)
+    --- PASS: TestWhoMayAskModels/a_former_developer (0.00s)
+    --- PASS: TestWhoMayAskModels/a_report_key (0.01s)
+PASS
+ok  	tomato-ai-platform/gateway/internal/auth	1.073s
+=== RUN   TestNothingOfARealAnswerIsLost
+=== RUN   TestNothingOfARealAnswerIsLost/../providers/testdata/gemini/plain.json
+=== RUN   TestNothingOfARealAnswerIsLost/../providers/testdata/gemini-gemma/plain.json
+=== RUN   TestNothingOfARealAnswerIsLost/../providers/testdata/groq/plain.json
+=== RUN   TestNothingOfARealAnswerIsLost/../providers/testdata/openrouter/plain.json
+=== RUN   TestNothingOfARealAnswerIsLost/../providers/testdata/gemini-gemma/tool_call.json
+=== RUN   TestNothingOfARealAnswerIsLost/../providers/testdata/groq/tool_call.json
+=== RUN   TestNothingOfARealAnswerIsLost/../providers/testdata/openrouter/tool_call.json
+=== RUN   TestNothingOfARealAnswerIsLost/../providers/testdata/gemini/tool_call.json
+--- PASS: TestNothingOfARealAnswerIsLost (0.10s)
+    --- PASS: TestNothingOfARealAnswerIsLost/../providers/testdata/gemini/plain.json (0.00s)
+    --- PASS: TestNothingOfARealAnswerIsLost/../providers/testdata/gemini-gemma/plain.json (0.00s)
+    --- PASS: TestNothingOfARealAnswerIsLost/../providers/testdata/groq/plain.json (0.00s)
+    --- PASS: TestNothingOfARealAnswerIsLost/../providers/testdata/openrouter/plain.json (0.00s)
+    --- PASS: TestNothingOfARealAnswerIsLost/../providers/testdata/gemini-gemma/tool_call.json (0.00s)
+    --- PASS: TestNothingOfARealAnswerIsLost/../providers/testdata/groq/tool_call.json (0.00s)
+    --- PASS: TestNothingOfARealAnswerIsLost/../providers/testdata/openrouter/tool_call.json (0.00s)
+    --- PASS: TestNothingOfARealAnswerIsLost/../providers/testdata/gemini/tool_call.json (0.00s)
+=== RUN   TestNothingOfARealStreamIsLost
+=== RUN   TestNothingOfARealStreamIsLost/../providers/testdata/gemini/streamed.txt
+=== RUN   TestNothingOfARealStreamIsLost/../providers/testdata/gemini/streamed_tool_call.txt
+=== RUN   TestNothingOfARealStreamIsLost/../providers/testdata/gemini-gemma/streamed.txt
+=== RUN   TestNothingOfARealStreamIsLost/../providers/testdata/gemini-gemma/streamed_broken.txt
+=== RUN   TestNothingOfARealStreamIsLost/../providers/testdata/groq/streamed.txt
+=== RUN   TestNothingOfARealStreamIsLost/../providers/testdata/groq/streamed_tool_call.txt
+=== RUN   TestNothingOfARealStreamIsLost/../providers/testdata/gemini-gemma/streamed_tool_call.txt
+=== RUN   TestNothingOfARealStreamIsLost/../providers/testdata/openrouter/streamed.txt
+=== RUN   TestNothingOfARealStreamIsLost/../providers/testdata/openrouter/streamed_tool_call.txt
+--- PASS: TestNothingOfARealStreamIsLost (0.18s)
+    --- PASS: TestNothingOfARealStreamIsLost/../providers/testdata/gemini/streamed.txt (0.00s)
+    --- PASS: TestNothingOfARealStreamIsLost/../providers/testdata/gemini/streamed_tool_call.txt (0.00s)
+    --- PASS: TestNothingOfARealStreamIsLost/../providers/testdata/gemini-gemma/streamed.txt (0.01s)
+    --- PASS: TestNothingOfARealStreamIsLost/../providers/testdata/gemini-gemma/streamed_broken.txt (0.00s)
+    --- PASS: TestNothingOfARealStreamIsLost/../providers/testdata/groq/streamed.txt (0.03s)
+    --- PASS: TestNothingOfARealStreamIsLost/../providers/testdata/groq/streamed_tool_call.txt (0.01s)
+    --- PASS: TestNothingOfARealStreamIsLost/../providers/testdata/gemini-gemma/streamed_tool_call.txt (0.00s)
+    --- PASS: TestNothingOfARealStreamIsLost/../providers/testdata/openrouter/streamed.txt (0.06s)
+    --- PASS: TestNothingOfARealStreamIsLost/../providers/testdata/openrouter/streamed_tool_call.txt (0.01s)
+=== RUN   TestEachErrorAsTheCallerSeesIt
+=== RUN   TestEachErrorAsTheCallerSeesIt/invalid_request:_Wrong.
+=== RUN   TestEachErrorAsTheCallerSeesIt/invalid_request:_Wrong.#01
+=== RUN   TestEachErrorAsTheCallerSeesIt/invalid_api_key:_The_API_key_is_missing,_wrong,_expired_or_revoked._Send_it_as_"Authorization:_Bearer_<key>".
+=== RUN   TestEachErrorAsTheCallerSeesIt/permission_denied:_No.
+=== RUN   TestEachErrorAsTheCallerSeesIt/rate_limit_exceeded:_Slow_down.
+=== RUN   TestEachErrorAsTheCallerSeesIt/x:_Ours.
+=== RUN   TestEachErrorAsTheCallerSeesIt/all_providers_failed:_No_provider_could_answer._Please_try_again.
+=== RUN   TestEachErrorAsTheCallerSeesIt/service_unavailable:_Full.
+--- PASS: TestEachErrorAsTheCallerSeesIt (0.00s)
+    --- PASS: TestEachErrorAsTheCallerSeesIt/invalid_request:_Wrong. (0.00s)
+    --- PASS: TestEachErrorAsTheCallerSeesIt/invalid_request:_Wrong.#01 (0.00s)
+    --- PASS: TestEachErrorAsTheCallerSeesIt/invalid_api_key:_The_API_key_is_missing,_wrong,_expired_or_revoked._Send_it_as_"Authorization:_Bearer_<key>". (0.00s)
+    --- PASS: TestEachErrorAsTheCallerSeesIt/permission_denied:_No. (0.00s)
+    --- PASS: TestEachErrorAsTheCallerSeesIt/rate_limit_exceeded:_Slow_down. (0.00s)
+    --- PASS: TestEachErrorAsTheCallerSeesIt/x:_Ours. (0.00s)
+    --- PASS: TestEachErrorAsTheCallerSeesIt/all_providers_failed:_No_provider_could_answer._Please_try_again. (0.00s)
+    --- PASS: TestEachErrorAsTheCallerSeesIt/service_unavailable:_Full. (0.00s)
+=== RUN   TestTheTimeToWaitIsKept
+--- PASS: TestTheTimeToWaitIsKept (0.00s)
+=== RUN   TestARequestLeavesAsItCame
+=== RUN   TestARequestLeavesAsItCame/smallest
+=== RUN   TestARequestLeavesAsItCame/unknown_fields
+=== RUN   TestARequestLeavesAsItCame/zero_is_not_nothing
+=== RUN   TestARequestLeavesAsItCame/large_number
+=== RUN   TestARequestLeavesAsItCame/parts_and_images
+=== RUN   TestARequestLeavesAsItCame/tools_and_limits
+=== RUN   TestARequestLeavesAsItCame/an_agent's_turns
+--- PASS: TestARequestLeavesAsItCame (0.00s)
+    --- PASS: TestARequestLeavesAsItCame/smallest (0.00s)
+    --- PASS: TestARequestLeavesAsItCame/unknown_fields (0.00s)
+    --- PASS: TestARequestLeavesAsItCame/zero_is_not_nothing (0.00s)
+    --- PASS: TestARequestLeavesAsItCame/large_number (0.00s)
+    --- PASS: TestARequestLeavesAsItCame/parts_and_images (0.00s)
+    --- PASS: TestARequestLeavesAsItCame/tools_and_limits (0.00s)
+    --- PASS: TestARequestLeavesAsItCame/an_agent's_turns (0.00s)
+=== RUN   TestRefusedRequests
+=== RUN   TestRefusedRequests/nothing
+=== RUN   TestRefusedRequests/half
+=== RUN   TestRefusedRequests/two_bodies
+=== RUN   TestRefusedRequests/the_same_field_twice
+=== RUN   TestRefusedRequests/a_list
+=== RUN   TestRefusedRequests/no_model
+=== RUN   TestRefusedRequests/model_is_a_number
+=== RUN   TestRefusedRequests/no_messages
+=== RUN   TestRefusedRequests/empty_messages
+=== RUN   TestRefusedRequests/no_role
+=== RUN   TestRefusedRequests/role_is_a_number
+=== RUN   TestRefusedRequests/too_cold
+=== RUN   TestRefusedRequests/too_warm
+=== RUN   TestRefusedRequests/no_room_to_answer
+=== RUN   TestRefusedRequests/no_room,_new_name
+=== RUN   TestRefusedRequests/a_saved_prompt
+--- PASS: TestRefusedRequests (0.00s)
+    --- PASS: TestRefusedRequests/nothing (0.00s)
+    --- PASS: TestRefusedRequests/half (0.00s)
+    --- PASS: TestRefusedRequests/two_bodies (0.00s)
+    --- PASS: TestRefusedRequests/the_same_field_twice (0.00s)
+    --- PASS: TestRefusedRequests/a_list (0.00s)
+    --- PASS: TestRefusedRequests/no_model (0.00s)
+    --- PASS: TestRefusedRequests/model_is_a_number (0.00s)
+    --- PASS: TestRefusedRequests/no_messages (0.00s)
+    --- PASS: TestRefusedRequests/empty_messages (0.00s)
+    --- PASS: TestRefusedRequests/no_role (0.00s)
+    --- PASS: TestRefusedRequests/role_is_a_number (0.00s)
+    --- PASS: TestRefusedRequests/too_cold (0.00s)
+    --- PASS: TestRefusedRequests/too_warm (0.00s)
+    --- PASS: TestRefusedRequests/no_room_to_answer (0.00s)
+    --- PASS: TestRefusedRequests/no_room,_new_name (0.00s)
+    --- PASS: TestRefusedRequests/a_saved_prompt (0.00s)
+=== RUN   TestValuesAtTheLimitAreAccepted
+--- PASS: TestValuesAtTheLimitAreAccepted (0.00s)
+=== RUN   TestAnErrorNeverRepeatsTheCallersText
+--- PASS: TestAnErrorNeverRepeatsTheCallersText (0.00s)
+=== RUN   TestQuestionsAboutARequest
+--- PASS: TestQuestionsAboutARequest (0.00s)
+PASS
+ok  	tomato-ai-platform/gateway/internal/chat	1.315s
+=== RUN   TestTheChoicesOfATeam
+--- PASS: TestTheChoicesOfATeam (0.01s)
+=== RUN   TestTheProvidersBehindARoute
+--- PASS: TestTheProvidersBehindARoute (0.01s)
+=== RUN   TestFetchingSettings
+--- PASS: TestFetchingSettings (0.02s)
+=== RUN   TestAtTheStartWeClaimNoVersion
+--- PASS: TestAtTheStartWeClaimNoVersion (0.00s)
+=== RUN   TestAnswersThatAreNoSettings
+=== RUN   TestAnswersThatAreNoSettings/wrong_token
+=== RUN   TestAnswersThatAreNoSettings/a_fault
+=== RUN   TestAnswersThatAreNoSettings/no_JSON
+--- PASS: TestAnswersThatAreNoSettings (0.01s)
+    --- PASS: TestAnswersThatAreNoSettings/wrong_token (0.00s)
+    --- PASS: TestAnswersThatAreNoSettings/a_fault (0.00s)
+    --- PASS: TestAnswersThatAreNoSettings/no_JSON (0.00s)
+=== RUN   TestAControlPlaneThatCannotBeReached
+--- PASS: TestAControlPlaneThatCannotBeReached (0.00s)
+=== RUN   TestAnAnswerThatBreaksOff
+--- PASS: TestAnAnswerThatBreaksOff (0.00s)
+=== RUN   TestWhichCopyIsUsed
+--- PASS: TestWhichCopyIsUsed (0.07s)
+=== RUN   TestACopyThatDoesNotFitTogetherIsRefused
+--- PASS: TestACopyThatDoesNotFitTogetherIsRefused (0.01s)
+=== RUN   TestNewSettingsAreSavedOnDisk
+--- PASS: TestNewSettingsAreSavedOnDisk (0.01s)
+=== RUN   TestAFullDiskIsNoReasonToStop
+--- PASS: TestAFullDiskIsNoReasonToStop (0.01s)
+=== RUN   TestACopyIsOnlyForAGatewayWithoutSettings
+--- PASS: TestACopyIsOnlyForAGatewayWithoutSettings (0.01s)
+=== RUN   TestAStartWithoutTheControlPlane
+--- PASS: TestAStartWithoutTheControlPlane (0.01s)
+=== RUN   TestRedisThatDoesNotAnswerDelaysTheStartBriefly
+--- PASS: TestRedisThatDoesNotAnswerDelaysTheStartBriefly (0.01s)
+=== RUN   TestTheDocumentHoldsEverythingInTheContract
+--- PASS: TestTheDocumentHoldsEverythingInTheContract (0.00s)
+=== RUN   TestDocumentsThatAreRefused
+=== RUN   TestDocumentsThatAreRefused/no_JSON
+=== RUN   TestDocumentsThatAreRefused/wrong_type
+=== RUN   TestDocumentsThatAreRefused/another_format
+=== RUN   TestDocumentsThatAreRefused/no_format
+=== RUN   TestDocumentsThatAreRefused/no_version
+--- PASS: TestDocumentsThatAreRefused (0.00s)
+    --- PASS: TestDocumentsThatAreRefused/no_JSON (0.00s)
+    --- PASS: TestDocumentsThatAreRefused/wrong_type (0.00s)
+    --- PASS: TestDocumentsThatAreRefused/another_format (0.00s)
+    --- PASS: TestDocumentsThatAreRefused/no_format (0.00s)
+    --- PASS: TestDocumentsThatAreRefused/no_version (0.00s)
+=== RUN   TestAnUnknownFieldIsIgnored
+--- PASS: TestAnUnknownFieldIsIgnored (0.00s)
+=== RUN   TestOnlyARealProblemIsLogged
+--- PASS: TestOnlyARealProblemIsLogged (0.01s)
+=== RUN   TestSettingsAreAskedForAgainAndAgain
+--- PASS: TestSettingsAreAskedForAgainAndAgain (0.00s)
+=== RUN   TestAModelIsReadyToBeAsked
+--- PASS: TestAModelIsReadyToBeAsked (0.00s)
+=== RUN   TestAProviderWithoutCredentialGetsNoKey
+--- PASS: TestAProviderWithoutCredentialGetsNoKey (0.00s)
+=== RUN   TestATeamFindsItsOwnRoutesAndTheSharedOnes
+--- PASS: TestATeamFindsItsOwnRoutesAndTheSharedOnes (0.00s)
+=== RUN   TestATeamsOwnRouteHidesASharedOneWithTheSameName
+--- PASS: TestATeamsOwnRouteHidesASharedOneWithTheSameName (0.00s)
+=== RUN   TestWhatAKeyMayDo
+--- PASS: TestWhatAKeyMayDo (0.00s)
+=== RUN   TestOnlyTestTeamsMayUseTestModels
+--- PASS: TestOnlyTestTeamsMayUseTestModels (0.00s)
+=== RUN   TestAProviderWhoseKeyIsMissingIsSwitchedOff
+--- PASS: TestAProviderWhoseKeyIsMissingIsSwitchedOff (0.00s)
+=== RUN   TestSettingsThatDoNotFitTogetherAreRefused
+=== RUN   TestSettingsThatDoNotFitTogetherAreRefused/unknown_provider
+=== RUN   TestSettingsThatDoNotFitTogetherAreRefused/unknown_strategy
+=== RUN   TestSettingsThatDoNotFitTogetherAreRefused/unknown_model
+=== RUN   TestSettingsThatDoNotFitTogetherAreRefused/route_of_an_unknown_team
+=== RUN   TestSettingsThatDoNotFitTogetherAreRefused/unknown_default_route
+=== RUN   TestSettingsThatDoNotFitTogetherAreRefused/key_of_an_unknown_team
+=== RUN   TestSettingsThatDoNotFitTogetherAreRefused/key_with_an_unknown_role
+--- PASS: TestSettingsThatDoNotFitTogetherAreRefused (0.02s)
+    --- PASS: TestSettingsThatDoNotFitTogetherAreRefused/unknown_provider (0.00s)
+    --- PASS: TestSettingsThatDoNotFitTogetherAreRefused/unknown_strategy (0.00s)
+    --- PASS: TestSettingsThatDoNotFitTogetherAreRefused/unknown_model (0.00s)
+    --- PASS: TestSettingsThatDoNotFitTogetherAreRefused/route_of_an_unknown_team (0.00s)
+    --- PASS: TestSettingsThatDoNotFitTogetherAreRefused/unknown_default_route (0.00s)
+    --- PASS: TestSettingsThatDoNotFitTogetherAreRefused/key_of_an_unknown_team (0.00s)
+    --- PASS: TestSettingsThatDoNotFitTogetherAreRefused/key_with_an_unknown_role (0.00s)
+=== RUN   TestTheFirstOfSeveralProblemsIsNamed
+--- PASS: TestTheFirstOfSeveralProblemsIsNamed (0.00s)
+=== RUN   TestAKnownKeyNeedsNoQuestion
+--- PASS: TestAKnownKeyNeedsNoQuestion (0.01s)
+=== RUN   TestAKeyMadeAMomentAgoIsFound
+--- PASS: TestAKeyMadeAMomentAgoIsFound (0.00s)
+=== RUN   TestAKeyThatDoesNotExistIsNotAnError
+--- PASS: TestAKeyThatDoesNotExistIsNotAnError (0.00s)
+=== RUN   TestAKeyThatCannotBeCheckedIsAnError
+--- PASS: TestAKeyThatCannotBeCheckedIsAnError (0.00s)
+=== RUN   TestManyCallersShareAQuestion
+--- PASS: TestManyCallersShareAQuestion (0.01s)
+=== RUN   TestAfterAQuestionTheNextOneStartsAfresh
+--- PASS: TestAfterAQuestionTheNextOneStartsAfresh (0.00s)
+=== RUN   TestTheSourceHasTwoSeconds
+--- PASS: TestTheSourceHasTwoSeconds (0.01s)
+=== RUN   TestACallerWhoLeavesDoesNotDisturbTheOthers
+--- PASS: TestACallerWhoLeavesDoesNotDisturbTheOthers (0.00s)
+=== RUN   TestBadSettingsNeverReplaceGoodOnes
+--- PASS: TestBadSettingsNeverReplaceGoodOnes (0.00s)
+=== RUN   TestBadSettingsAtTheStart
+--- PASS: TestBadSettingsAtTheStart (0.00s)
+=== RUN   TestATeamIsAskedForAndTheKeyComesBack
+--- PASS: TestATeamIsAskedForAndTheKeyComesBack (0.00s)
+=== RUN   TestWhatTheEvaluatorIsToldAboutARefusal
+=== RUN   TestWhatTheEvaluatorIsToldAboutARefusal/a_wrong_field
+=== RUN   TestWhatTheEvaluatorIsToldAboutARefusal/no_JSON
+=== RUN   TestWhatTheEvaluatorIsToldAboutARefusal/too_many
+=== RUN   TestWhatTheEvaluatorIsToldAboutARefusal/switched_off_there
+=== RUN   TestWhatTheEvaluatorIsToldAboutARefusal/our_token_is_wrong
+=== RUN   TestWhatTheEvaluatorIsToldAboutARefusal/a_fault
+=== RUN   TestWhatTheEvaluatorIsToldAboutARefusal/no_key
+=== RUN   TestWhatTheEvaluatorIsToldAboutARefusal/not_readable
+--- PASS: TestWhatTheEvaluatorIsToldAboutARefusal (0.01s)
+    --- PASS: TestWhatTheEvaluatorIsToldAboutARefusal/a_wrong_field (0.00s)
+    --- PASS: TestWhatTheEvaluatorIsToldAboutARefusal/no_JSON (0.00s)
+    --- PASS: TestWhatTheEvaluatorIsToldAboutARefusal/too_many (0.00s)
+    --- PASS: TestWhatTheEvaluatorIsToldAboutARefusal/switched_off_there (0.00s)
+    --- PASS: TestWhatTheEvaluatorIsToldAboutARefusal/our_token_is_wrong (0.00s)
+    --- PASS: TestWhatTheEvaluatorIsToldAboutARefusal/a_fault (0.00s)
+    --- PASS: TestWhatTheEvaluatorIsToldAboutARefusal/no_key (0.00s)
+    --- PASS: TestWhatTheEvaluatorIsToldAboutARefusal/not_readable (0.00s)
+=== RUN   TestNoTestTeamWithoutAControlPlane
+--- PASS: TestNoTestTeamWithoutAControlPlane (0.00s)
+=== RUN   TestASilentControlPlaneIsGivenUpAfterTenSeconds
+--- PASS: TestASilentControlPlaneIsGivenUpAfterTenSeconds (0.00s)
+PASS
+ok  	tomato-ai-platform/gateway/internal/config	1.352s
+=== RUN   TestOneWordIsOneToken
+=== RUN   TestOneWordIsOneToken/one_message
+=== RUN   TestOneWordIsOneToken/all_messages_count
+=== RUN   TestOneWordIsOneToken/text_in_parts
+=== RUN   TestOneWordIsOneToken/no_content
+--- PASS: TestOneWordIsOneToken (0.01s)
+    --- PASS: TestOneWordIsOneToken/one_message (0.00s)
+    --- PASS: TestOneWordIsOneToken/all_messages_count (0.00s)
+    --- PASS: TestOneWordIsOneToken/text_in_parts (0.00s)
+    --- PASS: TestOneWordIsOneToken/no_content (0.00s)
+=== RUN   TestRequestsWithMistakesAreRefused
+=== RUN   TestRequestsWithMistakesAreRefused/not_JSON
+=== RUN   TestRequestsWithMistakesAreRefused/no_messages
+=== RUN   TestRequestsWithMistakesAreRefused/unknown_model
+=== RUN   TestRequestsWithMistakesAreRefused/too_large
+--- PASS: TestRequestsWithMistakesAreRefused (0.22s)
+    --- PASS: TestRequestsWithMistakesAreRefused/not_JSON (0.00s)
+    --- PASS: TestRequestsWithMistakesAreRefused/no_messages (0.00s)
+    --- PASS: TestRequestsWithMistakesAreRefused/unknown_model (0.00s)
+    --- PASS: TestRequestsWithMistakesAreRefused/too_large (0.14s)
+=== RUN   TestErrorsFromTheProvider
+=== RUN   TestErrorsFromTheProvider/mock-error-429_stream=false
+=== RUN   TestErrorsFromTheProvider/mock-error-429_stream=true
+=== RUN   TestErrorsFromTheProvider/mock-error-500_stream=false
+=== RUN   TestErrorsFromTheProvider/mock-error-500_stream=true
+--- PASS: TestErrorsFromTheProvider (0.00s)
+    --- PASS: TestErrorsFromTheProvider/mock-error-429_stream=false (0.00s)
+    --- PASS: TestErrorsFromTheProvider/mock-error-429_stream=true (0.00s)
+    --- PASS: TestErrorsFromTheProvider/mock-error-500_stream=false (0.00s)
+    --- PASS: TestErrorsFromTheProvider/mock-error-500_stream=true (0.00s)
+=== RUN   TestTimeoutIsSilentUntilTheCallerGivesUp
+--- PASS: TestTimeoutIsSilentUntilTheCallerGivesUp (0.00s)
+=== RUN   TestHalfOfAPlainAnswerArrives
+--- PASS: TestHalfOfAPlainAnswerArrives (0.00s)
+=== RUN   TestHalfOfAStreamArrives
+--- PASS: TestHalfOfAStreamArrives (0.00s)
+=== RUN   TestPlainAnswer
+--- PASS: TestPlainAnswer (0.00s)
+=== RUN   TestPlainAnswerTakesAsLongAsItsWords
+--- PASS: TestPlainAnswerTakesAsLongAsItsWords (0.00s)
+=== RUN   TestNothingIsSentToACallerThatLeft
+--- PASS: TestNothingIsSentToACallerThatLeft (0.00s)
+=== RUN   TestTheListIsEmptyAtFirst
+--- PASS: TestTheListIsEmptyAtFirst (0.00s)
+=== RUN   TestTheBodyIsKeptExactly
+--- PASS: TestTheBodyIsKeptExactly (0.00s)
+=== RUN   TestRequestsThatFailAreListedToo
+--- PASS: TestRequestsThatFailAreListedToo (0.00s)
+=== RUN   TestTheKeyIsHidden
+--- PASS: TestTheKeyIsHidden (0.00s)
+=== RUN   TestTheListCanBeCleared
+--- PASS: TestTheListCanBeCleared (0.00s)
+=== RUN   TestNoRequestIsLostWhenManyArriveAtOnce
+--- PASS: TestNoRequestIsLostWhenManyArriveAtOnce (0.06s)
+=== RUN   TestGoodAnswersLeaveNoLogLine
+--- PASS: TestGoodAnswersLeaveNoLogLine (0.00s)
+=== RUN   TestAStreamStopsAtTheFirstFailedWrite
+=== RUN   TestAStreamStopsAtTheFirstFailedWrite/after_0_events
+=== RUN   TestAStreamStopsAtTheFirstFailedWrite/after_1_events
+=== RUN   TestAStreamStopsAtTheFirstFailedWrite/after_2_events
+=== RUN   TestAStreamStopsAtTheFirstFailedWrite/after_3_events
+=== RUN   TestAStreamStopsAtTheFirstFailedWrite/after_4_events
+=== RUN   TestAStreamStopsAtTheFirstFailedWrite/after_5_events
+=== RUN   TestAStreamStopsAtTheFirstFailedWrite/after_6_events
+=== RUN   TestAStreamStopsAtTheFirstFailedWrite/after_7_events
+=== RUN   TestAStreamStopsAtTheFirstFailedWrite/after_8_events
+=== RUN   TestAStreamStopsAtTheFirstFailedWrite/after_9_events
+=== RUN   TestAStreamStopsAtTheFirstFailedWrite/after_10_events
+=== RUN   TestAStreamStopsAtTheFirstFailedWrite/after_11_events
+--- PASS: TestAStreamStopsAtTheFirstFailedWrite (0.01s)
+    --- PASS: TestAStreamStopsAtTheFirstFailedWrite/after_0_events (0.00s)
+    --- PASS: TestAStreamStopsAtTheFirstFailedWrite/after_1_events (0.00s)
+    --- PASS: TestAStreamStopsAtTheFirstFailedWrite/after_2_events (0.00s)
+    --- PASS: TestAStreamStopsAtTheFirstFailedWrite/after_3_events (0.00s)
+    --- PASS: TestAStreamStopsAtTheFirstFailedWrite/after_4_events (0.00s)
+    --- PASS: TestAStreamStopsAtTheFirstFailedWrite/after_5_events (0.00s)
+    --- PASS: TestAStreamStopsAtTheFirstFailedWrite/after_6_events (0.00s)
+    --- PASS: TestAStreamStopsAtTheFirstFailedWrite/after_7_events (0.00s)
+    --- PASS: TestAStreamStopsAtTheFirstFailedWrite/after_8_events (0.00s)
+    --- PASS: TestAStreamStopsAtTheFirstFailedWrite/after_9_events (0.00s)
+    --- PASS: TestAStreamStopsAtTheFirstFailedWrite/after_10_events (0.00s)
+    --- PASS: TestAStreamStopsAtTheFirstFailedWrite/after_11_events (0.00s)
+=== RUN   TestAFailedWriteOfAPlainAnswerIsLogged
+=== RUN   TestAFailedWriteOfAPlainAnswerIsLogged/mock-ok
+=== RUN   TestAFailedWriteOfAPlainAnswerIsLogged/mock-error-500
+=== RUN   TestAFailedWriteOfAPlainAnswerIsLogged/mock-breaks-midway
+--- PASS: TestAFailedWriteOfAPlainAnswerIsLogged (0.00s)
+    --- PASS: TestAFailedWriteOfAPlainAnswerIsLogged/mock-ok (0.00s)
+    --- PASS: TestAFailedWriteOfAPlainAnswerIsLogged/mock-error-500 (0.00s)
+    --- PASS: TestAFailedWriteOfAPlainAnswerIsLogged/mock-breaks-midway (0.00s)
+=== RUN   TestABodyThatCannotBeReadIsRefused
+--- PASS: TestABodyThatCannotBeReadIsRefused (0.00s)
+=== RUN   TestHealthSaysOK
+--- PASS: TestHealthSaysOK (0.00s)
+=== RUN   TestUnknownAddressIsNotFound
+--- PASS: TestUnknownAddressIsNotFound (0.00s)
+=== RUN   TestSettingsHaveDefaults
+--- PASS: TestSettingsHaveDefaults (0.00s)
+=== RUN   TestSettingsComeFromTheEnvironment
+--- PASS: TestSettingsComeFromTheEnvironment (0.00s)
+=== RUN   TestWrongDelaysAreRefused
+=== RUN   TestWrongDelaysAreRefused/MOCK_PROVIDER_FIRST_WORD_DELAY=200
+=== RUN   TestWrongDelaysAreRefused/MOCK_PROVIDER_FIRST_WORD_DELAY=-1s
+=== RUN   TestWrongDelaysAreRefused/MOCK_PROVIDER_WORD_DELAY=soon
+--- PASS: TestWrongDelaysAreRefused (0.00s)
+    --- PASS: TestWrongDelaysAreRefused/MOCK_PROVIDER_FIRST_WORD_DELAY=200 (0.00s)
+    --- PASS: TestWrongDelaysAreRefused/MOCK_PROVIDER_FIRST_WORD_DELAY=-1s (0.00s)
+    --- PASS: TestWrongDelaysAreRefused/MOCK_PROVIDER_WORD_DELAY=soon (0.00s)
+=== RUN   TestStreamedWordsGiveTheSameText
+--- PASS: TestStreamedWordsGiveTheSameText (0.00s)
+=== RUN   TestUsageComesLastWhenAskedFor
+--- PASS: TestUsageComesLastWhenAskedFor (0.00s)
+=== RUN   TestEveryWordLeavesOnTime
+--- PASS: TestEveryWordLeavesOnTime (0.00s)
+=== RUN   TestAStreamStopsWhenTheCallerLeaves
+--- PASS: TestAStreamStopsWhenTheCallerLeaves (0.00s)
+=== RUN   TestWaitingStopsWhenTheCallerLeaves
+--- PASS: TestWaitingStopsWhenTheCallerLeaves (0.00s)
+=== RUN   TestPlainToolCall
+--- PASS: TestPlainToolCall (0.00s)
+=== RUN   TestStreamedToolCallArrivesInPieces
+--- PASS: TestStreamedToolCallArrivesInPieces (0.00s)
+=== RUN   TestToolResultIsAnsweredInWords
+--- PASS: TestToolResultIsAnsweredInWords (0.00s)
+=== RUN   TestToolCallWithoutToolsIsRefused
+--- PASS: TestToolCallWithoutToolsIsRefused (0.00s)
+PASS
+ok  	tomato-ai-platform/gateway/internal/mockprovider	1.351s
+=== RUN   TestALimitIsUsedToTheLastPieceAndNotFurther
+--- PASS: TestALimitIsUsedToTheLastPieceAndNotFurther (0.00s)
+=== RUN   TestEachNameHasItsOwnShare
+--- PASS: TestEachNameHasItsOwnShare (0.00s)
+=== RUN   TestANameWithoutPlacesIsForgotten
+--- PASS: TestANameWithoutPlacesIsForgotten (0.00s)
+=== RUN   TestManyAtOnceNeverGetMoreThanThereIs
+--- PASS: TestManyAtOnceNeverGetMoreThanThereIs (0.13s)
+PASS
+ok  	tomato-ai-platform/gateway/internal/overload	1.150s
+=== RUN   TestTheOthersAreToldOnce
+--- PASS: TestTheOthersAreToldOnce (0.00s)
+=== RUN   TestChaosIsNotToldToOthers
+--- PASS: TestChaosIsNotToldToOthers (0.00s)
+=== RUN   TestWhatAnotherGatewayFoundOut
+--- PASS: TestWhatAnotherGatewayFoundOut (0.00s)
+=== RUN   TestWhatANameMeans
+--- PASS: TestWhatANameMeans (0.00s)
+=== RUN   TestNamesThatAreRefused
+--- PASS: TestNamesThatAreRefused (0.00s)
+=== RUN   TestARefusalAlsoComesFromAsk
+--- PASS: TestARefusalAlsoComesFromAsk (0.00s)
+=== RUN   TestToolsLeaveOutModelsWithoutThem
+--- PASS: TestToolsLeaveOutModelsWithoutThem (0.00s)
+=== RUN   TestTheSpeedOfNowCounts
+--- PASS: TestTheSpeedOfNowCounts (0.00s)
+=== RUN   TestTheEstimate
+--- PASS: TestTheEstimate (0.00s)
+=== RUN   TestAWholeAnswer
+--- PASS: TestAWholeAnswer (0.00s)
+=== RUN   TestAStreamedAnswer
+--- PASS: TestAStreamedAnswer (0.00s)
+=== RUN   TestWhatHappensAfterAFailure
+--- PASS: TestWhatHappensAfterAFailure (0.01s)
+=== RUN   TestABreakInTheMiddleOfAWholeAnswerIsHidden
+--- PASS: TestABreakInTheMiddleOfAWholeAnswerIsHidden (0.00s)
+=== RUN   TestTheWaitBeforeASecondAttempt
+--- PASS: TestTheWaitBeforeASecondAttempt (0.00s)
+=== RUN   TestTheCallerLeavesDuringTheWait
+--- PASS: TestTheCallerLeavesDuringTheWait (0.00s)
+=== RUN   TestNoAttemptBeginsAfterThirtySeconds
+--- PASS: TestNoAttemptBeginsAfterThirtySeconds (0.00s)
+=== RUN   TestEveryProviderFails
+--- PASS: TestEveryProviderFails (0.00s)
+=== RUN   TestWhenNobodyRestsWeStillAskForASecond
+--- PASS: TestWhenNobodyRestsWeStillAskForASecond (0.00s)
+=== RUN   TestAModelThatKeepsFailingIsNoLongerAsked
+--- PASS: TestAModelThatKeepsFailingIsNoLongerAsked (0.00s)
+=== RUN   TestWhatTheBreakerLearnsFromAStream
+--- PASS: TestWhatTheBreakerLearnsFromAStream (0.00s)
+=== RUN   TestAModelHasALimitedNumberOfPlaces
+--- PASS: TestAModelHasALimitedNumberOfPlaces (0.00s)
+=== RUN   TestTheFastestIsLearned
+--- PASS: TestTheFastestIsLearned (0.07s)
+=== RUN   TestChaos
+--- PASS: TestChaos (0.00s)
+=== RUN   TestReadChaos
+--- PASS: TestReadChaos (0.00s)
+=== RUN   TestWhatTheCallerIsTold
+--- PASS: TestWhatTheCallerIsTold (0.00s)
+=== RUN   TestAnErrorOfAnotherKindIsABrokenAnswer
+--- PASS: TestAnErrorOfAnotherKindIsABrokenAnswer (0.00s)
+PASS
+ok  	tomato-ai-platform/gateway/internal/pipeline	1.129s
+=== RUN   TestAWholeAnswerFromPieces
+=== RUN   TestAWholeAnswerFromPieces/words
+=== RUN   TestAWholeAnswerFromPieces/nothing_said
+=== RUN   TestAWholeAnswerFromPieces/thoughts
+=== RUN   TestAWholeAnswerFromPieces/words_and_two_tools
+=== RUN   TestAWholeAnswerFromPieces/two_answers,_the_second_first
+=== RUN   TestAWholeAnswerFromPieces/fields_we_do_not_know,_at_every_level
+--- PASS: TestAWholeAnswerFromPieces (0.01s)
+    --- PASS: TestAWholeAnswerFromPieces/words (0.00s)
+    --- PASS: TestAWholeAnswerFromPieces/nothing_said (0.00s)
+    --- PASS: TestAWholeAnswerFromPieces/thoughts (0.00s)
+    --- PASS: TestAWholeAnswerFromPieces/words_and_two_tools (0.00s)
+    --- PASS: TestAWholeAnswerFromPieces/two_answers,_the_second_first (0.00s)
+    --- PASS: TestAWholeAnswerFromPieces/fields_we_do_not_know,_at_every_level (0.00s)
+=== RUN   TestHalfAWholeAnswerIsAFailure
+--- PASS: TestHalfAWholeAnswerIsAFailure (0.00s)
+=== RUN   TestJoiningUnknownFields
+=== RUN   TestJoiningUnknownFields/nothing_before
+=== RUN   TestJoiningUnknownFields/nothing_new
+=== RUN   TestJoiningUnknownFields/other_fields
+=== RUN   TestJoiningUnknownFields/the_newest_counts
+=== RUN   TestJoiningUnknownFields/null_adds_nothing
+=== RUN   TestJoiningUnknownFields/null_at_the_start
+=== RUN   TestJoiningUnknownFields/after_null
+=== RUN   TestJoiningUnknownFields/another_type
+=== RUN   TestJoiningUnknownFields/texts_in_pieces
+=== RUN   TestJoiningUnknownFields/a_number_called_text
+=== RUN   TestJoiningUnknownFields/objects_inside
+=== RUN   TestJoiningUnknownFields/lists
+=== RUN   TestJoiningUnknownFields/items_in_pieces
+=== RUN   TestJoiningUnknownFields/items_without_an_index
+=== RUN   TestJoiningUnknownFields/a_new_item_with_an_index_after_one_without
+=== RUN   TestJoiningUnknownFields/large_numbers_keep_their_digits
+--- PASS: TestJoiningUnknownFields (0.00s)
+    --- PASS: TestJoiningUnknownFields/nothing_before (0.00s)
+    --- PASS: TestJoiningUnknownFields/nothing_new (0.00s)
+    --- PASS: TestJoiningUnknownFields/other_fields (0.00s)
+    --- PASS: TestJoiningUnknownFields/the_newest_counts (0.00s)
+    --- PASS: TestJoiningUnknownFields/null_adds_nothing (0.00s)
+    --- PASS: TestJoiningUnknownFields/null_at_the_start (0.00s)
+    --- PASS: TestJoiningUnknownFields/after_null (0.00s)
+    --- PASS: TestJoiningUnknownFields/another_type (0.00s)
+    --- PASS: TestJoiningUnknownFields/texts_in_pieces (0.00s)
+    --- PASS: TestJoiningUnknownFields/a_number_called_text (0.00s)
+    --- PASS: TestJoiningUnknownFields/objects_inside (0.00s)
+    --- PASS: TestJoiningUnknownFields/lists (0.00s)
+    --- PASS: TestJoiningUnknownFields/items_in_pieces (0.00s)
+    --- PASS: TestJoiningUnknownFields/items_without_an_index (0.00s)
+    --- PASS: TestJoiningUnknownFields/a_new_item_with_an_index_after_one_without (0.00s)
+    --- PASS: TestJoiningUnknownFields/large_numbers_keep_their_digits (0.00s)
+=== RUN   TestRecordedReasoningDetailsBecomeOneItem
+--- PASS: TestRecordedReasoningDetailsBecomeOneItem (0.10s)
+=== RUN   TestTheConnectionSettings
+--- PASS: TestTheConnectionSettings (0.00s)
+=== RUN   TestThoughtsInAStream
+=== RUN   TestThoughtsInAStream/in_pieces
+=== RUN   TestThoughtsInAStream/in_one_piece
+=== RUN   TestThoughtsInAStream/the_end_alone
+=== RUN   TestThoughtsInAStream/not_marked
+=== RUN   TestThoughtsInAStream/marked_as_no_thought
+=== RUN   TestThoughtsInAStream/marked,_but_not_at_the_start
+=== RUN   TestThoughtsInAStream/stopped_while_thinking
+=== RUN   TestThoughtsInAStream/an_end_without_a_start
+--- PASS: TestThoughtsInAStream (0.01s)
+    --- PASS: TestThoughtsInAStream/in_pieces (0.00s)
+    --- PASS: TestThoughtsInAStream/in_one_piece (0.00s)
+    --- PASS: TestThoughtsInAStream/the_end_alone (0.00s)
+    --- PASS: TestThoughtsInAStream/not_marked (0.00s)
+    --- PASS: TestThoughtsInAStream/marked_as_no_thought (0.00s)
+    --- PASS: TestThoughtsInAStream/marked,_but_not_at_the_start (0.00s)
+    --- PASS: TestThoughtsInAStream/stopped_while_thinking (0.00s)
+    --- PASS: TestThoughtsInAStream/an_end_without_a_start (0.00s)
+=== RUN   TestThoughtsFromTwoPlaces
+--- PASS: TestThoughtsFromTwoPlaces (0.00s)
+=== RUN   TestCountingTokens
+--- PASS: TestCountingTokens (0.00s)
+=== RUN   TestWhatTheProviderReceives
+=== RUN   TestWhatTheProviderReceives/whole,_which_we_also_ask_for_as_a_stream
+=== RUN   TestWhatTheProviderReceives/streamed
+=== RUN   TestWhatTheProviderReceives/streamed,_with_an_option_we_do_not_know
+--- PASS: TestWhatTheProviderReceives (0.00s)
+    --- PASS: TestWhatTheProviderReceives/whole,_which_we_also_ask_for_as_a_stream (0.00s)
+    --- PASS: TestWhatTheProviderReceives/streamed (0.00s)
+    --- PASS: TestWhatTheProviderReceives/streamed,_with_an_option_we_do_not_know (0.00s)
+=== RUN   TestWithoutAKeyNoKeyIsSent
+--- PASS: TestWithoutAKeyNoKeyIsSent (0.00s)
+=== RUN   TestTimeLimits
+=== RUN   TestTimeLimits/whole_answer,_no_sign_of_life
+=== RUN   TestTimeLimits/whole_answer,_first_word_too_late
+=== RUN   TestTimeLimits/whole_answer,_just_in_time
+=== RUN   TestTimeLimits/whole_answer,_does_not_end
+=== RUN   TestTimeLimits/stream,_first_word_just_in_time
+=== RUN   TestTimeLimits/stream,_first_word_too_late
+=== RUN   TestTimeLimits/stream,_no_sign_of_life
+=== RUN   TestTimeLimits/stream,_only_an_empty_piece
+=== RUN   TestTimeLimits/stream,_long_pause_after_the_first_word
+=== RUN   TestTimeLimits/stream,_does_not_end
+--- PASS: TestTimeLimits (0.01s)
+    --- PASS: TestTimeLimits/whole_answer,_no_sign_of_life (0.00s)
+    --- PASS: TestTimeLimits/whole_answer,_first_word_too_late (0.00s)
+    --- PASS: TestTimeLimits/whole_answer,_just_in_time (0.00s)
+    --- PASS: TestTimeLimits/whole_answer,_does_not_end (0.00s)
+    --- PASS: TestTimeLimits/stream,_first_word_just_in_time (0.00s)
+    --- PASS: TestTimeLimits/stream,_first_word_too_late (0.00s)
+    --- PASS: TestTimeLimits/stream,_no_sign_of_life (0.00s)
+    --- PASS: TestTimeLimits/stream,_only_an_empty_piece (0.00s)
+    --- PASS: TestTimeLimits/stream,_long_pause_after_the_first_word (0.00s)
+    --- PASS: TestTimeLimits/stream,_does_not_end (0.00s)
+=== RUN   TestWhenTheCallerLeaves
+=== RUN   TestWhenTheCallerLeaves/before_the_headers
+=== RUN   TestWhenTheCallerLeaves/before_the_headers#01
+=== RUN   TestWhenTheCallerLeaves/before_the_first_word
+=== RUN   TestWhenTheCallerLeaves/before_the_first_word#01
+=== RUN   TestWhenTheCallerLeaves/after_the_first_word
+=== RUN   TestWhenTheCallerLeaves/after_the_first_word#01
+--- PASS: TestWhenTheCallerLeaves (0.00s)
+    --- PASS: TestWhenTheCallerLeaves/before_the_headers (0.00s)
+    --- PASS: TestWhenTheCallerLeaves/before_the_headers#01 (0.00s)
+    --- PASS: TestWhenTheCallerLeaves/before_the_first_word (0.00s)
+    --- PASS: TestWhenTheCallerLeaves/before_the_first_word#01 (0.00s)
+    --- PASS: TestWhenTheCallerLeaves/after_the_first_word (0.00s)
+    --- PASS: TestWhenTheCallerLeaves/after_the_first_word#01 (0.00s)
+=== RUN   TestBrokenConnections
+--- PASS: TestBrokenConnections (0.00s)
+=== RUN   TestAnswersThatAreNone
+=== RUN   TestAnswersThatAreNone/nothing
+=== RUN   TestAnswersThatAreNone/a_web_page
+=== RUN   TestAnswersThatAreNone/no_choices
+=== RUN   TestAnswersThatAreNone/a_whole_answer,_though_we_asked_for_a_stream
+=== RUN   TestAnswersThatAreNone/an_empty_list
+=== RUN   TestAnswersThatAreNone/a_list_without_an_error
+=== RUN   TestAnswersThatAreNone/our_request_is_wrong,_with_status_200
+=== RUN   TestAnswersThatAreNone/an_error_with_status_200
+=== RUN   TestAnswersThatAreNone/too_often,_with_status_200
+=== RUN   TestAnswersThatAreNone/an_error_without_a_number
+=== RUN   TestAnswersThatAreNone/an_error_with_a_number_that_is_no_status
+--- PASS: TestAnswersThatAreNone (0.00s)
+    --- PASS: TestAnswersThatAreNone/nothing (0.00s)
+    --- PASS: TestAnswersThatAreNone/a_web_page (0.00s)
+    --- PASS: TestAnswersThatAreNone/no_choices (0.00s)
+    --- PASS: TestAnswersThatAreNone/a_whole_answer,_though_we_asked_for_a_stream (0.00s)
+    --- PASS: TestAnswersThatAreNone/an_empty_list (0.00s)
+    --- PASS: TestAnswersThatAreNone/a_list_without_an_error (0.00s)
+    --- PASS: TestAnswersThatAreNone/our_request_is_wrong,_with_status_200 (0.00s)
+    --- PASS: TestAnswersThatAreNone/an_error_with_status_200 (0.00s)
+    --- PASS: TestAnswersThatAreNone/too_often,_with_status_200 (0.00s)
+    --- PASS: TestAnswersThatAreNone/an_error_without_a_number (0.00s)
+    --- PASS: TestAnswersThatAreNone/an_error_with_a_number_that_is_no_status (0.00s)
+=== RUN   TestAnAddressThatIsNone
+--- PASS: TestAnAddressThatIsNone (0.00s)
+=== RUN   TestARequestThatCannotBeWritten
+--- PASS: TestARequestThatCannotBeWritten (0.00s)
+=== RUN   TestAFailureInWords
+--- PASS: TestAFailureInWords (0.00s)
+=== RUN   TestWholeAnswersInWords
+=== RUN   TestWholeAnswersInWords/gemini
+=== RUN   TestWholeAnswersInWords/gemini-gemma
+=== RUN   TestWholeAnswersInWords/groq
+=== RUN   TestWholeAnswersInWords/openrouter
+--- PASS: TestWholeAnswersInWords (0.11s)
+    --- PASS: TestWholeAnswersInWords/gemini (0.01s)
+    --- PASS: TestWholeAnswersInWords/gemini-gemma (0.01s)
+    --- PASS: TestWholeAnswersInWords/groq (0.02s)
+    --- PASS: TestWholeAnswersInWords/openrouter (0.07s)
+=== RUN   TestWholeAnswersWithATool
+=== RUN   TestWholeAnswersWithATool/gemini
+=== RUN   TestWholeAnswersWithATool/gemini-gemma
+=== RUN   TestWholeAnswersWithATool/groq
+=== RUN   TestWholeAnswersWithATool/openrouter
+--- PASS: TestWholeAnswersWithATool (0.02s)
+    --- PASS: TestWholeAnswersWithATool/gemini (0.00s)
+    --- PASS: TestWholeAnswersWithATool/gemini-gemma (0.00s)
+    --- PASS: TestWholeAnswersWithATool/groq (0.01s)
+    --- PASS: TestWholeAnswersWithATool/openrouter (0.01s)
+=== RUN   TestTheSignatureSurvives
+--- PASS: TestTheSignatureSurvives (0.00s)
+=== RUN   TestStreamedAnswersInWords
+=== RUN   TestStreamedAnswersInWords/gemini
+=== RUN   TestStreamedAnswersInWords/gemini-gemma
+=== RUN   TestStreamedAnswersInWords/groq
+=== RUN   TestStreamedAnswersInWords/openrouter
+--- PASS: TestStreamedAnswersInWords (0.03s)
+    --- PASS: TestStreamedAnswersInWords/gemini (0.00s)
+    --- PASS: TestStreamedAnswersInWords/gemini-gemma (0.00s)
+    --- PASS: TestStreamedAnswersInWords/groq (0.01s)
+    --- PASS: TestStreamedAnswersInWords/openrouter (0.01s)
+=== RUN   TestStreamedAnswersWithATool
+=== RUN   TestStreamedAnswersWithATool/gemini
+=== RUN   TestStreamedAnswersWithATool/gemini-gemma
+=== RUN   TestStreamedAnswersWithATool/groq
+=== RUN   TestStreamedAnswersWithATool/openrouter
+--- PASS: TestStreamedAnswersWithATool (0.02s)
+    --- PASS: TestStreamedAnswersWithATool/gemini (0.00s)
+    --- PASS: TestStreamedAnswersWithATool/gemini-gemma (0.00s)
+    --- PASS: TestStreamedAnswersWithATool/groq (0.00s)
+    --- PASS: TestStreamedAnswersWithATool/openrouter (0.00s)
+=== RUN   TestTheRecordedBrokenStream
+--- PASS: TestTheRecordedBrokenStream (0.00s)
+=== RUN   TestRecordedRefusals
+=== RUN   TestRecordedRefusals/gemini/refused_key.json
+=== RUN   TestRecordedRefusals/gemini/refused_model.json
+=== RUN   TestRecordedRefusals/gemini/refused_request.json
+=== RUN   TestRecordedRefusals/groq/refused_key.json
+=== RUN   TestRecordedRefusals/groq/refused_model.json
+=== RUN   TestRecordedRefusals/groq/refused_request.json
+=== RUN   TestRecordedRefusals/openrouter/refused_key.json
+=== RUN   TestRecordedRefusals/openrouter/refused_model.json
+=== RUN   TestRecordedRefusals/openrouter/refused_request.json
+=== RUN   TestRecordedRefusals/gemini-gemma/error_503.json
+--- PASS: TestRecordedRefusals (0.03s)
+    --- PASS: TestRecordedRefusals/gemini/refused_key.json (0.00s)
+    --- PASS: TestRecordedRefusals/gemini/refused_model.json (0.00s)
+    --- PASS: TestRecordedRefusals/gemini/refused_request.json (0.00s)
+    --- PASS: TestRecordedRefusals/groq/refused_key.json (0.00s)
+    --- PASS: TestRecordedRefusals/groq/refused_model.json (0.00s)
+    --- PASS: TestRecordedRefusals/groq/refused_request.json (0.00s)
+    --- PASS: TestRecordedRefusals/openrouter/refused_key.json (0.00s)
+    --- PASS: TestRecordedRefusals/openrouter/refused_model.json (0.00s)
+    --- PASS: TestRecordedRefusals/openrouter/refused_request.json (0.00s)
+    --- PASS: TestRecordedRefusals/gemini-gemma/error_503.json (0.00s)
+=== RUN   TestWhoseFaultAStatusIs
+--- PASS: TestWhoseFaultAStatusIs (0.00s)
+=== RUN   TestRetryAfter
+--- PASS: TestRetryAfter (0.00s)
+=== RUN   TestTheWaitReachesTheFailure
+--- PASS: TestTheWaitReachesTheFailure (0.00s)
+=== RUN   TestFormsOfAGoodStream
+=== RUN   TestFormsOfAGoodStream/comments_and_other_fields
+=== RUN   TestFormsOfAGoodStream/the_end_twice
+=== RUN   TestFormsOfAGoodStream/the_word_error_in_the_answer
+=== RUN   TestFormsOfAGoodStream/the_count_in_every_piece
+=== RUN   TestFormsOfAGoodStream/the_count_without_a_total
+=== RUN   TestFormsOfAGoodStream/thinking_counted_in_the_total
+=== RUN   TestFormsOfAGoodStream/usual
+=== RUN   TestFormsOfAGoodStream/an_empty_piece_first
+=== RUN   TestFormsOfAGoodStream/no_space_after_data:
+=== RUN   TestFormsOfAGoodStream/Windows_line_ends
+=== RUN   TestFormsOfAGoodStream/no_[DONE]_after_the_end
+=== RUN   TestFormsOfAGoodStream/something_after_[DONE]
+--- PASS: TestFormsOfAGoodStream (0.01s)
+    --- PASS: TestFormsOfAGoodStream/comments_and_other_fields (0.00s)
+    --- PASS: TestFormsOfAGoodStream/the_end_twice (0.00s)
+    --- PASS: TestFormsOfAGoodStream/the_word_error_in_the_answer (0.00s)
+    --- PASS: TestFormsOfAGoodStream/the_count_in_every_piece (0.00s)
+    --- PASS: TestFormsOfAGoodStream/the_count_without_a_total (0.00s)
+    --- PASS: TestFormsOfAGoodStream/thinking_counted_in_the_total (0.00s)
+    --- PASS: TestFormsOfAGoodStream/usual (0.00s)
+    --- PASS: TestFormsOfAGoodStream/an_empty_piece_first (0.00s)
+    --- PASS: TestFormsOfAGoodStream/no_space_after_data: (0.00s)
+    --- PASS: TestFormsOfAGoodStream/Windows_line_ends (0.00s)
+    --- PASS: TestFormsOfAGoodStream/no_[DONE]_after_the_end (0.00s)
+    --- PASS: TestFormsOfAGoodStream/something_after_[DONE] (0.00s)
+=== RUN   TestStreamsThatBreak
+=== RUN   TestStreamsThatBreak/nothing_at_all
+=== RUN   TestStreamsThatBreak/only_[DONE]
+=== RUN   TestStreamsThatBreak/only_a_count
+=== RUN   TestStreamsThatBreak/closed_in_the_middle
+=== RUN   TestStreamsThatBreak/[DONE]_in_the_middle
+=== RUN   TestStreamsThatBreak/damaged_piece
+=== RUN   TestStreamsThatBreak/bare_error_at_the_start
+=== RUN   TestStreamsThatBreak/bare_error_in_the_middle
+=== RUN   TestStreamsThatBreak/bare_JSON_that_is_no_error
+=== RUN   TestStreamsThatBreak/error_as_a_piece_at_the_start
+=== RUN   TestStreamsThatBreak/error_as_a_piece_in_the_middle
+=== RUN   TestStreamsThatBreak/a_piece_larger_than_our_memory_allows
+--- PASS: TestStreamsThatBreak (0.35s)
+    --- PASS: TestStreamsThatBreak/nothing_at_all (0.00s)
+    --- PASS: TestStreamsThatBreak/only_[DONE] (0.00s)
+    --- PASS: TestStreamsThatBreak/only_a_count (0.00s)
+    --- PASS: TestStreamsThatBreak/closed_in_the_middle (0.00s)
+    --- PASS: TestStreamsThatBreak/[DONE]_in_the_middle (0.00s)
+    --- PASS: TestStreamsThatBreak/damaged_piece (0.00s)
+    --- PASS: TestStreamsThatBreak/bare_error_at_the_start (0.00s)
+    --- PASS: TestStreamsThatBreak/bare_error_in_the_middle (0.00s)
+    --- PASS: TestStreamsThatBreak/bare_JSON_that_is_no_error (0.00s)
+    --- PASS: TestStreamsThatBreak/error_as_a_piece_at_the_start (0.00s)
+    --- PASS: TestStreamsThatBreak/error_as_a_piece_in_the_middle (0.00s)
+    --- PASS: TestStreamsThatBreak/a_piece_larger_than_our_memory_allows (0.03s)
+=== RUN   TestAFailureBeforeTheFirstWordComesFromStream
+--- PASS: TestAFailureBeforeTheFirstWordComesFromStream (0.00s)
+=== RUN   TestWhatCountsAsAFirstWord
+--- PASS: TestWhatCountsAsAFirstWord (0.00s)
+=== RUN   TestToolCallsInPieces
+=== RUN   TestToolCallsInPieces/without_numbers
+=== RUN   TestToolCallsInPieces/without_numbers_and_ids
+=== RUN   TestToolCallsInPieces/two_in_one_piece
+=== RUN   TestToolCallsInPieces/numbered,_in_pieces
+--- PASS: TestToolCallsInPieces (0.00s)
+    --- PASS: TestToolCallsInPieces/without_numbers (0.00s)
+    --- PASS: TestToolCallsInPieces/without_numbers_and_ids (0.00s)
+    --- PASS: TestToolCallsInPieces/two_in_one_piece (0.00s)
+    --- PASS: TestToolCallsInPieces/numbered,_in_pieces (0.00s)
+=== RUN   TestOtherEndingsAreLeftAlone
+--- PASS: TestOtherEndingsAreLeftAlone (0.00s)
+=== RUN   TestTwoAnswersInOneStream
+--- PASS: TestTwoAnswersInOneStream (0.00s)
+=== RUN   TestAFinishedStreamWaitsOnlyShortlyForItsEnd
+--- PASS: TestAFinishedStreamWaitsOnlyShortlyForItsEnd (0.00s)
+PASS
+ok  	tomato-ai-platform/gateway/internal/providers	1.736s
+=== RUN   TestFiveFailuresInARowOpenIt
+--- PASS: TestFiveFailuresInARowOpenIt (0.00s)
+=== RUN   TestASuccessBreaksTheRow
+--- PASS: TestASuccessBreaksTheRow (0.00s)
+=== RUN   TestHalfOfTheLastTwentyCallsOpenIt
+=== RUN   TestHalfOfTheLastTwentyCallsOpenIt/10_of_20_failed
+=== RUN   TestHalfOfTheLastTwentyCallsOpenIt/9_of_20_failed
+=== RUN   TestHalfOfTheLastTwentyCallsOpenIt/10_of_19_failed
+=== RUN   TestHalfOfTheLastTwentyCallsOpenIt/the_oldest_of_21_no_longer_counts
+=== RUN   TestHalfOfTheLastTwentyCallsOpenIt/all_within_30_s
+=== RUN   TestHalfOfTheLastTwentyCallsOpenIt/the_first_ones_are_older
+--- PASS: TestHalfOfTheLastTwentyCallsOpenIt (0.00s)
+    --- PASS: TestHalfOfTheLastTwentyCallsOpenIt/10_of_20_failed (0.00s)
+    --- PASS: TestHalfOfTheLastTwentyCallsOpenIt/9_of_20_failed (0.00s)
+    --- PASS: TestHalfOfTheLastTwentyCallsOpenIt/10_of_19_failed (0.00s)
+    --- PASS: TestHalfOfTheLastTwentyCallsOpenIt/the_oldest_of_21_no_longer_counts (0.00s)
+    --- PASS: TestHalfOfTheLastTwentyCallsOpenIt/all_within_30_s (0.00s)
+    --- PASS: TestHalfOfTheLastTwentyCallsOpenIt/the_first_ones_are_older (0.00s)
+=== RUN   TestThreeSuccessfulTrialsCloseIt
+--- PASS: TestThreeSuccessfulTrialsCloseIt (0.00s)
+=== RUN   TestOnlyThreeTrialsAtOnce
+--- PASS: TestOnlyThreeTrialsAtOnce (0.00s)
+=== RUN   TestTheWaitDoublesUpToFiveMinutes
+--- PASS: TestTheWaitDoublesUpToFiveMinutes (0.00s)
+=== RUN   TestLateResultsAreIgnored
+--- PASS: TestLateResultsAreIgnored (0.00s)
+=== RUN   TestRest
+--- PASS: TestRest (0.00s)
+=== RUN   TestTheLaterOfRestAndWaitCounts
+--- PASS: TestTheLaterOfRestAndWaitCounts (0.00s)
+=== RUN   TestManyCallersAtOnce
+--- PASS: TestManyCallersAtOnce (0.01s)
+=== RUN   TestAnotherGatewayOpensIt
+--- PASS: TestAnotherGatewayOpensIt (0.00s)
+=== RUN   TestTheLongerPeriodCountsWhenBothKnow
+--- PASS: TestTheLongerPeriodCountsWhenBothKnow (0.00s)
+=== RUN   TestNobodyCanCloseAModelForLong
+--- PASS: TestNobodyCanCloseAModelForLong (0.00s)
+=== RUN   TestAVisitFromBeforeTheMessageSaysNothing
+--- PASS: TestAVisitFromBeforeTheMessageSaysNothing (0.00s)
+=== RUN   TestEachNameHasItsOwnBreaker
+--- PASS: TestEachNameHasItsOwnBreaker (0.00s)
+=== RUN   TestForgottenAfterTenMinutesWithoutUse
+--- PASS: TestForgottenAfterTenMinutesWithoutUse (0.00s)
+=== RUN   TestTheReactionToEachFailure
+--- PASS: TestTheReactionToEachFailure (0.00s)
+=== RUN   TestThePauseBeforeARetry
+--- PASS: TestThePauseBeforeARetry (0.00s)
+PASS
+ok  	tomato-ai-platform/gateway/internal/resilience	1.037s
+=== RUN   TestWhoCanServeARequest
+--- PASS: TestWhoCanServeARequest (0.00s)
+=== RUN   TestNoModelHasTools
+--- PASS: TestNoModelHasTools (0.00s)
+=== RUN   TestUnknownStrategy
+--- PASS: TestUnknownStrategy (0.00s)
+=== RUN   TestCheapest
+--- PASS: TestCheapest (0.00s)
+=== RUN   TestFastest
+--- PASS: TestFastest (0.00s)
+=== RUN   TestOneInTwentyTriesAnUnknownModel
+--- PASS: TestOneInTwentyTriesAnUnknownModel (0.20s)
+=== RUN   TestBestQuality
+--- PASS: TestBestQuality (0.00s)
+=== RUN   TestWeightsBecomeShares
+--- PASS: TestWeightsBecomeShares (0.26s)
+=== RUN   TestASessionKeepsItsModel
+--- PASS: TestASessionKeepsItsModel (0.01s)
+=== RUN   TestADrawIsNeverZero
+--- PASS: TestADrawIsNeverZero (0.02s)
+=== RUN   TestSpeeds
+--- PASS: TestSpeeds (0.00s)
+PASS
+ok  	tomato-ai-platform/gateway/internal/routing	1.529s
+=== RUN   TestWhatIsSealedCanBeOpened
+--- PASS: TestWhatIsSealedCanBeOpened (0.00s)
+=== RUN   TestTheSameContentLooksDifferentEveryTime
+--- PASS: TestTheSameContentLooksDifferentEveryTime (0.00s)
+=== RUN   TestTheControlPlanesSealIsUnderstood
+--- PASS: TestTheControlPlanesSealIsUnderstood (0.00s)
+=== RUN   TestEveryChangeIsNoticed
+--- PASS: TestEveryChangeIsNoticed (0.00s)
+=== RUN   TestWrongKeys
+--- PASS: TestWrongKeys (0.00s)
+PASS
+ok  	tomato-ai-platform/gateway/internal/sealed	1.031s
+=== RUN   TestABrokenModelIsToldToTheOthersOnly
+--- PASS: TestABrokenModelIsToldToTheOthersOnly (0.02s)
+=== RUN   TestStrangeMessagesAreIgnored
+--- PASS: TestStrangeMessagesAreIgnored (0.01s)
+=== RUN   TestChangedSettingsAreSignalled
+--- PASS: TestChangedSettingsAreSignalled (0.01s)
+=== RUN   TestTheCopyOfTheSettings
+--- PASS: TestTheCopyOfTheSettings (0.00s)
+=== RUN   TestItWorksAgainAfterRedisWasDown
+--- PASS: TestItWorksAgainAfterRedisWasDown (0.02s)
+=== RUN   TestTellingNeverWaits
+--- PASS: TestTellingNeverWaits (0.00s)
+=== RUN   TestAWrongAddress
+--- PASS: TestAWrongAddress (0.00s)
+=== RUN   TestTheCallersTimeLimitCounts
+--- PASS: TestTheCallersTimeLimitCounts (0.10s)
+=== RUN   TestALostMessageIsLogged
+--- PASS: TestALostMessageIsLogged (0.61s)
+PASS
+ok  	tomato-ai-platform/gateway/internal/shared	1.799s
+=== RUN   TestTheDefaults
+--- PASS: TestTheDefaults (0.00s)
+=== RUN   TestEverythingCanBeChosen
+--- PASS: TestEverythingCanBeChosen (0.00s)
+=== RUN   TestWrongSettings
+--- PASS: TestWrongSettings (0.00s)
+=== RUN   TestASwitchThatIsSetToZeroIsOff
+--- PASS: TestASwitchThatIsSetToZeroIsOff (0.00s)
+=== RUN   TestTheFirstProblemIsNamed
+--- PASS: TestTheFirstProblemIsNamed (0.00s)
+PASS
+ok  	tomato-ai-platform/gateway/internal/startup	1.013s
+=== RUN   TestWordsArriveOneByOneThroughTheGateway
+--- PASS: TestWordsArriveOneByOneThroughTheGateway (0.38s)
+=== RUN   TestEveryWayAProviderCanFail
+--- PASS: TestEveryWayAProviderCanFail (2.62s)
+=== RUN   TestABreakInTheMiddle
+--- PASS: TestABreakInTheMiddle (1.17s)
+=== RUN   TestAllProvidersFail
+--- PASS: TestAllProvidersFail (0.02s)
+=== RUN   TestANewKeyWorksAtOnce
+--- PASS: TestANewKeyWorksAtOnce (0.94s)
+=== RUN   TestACallerWhoLeavesFreesTheirPlace
+--- PASS: TestACallerWhoLeavesFreesTheirPlace (0.23s)
+=== RUN   TestStoppingLosesNoAnswer
+--- PASS: TestStoppingLosesNoAnswer (6.16s)
+=== RUN   TestAnEvaluatorsVisit
+--- PASS: TestAnEvaluatorsVisit (0.71s)
+=== RUN   TestTheProgramDoesNotStart
+=== RUN   TestTheProgramDoesNotStart/without_a_token
+=== RUN   TestTheProgramDoesNotStart/with_a_wrong_key
+=== RUN   TestTheProgramDoesNotStart/without_redis's_address
+=== RUN   TestTheProgramDoesNotStart/on_a_port_that_is_taken
+--- PASS: TestTheProgramDoesNotStart (0.95s)
+    --- PASS: TestTheProgramDoesNotStart/without_a_token (0.01s)
+    --- PASS: TestTheProgramDoesNotStart/with_a_wrong_key (0.01s)
+    --- PASS: TestTheProgramDoesNotStart/without_redis's_address (0.00s)
+    --- PASS: TestTheProgramDoesNotStart/on_a_port_that_is_taken (0.01s)
+=== RUN   TestARevokedKeyStopsWorkingSoonOnEveryGateway
+--- PASS: TestARevokedKeyStopsWorkingSoonOnEveryGateway (0.41s)
+=== RUN   TestAGatewayStartsWithoutTheControlPlane
+--- PASS: TestAGatewayStartsWithoutTheControlPlane (1.36s)
+=== RUN   TestAGatewayStartsWithNothingButItsDisk
+--- PASS: TestAGatewayStartsWithNothingButItsDisk (1.09s)
+=== RUN   TestOneGatewayWarnsTheOthersOfABrokenModel
+--- PASS: TestOneGatewayWarnsTheOthersOfABrokenModel (2.36s)
+=== RUN   TestAWrongEncryptionKeyStopsTheStart
+--- PASS: TestAWrongEncryptionKeyStopsTheStart (0.00s)
+PASS
+ok  	tomato-ai-platform/gateway/tests/gateway	19.431s
+=== RUN   TestWordsArriveOneByOneOverTheNetwork
+--- PASS: TestWordsArriveOneByOneOverTheNetwork (0.50s)
+=== RUN   TestBreakingMidwayCutsTheConnection
+=== RUN   TestBreakingMidwayCutsTheConnection/stream=false
+=== RUN   TestBreakingMidwayCutsTheConnection/stream=true
+--- PASS: TestBreakingMidwayCutsTheConnection (0.25s)
+    --- PASS: TestBreakingMidwayCutsTheConnection/stream=false (0.00s)
+    --- PASS: TestBreakingMidwayCutsTheConnection/stream=true (0.25s)
+=== RUN   TestSilenceLastsUntilTheCallerGivesUp
+--- PASS: TestSilenceLastsUntilTheCallerGivesUp (0.30s)
+=== RUN   TestManyCallersAtOnceEachGetTheirOwnAnswer
+--- PASS: TestManyCallersAtOnceEachGetTheirOwnAnswer (0.52s)
+=== RUN   TestItDoesNotStart
+=== RUN   TestItDoesNotStart/with_a_wrong_setting
+=== RUN   TestItDoesNotStart/on_a_port_that_is_taken
+--- PASS: TestItDoesNotStart (0.01s)
+    --- PASS: TestItDoesNotStart/with_a_wrong_setting (0.00s)
+    --- PASS: TestItDoesNotStart/on_a_port_that_is_taken (0.01s)
+PASS
+ok  	tomato-ai-platform/gateway/tests/mockprovider	3.670s
+=== RUN   TestBothFormsOfAnAnswer
+--- PASS: TestBothFormsOfAnAnswer (0.01s)
+=== RUN   TestEachFailureOfTheMockProvider
+=== RUN   TestEachFailureOfTheMockProvider/mock-error-429
+=== RUN   TestEachFailureOfTheMockProvider/mock-error-500
+=== RUN   TestEachFailureOfTheMockProvider/no-such-model
+=== RUN   TestEachFailureOfTheMockProvider/mock-breaks-midway
+--- PASS: TestEachFailureOfTheMockProvider (0.01s)
+    --- PASS: TestEachFailureOfTheMockProvider/mock-error-429 (0.00s)
+    --- PASS: TestEachFailureOfTheMockProvider/mock-error-500 (0.00s)
+    --- PASS: TestEachFailureOfTheMockProvider/no-such-model (0.00s)
+    --- PASS: TestEachFailureOfTheMockProvider/mock-breaks-midway (0.00s)
+=== RUN   TestNobodyListens
+--- PASS: TestNobodyListens (0.00s)
+=== RUN   TestTheProviderNoticesThatTheCallerLeft
+--- PASS: TestTheProviderNoticesThatTheCallerLeft (0.10s)
+=== RUN   TestARedirectIsNotFollowed
+--- PASS: TestARedirectIsNotFollowed (0.00s)
+=== RUN   TestConnectionsAreUsedAgain
+--- PASS: TestConnectionsAreUsedAgain (0.21s)
+=== RUN   TestOurOwnFieldsStayWithUs
+--- PASS: TestOurOwnFieldsStayWithUs (0.00s)
+PASS
+ok  	tomato-ai-platform/gateway/tests/providers	1.361s
