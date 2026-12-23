@@ -206,7 +206,7 @@ def test_sql_fault(python: str, work: Path, number: int, fault: Fault) -> str | 
 
     tests = [
         f"services/control_plane/tests/integration/database/test_{name}.py"
-        for name in ("team_isolation", "audit_log", "migrations")
+        for name in ("team_isolation", "audit_log", "settings_version", "migrations")
     ]
     result = run_module(python, copy, "pytest", "-x", "-q", "-p", "no:cacheprovider", "--tb=no", *tests)
     failed = [line.split("::")[-1] for line in result.stdout.splitlines() if line.startswith("FAILED")]

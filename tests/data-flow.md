@@ -16,7 +16,7 @@ The most important value: a mistake shows one team another team's data.
 
 | Set | Used | Test |
 |---|---|---|
-| To a team | Row rules, reading each of the seven team tables | isolation: `a_team_sees_only_its_own_rows_and_shared_ones` |
+| To a team | Row rules, reading each of the nine team tables | isolation: `a_team_sees_only_its_own_rows_and_shared_ones` |
 | To a team | Row rules, writing for another team, or with its role or route | isolation: `a_team_cannot`, ten attempts |
 | To a team | Row rules, changing rows of another team | isolation: `a_team_cannot_change_rows_it_does_not_see` |
 | To a team | The audit entry names another team | audit: `a_service_records_only_for_the_current_team` |
@@ -155,6 +155,24 @@ Tests are in `gateway/internal/routing/`.
 | Weights, also 0 | weighted: the shares of 20,000 sessions | `WeightsBecomeShares` |
 | The session | The same model every time, also after another model leaves | `ASessionKeepsItsModel` |
 | The team's own order | Every tie | in each of the tests above |
+
+## The version of the settings
+
+Tests are in `test_settings_version.py`, beside `isolation`.
+
+| Set | Used | Test |
+|---|---|---|
+| By adding, changing and deleting | Asking for something newer | `adding_changing_and_deleting_each_give_a_new_version` |
+| In every table of settings, also future ones | The same | `every_table_of_settings_is_watched` |
+| By 20 changes in one transaction | Seen by others only when it is saved | `many_changes_in_one_transaction_make_one_version` |
+| By a change that fails, or by reading | Nothing new | `reading_and_a_change_that_fails_leave_the_version_alone` |
+| By 8 writers at once | None is lost, none waits for ever | `changes_at_the_same_time_are_all_counted` |
+
+## A budget
+
+| Set | Used | Test |
+|---|---|---|
+| The cap, by the platform | The team's own limit: equal, one more, none | `test_settings_version.py`: `a_budget_stays_within_the_cap`, `a_team_cannot_raise_its_own_cap` |
 
 ## The settings
 

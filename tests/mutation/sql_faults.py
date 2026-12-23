@@ -20,6 +20,8 @@ class Fault:
 TEAMS = "sql_0001/1_teams.sql"
 RULES = "sql_0001/4_row_rules.sql"
 AUDIT = "sql_0002/1_audit_log.sql"
+POLICIES = "sql_0003/1_team_policies.sql"
+VERSION = "sql_0003/2_settings_version.sql"
 
 FAULTS = [
     # Keeping teams apart
@@ -124,5 +126,42 @@ FAULTS = [
         "CREATE POLICY app_own_team ON audit.audit_log FOR SELECT TO control_app\n"
         "  USING (team_id = (SELECT control.current_team()));",
         "CREATE POLICY app_own_team ON audit.audit_log FOR SELECT TO control_app\n  USING (true);",
+    ),
+    # Budgets, and noticing changes
+    Fault(
+        "a team can raise its own cap",
+        POLICIES,
+        "UPDATE (limit_micro_inr, limit_tokens)\n  ON control.budgets TO control_app",
+        "UPDATE\n  ON control.budgets TO control_app",
+    ),
+    Fault(
+        "a limit in rupees can be removed under a cap",
+        POLICIES,
+        "ceiling_micro_inr IS NULL OR (limit_micro_inr IS NOT NULL AND limit_micro_inr <= ceiling_micro_inr)",
+        "limit_micro_inr <= ceiling_micro_inr",
+    ),
+    Fault(
+        "a table of settings that nobody watches",
+        VERSION,
+        "'users', 'teams',",
+        "'teams',",
+    ),
+    Fault(
+        "deleting is not noticed",
+        VERSION,
+        "AFTER INSERT OR UPDATE OR DELETE ON",
+        "AFTER INSERT OR UPDATE ON",
+    ),
+    Fault(
+        "only the first change ever is noticed",
+        VERSION,
+        "WHERE changed_by IS DISTINCT FROM pg_current_xact_id()",
+        "WHERE changed_by IS NULL",
+    ),
+    Fault(
+        "the service that reads the version can write it",
+        VERSION,
+        "GRANT SELECT ON control.settings_version TO control_snapshot;",
+        "GRANT SELECT, UPDATE ON control.settings_version TO control_snapshot;",
     ),
 ]

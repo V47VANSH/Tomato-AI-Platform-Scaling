@@ -37,6 +37,10 @@ def create_team(database: Database) -> Team:
             team,
         )
         key = insert_key(app, team, role_id=role)
+        app.execute(
+            "INSERT INTO control.budgets (team_id, period, limit_micro_inr) VALUES (%s, 'month', 5000000)", [team]
+        )
+        app.execute("INSERT INTO control.guardrail_policies (team_id) VALUES (%s)", [team])
     return Team(team, person, role, route, key)
 
 

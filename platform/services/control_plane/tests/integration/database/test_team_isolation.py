@@ -23,6 +23,8 @@ TEAM_TABLES = {
     "api_keys": "team_id",
     "routes": "team_id",
     "route_targets": "team_id",
+    "budgets": "team_id",
+    "guardrail_policies": "team_id",
 }
 
 
