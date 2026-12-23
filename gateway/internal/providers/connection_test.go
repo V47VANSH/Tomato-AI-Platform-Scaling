@@ -15,7 +15,8 @@ func TestTheConnectionSettings(t *testing.T) {
 	if transport.IdleConnTimeout != 90*time.Second {
 		t.Errorf("a free connection stays for %s", transport.IdleConnTimeout)
 	}
-	if transport.MaxIdleConnsPerHost < 100 || transport.MaxIdleConns < transport.MaxIdleConnsPerHost {
+	if transport.MaxIdleConnsPerHost < 500 || // as many as a gateway accepts at once
+		transport.MaxIdleConns < transport.MaxIdleConnsPerHost {
 		t.Errorf("%d free connections for one provider, %d together", transport.MaxIdleConnsPerHost, transport.MaxIdleConns)
 	}
 }

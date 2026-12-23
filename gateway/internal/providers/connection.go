@@ -11,8 +11,9 @@ const (
 	idleConnection = 90 * time.Second
 
 	// Go keeps only 2 free connections to one address unless told otherwise. With 50 callers, 48 of them would then pay
-	// for a new connection and its encryption on every request.
-	freeConnectionsToOneProvider = 256
+	// for a new connection and its encryption on every request. A gateway accepts 500 requests at once, and all of them may
+	// go to one provider.
+	freeConnectionsToOneProvider = 512
 	freeConnectionsTogether      = 1024
 )
 

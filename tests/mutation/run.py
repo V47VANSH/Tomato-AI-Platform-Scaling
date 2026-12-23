@@ -71,6 +71,9 @@ ACCEPTED = {
 }
 
 COPIES_AT_ONCE = 4
+# Workers of the Go tool in each copy. By itself it takes one for each core. Four copies then needed more memory than a
+# PC with 16 GB has, and tests that could not start looked like breaks that were noticed.
+GO_WORKERS = "4"
 
 
 def copy_repository(target: Path) -> None:
@@ -136,7 +139,8 @@ def test_go(work: Path) -> list[str]:
 def test_go_folder(work: Path, folder: str) -> list[str]:
     copy = work / f"go-{folder}"
     copy_repository(copy)
-    command = ["go", "run", GREMLINS, "unleash", "--timeout-coefficient", "10", f"./internal/{folder}"]
+    command = ["go", "run", GREMLINS, "unleash", "--timeout-coefficient", "10"]
+    command += ["--workers", GO_WORKERS, f"./internal/{folder}"]
     result = subprocess.run(command, cwd=copy / "gateway", capture_output=True, text=True, encoding="utf-8")
     lines = [line.strip() for line in result.stdout.splitlines()]
     totals = [line for line in lines if line.startswith("Killed:")]

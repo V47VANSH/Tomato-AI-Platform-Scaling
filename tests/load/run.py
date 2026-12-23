@@ -1,6 +1,6 @@
 """Find out how much one copy of each part can do, and what runs out first.
 
-Run:  python tests/load/run.py                      everything, about 12 minutes
+Run:  python tests/load/run.py                      everything, about 15 minutes
       python tests/load/run.py mock-stream audit    only the tests whose name contains one of these words
 
 It starts a separate copy of the platform with fixed limits, sends more and more load to one part at a time, and removes
@@ -26,7 +26,7 @@ REPOSITORY = HERE.parents[1]
 PROJECT = "tomato-load"
 GENERATOR = "tomato-load-generator"
 K6_IMAGE = "grafana/k6:2.4.0"
-SECONDS = 10
+SECONDS = 10  # for each number of callers, unless a test says otherwise
 WARM_UP_SECONDS = 2  # before the callers of a web address are counted
 
 COMPOSE = [
@@ -56,6 +56,7 @@ class LoadTest:
     model: str = "auto"
     stream: bool = True
     key: str = ""  # empty: the key of a test team
+    seconds: int = SECONDS
 
 
 MOCK_WAIT_MS = 360  # 200 ms before the first word, then 8 times 20 ms
@@ -94,6 +95,15 @@ TESTS = [
         "http://proxy:8090" + CHAT,
         [50, 500, 1000, 2000],
         known_wait_ms=MOCK_WAIT_MS,
+    ),
+    LoadTest(
+        "one-minute",
+        "Our promise: 50 streams for a minute, the same way, with less than 50 ms of delay for 95 of 100",
+        "gateway-1",
+        "http://proxy:8090" + CHAT,
+        [50],
+        known_wait_ms=MOCK_WAIT_MS,
+        seconds=60,
     ),
     LoadTest(
         "settings",
@@ -230,7 +240,7 @@ def send_requests(test: LoadTest, callers: int, team_key: str) -> Sent:
         "--vus",
         str(callers),
         "--duration",
-        f"{WARM_UP_SECONDS + SECONDS}s",
+        f"{WARM_UP_SECONDS + test.seconds}s",
         "/load/request.js",
     ]
     found = json.loads(run(prepare_generator(*environment) + k6).splitlines()[-1])
@@ -242,7 +252,7 @@ def send_requests(test: LoadTest, callers: int, team_key: str) -> Sent:
 def send_transactions(test: LoadTest, callers: int) -> Sent:
     """The same for the database, with pgbench. It logs the time of every single transaction, and we read them all."""
     pgbench = (
-        f"pgbench -n -h postgres -U {test.user} -c {callers} -j {min(callers, 8)} -T {SECONDS}"
+        f"pgbench -n -h postgres -U {test.user} -c {callers} -j {min(callers, 8)} -T {test.seconds}"
         f" -f /load/database/{test.target} --log --log-prefix=/tmp/times tomato >/tmp/summary && cat /tmp/times.*"
     )
     image = run([*COMPOSE, "config", "--images", "postgres"]).split()[0]
@@ -265,7 +275,7 @@ def measure(test: LoadTest, callers: int, team_key: str) -> Step:
     p50, p95, p99 = (value - test.known_wait_ms for value in sent.times_ms)
     return Step(
         callers=callers,
-        per_second=sent.answered / SECONDS,
+        per_second=sent.answered / test.seconds,
         p50_ms=p50,
         p95_ms=p95,
         p99_ms=p99,
@@ -314,7 +324,7 @@ def describe_run() -> str:
     memory = int(run(["docker", "info", "--format", "{{.MemTotal}}"])) / 1024**3
     return (
         f"Commit `{commit}` on {platform.system()} {platform.release()}, {os.cpu_count()} logical cores, Docker with"
-        f" {memory:.1f} GB. Each step lasted {SECONDS} seconds. Limits: "
+        f" {memory:.1f} GB. Each step lasted {SECONDS} seconds, and the one of `one-minute` a minute. Limits: "
         + ", ".join(f"{service} {cores} cores" for service, cores in CORES.items())
         + "."
     )
