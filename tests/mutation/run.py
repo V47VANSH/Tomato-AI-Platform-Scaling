@@ -9,11 +9,13 @@ Everything happens in a temporary copy, so your own files are never broken. Need
 """
 
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -74,6 +76,14 @@ COPIES_AT_ONCE = 4
 # Workers of the Go tool in each copy. By itself it takes one for each core. Four copies then needed more memory than a
 # PC with 16 GB has, and tests that could not start looked like breaks that were noticed.
 GO_WORKERS = "4"
+
+# A test that could not reach the database has not noticed anything. This happens on Windows: every connection uses up a
+# local port for two minutes, and after thousands of short ones there is none left.
+NO_CONNECTION = re.compile(
+    r"OperationalError|ConnectionError|Connection\w+Error|OSError|WinError"
+)  # "[WinError 10048]"
+PORTS_ARE_FREE_AFTER = 120  # seconds
+ATTEMPTS = 3
 
 
 def copy_repository(target: Path) -> None:
@@ -235,14 +245,17 @@ def test_sql_fault(python: str, work: Path, number: int, fault: Fault) -> str | 
         f"services/control_plane/tests/integration/database/test_{name}.py"
         for name in ("team_isolation", "audit_log", "settings_version", "snapshot", "eval_hook", "migrations")
     ]
-    result = run_module(python, copy, "pytest", "-x", "-q", "-p", "no:cacheprovider", "--tb=no", *tests)
-    failed = [line.split("::")[-1] for line in result.stdout.splitlines() if line.startswith("FAILED")]
-    if result.returncode == 0:
-        return fault.name
-    if not failed:
-        raise SystemExit(f"{fault.name}: the tests did not run\n{result.stdout}\n{result.stderr}")
-    print(f"noticed: {fault.name}  <-  {failed[0]}", flush=True)
-    return None
+    for _ in range(ATTEMPTS):
+        result = run_module(python, copy, "pytest", "-x", "-q", "-p", "no:cacheprovider", "--tb=line", *tests)
+        if result.returncode == 0:
+            return fault.name
+        failed = [line for line in result.stdout.splitlines() if line.startswith("FAILED")]
+        if failed and not NO_CONNECTION.search(result.stdout):
+            test = failed[0].split("::")[-1].split(" - ")[0]
+            print(f"noticed: {fault.name}  <-  {test}", flush=True)
+            return None
+        time.sleep(PORTS_ARE_FREE_AFTER)
+    raise SystemExit(f"{fault.name}: the tests did not run\n{result.stdout}\n{result.stderr}")
 
 
 KINDS = {"go": test_go, "python": test_python, "sql": test_sql}

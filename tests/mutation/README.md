@@ -8,18 +8,17 @@ python tests/mutation/run.py python
 python tests/mutation/run.py sql
 ```
 
-Everything happens in a temporary copy. Each takes between one and three minutes. SQL needs Docker.
+Everything happens in a temporary copy. Each takes between three and six minutes. SQL needs Docker.
 
 | File | Job |
 |---|---|
 | `run.py` | Breaks, tests and reports. `ACCEPTED` lists the breaks that change nothing anybody could notice, each with its reason |
 | `sql_faults.py` | Mistakes in the row rules and the audit log, written by hand, because no tool knows SQL rules |
 
-| Part | Breaks | Noticed |
-|---|---|---|
-| Go, mock provider | 43 | 43 |
-| Python, shared code and settings | 199 | 198, and one that changes nothing |
-| SQL, row rules and audit log | 16 | 16 |
+The newest results: [summary](../results/summary.md).
+
+**A test that fails for another reason has noticed nothing.** Too many tests at once used up the memory of a PC, and later its free network ports. Tests that could not even connect then looked like
+breaks that were noticed. So the Go tool gets few workers, and `run.py` does not count a test that had no connection: it waits two minutes and repeats it.
 
 **An example of why this matters.** The file that measures how long a request took had 100% coverage. Still, a plus instead of a minus was not noticed, so every latency on
 the dashboard could have been wrong.
