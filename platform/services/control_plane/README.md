@@ -15,6 +15,8 @@ Owns all settings: teams, people, keys, models, routes. So far it has its tables
 | `src/control_plane/repositories/snapshot.py` | **The SQL that decides what a gateway knows**, and what is left out |
 | `src/control_plane/catalog/real.toml` | **The providers, models, prices and routes of a new installation**, each price with its source. `test.toml` holds the pretend ones |
 | `src/control_plane/domain/catalog.py`, `services/catalog.py`, `repositories/catalog.py` | Read these files, turn dollars into rupees, and add what does not exist yet |
+| `src/control_plane/domain/keys.py`, `services/teams.py`, `repositories/teams.py` | How a key is made; creating teams, giving and revoking keys |
+| `src/control_plane/operate.py` | The same from the terminal, until the console can do it |
 | `src/control_plane/repositories/audit.py` | Adds to the audit log, in the same transaction as the change |
 | [`src/control_plane/database/`](src/control_plane/database/README.md) | The tables, the rules that keep teams apart, and the database users |
 
@@ -30,6 +32,16 @@ The code is in layers: `api` (HTTP) → `services` (one piece of work each) → 
 
 `/health` says that the process runs. `/ready` says that it can do its work: each of its three database users can log in and finds
 the tables.
+
+## A team and its key
+
+```
+docker compose exec control-plane python -m control_plane.operate create-team support "Customer support"
+docker compose exec control-plane python -m control_plane.operate create-key support --application support-chat
+docker compose exec control-plane python -m control_plane.operate revoke-key support tmt_Zk3v
+```
+
+A key is printed once and stored only as a hash. A revoked key never works again.
 
 ## Settings
 

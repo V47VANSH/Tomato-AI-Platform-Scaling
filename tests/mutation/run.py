@@ -46,6 +46,7 @@ PYTHON_TARGETS = {
     f"{COMMON}/web.py": "packages/common/tests",
     f"{CONTROL_PLANE}/settings.py": "services/control_plane/tests/unit",
     f"{CONTROL_PLANE}/domain/catalog.py": "services/control_plane/tests/unit/test_catalog.py",
+    f"{CONTROL_PLANE}/domain/keys.py": "services/control_plane/tests/unit/test_keys.py",
     f"{CONTROL_PLANE}/api/service_access.py": "services/control_plane/tests/unit/test_service_access.py",
 }
 

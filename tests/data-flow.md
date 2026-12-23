@@ -205,10 +205,13 @@ Tests are in `gateway/internal/config/`; `snapshot` is `test_snapshot.py`, besid
 
 ## An API key
 
-Tests are in `gateway/internal/auth/`.
+Tests are in `gateway/internal/auth/`; `operate` is `test_operate.py`, beside `isolation`.
 
 | Set | Used | Test |
 |---|---|---|
+| By us, new | The form that the gateway checks; the hash we store | `test_keys.py` |
+| By us, new | The terminal once, and never a log, the audit log or `repr` | operate: `a_team_gets_a_key_and_loses_it`; `test_keys.py` |
+| Revoked: once, twice, by the wrong team | Whether it works, and since when it does not | operate: `a_team_gets_a_key_and_loses_it`, `revoking_is_limited_to_the_named_team` |
 | In the header, in twelve wrong forms | A 401, without asking the control plane | `WhatDoesNotLookLikeAKeyIsRefusedWithoutAQuestion` |
 | In the header; the control plane cannot be asked | A 503, never a 401 | `AKeyThatCannotBeCheckedIsNotCalledWrong` |
 | Its end: a billionth of a second before, and at it | Whether it works | `AKeyEndsAtItsTime` |

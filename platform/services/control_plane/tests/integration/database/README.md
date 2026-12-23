@@ -10,6 +10,7 @@ not touched.
 | `test_settings_version.py` | Every change to a setting gives a new version, and a team cannot pass its cap |
 | `test_snapshot.py` | A gateway is told exactly what it may use: no revoked key, no disabled team, nothing half finished |
 | `test_catalog.py` | A new installation gets its models once, and what an admin changed stays |
+| `test_operate.py` | An operator can create a team and a key and revoke it, and the audit log knows |
 | `test_default_roles.py` | The default roles say what [the decision](../../../../../../docs/decisions/0015-roles-and-permissions-v1.md) says |
 | `test_connection.py` | `/ready` says yes only when the service can log in and finds its tables |
 | `test_commands.py` | The two real commands work, each in its own process, and never print a password |
