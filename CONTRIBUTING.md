@@ -86,7 +86,8 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | [Contract tests](tests/contract/README.md#run-them) | Call the running gateways with the official OpenAI SDK |
 | [Chaos tests](tests/chaos/README.md#run-them) | Stop one service after the other while callers keep asking. About 4 minutes |
 | `python tests/mutation/run.py go`, or `python`, `sql` | [Breaks the code on purpose](tests/mutation/README.md) to see whether the tests notice |
-| `python tests/load/run.py` | [Measures](tests/load/README.md) how much each part can do. About 7 minutes |
+| `python tests/load/run.py` | [Measures](tests/load/README.md) how much each part can do. About 15 minutes |
+| `python tests/results/record.py` | Runs all other tests and [keeps their complete output](tests/results/README.md). At the end of each stage |
 | `python scripts/record_provider_answers.py` | Records missing [answers of real providers](gateway/internal/providers/testdata/README.md). Uses their free quota |
 | `docker compose down` | Stops everything and keeps the data |
 | `docker compose down -v` | Stops them and **deletes the local data** |
@@ -122,5 +123,7 @@ python scripts/new_doc_version.py docs/database-v1.md --what "Added the invoices
 
 1. The behaviour has a test that fails without the change, and its values are in the [data flows](tests/data-flow.md).
 2. The matching row in the [requirements](docs/product-v1.md#requirements) points to that test.
-3. A new design choice has a [decision record](docs/decisions/README.md), and a changed design has a new document version.
+3. A new design choice has a [decision record](docs/decisions/README.md), and a changed design has a new document version. Every smaller choice has a
+   row, with its reason, in [smaller choices](docs/decisions/smaller-choices.md).
 4. A change to an API or event format changes [contracts](contracts/README.md) first.
+5. A number we publish can be found in a kept run: [load runs](tests/load/runs/README.md) or [test results](tests/results/README.md).

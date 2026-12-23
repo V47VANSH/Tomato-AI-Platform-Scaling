@@ -4,7 +4,8 @@ Run:  python tests/load/run.py                      everything, about 15 minutes
       python tests/load/run.py mock-stream audit    only the tests whose name contains one of these words
 
 It starts a separate copy of the platform with fixed limits, sends more and more load to one part at a time, and removes
-the copy at the end. It writes results.md, and every sample to raw/. Close other heavy programs first.
+the copy at the end. A complete run writes results.md, and keeps itself with every sample in runs/<commit>/. The samples
+of a partial run go to raw/, which Git ignores. Close other heavy programs first.
 
 Needs Docker and Python, and nothing installed.
 """
@@ -264,14 +265,14 @@ def send_transactions(test: LoadTest, callers: int) -> Sent:
     return Sent(len(good), 0, len(times) - len(good), percentiles)
 
 
-def measure(test: LoadTest, callers: int, team_key: str) -> Step:
+def measure(test: LoadTest, callers: int, team_key: str, samples: Path) -> Step:
     containers = {service: f"{PROJECT}-{service}-1" for service in CORES} | {"generator": GENERATOR}
     with ResourceLog(containers) as log:
         if test.target.startswith("http"):
             sent = send_requests(test, callers, team_key)
         else:
             sent = send_transactions(test, callers)
-    write_samples(f"{test.name}-{callers}", log)
+    write_samples(samples / f"{test.name}-{callers}.csv", log)
     p50, p95, p99 = (value - test.known_wait_ms for value in sent.times_ms)
     return Step(
         callers=callers,
@@ -289,10 +290,9 @@ def measure(test: LoadTest, callers: int, team_key: str) -> Step:
     )
 
 
-def write_samples(name: str, log: ResourceLog) -> None:
-    folder = HERE / "raw"
-    folder.mkdir(exist_ok=True)
-    with (folder / f"{name}.csv").open("w", newline="", encoding="utf-8") as file:
+def write_samples(file: Path, log: ResourceLog) -> None:
+    file.parent.mkdir(parents=True, exist_ok=True)
+    with file.open("w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, ["time", "service", "cpu_cores", "memory_mib"])
         writer.writeheader()
         writer.writerows(log.samples)
@@ -319,8 +319,7 @@ def describe(test: LoadTest, steps: list[Step]) -> str:
     return "\n".join(lines)
 
 
-def describe_run() -> str:
-    commit = run(["git", "-C", str(REPOSITORY), "rev-parse", "--short", "HEAD"]).strip()
+def describe_run(commit: str) -> str:
     memory = int(run(["docker", "info", "--format", "{{.MemTotal}}"])) / 1024**3
     return (
         f"Commit `{commit}` on {platform.system()} {platform.release()}, {os.cpu_count()} logical cores, Docker with"
@@ -337,6 +336,10 @@ def main() -> int:
         print("No such test. There are: " + ", ".join(test.name for test in TESTS))
         return 2
 
+    commit = run(["git", "-C", str(REPOSITORY), "rev-parse", "--short", "HEAD"]).strip()
+    is_complete = chosen == TESTS
+    folder = HERE / "runs" / commit if is_complete else HERE / "raw"
+
     sections = []
     try:
         start_platform()
@@ -344,18 +347,18 @@ def main() -> int:
         for test in chosen:
             steps = []
             for callers in test.callers:
-                steps.append(measure(test, callers, team_key))
+                steps.append(measure(test, callers, team_key, folder))
                 time.sleep(1)
             sections.append(describe(test, steps))
             print(f"\n{sections[-1]}", flush=True)
     finally:
         subprocess.run([*COMPOSE, "down", "--volumes"], capture_output=True)
 
-    if chosen == TESTS:
-        text = (
-            f"# Load test results\n\nWritten by `run.py`. What they mean: [README](README.md).\n\n{describe_run()}\n\n"
-        )
-        (HERE / "results.md").write_text(text + "\n\n".join(sections) + "\n", encoding="utf-8", newline="\n")
+    if is_complete:
+        head = "# Load test results\n\nWritten by `run.py`. What they mean: [README]"
+        for file, readme in [(HERE / "results.md", "README.md"), (folder / "results.md", "../../README.md")]:
+            text = "\n\n".join([f"{head}({readme}).", describe_run(commit), *sections])
+            file.write_text(text + "\n", encoding="utf-8", newline="\n")
     return 0
 
 

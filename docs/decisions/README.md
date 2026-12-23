@@ -1,6 +1,7 @@
 # Decision records
 
-Each record states the problem, the choice, what else was considered and what the choice costs.
+Each record states the problem, the choice, what else was considered and what the choice costs. Everything below that size is in
+[smaller choices](smaller-choices.md), one line with its reason for each.
 
 - **A correction** to a record gives it a new version, as for every [document](../../CONTRIBUTING.md#the-documents-are-nearly-frozen).
 - **A different choice** is a new record with the next number. The old one is marked **Superseded** and moves to `docs/archive/decisions/`.

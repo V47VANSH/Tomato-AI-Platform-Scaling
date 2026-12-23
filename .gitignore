@@ -44,5 +44,5 @@ node_modules/
 Thumbs.db
 desktop.ini
 
-# Raw numbers of load tests. The conclusions are in tests/load/results.md
+# Samples of partial load tests. Complete runs are kept in tests/load/runs
 /tests/load/raw/

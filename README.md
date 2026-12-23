@@ -43,7 +43,9 @@ All numbers, with commit and machine: [results](tests/load/results.md).
 | [Database](docs/database-v1.md) | Every table and why it exists |
 | [Operations](docs/operations-v1.md) | Targets, capacity, metrics, and what happens in each outage |
 | [Decisions](docs/decisions/README.md) | Every design choice, its alternatives and its cost |
+| [Smaller choices](docs/decisions/smaller-choices.md) | Every choice made while building, with its reason |
 | [Testing](tests/README.md) | How correctness, resilience and speed are proven |
+| [Test results](tests/results/summary.md) and [load runs](tests/load/runs/README.md) | The complete output behind our claims |
 | [Contracts](contracts/README.md) | The exact API and event formats |
 | [Contributing](CONTRIBUTING.md) | Tools, commands and code rules |
 

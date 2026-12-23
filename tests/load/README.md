@@ -15,7 +15,8 @@ Every part has a fixed limit of CPU and memory, the size planned for the launch.
 | `request.js` | One pretend caller, for [k6](https://k6.io) |
 | `database/` | One small SQL file for each database test, for `pgbench` |
 | `compose.yaml` | The limits |
-| [`results.md`](results.md) | The last full run. Every sample is in `raw/`, which Git ignores |
+| [`results.md`](results.md) | The newest complete run |
+| [`runs/`](runs/README.md) | Every complete run with all samples, and what was special about it |
 
 ## The gateway
 

@@ -1,0 +1,119 @@
+# Smaller choices
+
+Every choice we made while building that is too small for a [decision record](README.md), with its reason. A row is added together with the code. When a choice is reversed, its row stays and names what
+replaced it.
+
+A decision record has alternatives and costs. Here one line is enough. If a row grows, or changes the design, it becomes a record.
+
+## Provider answers
+
+| Choice | Why | Where |
+|---|---|---|
+| Fields we do not know pass through unharmed, also when a stream is put together | Google's `thought_signature` must come back in the next turn, or an agent fails | `internal/chat`, `internal/providers` |
+| An error never repeats the caller's text | Errors are logged, and the text may be personal | `internal/chat/errors.go` |
+| Besides an error's status we also read its words | Gemini calls our wrong key the caller's bad request (400). One expired key would have blamed every caller, and nobody else would have been asked | [0030](0030-judging-provider-failures-v1.md) |
+| A provider's message is shown only for the caller's own mistake | OpenRouter's messages contain the id of our account | `internal/providers/refusal.go` |
+| Only `[DONE]` proves that a stream is complete | While recording, a stream with status 200 broke off after some words | `internal/providers/stream.go` |
+| A finished stream is read a few bytes past `[DONE]` | Go keeps a connection only if it was read to its real end. 50 callers opened 158 connections in four rounds, now 50 | `internal/providers/stream.go` |
+| A tool call in the answer sets the reason for the end to `tool_calls` | Gemini says `stop`, and an agent would not run the tool | `internal/providers/differences.go` |
+| Thoughts are cut out of the text only with Google's own mark beside them | The word `<thought>` alone may be what a team asked for | `internal/providers/differences.go` |
+| `Provider` has one method, `Stream` | A second one would be a second set of failures to handle | [0029](0029-whole-answers-from-streams-v1.md) |
+| 512 free connections to a provider, 256 before | As many as a gateway accepts. Under overload 2,509 and 2,217 answers a second against 1,320 | [measured](../../tests/load/runs/README.md) |
+
+## Failures and routing
+
+| Choice | Why | Where |
+|---|---|---|
+| Results from an earlier round of the breaker are ignored | An answer takes up to a minute, and old news would end a trial | `internal/resilience/breaker.go` |
+| "Too many requests" is no failure. The model rests for as long as it asks, but at most 5 minutes | The model is healthy, and its advice can be wrong | `internal/resilience` |
+| A timeout of the whole answer is not tried again with the same model | The caller has already waited a minute | `internal/resilience/reaction.go` |
+| A caller who hangs up teaches the breaker nothing | We ended it, so the provider did nothing wrong | `internal/resilience/reaction.go` |
+| No new attempt later than 30 seconds after the request | Bounds the wait at 90 seconds, and the time a gateway needs to stop | [0029](0029-whole-answers-from-streams-v1.md) |
+| A failure by the chaos header goes to the next model at once, and counts only for the key that sent it | Asking again proves nothing. A test must not take a provider away from other teams | `internal/pipeline` |
+| "Weighted" uses the name of the session, not chance | A conversation stays with one model on every gateway, with nothing stored | `internal/routing/strategy.go` |
+| The draw for it uses SHA-256 | Our own mixing of bits could neither be read nor judged by a test | `internal/routing/strategy.go` |
+| An unmeasured quality comes last | One slow answer is cheap, bad answers are not | `internal/routing/strategy.go` |
+| ~~An unmeasured speed comes first.~~ Replaced: one request in twenty tries it, the others ask it last | In the first real trial somebody met a slow model every few minutes, and 500 streams would all have gone to it at once | `internal/routing/strategy.go` |
+| A measured speed is forgotten after 5 minutes | A slow model gets no requests, so nobody would see it recover | `internal/routing/speeds.go` |
+| Our estimate of a request's length only orders the models. It never refuses | An estimate can be wrong, and the provider knows better | `internal/pipeline/estimate.go` |
+
+## The gateway at its edge
+
+| Choice | Why | Where |
+|---|---|---|
+| A full gateway says no at once, and has no waiting line | A line turns too much work into timeouts for everyone | [0035](0035-a-gateway-accepts-what-stays-fast-v1.md) |
+| ~~1,000 requests per gateway, 400 per team and model~~ Replaced by 500, 300 and 400 | The first numbers were guesses until the load tests measured them | [0035](0035-a-gateway-accepts-what-stays-fast-v1.md) |
+| All request bodies together may take 256 MB | 1,000 requests of 10 MB would need 10 GB, and a gateway has 1 | `internal/startup/settings.go` |
+| An unknown address gets 404 with the code `invalid_request` | The fixed contract has no code of its own for it | `internal/api` |
+| An unknown key gets 503 while the control plane is away, not 401 | People would search for a mistake they did not make | `internal/auth` |
+| Keys are stored as a plain SHA-256, without the slow methods for passwords | A password can be guessed, so guessing must be slow. Nobody can guess 32 random bytes | `internal/auth` |
+| A person's own key needs the permission to have one at every request, not only when it is made | Whoever loses the right must not keep its result | `internal/auth` |
+| A gateway gets 105 seconds to stop | Docker cuts after 10 by itself, and an answer may take 90 | `compose.yaml` |
+| The caller's address is the last entry of `X-Forwarded-For`, and only behind our own proxy | Only our proxy writes the last entry. The rest can be invented | `internal/api/test_hooks.go` |
+
+## Settings that reach the gateway
+
+| Choice | Why | Where |
+|---|---|---|
+| One version for all settings, changed by triggers in the database at the very end of a transaction | No code can forget it. At the end, changes wait for each other only for a moment | [0031](0031-one-settings-version-v1.md) |
+| Settings are read in one transaction that sees a single moment | Otherwise a key could arrive without its team | `repositories/snapshot.py` |
+| Settings with a mistake are refused as a whole | Leaving out only the wrong part would hide it | [0031](0031-one-settings-version-v1.md) |
+| A team without a default route is left out, with its keys and routes | Half a team would make gateways refuse everybody's settings | `repositories/snapshot.py` |
+| The snapshot already carries the ids of models and prices, which only accounting needs | Otherwise the contract would change right after it is made | `contracts/` |
+| The control plane looks twice a second whether something changed, and tells the gateways. The code that makes a change does not | One forgotten place would leave a revoked key working for ten more seconds | [0033](0033-copies-of-the-settings-v1.md) |
+| The whole copy of the settings is encrypted and protected against changes, not only the credentials in it | Whoever could change the copy could give themselves a key | [0033](0033-copies-of-the-settings-v1.md) |
+| A message about a broken model holds a duration, counts for at most 5 minutes, and is not passed on | Clocks differ, and two gateways could keep a model closed for ever | [0033](0033-copies-of-the-settings-v1.md) |
+| The Redis client must be told to follow our time limits (`ContextTimeoutEnabled`) | It ignores them by default. A start without Redis took 6 seconds instead of 4 | `internal/shared` |
+| New libraries: `go-redis`, `redis`, `cryptography`, and `miniredis` for tests only | Go has encryption but no Redis, Python has neither. `miniredis` can be switched off inside a test | [0033](0033-copies-of-the-settings-v1.md) |
+
+## Control plane and database
+
+| Choice | Why | Where |
+|---|---|---|
+| Two ports, one of them never published | Internal addresses cannot be reached by mistake | [0028](0028-test-hooks-v1.md) |
+| Each internal address says which service may use it, and each service has its own token | A list in some other place would be forgotten | `api/service_access.py` |
+| `/health` does not ask the database, `/ready` does | Restarting a service repairs no database | `api/` |
+| Migrations are plain SQL files | Row rules have no Python form, and reviewers read SQL | `database/migrations` |
+| The Platform team has its own copies of the four roles | "Platform permissions exist only there" becomes a fact of the table | `database/migrations` |
+| Passwords reach Postgres already scrambled | The server cannot write them to its log | `database/` |
+| Audit entries: a counter as id, one writer at a time for each team, the time hashed in UTC | A chain needs an exact order, and must be checkable from anywhere | `database/migrations` |
+| The first models, prices and routes are a file. What exists already is never changed by it | A change by an admin must survive the next release | `catalog/` |
+| Free models carry the price of the paid version | With a price of zero, budgets and cost reports would show nothing | `catalog/real.toml` |
+| The exchange rate stands beside each price | An old cost can still be explained later | `catalog/real.toml` |
+| The shared default route asks the fastest model, a second one the cheapest | Our cheapest models are the slowest or have the smallest free limit | `catalog/real.toml` |
+| New keys have the role Viewer, and only the use "models" | The fewest rights that work | `services/teams.py` |
+| A command creates teams and keys until the console exists | Otherwise no real team could use the gateway yet | `operate.py` |
+| Log lines are cleaned by name, by value and by shape, and so is Python's own report of a failed log call | Two leaks were found by a test that searches everything written, not only our own lines | `packages/common` |
+| Metrics use the pattern of an address, never the real one | Otherwise every team becomes a new series | `packages/common` |
+
+## Test hooks
+
+| Choice | Why | Where |
+|---|---|---|
+| A setting chooses what test teams ask: real models, or the mock provider | Evaluators must meet real models; in CI there are no keys | `TOMATO_EVAL_ROUTE` |
+| A test team without wishes gets 600 requests a minute and ₹100 | A low default would refuse a load test of 50 streams | `settings.py` |
+| Uses of the hook are counted in the audit log | It holds every use anyway. A second counter could disagree with it | `services/eval_teams.py` |
+| With IPv6, a whole /64 network counts as one caller | Everybody has one, and could use a new address each time | `domain/eval_team.py` |
+| Old test teams are disabled by the next use of the hook, 20 at a time | Needs no timer, and their keys have already ended | `services/eval_teams.py` |
+
+## Tests and tools
+
+| Choice | Why | Where |
+|---|---|---|
+| A mock provider, although real ones exist | Real ones do not fail on command, and their free quota is small | `internal/mockprovider` |
+| The mock has its own copy of OpenAI's shapes | A shared mistake would be invisible | `internal/mockprovider` |
+| The mock's list of requests has no upper limit | A list that forgets could "prove" something false | `internal/mockprovider/request_log.go` |
+| The mock times every word from the arrival of the request | Small delays would add up, and a load test would blame the gateway | `internal/mockprovider/timing.go` |
+| Contract tests switch off the silent retries of OpenAI's library | A second attempt would hide a failure | `tests/contract` |
+| Tests are chosen by data flow and judged by mutation tests | Coverage says only that a line ran | [Testing](../../tests/README.md) |
+| `startup/gateway.go` is left out of the mutation tests | It only connects parts. Tests with a whole gateway cover it, and are too slow to repeat for every break | `tests/mutation/run.py` |
+| Go mutation tests use 16 workers together, not one for each core and copy | 64 used up the memory of a PC. Tests that could not start then counted as noticed breaks | `tests/mutation/run.py` |
+| Mutation tests keep no compiled Python and read output as UTF-8 | On Windows some breaks were wrongly called "not noticed" | `tests/mutation/run.py` |
+| Load tests do not count the first two seconds | All callers connect at the same instant there, as real ones never do | `tests/load/request.js` |
+| The mock provider gets 4 cores in load tests | With 2 it is full before the gateway, and we would measure the mock | `tests/load/compose.yaml` |
+| 50 streams run for a full minute, as a test of their own | It is the number we promise, so it should not depend on ten seconds | `tests/load/run.py` |
+| Chaos tests stop real services while 20 callers keep asking | The table of outages in the operations document would otherwise be only a promise | `tests/chaos` |
+| `tests/test-hooks.env` is added on top of `.env` for tests | Nobody has to change their own settings, or remember to change them back | `tests/test-hooks.env` |
+| CI names foreign actions by exact commit | A version can be moved to other code | `.github/workflows` |
+| `.gitleaksignore` lists false alarms one by one, each with its reason | A rule for a whole folder could hide a real secret | `.gitleaksignore` |
+| Complete output of the test runs is kept in the repository | Anybody can check what a claim rests on, also after CI has deleted its logs | [results](../../tests/results/README.md) |

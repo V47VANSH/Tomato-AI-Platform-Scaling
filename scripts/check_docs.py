@@ -8,6 +8,7 @@ It finds these mistakes:
 3. documents without a version, or with a version missing from the change log
 4. database tables described twice
 5. published files that point to the private folder, which other people do not have
+6. published files that contain the name, email or home folder of whoever runs this, for example in the output of a test
 
 It uses only Python's standard library, so it runs before anything is installed.
 """
@@ -22,7 +23,8 @@ DOCS = REPOSITORY / "docs"
 DECISIONS = DOCS / "decisions"
 
 # These describe the other documents, so they are always current and carry no version.
-UNVERSIONED = ["README.md", "CHANGELOG.md"]
+# The list of smaller choices grows with the code, so a version for each row would say nothing.
+UNVERSIONED = ["README.md", "CHANGELOG.md", "smaller-choices.md"]
 
 # The one file that must name the private folder, because it is what hides it.
 MAY_NAME_PRIVATE_FOLDER = [".gitignore", "check_docs.py"]
@@ -153,13 +155,38 @@ def find_private_references(path):
     return []
 
 
+def list_personal_words():
+    """Return what must not be published about whoever runs this. In CI there is no name, and nothing is found."""
+    words = []
+    for setting in ["user.name", "user.email"]:
+        command = ["git", "config", setting]
+        result = subprocess.run(command, cwd=REPOSITORY, capture_output=True, text=True)
+        words.append(result.stdout.strip().lower())
+
+    # C:\Users\someone  ->  users/someone
+    home = "/".join(Path.home().parts[1:]).lower()
+    words.append(home)
+    return [word for word in words if word]
+
+
+def find_personal_words(path, words):
+    # Backslashes can be doubled, as in JSON.
+    text = read(path).lower().replace("\\\\", "/").replace("\\", "/")
+    if any(word in text for word in words):
+        return [f"{path.relative_to(REPOSITORY)}: contains the name, email or home folder of the person who runs this"]
+    return []
+
+
 def main():
     files = list_published_files()
     design_documents = list_current_design_documents()
 
+    personal_words = list_personal_words()
+
     problems = []
     for path in files:
         problems += find_private_references(path)
+        problems += find_personal_words(path, personal_words)
         if path.suffix == ".md":
             problems += find_broken_links(path)
     for document in design_documents:

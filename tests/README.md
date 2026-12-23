@@ -28,6 +28,7 @@ Unit and integration tests are separate, in folders and in commands:
 | `chaos/` | Provider and service failures |
 | `load/` | How much each part can do, and what runs out first |
 | `mutation/` | Breaks the code on purpose, to test the tests |
+| `results/` | The complete output of the newest run of each kind |
 | `datasets/` | PII, cache-pair and refund correctness sets |
 
 Unit and integration tests stay with the code they test. Folders appear with their first test.
@@ -108,5 +109,5 @@ streamed and one tool call per provider. Responses worth keeping are recorded as
 
 ## Reports
 
-Raw output and trial runs are not committed. A result that supports a claim in the main README is kept
-in the folder of its test, with the command that produced it.
+Complete runs are kept, also the ones that went badly, with the command and the commit: [test results](results/README.md) and [load runs](load/runs/README.md).
+Only trials and partial runs are not committed.

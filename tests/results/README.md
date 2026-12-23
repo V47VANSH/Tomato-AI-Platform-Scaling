@@ -1,0 +1,21 @@
+# Results: what our claims rest on
+
+**[Summary](summary.md)**: every kind of test, how many passed, and for which commit.
+
+| File | Holds |
+|---|---|
+| `summary.md` | One line for each kind of test. Written by the program |
+| `go.txt`, `python.txt` | Unit and integration tests, with the name of every test |
+| `contract.txt`, `chaos.txt` | The whole platform, seen by a caller, also while services are stopped |
+| `mutation-go.txt`, `mutation-python.txt`, `mutation-sql.txt` | Mistakes made on purpose, and whether a test noticed them |
+| `record.py` | Runs them and writes these files |
+
+```
+python tests/results/record.py
+```
+
+- Each file begins with the command, the commit and the computer. Below that is the complete output. Nothing is left out; only the folders of the computer are replaced by `<repository>` and `<home>`.
+- They are recorded again at the end of each stage. Between that, CI runs the same tests for every change, but deletes its logs after some months.
+- A failed run is kept as well, and the summary says so.
+- Load tests: [their runs](../load/runs/README.md), with every sample.
+- The test data itself: [which values we test](../data-flow.md), [recorded answers of real providers](../../gateway/internal/providers/testdata/README.md), and the [examples of the contracts](../../contracts/README.md).
