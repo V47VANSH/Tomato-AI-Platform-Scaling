@@ -11,7 +11,7 @@ One `uv` workspace. Each service is its own package; shared database models live
 
 **Rule:** no package here calls an LLM provider directly. Everything goes through the gateway with a team key.
 
-Layers inside each package: [architecture](../docs/architecture-v1.md#python-and-console-structure).
+Layers inside each package: [architecture](../docs/architecture-v2.md#python-and-console-structure).
 
 **Built so far:** [common](packages/common/README.md) and the frame and tables of the [control plane](services/control_plane/README.md). Read them in that order.
 

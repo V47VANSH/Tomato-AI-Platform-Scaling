@@ -6,6 +6,7 @@ record explains itself, so it needs no row here; a new version of one does.
 
 | Date | Document | Version | What changed | Why |
 |---|---|---|---|---|
+| 24 December 2026 | `architecture` | 2 | The gateway as it was built: time limits, retries, named models, the provider interface, folders, the proxy, and how settings travel | Building stage 2 changed or completed these points. Each has a decision record, 0029 to 0034, and the document must not contradict them |
 | 21 December 2026 | `product` | 1 | First version. Joins the pages on users, demo and requirements | An outside reader needs the product in one place |
 | 21 December 2026 | `architecture` | 1 | First version. Now also shows where files are, and holds the glossary | An outside reader needs the whole system in one place |
 | 21 December 2026 | `database` | 1 | First version | The agreed starting design |

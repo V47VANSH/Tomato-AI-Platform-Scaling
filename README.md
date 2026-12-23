@@ -28,7 +28,7 @@ phone numbers leak into logs. This platform puts one controlled door in front of
 | Document | Answers |
 |---|---|
 | [Product](docs/product-v1.md) | Who uses each part, how the demo runs, and what must be true at the end |
-| [Architecture](docs/architecture-v1.md) | The services, the files, one request step by step, and a glossary |
+| [Architecture](docs/architecture-v2.md) | The services, the files, one request step by step, and a glossary |
 | [Database](docs/database-v1.md) | Every table and why it exists |
 | [Operations](docs/operations-v1.md) | Targets, capacity, metrics, and what happens in each outage |
 | [Decisions](docs/decisions/README.md) | Every design choice, its alternatives and its cost |

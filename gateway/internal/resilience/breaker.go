@@ -15,7 +15,7 @@ const (
 	Failed
 )
 
-// The rules of docs/architecture-v1.md, "Routing and resilience".
+// The rules of docs/architecture-v2.md, "Routing and resilience".
 const (
 	failuresInARowToOpen = 5
 	callsToJudge         = 20 // the newest ones. Half of them failing is enough to open

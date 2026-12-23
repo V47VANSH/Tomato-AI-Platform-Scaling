@@ -43,7 +43,7 @@ flowchart LR
   MCP --> CP
 ```
 
-Customers see only the support chat; employees see only the console. [Who uses what](product-v1.md) lists every user and the demo.
+Customers see only the support chat; employees see only the console. [Who uses what](../product-v1.md) lists every user and the demo.
 
 Telemetry is its own database. The other Postgres boxes are separate schemas in the main one.
 
@@ -118,7 +118,7 @@ What the hot path may touch, and what happens when it is unavailable:
 | Dependency | Time limit | If unavailable |
 |---|---|---|
 | Settings in memory | none | Always present after start-up |
-| Redis admission script | 100 ms | Degraded mode: keep serving with limits counted in memory and a small spending allowance ([ADR 0019](decisions/0019-redis-outage-v1.md)) |
+| Redis admission script | 100 ms | Degraded mode: keep serving with limits counted in memory and a small spending allowance ([ADR 0019](../decisions/0019-redis-outage-v1.md)) |
 | Embedder and cache lookup | 60 ms total | Treated as a miss |
 | Provider | 2 s to connect, 10 s to first token, 60 s total | Next candidate |
 
@@ -219,13 +219,13 @@ stateDiagram-v2
 
 There is one breaker per provider model. The chaos header fails the named provider before any network call. Those
 failures count towards a separate breaker for the calling key, so a test can watch a breaker open without taking the
-provider away from other teams. See [ADR 0008](decisions/0008-circuit-breaker-and-chaos-v1.md).
+provider away from other teams. See [ADR 0008](../decisions/0008-circuit-breaker-and-chaos-v1.md).
 
 ### Budgets and limits
 
 One Redis script does both checks in one round trip, so two simultaneous requests cannot both take the last slot. The
 real cost replaces the estimate afterwards. Money is a whole number of micro-rupees (₹1 = 1,000,000), because one short
-request can cost less than one paisa. See [ADR 0006](decisions/0006-money-and-budgets-v1.md).
+request can cost less than one paisa. See [ADR 0006](../decisions/0006-money-and-budgets-v1.md).
 
 ### Overload and fairness
 
@@ -248,7 +248,7 @@ The cache is off until a team turns it on; only teams made by the test hook star
 5. It has not expired.
 
 Never cached: agents, routes marked as personal such as refunds and orders, requests with tools or tool results, explicit temperature above 0.3, anything where PII was found, chaos
-requests, and answers that were cut off or failed. See [ADR 0009](decisions/0009-semantic-cache-safety-v1.md).
+requests, and answers that were cut off or failed. See [ADR 0009](../decisions/0009-semantic-cache-safety-v1.md).
 
 ### Guardrails
 
@@ -267,13 +267,13 @@ any other team, so its cost and latency numbers are the real ones.
 The gateway loads a full snapshot at start and keeps it in memory. A change publishes a small "changed" message on Redis
 and the gateway fetches the new snapshot; it also checks every 10 seconds in case a message was missed. A key that is not
 in memory is looked up once before it is refused, so a key works in the same second it is created. If that lookup fails, the answer is 503 and never "wrong key".
-See [ADR 0012](decisions/0012-settings-refresh-v1.md).
+See [ADR 0012](../decisions/0012-settings-refresh-v1.md).
 
 ### Custom models and MCP
 
 A custom model is stored as a provider with `is_custom` set, and uses the same adapter and pipeline as the built-in ones.
 MCP traffic goes through its own service, so a slow tool can never slow an LLM request.
-See [ADR 0011](decisions/0011-custom-models-and-mcp-v1.md).
+See [ADR 0011](../decisions/0011-custom-models-and-mcp-v1.md).
 
 ### Agents and knowledge
 
@@ -298,15 +298,15 @@ sequenceDiagram
   A-->>C: Refund made
 ```
 
-See [ADR 0017](decisions/0017-managed-knowledge-v1.md) and [ADR 0018](decisions/0018-agents-and-approvals-v1.md).
+See [ADR 0017](../decisions/0017-managed-knowledge-v1.md) and [ADR 0018](../decisions/0018-agents-and-approvals-v1.md).
 
 ## Console pages
 
-For employees only. The customer chat is not one of them ([ADR 0027](decisions/0027-customers-and-employees-v1.md)).
+For employees only. The customer chat is not one of them ([ADR 0027](../decisions/0027-customers-and-employees-v1.md)).
 
 | Group | Page | Purpose |
 |---|---|---|
-| Observe | Executive summary | Value, spend against budget, cost per resolved case, incidents ([metrics](operations-v1.md#metrics)) |
+| Observe | Executive summary | Value, spend against budget, cost per resolved case, incidents ([metrics](../operations-v1.md#metrics)) |
 | | Overview | p50, p95, p99, error rate, spend by team, hit rate |
 | | Traces | Search requests; open one to see every attempt |
 | | Provider health | Breaker states, recent failures, quota used |
@@ -342,9 +342,9 @@ knowledge they may use.
 | Admin | Also manage people, keys and roles |
 
 Custom roles can be made in the console. The built-in **Platform team** uses the same four roles and runs providers and all teams.
-It sets each team's budget cap. An employee cannot approve their own request, such as a bigger cap. Details: [ADR 0015](decisions/0015-roles-and-permissions-v1.md).
+It sets each team's budget cap. An employee cannot approve their own request, such as a bigger cap. Details: [ADR 0015](../decisions/0015-roles-and-permissions-v1.md).
 
-These callers are kept apart ([ADR 0024](decisions/0024-identities-and-audit-v1.md)):
+These callers are kept apart ([ADR 0024](../decisions/0024-identities-and-audit-v1.md)):
 
 | Caller | Proves identity with | Checked by |
 |---|---|---|
@@ -371,7 +371,7 @@ flowchart LR
 ```
 
 The whole check uses memory only, so it adds no waiting and works while the database is down. A revoked key or changed role takes effect
-within a second normally and ten at most. Details: [ADR 0025](decisions/0025-fast-access-checks-v1.md).
+within a second normally and ten at most. Details: [ADR 0025](../decisions/0025-fast-access-checks-v1.md).
 
 ## Records we keep
 
@@ -383,13 +383,13 @@ within a second normally and ten at most. Details: [ADR 0025](decisions/0025-fas
 | Service log | Why did our code fail? |
 
 The audit log can only be added to, and an entry is saved together with the change it describes. One id joins the records, and none ever holds a key or unredacted personal data. Details:
-[ADR 0026](decisions/0026-logging-and-tracking-v1.md).
+[ADR 0026](../decisions/0026-logging-and-tracking-v1.md).
 
 ## Security
 
 - API keys are stored as SHA-256 hashes and shown once. They are long random values, so a slow password hash adds nothing.
 - A key works only for the uses it was made for, such as LLM requests or spend reports.
-- Each service has its own database user, and the database itself keeps teams apart ([how](database-v1.md#keeping-teams-apart)).
+- Each service has its own database user, and the database itself keeps teams apart ([how](../database-v1.md#keeping-teams-apart)).
 - Provider and MCP credentials are encrypted with AES-GCM; the encryption key exists only in the environment.
 - Custom model and MCP addresses are checked against private and cloud-metadata network ranges when saved and when
   connecting. Local addresses need an explicit development flag.
@@ -397,13 +397,13 @@ The audit log can only be added to, and an entry is saved together with the chan
   plane checks every token and then looks up the user's roles in our own database.
 - Evaluators get an ordinary account with the Viewer role in the Platform team.
 - The test hooks can create teams without a login, as the contract requires. The gateway receives them and the control plane creates the team.
-  They are off by default, and limited while on ([ADR 0028](decisions/0028-test-hooks-v1.md)).
+  They are off by default, and limited while on ([ADR 0028](../decisions/0028-test-hooks-v1.md)).
 - The control plane's internal addresses are on a port that is never published. Each service has its own token and a list of what it may call.
 
 ## Scale and failure
 
 Targets, the capacity plan, behaviour in each outage and what breaks first at 10 times the traffic are in
-[operations](operations-v1.md).
+[operations](../operations-v1.md).
 
 ## Glossary
 

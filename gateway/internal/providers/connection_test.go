@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// These numbers come from docs/architecture-v1.md or have a reason beside them. A change should be a decision, not a slip.
+// These numbers come from docs/architecture-v2.md or have a reason beside them. A change should be a decision, not a slip.
 func TestTheConnectionSettings(t *testing.T) {
 	transport := NewClient().Transport.(*http.Transport) // the type behind the interface. A wrong one would panic
 	if longestConnect != 2*time.Second || transport.TLSHandshakeTimeout != longestConnect {
