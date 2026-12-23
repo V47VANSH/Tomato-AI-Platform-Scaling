@@ -1,0 +1,75 @@
+# Pretend providers for tests, added only when MOCK_PROVIDER_URL is set. Only test teams can use them.
+# Two names for the same mock provider, so that one can fail while the other takes over.
+
+usd_inr_rate = 100
+is_test = true
+
+[[providers]]
+name = "mock-a"
+base_url = "{MOCK_PROVIDER_URL}"
+
+[[providers.models]]
+name = "mock-a-ok"
+upstream_name = "mock-ok"
+supports_tools = true
+supports_json_schema = true
+context_window = 131072
+price = { input_usd = 0.10, output_usd = 0.20, source = "invented" }
+
+[[providers.models]]
+name = "mock-a-tool-call"
+upstream_name = "mock-tool-call"
+supports_tools = true
+supports_json_schema = true
+context_window = 131072
+price = { input_usd = 0.10, output_usd = 0.20, source = "invented" }
+
+[[providers.models]]
+name = "mock-a-error-429"
+upstream_name = "mock-error-429"
+supports_tools = true
+supports_json_schema = true
+context_window = 131072
+price = { input_usd = 0.10, output_usd = 0.20, source = "invented" }
+
+[[providers.models]]
+name = "mock-a-error-500"
+upstream_name = "mock-error-500"
+supports_tools = true
+supports_json_schema = true
+context_window = 131072
+price = { input_usd = 0.10, output_usd = 0.20, source = "invented" }
+
+[[providers.models]]
+name = "mock-a-timeout"
+upstream_name = "mock-timeout"
+supports_tools = true
+supports_json_schema = true
+context_window = 131072
+price = { input_usd = 0.10, output_usd = 0.20, source = "invented" }
+
+[[providers.models]]
+name = "mock-a-breaks-midway"
+upstream_name = "mock-breaks-midway"
+supports_tools = true
+supports_json_schema = true
+context_window = 131072
+price = { input_usd = 0.10, output_usd = 0.20, source = "invented" }
+
+[[providers]]
+name = "mock-b"
+base_url = "{MOCK_PROVIDER_URL}"
+
+[[providers.models]]
+name = "mock-b-ok"
+upstream_name = "mock-ok"
+supports_tools = true
+supports_json_schema = true
+context_window = 131072
+price = { input_usd = 0.20, output_usd = 0.40, source = "invented" }
+
+# The cheaper mock-a is always asked first, so a test knows what to expect.
+[[routes]]
+name = "test"
+strategy = "cheapest"
+models = ["mock-a-ok", "mock-b-ok"]

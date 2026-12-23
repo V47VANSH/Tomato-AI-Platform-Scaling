@@ -13,6 +13,9 @@ Owns all settings: teams, people, keys, models, routes. So far it has its tables
 | `src/control_plane/api/settings_for_gateways.py` | `GET /internal/settings`: "is there something newer than what I have?" |
 | `src/control_plane/services/gateway_settings.py` | Prepares the snapshot once after each change, however many gateways ask |
 | `src/control_plane/repositories/snapshot.py` | **The SQL that decides what a gateway knows**, and what is left out |
+| `src/control_plane/catalog/real.toml` | **The providers, models, prices and routes of a new installation**, each price with its source. `test.toml` holds the pretend ones |
+| `src/control_plane/domain/catalog.py`, `services/catalog.py`, `repositories/catalog.py` | Read these files, turn dollars into rupees, and add what does not exist yet |
+| `src/control_plane/repositories/audit.py` | Adds to the audit log, in the same transaction as the change |
 | [`src/control_plane/database/`](src/control_plane/database/README.md) | The tables, the rules that keep teams apart, and the database users |
 
 The code is in layers: `api` (HTTP) → `services` (one piece of work each) → `domain` (rules without any database). `repositories` holds the SQL. Each layer calls only to the right, as the

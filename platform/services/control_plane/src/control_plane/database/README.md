@@ -13,7 +13,7 @@ Run it in `platform/`. It does only what is missing, so it is safe to run again.
 
 | File | Job |
 |---|---|
-| `__main__.py` | The command above: first the users, then the tables |
+| `__main__.py` | The command above: first the users, then the tables, then the first providers, models and routes from [`catalog/`](../catalog) |
 | `users.py` | Creates one database user for each service, with no special powers. Needs the administrator |
 | `connection.py` | The connections of the running service, and whether the database is ready |
 | `migrate.py` | Moves the tables forwards, or back to nothing, as the user `migrator` |

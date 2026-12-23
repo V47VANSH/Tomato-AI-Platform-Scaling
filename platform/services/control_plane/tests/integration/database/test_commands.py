@@ -19,15 +19,17 @@ SERVICE_PASSWORDS = {
 
 
 def environment_with(changes: dict[str, str]) -> dict[str, str]:
-    ours = ("CONTROL_", "DATABASE_URL", "MIGRATOR_", "TOMATO_")
+    ours = ("CONTROL_", "DATABASE_URL", "MIGRATOR_", "TOMATO_", "MOCK_")
     return {name: value for name, value in os.environ.items() if not name.startswith(ours)} | changes
 
 
-def prepare_database(database: Database, password: str = PASSWORD) -> subprocess.CompletedProcess[str]:
+def prepare_database(
+    database: Database, password: str = PASSWORD, changes: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     address = f"postgresql://postgres:{password}@127.0.0.1:{database.port}/{database.name}"
     return subprocess.run(  # noqa: S603
         [sys.executable, "-m", "control_plane.database"],
-        env=environment_with({"DATABASE_URL": address, **SERVICE_PASSWORDS}),
+        env=environment_with({"DATABASE_URL": address, **SERVICE_PASSWORDS, **(changes or {})}),
         capture_output=True,
         text=True,
         timeout=60,
@@ -49,6 +51,23 @@ def test_an_empty_database_is_prepared_and_a_ready_one_left_alone(server_port: i
     assert PASSWORD not in first.stdout + first.stderr
     with database.transaction("control_snapshot") as snapshot:
         assert snapshot.execute("SELECT slug FROM control.teams").fetchall() == [("platform",)]
+        assert snapshot.execute("SELECT name FROM control.providers WHERE name = 'groq'").fetchall() == [("groq",)]
+        assert snapshot.execute("SELECT name FROM control.providers WHERE is_test").fetchall() == []
+
+    with_mock = prepare_database(database, changes={"MOCK_PROVIDER_URL": "http://mock.example/v1"})
+
+    assert with_mock.returncode == 0, with_mock.stdout
+    with database.transaction("control_snapshot") as snapshot:
+        mocks = snapshot.execute("SELECT DISTINCT base_url FROM control.providers WHERE is_test").fetchall()
+        assert mocks == [("http://mock.example/v1",)]
+
+
+def test_a_missing_password_is_named_before_anything_is_changed(database: Database) -> None:
+    result = prepare_database(database, changes={"CONTROL_PLATFORM_DB_PASSWORD": ""})
+
+    assert result.returncode == 1
+    assert "CONTROL_PLATFORM_DB_PASSWORD is not set" in result.stdout
+    assert "users are ready" not in result.stdout
 
 
 def test_a_wrong_password_ends_with_a_reason_and_without_the_password(database: Database) -> None:

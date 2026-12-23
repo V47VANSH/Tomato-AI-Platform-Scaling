@@ -1,0 +1,69 @@
+# The providers, models and shared routes that a new installation starts with. "python -m control_plane.database" adds
+# what is missing, and never changes what exists: from then on an admin decides.
+#
+# Prices are in dollars for one million tokens, as published for paying customers. We use the free limits of these models,
+# but count what they would cost, so budgets and reports show what a real client would pay.
+
+# Rupees for one dollar: the reference rate of the Reserve Bank of India for 18 December 2026.
+# https://www.msei.in/markets/Currency/Historical-Data/RBIReferenceRateArchives.aspx
+usd_inr_rate = 92.3659
+
+[[providers]]
+name = "groq"
+base_url = "https://api.groq.com/openai/v1"
+credential_env = "GROQ_API_KEY"
+
+[[providers.models]]
+name = "gpt-oss-120b"
+upstream_name = "openai/gpt-oss-120b"
+supports_tools = true
+supports_json_schema = true
+context_window = 131072
+price = { input_usd = 0.33, output_usd = 0.71, source = "https://console.groq.com/docs/model/openai/gpt-oss-120b" }
+
+[[providers]]
+name = "gemini"
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+credential_env = "GEMINI_API_KEY"
+
+[[providers.models]]
+name = "gemini-3.5-flash-lite"
+upstream_name = "gemini-3.5-flash-lite"
+supports_tools = true
+supports_json_schema = true
+context_window = 1048576
+price = { input_usd = 0.30, output_usd = 2.50, source = "https://ai.google.dev/gemini-api/docs/pricing" }
+
+# Google gives this model away and sells no paid version, so the price is the one that OpenRouter lists for it.
+[[providers.models]]
+name = "gemma-4-31b"
+upstream_name = "gemma-4-31b-it"
+supports_tools = true
+supports_json_schema = false # not promised for this model at Google
+context_window = 262144
+price = { input_usd = 0.20, output_usd = 0.40, source = "https://openrouter.ai/google/gemma-4-31b-it" }
+
+[[providers]]
+name = "openrouter"
+base_url = "https://openrouter.ai/api/v1"
+credential_env = "OPENROUTER_API_KEY"
+
+# The free variant, with the price of the paid one.
+[[providers.models]]
+name = "nemotron-3.5-lightning"
+upstream_name = "nvidia/nemotron-3.5-lightning:free"
+supports_tools = true
+supports_json_schema = false # only the paid variant offers it
+context_window = 1000000
+price = { input_usd = 0.025, output_usd = 0.10, source = "https://openrouter.ai/nvidia/nemotron-3.5-lightning" }
+
+# For every team that has not chosen a route of its own. The order of the models breaks ties.
+[[routes]]
+name = "default"
+strategy = "fastest"
+models = ["gpt-oss-120b", "gemini-3.5-flash-lite", "nemotron-3.5-lightning", "gemma-4-31b"]
+
+[[routes]]
+name = "cheapest"
+strategy = "cheapest"
+models = ["nemotron-3.5-lightning", "gemma-4-31b", "gpt-oss-120b", "gemini-3.5-flash-lite"]

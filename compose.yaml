@@ -51,7 +51,7 @@ services:
       timeout: 3s
       retries: 20
 
-  # Creates the database users and brings the tables up to date, then ends. The only service with the administrator's
+  # Creates the database users, brings the tables up to date and adds the first models, then ends. The only service with the administrator's
   # password.
   prepare-database:
     <<: [*our-service, *control-plane-image]
@@ -62,6 +62,7 @@ services:
       CONTROL_APP_DB_PASSWORD: ${CONTROL_APP_DB_PASSWORD:?copy it from .env.example to .env}
       CONTROL_PLATFORM_DB_PASSWORD: ${CONTROL_PLATFORM_DB_PASSWORD:?copy it from .env.example to .env}
       CONTROL_SNAPSHOT_DB_PASSWORD: ${CONTROL_SNAPSHOT_DB_PASSWORD:?copy it from .env.example to .env}
+      MOCK_PROVIDER_URL: ${MOCK_PROVIDER_URL-http://mock-provider:8900/v1} # empty in a real deployment
     depends_on:
       postgres:
         condition: service_healthy

@@ -168,6 +168,14 @@ Tests are in `test_settings_version.py`, beside `isolation`.
 | By a change that fails, or by reading | Nothing new | `reading_and_a_change_that_fails_leave_the_version_alone` |
 | By 8 writers at once | None is lost, none waits for ever | `changes_at_the_same_time_are_all_counted` |
 
+## A price
+
+| Set | Used | Test |
+|---|---|---|
+| In the catalog, in dollars | Whole micro-rupees: exact, rounded at one half, zero | `test_catalog.py`, unit |
+| In the catalog, for a new model | The row, with its rate and source | `test_catalog.py`, integration: `everything_is_added_once_and_recorded` |
+| By an admin, before the catalog is read again | Stays | same file: `what_an_admin_changed_stays_and_a_new_model_is_added` |
+
 ## A budget
 
 | Set | Used | Test |
