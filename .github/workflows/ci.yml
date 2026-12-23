@@ -88,11 +88,21 @@ jobs:
       - name: Use the example settings
         run: cp .env.example .env
       - name: Start everything
-        run: docker compose up --detach --wait
+        run: docker compose --env-file .env --env-file tests/test-hooks.env up --detach --wait
       - name: The databases have the designed layout
         run: python3 scripts/check_databases.py
       - name: The official OpenAI SDK works against the mock provider
-        run: uv run --no-project --python 3.13 --with-requirements tests/contract/requirements.txt pytest tests/contract
+        env:
+          CONTRACT_API_KEY: none
+        run: >
+          uv run --no-project --python 3.13 --with-requirements tests/contract/requirements.txt pytest
+          tests/contract/test_chat_completions.py --address http://127.0.0.1:8900 --model mock-ok --tool-model mock-tool-call
+      - name: The official OpenAI SDK works against two gateways
+        run: >
+          uv run --no-project --python 3.13 --with-requirements tests/contract/requirements.txt pytest
+          tests/contract --tool-model mock-a-tool-call
+      - name: Callers get answers while services stop
+        run: uv run --no-project --python 3.13 --with-requirements tests/chaos/requirements.txt pytest tests/chaos
       - name: Show the logs if something failed
         if: failure()
         run: docker compose logs --no-color

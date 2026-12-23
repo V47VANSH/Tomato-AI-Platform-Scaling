@@ -4,20 +4,30 @@ The official OpenAI Python SDK, unchanged, against any service that speaks its f
 
 | File | Job |
 |---|---|
-| `test_chat_completions.py` | Plain and streamed answers, plain and streamed tool calls, and the answer after a tool's result |
+| `test_chat_completions.py` | OpenAI's format: plain and streamed answers, plain and streamed tool calls, and the answer after a tool's result |
+| `test_gateway.py` | What the brief asks beyond that: unknown models, failing providers, clear errors |
 | `conftest.py` | The address, key and model names. pytest reads it by itself |
 | `requirements.txt` | Exact versions of the SDK and pytest |
 
 ## Run them
 
-Against the mock provider, which `docker compose up -d --wait` starts. In the main folder:
+Against our two gateways with the mock provider. In the main folder:
 
 ```
-uv run --no-project --with-requirements tests/contract/requirements.txt pytest tests/contract
+docker compose --env-file .env --env-file tests/test-hooks.env up -d --wait
+uv run --no-project --python 3.13 --with-requirements tests/contract/requirements.txt pytest tests/contract --tool-model mock-a-tool-call
 ```
 
-Against something else, add its address and models. The key is read from `CONTRACT_API_KEY`:
+The tests make their own team and key through the evaluators' hook. Where that is switched off, put a key into `CONTRACT_API_KEY`.
+
+Against a deployment with real models, `auto` serves for everything:
 
 ```
-... pytest tests/contract --address http://localhost:8090 --model auto --tool-model auto
+... pytest tests/contract --address https://gateway.example.com
+```
+
+Against the mock provider alone, to know whether a failure is ours or its:
+
+```
+CONTRACT_API_KEY=none ... pytest tests/contract/test_chat_completions.py --address http://127.0.0.1:8900 --model mock-ok --tool-model mock-tool-call
 ```

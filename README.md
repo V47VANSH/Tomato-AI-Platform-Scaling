@@ -7,9 +7,9 @@ Tomato has 40 product teams calling five LLM providers directly. The bill is unp
 outage took customer support down for three hours, nobody knows which prompt version is live, and customer
 phone numbers leak into logs. This platform puts one controlled door in front of every provider.
 
-> **Status: the foundation is built.** The database with its safety rules, the frame of the control plane and a mock LLM
-> provider run with one command. The gateway itself is next. This section will carry the live links and load-test
-> numbers once they exist.
+> **Status: the gateway works.** One command starts two gateways, the control plane that gives them teams, keys and models,
+> and a mock LLM provider. Budgets, guardrails, traces and the console are next. This section will carry the live links
+> and load-test numbers once they exist.
 
 ## What is in it
 
@@ -46,7 +46,7 @@ gateway/     Go: the gateway, the MCP gateway, the trace ingester and the mock p
 platform/    Python: control plane, eval runner, embedder, agent runtime
 portal/      TypeScript: the Next.js console
 contracts/   API and event formats shared by all services
-infra/       Container and deployment files
+infra/       Files for the databases, the proxy and the deployment
 scripts/     Small checks and helpers in Python
 tests/       Tests that cross service boundaries: contract, chaos, load
 docs/        Versioned design documents, decisions, archive and change log
@@ -65,8 +65,31 @@ This starts everything built so far, creates the tables, and waits until all of 
 
 | Address | What |
 |---|---|
+| `http://localhost:8090/v1` | **The gateway**, in OpenAI's format |
 | `http://localhost:8000/health` | Control plane |
 | `http://localhost:8900/v1` | [Mock provider](gateway/internal/mockprovider/README.md), a pretend LLM provider in OpenAI's format |
 | `localhost:5433`, `localhost:6380` | Postgres with pgvector, holding the main and telemetry databases, and Redis |
+
+### Ask your first question
+
+Create a team and a key. The key is shown only once:
+
+```
+docker compose exec control-plane python -m control_plane.operate create-team support "Customer support"
+docker compose exec control-plane python -m control_plane.operate create-key support --application support-chat
+```
+
+Then use any program that speaks to OpenAI, with our address and this key:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="http://localhost:8090/v1", api_key="tmt_...")
+answer = client.chat.completions.create(model="auto", messages=[{"role": "user", "content": "Hello!"}])
+print(answer.choices[0].message.content)
+```
+
+Real answers need a free key of at least one provider in `.env`: Groq, Gemini or OpenRouter. The more of them, the more can fail without anybody noticing.
+Without any, [the contract tests](tests/contract/README.md#run-them) show the gateway with pretend providers.
 
 `python scripts/check_databases.py` confirms the layout of the databases. All other commands: [contributing](CONTRIBUTING.md#commands).

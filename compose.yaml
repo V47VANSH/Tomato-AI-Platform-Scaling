@@ -18,7 +18,73 @@ x-control-plane-image: &control-plane-image
     args:
       SERVICE: control-plane
 
+# Both gateways are the same, except for their name, their port and their own disk.
+x-gateway: &gateway
+  <<: *our-service
+  image: tomato/gateway
+  build:
+    context: gateway
+    args:
+      PROGRAM: gateway
+  environment:
+    GATEWAY_ADDRESS: 0.0.0.0:8090
+    GATEWAY_CONTROL_PLANE: http://control-plane:8001
+    GATEWAY_BEHIND_PROXY: 1
+    REDIS_LIMITS_URL: redis://redis:6379/0
+    TOMATO_STATE_DIR: /state
+    TOMATO_GATEWAY_TOKEN: ${TOMATO_GATEWAY_TOKEN}
+    TOMATO_ENCRYPTION_KEY: ${TOMATO_ENCRYPTION_KEY}
+    TOMATO_EVAL_HOOKS: ${TOMATO_EVAL_HOOKS:-0}
+    TOMATO_EVAL_ROUTE: ${TOMATO_EVAL_ROUTE:-default}
+    # A provider whose key is empty is switched off.
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    GROQ_API_KEY: ${GROQ_API_KEY:-}
+    OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+  depends_on:
+    control-plane:
+      condition: service_healthy
+  # Docker waits only 10 seconds by itself and then cuts off every open answer. The longest one takes 90.
+  stop_grace_period: 105s
+  healthcheck:
+    test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8090/ready"]
+    interval: 5s
+    timeout: 3s
+    retries: 12
+
 services:
+  # The door for all callers. It shares the requests between the gateways.
+  proxy:
+    image: caddy:2.11.9-alpine
+    read_only: true
+    tmpfs: [/data, /config]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE] # its program does not start without it
+    ports:
+      - "127.0.0.1:8090:8090"
+    volumes:
+      - ./infra/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      gateway-1:
+        condition: service_healthy
+      gateway-2:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8090/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # Their own ports are for tests that must know which of the two answers. Callers use the proxy.
+  gateway-1:
+    <<: *gateway
+    ports: ["127.0.0.1:8092:8090"]
+    volumes: ["gateway-1-state:/state"]
+
+  gateway-2:
+    <<: *gateway
+    ports: ["127.0.0.1:8093:8090"]
+    volumes: ["gateway-2-state:/state"]
+
   postgres:
     image: pgvector/pgvector:1.0.0-pg17-bookworm
     environment:
@@ -117,5 +183,7 @@ services:
       retries: 12
 
 volumes:
+  gateway-1-state:
+  gateway-2-state:
   postgres-data:
   redis-data:

@@ -6,6 +6,8 @@
 | `gateway.go` | Connects the parts, serves, and stops without losing an answer |
 | `others.go` | Connects us with Redis: new settings, copies of them, and what other gateways found out |
 
+`compose.yaml` runs two gateways behind a proxy, whose settings are in `infra/proxy/Caddyfile` ([decision](../../../docs/decisions/0034-two-gateways-behind-a-proxy-v1.md)).
+
 **How it stops:** `/ready` says no, a pause lets the load balancer notice, the door closes, and open answers finish. No request lasts longer than 90 seconds, so 95 are enough.
 
 ## Settings

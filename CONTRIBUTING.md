@@ -48,7 +48,7 @@ Someone who knows Python and Next.js, and is new to Go, must be able to read eve
 
 | Tool | Version used | For |
 |---|---|---|
-| Docker Desktop | Compose 2.35 or later | Databases and, later, all services |
+| Docker Desktop | Compose 2.35 or later | All services and databases |
 | Go | 1.27.5 | Gateway, ingester, MCP gateway, mock provider |
 | Python with [uv](https://docs.astral.sh/uv/) | 3.13 | Control plane, evals, embedder, agents |
 | Node | 22 | Console and support chat |
@@ -64,7 +64,8 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | Port | Used by |
 |---|---|
 | 5433, 6380 | Our Postgres and Redis. The usual 5432 and 6379 are left free for other software |
-| 8090, 8091 | Gateway, ingester health |
+| 8090, 8091 | The proxy in front of the gateways, ingester health |
+| 8092, 8093 | Each gateway alone, for tests only |
 | 8000, 8100, 8200, 8300 | Control plane, MCP gateway, agent runtime, embedder |
 | 8001 | Control plane, internal: for our own services and monitoring, never published |
 | 8900, 3000 | Mock provider, console |
@@ -82,7 +83,8 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | `python scripts/new_doc_version.py` | Starts a new version of a design document |
 | `go test ./internal/...` in `gateway/`, or `./tests/...` | Runs the Go unit tests, or the integration tests. More Go commands: [gateway](gateway/README.md#commands) |
 | `uv run pytest -m unit` in `platform/`, or `-m integration` | Runs the Python tests of one kind. More Python commands: [platform](platform/README.md#commands) |
-| [Contract tests](tests/contract/README.md#run-them) | Call a running service with the official OpenAI SDK |
+| [Contract tests](tests/contract/README.md#run-them) | Call the running gateways with the official OpenAI SDK |
+| [Chaos tests](tests/chaos/README.md#run-them) | Stop one service after the other while callers keep asking. About 4 minutes |
 | `python tests/mutation/run.py go`, or `python`, `sql` | [Breaks the code on purpose](tests/mutation/README.md) to see whether the tests notice |
 | `python tests/load/run.py` | [Measures](tests/load/README.md) how much each part can do. About 7 minutes |
 | `python scripts/record_provider_answers.py` | Records missing [answers of real providers](gateway/internal/providers/testdata/README.md). Uses their free quota |

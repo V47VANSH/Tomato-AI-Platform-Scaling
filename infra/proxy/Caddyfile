@@ -1,0 +1,33 @@
+# The door in front of the gateways: it shares the requests between them and leaves out one that is not ready.
+{
+	admin off # nobody may change these settings while it runs
+	persist_config off
+	auto_https off # on this computer. In a deployment, a real name instead of ":8090" brings HTTPS by itself
+	log {
+		level WARN # each gateway logs its requests already
+	}
+}
+
+:8090 {
+	# For our own monitoring, inside the network. Not for callers.
+	@internal path /metrics /ready
+	respond @internal 404
+
+	reverse_proxy gateway-1:8090 gateway-2:8090 {
+		# Answers take from one second to a minute. Taking turns would pile the long ones up on one gateway.
+		lb_policy least_conn
+
+		# Asks every second, so a gateway that stops is left out during its pause of five seconds before closing.
+		health_uri /ready
+		health_interval 1s
+		health_timeout 2s
+
+		# A gateway that has just died: try the other one. Only when no connection was made, so no question is asked twice.
+		lb_try_duration 3s
+		lb_try_interval 100ms
+		fail_duration 5s
+
+		# Pass each word on at once.
+		flush_interval -1
+	}
+}
