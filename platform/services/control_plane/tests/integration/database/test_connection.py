@@ -3,23 +3,26 @@
 import asyncio
 
 import pytest
-from control_plane.database.connection import create_team_engine, is_database_ready
+from control_plane.database.connection import connect, is_database_ready
 from control_plane.settings import Settings
 
-from .throwaway_server import PASSWORD, Database, create_database
+from .throwaway_server import Database, create_database, describe_environment
+
+USERS = ["CONTROL_APP", "CONTROL_PLATFORM", "CONTROL_SNAPSHOT"]
 
 
-def ask(monkeypatch: pytest.MonkeyPatch, database: Database, password: str = PASSWORD) -> bool:
-    monkeypatch.setenv("CONTROL_APP_DB_PASSWORD", password)
-    monkeypatch.setenv("CONTROL_PLANE_DATABASE_PORT", str(database.port))
-    monkeypatch.setenv("CONTROL_PLANE_DATABASE_NAME", database.name)
+def ask(monkeypatch: pytest.MonkeyPatch, database: Database, wrong_password_for: str = "") -> bool:
+    for name, value in describe_environment(database).items():
+        monkeypatch.setenv(name, value)
+    if wrong_password_for:
+        monkeypatch.setenv(f"{wrong_password_for}_DB_PASSWORD", "a-wrong-password")
 
     async def ask_once() -> bool:
-        engine = create_team_engine(Settings())
+        connections = connect(Settings())
         try:
-            return await is_database_ready(engine)
+            return await is_database_ready(connections)
         finally:
-            await engine.dispose()
+            await connections.close()
 
     return asyncio.run(ask_once())
 
@@ -28,10 +31,11 @@ def test_ready_when_the_tables_are_there(monkeypatch: pytest.MonkeyPatch, databa
     assert ask(monkeypatch, database)
 
 
+@pytest.mark.parametrize("user", USERS)
 def test_not_ready_with_a_wrong_password(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, database: Database
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, database: Database, user: str
 ) -> None:
-    assert not ask(monkeypatch, database, "a-wrong-password")
+    assert not ask(monkeypatch, database, wrong_password_for=user)
 
     reason = str(vars(caplog.records[0])["reason"])
     assert "password authentication failed" in reason

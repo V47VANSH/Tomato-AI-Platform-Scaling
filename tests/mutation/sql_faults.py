@@ -1,4 +1,4 @@
-"""Mistakes that somebody could make in the SQL that protects teams and the audit log.
+"""Mistakes that somebody could make in the SQL that protects teams, the audit log and the gateway's settings.
 
 No tool invents mistakes in SQL, so these are written by hand. Each is one that a tired developer could really make.
 When you add a rule to a migration, add here what it would look like broken.
@@ -22,6 +22,7 @@ RULES = "sql_0001/4_row_rules.sql"
 AUDIT = "sql_0002/1_audit_log.sql"
 POLICIES = "sql_0003/1_team_policies.sql"
 VERSION = "sql_0003/2_settings_version.sql"
+SNAPSHOT = "../../../repositories/snapshot.py"
 
 FAULTS = [
     # Keeping teams apart
@@ -164,4 +165,35 @@ FAULTS = [
         "GRANT SELECT ON control.settings_version TO control_snapshot;",
         "GRANT SELECT, UPDATE ON control.settings_version TO control_snapshot;",
     ),
+    # What a gateway is told
+    Fault("a revoked key is sent", SNAPSHOT, "WHERE keys.revoked_at IS NULL\n  AND", "WHERE"),
+    Fault("an expired key is sent", SNAPSHOT, "keys.expires_at IS NULL OR keys.expires_at > now()", "true"),
+    Fault("the key of a disabled person is sent", SNAPSHOT, "  AND owners.disabled_at IS NULL\n", ""),
+    Fault(
+        "a key without a role is sent",
+        SNAPSHOT,
+        "  AND coalesce(keys.role_id, members.role_id) IS NOT NULL\n",
+        "",
+    ),
+    Fault("a disabled team is sent", SNAPSHOT, "WHERE teams.status = 'active' AND", "WHERE"),
+    Fault(
+        "a team without any route is sent", SNAPSHOT, " AND coalesce(teams.default_route_id, shared.id) IS NOT NULL", ""
+    ),
+    Fault(
+        "a team's own default route is ignored",
+        SNAPSHOT,
+        "coalesce(teams.default_route_id, shared.id) AS",
+        "shared.id AS",
+    ),
+    Fault(
+        "the routes of a disabled team are sent",
+        SNAPSHOT,
+        "WHERE routes.team_id IS NULL OR routes.team_id IN (SELECT id FROM usable_teams)\n",
+        "",
+    ),
+    Fault("the oldest price counts", SNAPSHOT, "prices.effective_from DESC", "prices.effective_from"),
+    Fault("a switched-off model is sent", SNAPSHOT, "WHERE models.enabled AND", "WHERE"),
+    Fault("a model of a switched-off provider is sent", SNAPSHOT, "AND providers.enabled AND", "AND"),
+    Fault("a switched-off provider is sent", SNAPSHOT, "WHERE enabled AND", "WHERE"),
+    Fault("the order of a route is lost", SNAPSHOT, "ORDER BY targets.position", "ORDER BY targets.position DESC"),
 ]

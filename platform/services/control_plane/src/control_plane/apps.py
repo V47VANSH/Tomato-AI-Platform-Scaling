@@ -5,10 +5,12 @@ They are separate apps on separate ports, so an internal address can never be re
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
-from sqlalchemy.ext.asyncio import AsyncEngine
 from tomato_common.web import add_metrics_page, create_app
 
-from control_plane.database.connection import is_database_ready
+from control_plane.api import settings_for_gateways
+from control_plane.api.service_access import ServiceAccess
+from control_plane.database.connection import Database, is_database_ready
+from control_plane.services.gateway_settings import GatewaySettings
 
 
 def create_public_app() -> FastAPI:
@@ -16,7 +18,7 @@ def create_public_app() -> FastAPI:
     return create_app("Tomato control plane")
 
 
-def create_internal_app(engine: AsyncEngine) -> FastAPI:
+def create_internal_app(database: Database, access: ServiceAccess) -> FastAPI:
     """For our own services and monitoring only."""
     app = create_app("Tomato control plane, internal")
     add_metrics_page(app)
@@ -24,9 +26,10 @@ def create_internal_app(engine: AsyncEngine) -> FastAPI:
     # "Ready" is not "healthy". Without its database this service is healthy, since a restart would not help, but it is
     # not ready, so nobody should send it work.
     async def say_ready() -> JSONResponse:
-        if await is_database_ready(engine):
+        if await is_database_ready(database):
             return JSONResponse({"status": "ready"})
         return JSONResponse({"status": "not ready"}, status_code=503)
 
     app.add_api_route("/ready", say_ready, methods=["GET"])
+    app.include_router(settings_for_gateways.create_router(GatewaySettings(database.snapshot), access))
     return app

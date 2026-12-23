@@ -1,21 +1,28 @@
 import pytest
 from control_plane.__main__ import create_server
 from control_plane.apps import create_public_app
-from control_plane.database.connection import create_team_engine
+from control_plane.database.connection import connect
 from control_plane.settings import Settings
 
 
-def test_the_engine_uses_the_settings_and_the_limited_user(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CONTROL_APP_DB_PASSWORD", "a-password")
+def test_each_engine_uses_the_settings_and_its_own_limited_user(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CONTROL_APP_DB_PASSWORD", "password-1")
+    monkeypatch.setenv("CONTROL_PLATFORM_DB_PASSWORD", "password-2")
+    monkeypatch.setenv("CONTROL_SNAPSHOT_DB_PASSWORD", "password-3")
+    monkeypatch.setenv("TOMATO_GATEWAY_TOKEN", "a-token")
     monkeypatch.setenv("CONTROL_PLANE_DATABASE_HOST", "a-host")
     monkeypatch.setenv("CONTROL_PLANE_DATABASE_PORT", "7000")
     monkeypatch.setenv("CONTROL_PLANE_DATABASE_NAME", "a-database")
 
-    engine = create_team_engine(Settings())
+    database = connect(Settings())
 
-    address = "postgresql+asyncpg://control_app:a-password@a-host:7000/a-database"
-    assert engine.url.render_as_string(hide_password=False) == address
-    assert engine.sync_engine.hide_parameters
+    addresses = {name: engine.url.render_as_string(hide_password=False) for name, engine in vars(database).items()}
+    assert addresses == {
+        "team": "postgresql+asyncpg://control_app:password-1@a-host:7000/a-database",
+        "platform": "postgresql+asyncpg://control_platform:password-2@a-host:7000/a-database",
+        "snapshot": "postgresql+asyncpg://control_snapshot:password-3@a-host:7000/a-database",
+    }
+    assert all(engine.sync_engine.hide_parameters for engine in vars(database).values())
 
 
 def test_the_server_says_nothing_about_itself_and_keeps_our_logs() -> None:

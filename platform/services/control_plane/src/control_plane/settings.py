@@ -32,5 +32,10 @@ class Settings(BaseSettings):
     database_name: str = "tomato"
 
     # Without a default, so a missing password stops the start and not the first request. SecretStr prints as stars.
-    # The name has no prefix, because the command that creates the database users reads the same variable.
+    # The names have no prefix, because the command that creates the database users reads the same variables.
     control_app_password: SecretStr = Field(validation_alias="CONTROL_APP_DB_PASSWORD", min_length=1)
+    control_platform_password: SecretStr = Field(validation_alias="CONTROL_PLATFORM_DB_PASSWORD", min_length=1)
+    control_snapshot_password: SecretStr = Field(validation_alias="CONTROL_SNAPSHOT_DB_PASSWORD", min_length=1)
+
+    # What the gateway proves itself with. The gateway reads the same variable.
+    gateway_token: SecretStr = Field(validation_alias="TOMATO_GATEWAY_TOKEN", min_length=1)

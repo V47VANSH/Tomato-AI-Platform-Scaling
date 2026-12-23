@@ -1,0 +1,107 @@
+"""Read everything a gateway needs, in the form of contracts/settings.v1.schema.json.
+
+Each query returns exactly the fields of the contract. What must not be used is left out here, so a gateway
+cannot use it by mistake.
+"""
+
+from uuid import UUID
+
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+READ_VERSION = "SELECT version FROM control.settings_version"
+
+# A provider with an encrypted credential of its own waits for the stage that can hand such a credential over.
+PROVIDERS = """
+SELECT name, base_url, credential_env, is_test
+FROM control.providers
+WHERE enabled AND credential_ciphertext IS NULL
+ORDER BY name
+"""
+
+# DISTINCT ON keeps the first row of each model, and that is its newest price. A model without a price is left out,
+# because nobody could say what it costs.
+USABLE_MODELS = """
+SELECT DISTINCT ON (models.id)
+  models.id, models.alias AS name, providers.name AS provider, models.upstream_name,
+  models.supports_tools, models.supports_json_schema, models.context_window,
+  prices.id AS price_id,
+  prices.input_micro_inr_per_mtok AS input_price, prices.output_micro_inr_per_mtok AS output_price,
+  models.quality_score::float AS quality
+FROM control.models
+JOIN control.providers ON providers.id = models.provider_id
+JOIN control.model_prices AS prices ON prices.model_id = models.id
+WHERE models.enabled AND providers.enabled AND providers.credential_ciphertext IS NULL
+ORDER BY models.id, prices.effective_from DESC
+"""
+
+# A team that has chosen no default route uses the shared route named "default".
+TEAMS = """
+SELECT teams.id, coalesce(teams.default_route_id, shared.id) AS default_route_id, teams.is_eval AS is_test
+FROM control.teams
+LEFT JOIN control.routes AS shared ON shared.team_id IS NULL AND shared.name = 'default'
+WHERE teams.status = 'active' AND coalesce(teams.default_route_id, shared.id) IS NOT NULL
+ORDER BY teams.id
+"""
+
+ROUTES = f"""
+WITH usable_teams AS ({TEAMS}), usable AS ({USABLE_MODELS})
+SELECT routes.id, routes.team_id, routes.name, routes.strategy, coalesce(
+  jsonb_agg(jsonb_build_object('model', usable.name, 'weight', targets.weight) ORDER BY targets.position)
+    FILTER (WHERE usable.id IS NOT NULL),
+  '[]'
+) AS targets
+FROM control.routes
+LEFT JOIN control.route_targets AS targets ON targets.route_id = routes.id
+LEFT JOIN usable ON usable.id = targets.model_id
+WHERE routes.team_id IS NULL OR routes.team_id IN (SELECT id FROM usable_teams)
+GROUP BY routes.id
+ORDER BY routes.id
+"""  # noqa: S608  both parts are written in this file
+
+ROLES = """
+SELECT roles.id, array_remove(array_agg(permission ORDER BY permission), NULL) AS permissions
+FROM control.roles
+LEFT JOIN control.role_permissions ON role_permissions.role_id = roles.id
+GROUP BY roles.id
+ORDER BY roles.id
+"""
+
+# A person's key has the role which that person has in the team now. No longer a member, or disabled: no key.
+KEYS = f"""
+WITH usable_teams AS ({TEAMS})
+SELECT keys.id, keys.key_hash AS hash, keys.team_id, coalesce(keys.role_id, members.role_id) AS role_id,
+  keys.owner_kind, keys.uses, keys.expires_at
+FROM control.api_keys AS keys
+JOIN usable_teams ON usable_teams.id = keys.team_id
+LEFT JOIN control.users AS owners ON owners.id = keys.owner_user_id
+LEFT JOIN control.team_members AS members ON members.team_id = keys.team_id AND members.user_id = keys.owner_user_id
+WHERE keys.revoked_at IS NULL
+  AND (keys.expires_at IS NULL OR keys.expires_at > now())
+  AND owners.disabled_at IS NULL
+  AND coalesce(keys.role_id, members.role_id) IS NOT NULL
+ORDER BY keys.id
+"""  # noqa: S608  both parts are written in this file
+
+LISTS = {
+    "providers": PROVIDERS,
+    "models": USABLE_MODELS,
+    "routes": ROUTES,
+    "roles": ROLES,
+    "teams": TEAMS,
+    "keys": KEYS,
+}
+
+
+async def read_version(connection: AsyncConnection) -> UUID:
+    version: UUID = (await connection.execute(text(READ_VERSION))).scalar_one()
+    return version
+
+
+async def read_snapshot(connection: AsyncConnection) -> dict[str, object]:
+    """Read the version and all lists. They fit together only if the transaction shows one single moment."""
+    snapshot: dict[str, object] = {"v": 1, "version": await read_version(connection)}
+    for name, query in LISTS.items():
+        rows = await connection.execute(text(query))
+        snapshot[name] = [dict(row) for row in rows.mappings()]
+    return snapshot

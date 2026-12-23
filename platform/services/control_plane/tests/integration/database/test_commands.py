@@ -11,7 +11,7 @@ import urllib.request
 import psycopg
 from control_plane.database.users import allow_login, create_user
 
-from .throwaway_server import PASSWORD, Database
+from .throwaway_server import GATEWAY_TOKEN, PASSWORD, Database, describe_environment
 
 SERVICE_PASSWORDS = {
     f"{user}_DB_PASSWORD": PASSWORD for user in ["MIGRATOR", "CONTROL_APP", "CONTROL_PLATFORM", "CONTROL_SNAPSHOT"]
@@ -19,7 +19,7 @@ SERVICE_PASSWORDS = {
 
 
 def environment_with(changes: dict[str, str]) -> dict[str, str]:
-    ours = ("CONTROL_", "DATABASE_URL", "MIGRATOR_")
+    ours = ("CONTROL_", "DATABASE_URL", "MIGRATOR_", "TOMATO_")
     return {name: value for name, value in os.environ.items() if not name.startswith(ours)} | changes
 
 
@@ -91,8 +91,7 @@ def test_the_service_runs_on_two_ports(database: Database) -> None:
     settings = {
         "CONTROL_PLANE_PORT": str(public),
         "CONTROL_PLANE_INTERNAL_PORT": str(internal),
-        "CONTROL_PLANE_DATABASE_PORT": str(database.port),
-        "CONTROL_APP_DB_PASSWORD": PASSWORD,
+        **describe_environment(database),
     }
     service = subprocess.Popen(  # noqa: S603
         [sys.executable, "-m", "control_plane"],
@@ -111,6 +110,7 @@ def test_the_service_runs_on_two_ports(database: Database) -> None:
 
     assert answers == [404, 200], output
     assert PASSWORD not in output
+    assert GATEWAY_TOKEN not in output
 
 
 def test_the_service_does_not_start_without_its_password() -> None:

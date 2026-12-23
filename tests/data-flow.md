@@ -176,10 +176,18 @@ Tests are in `test_settings_version.py`, beside `isolation`.
 
 ## The settings
 
-Tests are in `gateway/internal/config/`.
+Tests are in `gateway/internal/config/`; `snapshot` is `test_snapshot.py`, beside `isolation`.
 
 | Set | Used | Test |
 |---|---|---|
+| In the database, every kind of row | The contract, and so the gateway | snapshot: `a_snapshot_follows_the_contract` |
+| The version a gateway has: the newest, an older one, none | A short "nothing newer", or everything | snapshot: `only_newer_settings_are_sent` |
+| A provider or model switched off, without a price, or with a newer price | The models, and the targets of every route | snapshot: `what_is_switched_off_disappears_also_from_routes`, `a_model_without_a_price_is_left_out`, `models_and_shared_routes` |
+| A team's default route: own, none, no shared one either | The team, its routes and its keys | snapshot: `a_team_without_a_choice_uses_the_shared_default_route`, `without_a_default_route_nothing_half_finished_is_sent` |
+| A team disabled | The same three | snapshot: `a_disabled_team_disappears_with_its_routes_and_keys` |
+| A key's end: revoked, expired, both, later | Whether it is sent | snapshot: `keys_that_have_ended_are_left_out` |
+| A person's role: changed, removed; the person disabled | Their own key | snapshot: `a_persons_key_follows_the_person` |
+| The token of a service: right, wrong in ten ways, another's | Whether it gets an answer | `test_service_access.py`; snapshot: `only_the_gateway_may_ask` |
 | By the control plane, any field of the contract | The gateway's memory | `document_test.go`: the example of the contract, read and written again, is the same |
 | By the control plane, not fitting together, in seven ways | The last good settings stay; at the start, there are none | `prepare_test.go`, `BadSettingsNeverReplaceGoodOnes`, `BadSettingsAtTheStart` |
 | A provider's key: present, missing, not needed | Whether its models exist | `prepare_test.go` |

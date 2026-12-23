@@ -2,11 +2,19 @@ import pytest
 from control_plane.settings import Settings
 from pydantic import ValidationError
 
+# The settings without a default.
+SECRETS = [
+    "CONTROL_APP_DB_PASSWORD",
+    "CONTROL_PLATFORM_DB_PASSWORD",
+    "CONTROL_SNAPSHOT_DB_PASSWORD",
+    "TOMATO_GATEWAY_TOKEN",
+]
+
 
 @pytest.fixture(autouse=True)
-def set_password(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The only setting without a default."""
-    monkeypatch.setenv("CONTROL_APP_DB_PASSWORD", "only-for-tests")
+def set_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in SECRETS:
+        monkeypatch.setenv(name, f"value-of-{name}")
 
 
 def test_by_default_only_this_computer_can_reach_it() -> None:
@@ -22,11 +30,20 @@ def test_the_default_database_is_the_one_of_compose_yaml() -> None:
     assert database == ("127.0.0.1", 5433, "tomato")
 
 
-def test_even_a_very_short_password_is_passed_on(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_even_a_very_short_secret_is_passed_on(monkeypatch: pytest.MonkeyPatch) -> None:
     """Judging passwords is not our job here. Only a missing one stops the start."""
-    monkeypatch.setenv("CONTROL_APP_DB_PASSWORD", "x")
+    for number, name in enumerate(SECRETS):
+        monkeypatch.setenv(name, str(number))
 
-    assert Settings().control_app_password.get_secret_value() == "x"
+    settings = Settings()
+
+    given = [
+        settings.control_app_password,
+        settings.control_platform_password,
+        settings.control_snapshot_password,
+        settings.gateway_token,
+    ]
+    assert [secret.get_secret_value() for secret in given] == ["0", "1", "2", "3"]
 
 
 def test_settings_come_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -48,15 +65,16 @@ def test_an_error_does_not_print_the_wrong_value(monkeypatch: pytest.MonkeyPatch
     assert "a-password-in-the-wrong-place" not in str(error.value)
 
 
+@pytest.mark.parametrize("name", SECRETS)
 @pytest.mark.parametrize("given", ["", None])
-def test_it_does_not_start_without_a_password(monkeypatch: pytest.MonkeyPatch, given: str | None) -> None:
-    monkeypatch.delenv("CONTROL_APP_DB_PASSWORD")
+def test_it_does_not_start_without_a_secret(monkeypatch: pytest.MonkeyPatch, name: str, given: str | None) -> None:
+    monkeypatch.delenv(name)
     if given is not None:
-        monkeypatch.setenv("CONTROL_APP_DB_PASSWORD", given)
+        monkeypatch.setenv(name, given)
 
-    with pytest.raises(ValidationError, match="CONTROL_APP_DB_PASSWORD"):
+    with pytest.raises(ValidationError, match=name):
         Settings()
 
 
-def test_a_password_is_not_printed_by_mistake() -> None:
-    assert "only-for-tests" not in repr(Settings())
+def test_a_secret_is_not_printed_by_mistake() -> None:
+    assert "value-of-" not in repr(Settings())

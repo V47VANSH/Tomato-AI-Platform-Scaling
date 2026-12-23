@@ -1,0 +1,344 @@
+"""What a gateway is told. Too much, and a revoked key works. Too little, and a team is locked out."""
+
+import json
+import uuid
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import jsonschema
+import pytest
+from control_plane.api.service_access import ServiceAccess
+from control_plane.apps import create_internal_app
+from control_plane.database.connection import connect
+from control_plane.database.migrate import migrate_forwards
+from control_plane.settings import Settings
+from fastapi.testclient import TestClient
+
+from .teams import Team, insert, insert_key
+from .throwaway_server import GATEWAY_TOKEN, REPOSITORY, Database, create_database, describe_environment
+
+TOKEN = {"Authorization": f"Bearer {GATEWAY_TOKEN}"}
+IN_AN_HOUR = datetime.now(UTC) + timedelta(hours=1)
+AN_HOUR_AGO = datetime.now(UTC) - timedelta(hours=1)
+
+
+@pytest.fixture(scope="module")
+def database(server_port: int) -> Database:
+    """A database of its own, because these tests look at everything in it."""
+    database = create_database(server_port, "snapshot")
+    migrate_forwards(database.migrator_address())
+    with database.transaction("control_platform") as platform:
+        provider = insert(
+            platform,
+            """INSERT INTO control.providers (name, kind, base_url, credential_env)
+               VALUES ('groq', 'openai_format', 'https://groq.example/v1', 'GROQ_API_KEY') RETURNING id""",
+        )
+        model = insert(
+            platform,
+            """INSERT INTO control.models (provider_id, alias, upstream_name, context_window, quality_score)
+               VALUES (%s, 'large', 'openai/large', 131072, 0.8) RETURNING id""",
+            provider,
+        )
+        route = insert(
+            platform, "INSERT INTO control.routes (name, strategy) VALUES ('default', 'cheapest') RETURNING id"
+        )
+        platform.execute(
+            "INSERT INTO control.model_prices VALUES (default, %s, 3, 7, 92, 'https://old.example', '2026-01-01')",
+            [model],
+        )
+        platform.execute(
+            "INSERT INTO control.model_prices VALUES (default, %s, 4, 8, 92, 'https://new.example', '2026-02-01')",
+            [model],
+        )
+        platform.execute("INSERT INTO control.route_targets VALUES (%s, NULL, %s, 1, 5)", [route, model])
+    return database
+
+
+@pytest.fixture
+def client(database: Database, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    for name, value in describe_environment(database).items():
+        monkeypatch.setenv(name, value)
+    app = create_internal_app(connect(Settings()), ServiceAccess({"gateway": GATEWAY_TOKEN, "agents": "another"}))
+    with TestClient(app) as client:
+        yield client
+
+
+def read(client: TestClient) -> dict[str, Any]:
+    answer = client.get("/internal/settings", headers=TOKEN)
+    assert answer.status_code == 200
+    snapshot: dict[str, Any] = answer.json()
+    return snapshot
+
+
+def find(rows: list[dict[str, Any]], wanted: uuid.UUID) -> dict[str, Any] | None:
+    return next((row for row in rows if row["id"] == str(wanted)), None)
+
+
+def change(database: Database, statement: str, *values: object) -> None:
+    """Change something with the rights of the platform."""
+    with database.transaction("control_platform") as platform:
+        assert platform.execute(statement.encode(), values).rowcount == 1
+
+
+# Asking
+
+
+def test_a_snapshot_follows_the_contract(client: TestClient, database: Database, team_a: Team) -> None:
+    with database.transaction("control_app", team_a.id) as app:
+        insert_key(
+            app,
+            team_a.id,
+            owner_kind="person",
+            owner_user_id=team_a.person,
+            expires_at=IN_AN_HOUR,
+            environment="development",
+        )
+    schema = json.loads((REPOSITORY / "contracts/settings.v1.schema.json").read_text(encoding="utf-8"))
+
+    snapshot = read(client)
+
+    checker = jsonschema.Draft202012Validator(schema, format_checker=jsonschema.FormatChecker())
+    assert list(checker.iter_errors(snapshot)) == []
+    assert all(snapshot.values())  # no list is empty, or the line above would prove little
+
+
+def test_only_newer_settings_are_sent(client: TestClient, database: Database, team_a: Team) -> None:
+    first = client.get("/internal/settings", headers=TOKEN)
+    mine = {**TOKEN, "If-None-Match": first.headers["ETag"]}
+
+    nothing_newer = client.get("/internal/settings", headers=mine)
+    change(database, "UPDATE control.teams SET name = 'New' WHERE id = %s", team_a.id)
+    newer = client.get("/internal/settings", headers=mine)
+
+    assert first.headers["ETag"] == f'"{first.json()["version"]}"'
+    assert (nothing_newer.status_code, nothing_newer.content) == (304, b"")
+    assert newer.status_code == 200
+    assert newer.json()["version"] != first.json()["version"]
+    assert newer.headers["ETag"] == f'"{newer.json()["version"]}"'
+
+
+@pytest.mark.parametrize(("header", "status"), [({}, 401), ({"Authorization": "Bearer another"}, 403)])
+def test_only_the_gateway_may_ask(client: TestClient, header: dict[str, str], status: int) -> None:
+    answer = client.get("/internal/settings", headers=header)
+
+    assert answer.status_code == status
+    assert "version" not in answer.text
+
+
+# Models and routes
+
+
+def test_models_and_shared_routes(client: TestClient) -> None:
+    snapshot = read(client)
+
+    assert snapshot["providers"] == [
+        {"name": "groq", "base_url": "https://groq.example/v1", "credential_env": "GROQ_API_KEY", "is_test": False}
+    ]
+    [model] = snapshot["models"]
+    assert (model["name"], model["provider"], model["upstream_name"]) == ("large", "groq", "openai/large")
+    assert (model["context_window"], model["quality"]) == (131072, 0.8)
+    assert (model["input_price"], model["output_price"]) == (4, 8)  # the newer of its two prices
+    [default] = [route for route in snapshot["routes"] if route["team_id"] is None]
+    assert (default["name"], default["strategy"]) == ("default", "cheapest")
+    assert default["targets"] == [{"model": "large", "weight": 5}]
+
+
+@pytest.mark.parametrize(
+    ("statement", "undo", "providers_left"),
+    [
+        (
+            "UPDATE control.providers SET enabled = false WHERE name = 'groq'",
+            "UPDATE control.providers SET enabled = true WHERE name = 'groq'",
+            0,
+        ),
+        (
+            "UPDATE control.providers SET credential_env = NULL, credential_ciphertext = 'k1:x' WHERE name = 'groq'",
+            "UPDATE control.providers SET credential_env = 'GROQ_API_KEY', credential_ciphertext = NULL",
+            0,
+        ),
+        (
+            "UPDATE control.models SET enabled = false WHERE alias = 'large'",
+            "UPDATE control.models SET enabled = true WHERE alias = 'large'",
+            1,
+        ),
+    ],
+)
+def test_what_is_switched_off_disappears_also_from_routes(
+    client: TestClient, database: Database, statement: str, undo: str, providers_left: int
+) -> None:
+    change(database, statement)
+    try:
+        snapshot = read(client)
+    finally:
+        change(database, undo)
+
+    assert (len(snapshot["providers"]), snapshot["models"]) == (providers_left, [])
+    assert all(route["targets"] == [] for route in snapshot["routes"])
+
+
+def test_a_model_without_a_price_is_left_out(client: TestClient, database: Database) -> None:
+    with database.transaction("control_platform") as platform:
+        platform.execute(
+            """INSERT INTO control.models (provider_id, alias, upstream_name, context_window)
+               SELECT id, 'free', 'free', 1000 FROM control.providers"""
+        )
+        platform.execute(
+            """INSERT INTO control.route_targets
+               SELECT routes.id, NULL, models.id, 2, 1 FROM control.routes, control.models
+               WHERE routes.name = 'default' AND alias = 'free'"""
+        )
+
+    snapshot = read(client)
+
+    assert [model["name"] for model in snapshot["models"]] == ["large"]
+    [default] = [route for route in snapshot["routes"] if route["team_id"] is None]
+    assert default["targets"] == [{"model": "large", "weight": 5}]
+
+
+def test_targets_keep_the_order_of_the_team(client: TestClient, database: Database, team_a: Team) -> None:
+    with database.transaction("control_platform") as platform:
+        second = insert(
+            platform,
+            """INSERT INTO control.models (provider_id, alias, upstream_name, context_window)
+               SELECT id, 'small', 'small', 1000 FROM control.providers RETURNING id""",
+        )
+        platform.execute(
+            "INSERT INTO control.model_prices VALUES (default, %s, 1, 1, 92, 'https://a.example', '2026-01-01')",
+            [second],
+        )
+        large = platform.execute("SELECT id FROM control.models WHERE alias = 'large'").fetchone()
+        assert large is not None
+    with database.transaction("control_app", team_a.id) as app:
+        for model, position in ((large[0], 2), (second, 1)):
+            app.execute(
+                "INSERT INTO control.route_targets VALUES (%s, %s, %s, %s, 1)",
+                [team_a.route, team_a.id, model, position],
+            )
+    try:
+        route = find(read(client)["routes"], team_a.route)
+    finally:
+        change(database, "UPDATE control.models SET enabled = false WHERE alias = 'small'")
+
+    assert route is not None
+    assert (route["team_id"], route["name"]) == (str(team_a.id), "chat")
+    assert [target["model"] for target in route["targets"]] == ["small", "large"]
+
+
+# Teams
+
+
+def test_a_team_without_a_choice_uses_the_shared_default_route(
+    client: TestClient, database: Database, team_a: Team, team_b: Team
+) -> None:
+    change(database, "UPDATE control.teams SET default_route_id = %s WHERE id = %s", team_b.route, team_b.id)
+
+    snapshot = read(client)
+
+    [shared] = [route["id"] for route in snapshot["routes"] if route["team_id"] is None]
+    assert find(snapshot["teams"], team_a.id) == {"id": str(team_a.id), "default_route_id": shared, "is_test": False}
+    assert find(snapshot["teams"], team_b.id) == {
+        "id": str(team_b.id),
+        "default_route_id": str(team_b.route),
+        "is_test": False,
+    }
+
+
+def test_a_disabled_team_disappears_with_its_routes_and_keys(
+    client: TestClient, database: Database, team_a: Team, team_b: Team
+) -> None:
+    change(database, "UPDATE control.teams SET status = 'disabled' WHERE id = %s", team_a.id)
+
+    snapshot = read(client)
+
+    for name, of_a, of_b in (
+        ("teams", team_a.id, team_b.id),
+        ("routes", team_a.route, team_b.route),
+        ("keys", team_a.key, team_b.key),
+    ):
+        assert find(snapshot[name], of_a) is None
+        assert find(snapshot[name], of_b) is not None
+
+
+def test_a_role_comes_with_its_permissions_even_with_none(client: TestClient, database: Database, team_a: Team) -> None:
+    with database.transaction("control_app", team_a.id) as app:
+        empty = insert(app, "INSERT INTO control.roles (team_id, name) VALUES (%s, 'Empty') RETURNING id", team_a.id)
+
+    roles = read(client)["roles"]
+
+    assert find(roles, team_a.role) == {"id": str(team_a.role), "permissions": ["usage.read"]}
+    assert find(roles, empty) == {"id": str(empty), "permissions": []}
+
+
+# Keys
+
+
+def test_an_applications_key(client: TestClient, database: Database, team_a: Team) -> None:
+    digest = "ab" * 32
+    with database.transaction("control_app", team_a.id) as app:
+        key = insert_key(app, team_a.id, role_id=team_a.role, key_hash=digest, uses=["models", "tools"])
+
+    assert find(read(client)["keys"], key) == {
+        "id": str(key),
+        "hash": digest,
+        "team_id": str(team_a.id),
+        "role_id": str(team_a.role),
+        "owner_kind": "application",
+        "uses": ["models", "tools"],
+        "expires_at": None,
+    }
+
+
+@pytest.mark.parametrize(
+    ("changes", "is_sent"),
+    [
+        ({"expires_at": IN_AN_HOUR}, True),
+        ({"expires_at": AN_HOUR_AGO}, False),
+        ({"revoked_at": AN_HOUR_AGO}, False),
+        ({"revoked_at": AN_HOUR_AGO, "expires_at": IN_AN_HOUR}, False),
+    ],
+)
+def test_keys_that_have_ended_are_left_out(
+    client: TestClient, database: Database, team_a: Team, changes: dict[str, object], is_sent: bool
+) -> None:
+    with database.transaction("control_app", team_a.id) as app:
+        key = insert_key(app, team_a.id, role_id=team_a.role, **changes)
+
+    assert (find(read(client)["keys"], key) is not None) == is_sent
+
+
+def test_a_persons_key_follows_the_person(client: TestClient, database: Database, team_a: Team) -> None:
+    with database.transaction("control_app", team_a.id) as app:
+        key = insert_key(app, team_a.id, owner_kind="person", owner_user_id=team_a.person, expires_at=IN_AN_HOUR)
+        other_role = insert(app, "INSERT INTO control.roles (team_id, name) VALUES (%s, 'O') RETURNING id", team_a.id)
+
+    def find_role() -> str | None:
+        row = find(read(client)["keys"], key)
+        return None if row is None else str(row["role_id"])
+
+    assert find_role() == str(team_a.role)
+
+    change(database, "UPDATE control.team_members SET role_id = %s WHERE team_id = %s", other_role, team_a.id)
+    assert find_role() == str(other_role)
+
+    change(database, "UPDATE control.users SET disabled_at = now() WHERE id = %s", team_a.person)
+    assert find_role() is None
+
+    change(database, "UPDATE control.users SET disabled_at = NULL WHERE id = %s", team_a.person)
+    change(database, "DELETE FROM control.team_members WHERE team_id = %s", team_a.id)
+    assert find_role() is None
+
+
+def test_without_a_default_route_nothing_half_finished_is_sent(
+    client: TestClient, database: Database, team_a: Team
+) -> None:
+    """A gateway refuses a snapshot that does not fit together, so a team without a route must be left out whole."""
+    change(database, "UPDATE control.routes SET name = 'renamed' WHERE name = 'default'")
+    try:
+        snapshot = read(client)
+    finally:
+        change(database, "UPDATE control.routes SET name = 'default' WHERE name = 'renamed'")
+
+    assert find(snapshot["teams"], team_a.id) is None
+    assert find(snapshot["keys"], team_a.key) is None
+    assert find(snapshot["routes"], team_a.route) is None

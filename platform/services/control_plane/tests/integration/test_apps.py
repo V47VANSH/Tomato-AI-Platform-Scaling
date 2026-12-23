@@ -1,6 +1,7 @@
 import pytest
+from control_plane.api.service_access import ServiceAccess
 from control_plane.apps import create_internal_app, create_public_app
-from control_plane.database.connection import create_team_engine
+from control_plane.database.connection import connect
 from control_plane.settings import Settings
 from fastapi.testclient import TestClient
 
@@ -8,9 +9,11 @@ from fastapi.testclient import TestClient
 @pytest.fixture
 def internal(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     """The internal app, with a database that cannot be reached: nothing listens on port 1."""
-    monkeypatch.setenv("CONTROL_APP_DB_PASSWORD", "only-for-tests")
+    for name in ("CONTROL_APP_DB_PASSWORD", "CONTROL_PLATFORM_DB_PASSWORD", "CONTROL_SNAPSHOT_DB_PASSWORD"):
+        monkeypatch.setenv(name, "only-for-tests")
+    monkeypatch.setenv("TOMATO_GATEWAY_TOKEN", "only-for-tests")
     monkeypatch.setenv("CONTROL_PLANE_DATABASE_PORT", "1")
-    return TestClient(create_internal_app(create_team_engine(Settings())))
+    return TestClient(create_internal_app(connect(Settings()), ServiceAccess({"gateway": "only-for-tests"})))
 
 
 @pytest.fixture
@@ -29,7 +32,7 @@ def test_without_a_database_it_is_healthy_but_not_ready(internal: TestClient) ->
 
 def test_the_public_app_is_healthy_and_shows_nothing_internal(public: TestClient) -> None:
     assert public.get("/health").status_code == 200
-    for address in ("/ready", "/metrics", "/docs", "/redoc", "/openapi.json"):
+    for address in ("/ready", "/metrics", "/internal/settings", "/docs", "/redoc", "/openapi.json"):
         assert public.get(address).status_code == 404
 
 

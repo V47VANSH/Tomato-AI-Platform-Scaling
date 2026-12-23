@@ -16,10 +16,12 @@ members = ["packages/*", "services/*"]
 dev = [
   "httpx2==2.18.1", # FastAPI's test client is built on it
   "hypothesis==6.177.3", # invents test values, also ones we would not think of
+  "jsonschema==4.26.0",
   "mypy==2.5.0",
   "pytest==9.2.0",
   "pytest-cov==7.1.0",
   "ruff==0.17.8",
+  "types-jsonschema==4.26.0.20261006",
 ]
 
 [tool.mypy]

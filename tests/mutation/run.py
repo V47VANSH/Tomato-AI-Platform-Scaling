@@ -1,7 +1,7 @@
 """Test the tests: break the code in many small ways, and see whether a test notices each one.
 
 Run:  python tests/mutation/run.py go         or only some folders: go chat providers
-      python tests/mutation/run.py python
+      python tests/mutation/run.py python     or only some files: python settings service_access
       python tests/mutation/run.py sql        needs Docker
 
 A break that no test notices "survives" and is listed. It ends with 1 if there is one that ACCEPTED does not explain.
@@ -45,6 +45,7 @@ PYTHON_TARGETS = {
     f"{COMMON}/metrics.py": "packages/common/tests/unit/test_metrics.py",
     f"{COMMON}/web.py": "packages/common/tests",
     f"{CONTROL_PLANE}/settings.py": "services/control_plane/tests/unit",
+    f"{CONTROL_PLANE}/api/service_access.py": "services/control_plane/tests/unit/test_service_access.py",
 }
 
 # Breaks that change nothing anybody could notice, each with its reason.
@@ -71,7 +72,15 @@ def copy_repository(target: Path) -> None:
 def use_copy(target: Path) -> dict[str, str]:
     """An environment in which Python takes our code from the copy and not from the repository."""
     sources = [target / "platform/packages/common/src", target / "platform/services/control_plane/src"]
-    return {**os.environ, "PYTHONPATH": os.pathsep.join(str(source) for source in sources)}
+    return {
+        **os.environ,
+        "PYTHONPATH": os.pathsep.join(str(source) for source in sources),
+        # Python keeps a compiled copy of each file, and trusts it while size and second of the file are the same. Two
+        # breaks within one second would then run as one.
+        "PYTHONDONTWRITEBYTECODE": "1",
+        # Otherwise the mutation tool cannot read a test's output on Windows when it has a letter such as "ö".
+        "PYTHONUTF8": "1",
+    }
 
 
 def install_python(work: Path) -> str:
@@ -141,8 +150,10 @@ def describe_go(line: str) -> str:
 
 def test_python(work: Path) -> list[str]:
     python = install_python(work)
+    chosen = sys.argv[2:]
+    targets = [(file, tests) for file, tests in PYTHON_TARGETS.items() if not chosen or Path(file).stem in chosen]
     with ThreadPoolExecutor(COPIES_AT_ONCE) as pool:
-        results = pool.map(lambda target: test_python_file(python, work, *target), PYTHON_TARGETS.items())
+        results = pool.map(lambda target: test_python_file(python, work, *target), targets)
         return [survivor for survivors in results for survivor in survivors]
 
 
@@ -206,7 +217,7 @@ def test_sql_fault(python: str, work: Path, number: int, fault: Fault) -> str | 
 
     tests = [
         f"services/control_plane/tests/integration/database/test_{name}.py"
-        for name in ("team_isolation", "audit_log", "settings_version", "migrations")
+        for name in ("team_isolation", "audit_log", "settings_version", "snapshot", "migrations")
     ]
     result = run_module(python, copy, "pytest", "-x", "-q", "-p", "no:cacheprovider", "--tb=no", *tests)
     failed = [line.split("::")[-1] for line in result.stdout.splitlines() if line.startswith("FAILED")]

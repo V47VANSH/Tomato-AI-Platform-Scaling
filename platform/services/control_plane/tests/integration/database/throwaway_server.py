@@ -20,6 +20,7 @@ from sqlalchemy import URL
 
 REPOSITORY = Path(__file__).resolve().parents[6]
 PASSWORD = "only-for-tests"
+GATEWAY_TOKEN = "the-gateway-in-tests"
 
 
 @dataclass
@@ -41,6 +42,18 @@ class Database:
 
     def migrator_address(self) -> URL:
         return URL.create("postgresql+psycopg", MIGRATOR, PASSWORD, "127.0.0.1", self.port, self.name)
+
+
+def describe_environment(database: Database) -> dict[str, str]:
+    """The settings of a control plane that uses this database."""
+    return {
+        "CONTROL_PLANE_DATABASE_PORT": str(database.port),
+        "CONTROL_PLANE_DATABASE_NAME": database.name,
+        "CONTROL_APP_DB_PASSWORD": PASSWORD,
+        "CONTROL_PLATFORM_DB_PASSWORD": PASSWORD,
+        "CONTROL_SNAPSHOT_DB_PASSWORD": PASSWORD,
+        "TOMATO_GATEWAY_TOKEN": GATEWAY_TOKEN,
+    }
 
 
 def set_identity(connection: psycopg.Connection, team: uuid.UUID | None, person: uuid.UUID | None = None) -> None:

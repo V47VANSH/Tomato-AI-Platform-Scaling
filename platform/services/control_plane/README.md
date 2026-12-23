@@ -1,6 +1,6 @@
 # control_plane
 
-Owns all settings: teams, people, keys, models, routes. So far it has its tables, and a frame that starts, says that it is healthy and reports metrics.
+Owns all settings: teams, people, keys, models, routes. So far it has its tables, and it gives the gateways their settings.
 
 ## Files, in reading order
 
@@ -9,18 +9,24 @@ Owns all settings: teams, people, keys, models, routes. So far it has its tables
 | `src/control_plane/__main__.py` | Reads the settings and starts both apps |
 | `src/control_plane/apps.py` | The public app and the internal one |
 | `src/control_plane/settings.py` | What can be chosen at the start |
+| `src/control_plane/api/service_access.py` | Which of our services is calling, and may it use this address? |
+| `src/control_plane/api/settings_for_gateways.py` | `GET /internal/settings`: "is there something newer than what I have?" |
+| `src/control_plane/services/gateway_settings.py` | Prepares the snapshot once after each change, however many gateways ask |
+| `src/control_plane/repositories/snapshot.py` | **The SQL that decides what a gateway knows**, and what is left out |
 | [`src/control_plane/database/`](src/control_plane/database/README.md) | The tables, the rules that keep teams apart, and the database users |
 
-The code grows in layers, `api` → `services` → `domain`, as the [architecture](../../../docs/architecture-v1.md#python-and-console-structure) describes.
+The code is in layers: `api` (HTTP) → `services` (one piece of work each) → `domain` (rules without any database). `repositories` holds the SQL. Each layer calls only to the right, as the
+[architecture](../../../docs/architecture-v1.md#python-and-console-structure) describes.
 
 ## Two ports
 
 | Port | For | Addresses |
 |---|---|---|
 | 8000 | The console | `/health` |
-| 8001 | Our own services and monitoring. **Never published** ([why](../../../docs/decisions/0028-test-hooks-v1.md)) | `/health`, `/ready`, `/metrics` |
+| 8001 | Our own services and monitoring. **Never published** ([why](../../../docs/decisions/0028-test-hooks-v1.md)) | `/health`, `/ready`, `/metrics`, `/internal/settings` (only the gateway) |
 
-`/health` says that the process runs. `/ready` says that it can do its work: it reaches the database, logs in and finds the tables.
+`/health` says that the process runs. `/ready` says that it can do its work: each of its three database users can log in and finds
+the tables.
 
 ## Settings
 
@@ -30,4 +36,5 @@ The code grows in layers, `api` → `services` → `domain`, as the [architectur
 | `CONTROL_PLANE_PORT`, `CONTROL_PLANE_INTERNAL_PORT` | `8000`, `8001` |
 | `CONTROL_PLANE_LOG_LEVEL` | `INFO` |
 | `CONTROL_PLANE_DATABASE_HOST`, `_PORT`, `_NAME` | The database of `compose.yaml`: `127.0.0.1`, `5433`, `tomato` |
-| `CONTROL_APP_DB_PASSWORD` | None. It must be set |
+| `CONTROL_APP_DB_PASSWORD`, `CONTROL_PLATFORM_DB_PASSWORD`, `CONTROL_SNAPSHOT_DB_PASSWORD` | None. They must be set |
+| `TOMATO_GATEWAY_TOKEN` | None. It must be set, and the gateway needs the same one |
