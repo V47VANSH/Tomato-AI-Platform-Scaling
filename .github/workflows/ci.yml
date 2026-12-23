@@ -24,8 +24,10 @@ jobs:
         run: python3 scripts/check_docs.py
       - name: The API contract is valid
         run: uvx --from openapi-spec-validator==0.9.0 openapi-spec-validator contracts/gateway.openapi.yaml
-      - name: The event contracts are valid
-        run: uvx --from check-jsonschema==0.40.0 check-jsonschema --check-metaschema contracts/events/*.json
+      - name: The event and settings contracts are valid
+        run: uvx --from check-jsonschema==0.40.0 check-jsonschema --check-metaschema contracts/events/*.json contracts/settings.v1.schema.json
+      - name: The example of the settings follows its contract
+        run: uvx --from check-jsonschema==0.40.0 check-jsonschema --schemafile contracts/settings.v1.schema.json contracts/settings.v1.example.json
       - name: The Compose file is valid
         run: docker compose --env-file .env.example config --quiet
 

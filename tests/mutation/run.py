@@ -24,7 +24,7 @@ GREMLINS = "github.com/go-gremlins/gremlins/cmd/gremlins@v0.10.1"
 COSMIC_RAY = "cosmic-ray==8.9.0"
 
 # Folders of Go code that must be protected by the tests beside it.
-GO_FOLDERS = ["mockprovider", "chat", "providers", "resilience", "routing"]
+GO_FOLDERS = ["mockprovider", "chat", "providers", "resilience", "routing", "config", "auth"]
 
 COMMON = "packages/common/src/tomato_common"
 CONTROL_PLANE = "services/control_plane/src/control_plane"
@@ -56,7 +56,7 @@ COPIES_AT_ONCE = 4
 def copy_repository(target: Path) -> None:
     """Copy what the tests need, without installed libraries and private files."""
     ignored = shutil.ignore_patterns(".venv", "__pycache__", ".*_cache", ".env")
-    for folder in ("gateway", "platform"):
+    for folder in ("gateway", "platform", "contracts"):
         shutil.copytree(REPOSITORY / folder, target / folder, ignore=ignored)
     shutil.copy(REPOSITORY / "compose.yaml", target)
 

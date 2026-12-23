@@ -1,0 +1,151 @@
+package auth
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"tomato-ai-platform/gateway/internal/config"
+	"tomato-ai-platform/gateway/internal/providers"
+)
+
+// An invented key and its hash, worked out with another program:  printf 'tmt_AAA…' | sha256sum
+const (
+	goodKey     = "tmt_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+	goodKeyHash = "4e5214bdb6aa7f0039c22537ddaa79fff513fdea3a84d7f920ca6d8b6e15ef0e"
+)
+
+var noon = time.Date(2030, 1, 1, 12, 0, 0, 0, time.UTC)
+
+// pretendKeys holds settings with one key, and notes what it was asked for.
+type pretendKeys struct {
+	settings *config.Settings
+	err      error
+	asked    []string
+}
+
+func (keys *pretendKeys) FindKey(_ context.Context, hash string) (*config.Key, *config.Settings, error) {
+	keys.asked = append(keys.asked, hash)
+	if keys.err != nil {
+		return nil, nil, keys.err
+	}
+	return keys.settings.FindKey(hash), keys.settings, nil
+}
+
+// withKey makes settings whose only key is the good one, after a change.
+func withKey(t *testing.T, change func(key *config.KeyDocument, roles []config.RoleDocument)) *pretendKeys {
+	t.Helper()
+	text, err := os.ReadFile("../../../contracts/settings.v1.example.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	document, err := config.ReadDocument(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := &document.Keys[0]
+	key.Hash = goodKeyHash
+	change(key, document.Roles)
+	document.Keys = document.Keys[:1]
+	settings, err := config.Prepare(document, func(string) string { return "" }, func(_, _, _ string) providers.Provider { return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &pretendKeys{settings: settings}
+}
+
+func unchanged(*config.KeyDocument, []config.RoleDocument) {}
+
+func TestAGoodKey(t *testing.T) {
+	keys := withKey(t, unchanged)
+	for _, header := range []string{"Bearer " + goodKey, "bearer " + goodKey, "BEARER " + goodKey} {
+		caller, problem := Check(t.Context(), keys, header, noon)
+		if problem != nil {
+			t.Fatalf("%q is refused: %v", header, problem)
+		}
+		if caller.Settings != keys.settings || caller.Key != keys.settings.FindKey(goodKeyHash) {
+			t.Errorf("the caller is %+v", caller)
+		}
+	}
+}
+
+func TestWhatDoesNotLookLikeAKeyIsRefusedWithoutAQuestion(t *testing.T) {
+	keys := withKey(t, unchanged)
+	for _, header := range []string{
+		"", "Bearer", "Bearer ", goodKey, "Basic " + goodKey, "Bearer  " + goodKey, "Bearer " + goodKey + " ",
+		"Bearer " + goodKey + "A", "Bearer " + goodKey[:len(goodKey)-1], "Bearer sk_" + goodKey[4:], "Bearer " + goodKey[:46] + "!",
+		"Bearer x" + goodKey,
+	} {
+		_, problem := Check(t.Context(), keys, header, noon)
+		if problem == nil || problem.Status != http.StatusUnauthorized {
+			t.Errorf("%q: got %v", header, problem)
+		}
+	}
+	if len(keys.asked) != 0 {
+		t.Errorf("we looked for %v", keys.asked)
+	}
+}
+
+func TestAKeyThatDoesNotExist(t *testing.T) {
+	_, problem := Check(t.Context(), withKey(t, unchanged), "Bearer tmt_"+strings.Repeat("B", 43), noon)
+	if problem == nil || problem.Status != http.StatusUnauthorized {
+		t.Errorf("got %v", problem)
+	}
+}
+
+// Telling a good customer that the key is wrong sends people searching for a mistake they did not make.
+func TestAKeyThatCannotBeCheckedIsNotCalledWrong(t *testing.T) {
+	_, problem := Check(t.Context(), &pretendKeys{err: errors.New("no connection")}, "Bearer "+goodKey, noon)
+	if problem == nil || problem.Status != http.StatusServiceUnavailable || problem.RetryAfter != time.Second {
+		t.Errorf("got %+v", problem)
+	}
+}
+
+func TestAKeyEndsAtItsTime(t *testing.T) {
+	keys := withKey(t, func(key *config.KeyDocument, _ []config.RoleDocument) { key.ExpiresAt = &noon })
+	if _, problem := Check(t.Context(), keys, "Bearer "+goodKey, noon.Add(-1)); problem != nil {
+		t.Errorf("just before: got %v", problem)
+	}
+	if _, problem := Check(t.Context(), keys, "Bearer "+goodKey, noon); problem == nil || problem.Status != http.StatusUnauthorized {
+		t.Errorf("exactly then: got %v", problem)
+	}
+}
+
+func TestWhoMayAskModels(t *testing.T) {
+	cases := []struct {
+		name        string
+		owner       string
+		uses        []string
+		permissions []string
+		reason      string // empty: may
+	}{
+		{"an application", "application", []string{"models"}, nil, ""},
+		{"an agent, for models and tools", "agent", []string{"tools", "models"}, nil, ""},
+		{"a service, for tools only", "service", []string{"tools"}, []string{callWithOwnKey}, "not made for"},
+		{"a developer", "person", []string{"models"}, []string{callWithOwnKey}, ""},
+		{"a former developer", "person", []string{"models"}, []string{"usage.read"}, "Your role"},
+		{"a report key", "person", []string{"reports"}, []string{callWithOwnKey}, "not made for"},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			keys := withKey(t, func(key *config.KeyDocument, roles []config.RoleDocument) {
+				key.OwnerKind, key.Uses = testCase.owner, testCase.uses
+				roles[0].Permissions = testCase.permissions
+			})
+			_, problem := Check(t.Context(), keys, "Bearer "+goodKey, noon)
+			if testCase.reason == "" {
+				if problem != nil {
+					t.Errorf("refused: %v", problem)
+				}
+				return
+			}
+			if problem == nil || problem.Status != http.StatusForbidden || !strings.Contains(problem.Message, testCase.reason) {
+				t.Errorf("got %v", problem)
+			}
+		})
+	}
+}

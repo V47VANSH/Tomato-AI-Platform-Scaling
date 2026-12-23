@@ -5,6 +5,7 @@ Formats that more than one service, or the outside world, depends on. A change s
 | File | Defines |
 |---|---|
 | [gateway.openapi.yaml](gateway.openapi.yaml) | The public gateway API, the evaluators' test hooks, headers and error codes |
+| [settings.v1.schema.json](settings.v1.schema.json) | The settings snapshot, from the control plane to every gateway. The [example](settings.v1.example.json) is used by the tests of both |
 | [events/usage.v1.schema.json](events/usage.v1.schema.json) | The usage record, from the gateway to the ingester. Must never be lost |
 | [events/trace.v1.schema.json](events/trace.v1.schema.json) | The trace record, from the gateway to the ingester. May be dropped under extreme load |
 

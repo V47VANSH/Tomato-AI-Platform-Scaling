@@ -23,6 +23,8 @@ Module layout and interfaces: [architecture](../docs/architecture-v1.md#gateway-
 | [internal/providers](internal/providers/README.md) | Sends a request to a provider, and hides how providers differ |
 | [internal/resilience](internal/resilience/README.md) | What to do after a failure, and the circuit breaker |
 | [internal/routing](internal/routing/README.md) | Which models can answer a request, and in what order |
+| [internal/config](internal/config/README.md) | The settings in memory: models, routes, teams and keys |
+| [internal/auth](internal/auth/README.md) | Who is calling, and whether they may |
 
 ## Rules for the code here
 

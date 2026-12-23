@@ -1,0 +1,87 @@
+// Package auth decides who is calling and whether they may.
+package auth
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"log/slog"
+	"regexp"
+	"strings"
+	"time"
+
+	"tomato-ai-platform/gateway/internal/chat"
+	"tomato-ai-platform/gateway/internal/config"
+)
+
+const (
+	useForModels = "models"
+
+	// callWithOwnKey is what a role needs so that a person's own key works. It is the same permission as for making such a
+	// key, so a key stops when its owner could no longer make one.
+	callWithOwnKey = "development_keys.create"
+
+	tryAgainSoon = time.Second
+)
+
+// keyForm is how every key looks:  tmt_Zk3vQ8dK1mP0aXw7Lr5tYc2uBn9eHs4gJi6oVf-_qEA  (tmt_ and 32 random bytes in base64)
+var keyForm = regexp.MustCompile(`^tmt_[A-Za-z0-9_-]{43}$`)
+
+// Keys is where keys are looked up. *config.Store is one.
+type Keys interface {
+	FindKey(ctx context.Context, hash string) (*config.Key, *config.Settings, error)
+}
+
+// Caller is who sent a request, and the settings that hold for the whole of this request.
+type Caller struct {
+	Key      *config.Key
+	Settings *config.Settings
+}
+
+// Check finds the caller of a request by its header "Authorization", and refuses who may not ask a model.
+func Check(ctx context.Context, keys Keys, authorization string, now time.Time) (Caller, *chat.Error) {
+	text, isKey := readKey(authorization)
+	if !isKey {
+		return Caller{}, chat.InvalidKey() // without asking anybody, so that nonsense costs us nothing
+	}
+	key, settings, err := keys.FindKey(ctx, hashKey(text))
+	if err != nil {
+		slog.Warn("a key could not be checked", "error", err)
+		return Caller{}, chat.Unavailable("The API key could not be checked right now. It may be correct. Please try again.", tryAgainSoon)
+	}
+	if key == nil || isExpired(key, now) {
+		return Caller{}, chat.InvalidKey()
+	}
+	if problem := mayAskModels(key); problem != nil {
+		return Caller{}, problem
+	}
+	return Caller{Key: key, Settings: settings}, nil
+}
+
+// readKey takes the key out of "Bearer tmt_…". The word before it may be written in any case, as HTTP says.
+func readKey(authorization string) (key string, isKey bool) {
+	scheme, key, _ := strings.Cut(authorization, " ")
+	return key, strings.EqualFold(scheme, "Bearer") && keyForm.MatchString(key)
+}
+
+// hashKey is one-way. Whoever reads our settings learns no key. A slow hash, as for passwords, is not needed: nobody can
+// guess 32 random bytes.
+func hashKey(key string) string {
+	digest := sha256.Sum256([]byte(key))
+	return hex.EncodeToString(digest[:])
+}
+
+// isExpired also ends a key whose time runs out while we have no contact with the control plane.
+func isExpired(key *config.Key, now time.Time) bool {
+	return key.ExpiresAt != nil && !now.Before(*key.ExpiresAt)
+}
+
+func mayAskModels(key *config.Key) *chat.Error {
+	if !key.MayBeUsedFor(useForModels) {
+		return chat.PermissionDenied("This API key was not made for LLM requests.")
+	}
+	if key.OwnerKind == config.OwnedByPerson && !key.Allows(callWithOwnKey) {
+		return chat.PermissionDenied("Your role in this team does not allow LLM requests with a key of your own.")
+	}
+	return nil
+}

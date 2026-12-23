@@ -1,0 +1,60 @@
+{
+  "v": 1,
+  "version": "5f3c3d7e-0b52-4d2a-9a55-3f1b8a4b7c10",
+  "providers": [
+    { "name": "groq", "base_url": "https://api.groq.com/openai/v1", "credential_env": "GROQ_API_KEY", "is_test": false },
+    { "name": "gemini", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai", "credential_env": "GEMINI_API_KEY", "is_test": false },
+    { "name": "mock-a", "base_url": "http://mock-provider:8900/v1", "credential_env": null, "is_test": true }
+  ],
+  "models": [
+    {
+      "id": "01900000-0000-7000-8000-000000000101", "name": "groq-large", "provider": "groq", "upstream_name": "large-model",
+      "supports_tools": true, "context_window": 131072, "price_id": "01900000-0000-7000-8000-000000000201",
+      "input_price": 13000000, "output_price": 52000000, "quality": 0.8
+    },
+    {
+      "id": "01900000-0000-7000-8000-000000000102", "name": "gemini-small", "provider": "gemini", "upstream_name": "small-model",
+      "supports_tools": false, "context_window": 32768, "price_id": "01900000-0000-7000-8000-000000000202",
+      "input_price": 9000000, "output_price": 36000000, "quality": null
+    },
+    {
+      "id": "01900000-0000-7000-8000-000000000103", "name": "mock-a-ok", "provider": "mock-a", "upstream_name": "mock-ok",
+      "supports_tools": true, "context_window": 32768, "price_id": "01900000-0000-7000-8000-000000000203",
+      "input_price": 1000000, "output_price": 2000000, "quality": 0.5
+    }
+  ],
+  "routes": [
+    {
+      "id": "01900000-0000-7000-8000-000000000301", "team_id": null, "name": "default", "strategy": "cheapest",
+      "targets": [{ "model": "groq-large", "weight": 1 }, { "model": "gemini-small", "weight": 1 }]
+    },
+    {
+      "id": "01900000-0000-7000-8000-000000000302", "team_id": null, "name": "test", "strategy": "weighted",
+      "targets": [{ "model": "mock-a-ok", "weight": 1 }]
+    },
+    {
+      "id": "01900000-0000-7000-8000-000000000303", "team_id": "01900000-0000-7000-8000-000000000501", "name": "support-chat", "strategy": "best_quality",
+      "targets": [{ "model": "gemini-small", "weight": 1 }, { "model": "groq-large", "weight": 1 }]
+    }
+  ],
+  "roles": [
+    { "id": "01900000-0000-7000-8000-000000000401", "permissions": ["usage.read"] },
+    { "id": "01900000-0000-7000-8000-000000000402", "permissions": ["development_keys.create", "usage.read"] }
+  ],
+  "teams": [
+    { "id": "01900000-0000-7000-8000-000000000501", "default_route_id": "01900000-0000-7000-8000-000000000301", "is_test": false },
+    { "id": "01900000-0000-7000-8000-000000000502", "default_route_id": "01900000-0000-7000-8000-000000000302", "is_test": true }
+  ],
+  "keys": [
+    {
+      "id": "01900000-0000-7000-8000-000000000601", "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "team_id": "01900000-0000-7000-8000-000000000501", "role_id": "01900000-0000-7000-8000-000000000401",
+      "owner_kind": "application", "uses": ["models"], "expires_at": null
+    },
+    {
+      "id": "01900000-0000-7000-8000-000000000602", "hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "team_id": "01900000-0000-7000-8000-000000000502", "role_id": "01900000-0000-7000-8000-000000000402",
+      "owner_kind": "person", "uses": ["models"], "expires_at": "2099-01-01T00:00:00Z"
+    }
+  ]
+}

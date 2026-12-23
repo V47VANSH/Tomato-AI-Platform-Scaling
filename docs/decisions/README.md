@@ -55,5 +55,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0028](0028-test-hooks-v1.md) | Test hooks enter through the gateway and are fenced in | Accepted |
 | [0029](0029-whole-answers-from-streams-v1.md) | Ask every provider for a stream, also for a whole answer | Accepted |
 | [0030](0030-judging-provider-failures-v1.md) | Judge a provider's failure by its meaning, not only by its status | Accepted |
+| [0031](0031-one-settings-version-v1.md) | One version for all settings; an unknown key asks for newer settings | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

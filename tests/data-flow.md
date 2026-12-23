@@ -155,3 +155,27 @@ Tests are in `gateway/internal/routing/`.
 | Weights, also 0 | weighted: the shares of 20,000 sessions | `WeightsBecomeShares` |
 | The session | The same model every time, also after another model leaves | `ASessionKeepsItsModel` |
 | The team's own order | Every tie | in each of the tests above |
+
+## The settings
+
+Tests are in `gateway/internal/config/`.
+
+| Set | Used | Test |
+|---|---|---|
+| By the control plane, any field of the contract | The gateway's memory | `document_test.go`: the example of the contract, read and written again, is the same |
+| By the control plane, not fitting together, in seven ways | The last good settings stay; at the start, there are none | `prepare_test.go`, `BadSettingsNeverReplaceGoodOnes`, `BadSettingsAtTheStart` |
+| A provider's key: present, missing, not needed | Whether its models exist | `prepare_test.go` |
+| A route's team: own, another's, none | Finding a route by name | `ATeamFindsItsOwnRoutesAndTheSharedOnes`, `ATeamsOwnRouteHidesASharedOneWithTheSameName` |
+| A key made a moment ago: before, during and after a question to the control plane | Finding it | `store_test.go` |
+| The version we have | The question for a newer one | `control_plane_test.go`, `AKeyMadeAMomentAgoIsFound` |
+
+## An API key
+
+Tests are in `gateway/internal/auth/`.
+
+| Set | Used | Test |
+|---|---|---|
+| In the header, in twelve wrong forms | A 401, without asking the control plane | `WhatDoesNotLookLikeAKeyIsRefusedWithoutAQuestion` |
+| In the header; the control plane cannot be asked | A 503, never a 401 | `AKeyThatCannotBeCheckedIsNotCalledWrong` |
+| Its end: a billionth of a second before, and at it | Whether it works | `AKeyEndsAtItsTime` |
+| Its uses, its owner's kind and role | Whether it may ask a model | `WhoMayAskModels` |

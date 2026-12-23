@@ -1,0 +1,20 @@
+# config
+
+Holds the settings that the control plane prepares, ready to be looked up. A request finds its key, team, route and models here without waiting for anybody.
+
+| File, in reading order | Job |
+|---|---|
+| `document.go` | The settings as they travel, field by field as in the [contract](../../../contracts/settings.v1.schema.json) |
+| `settings.go` | The same, ready for use: what a key, a team, a route and a model are |
+| `prepare.go` | Turns the first into the second, and refuses what does not fit together |
+| `store.go` | Holds the newest settings, and gets newer ones |
+| `control_plane.go` | Asks the control plane |
+
+## Worth knowing
+
+- **Settings never change. They are replaced.** A request takes one version at its beginning and keeps it to its end.
+- **An unknown key asks for newer settings first**, because it may have been made a moment ago ([decision](../../../docs/decisions/0031-one-settings-version-v1.md)).
+- **"I could not check" is not "wrong".** `FindKey` returns an error for the first and an empty key for the second.
+- **A provider without a key in our environment is switched off**, together with its models. The rest works.
+
+The tests use the example of the contract, and so do those of the control plane. If the two ever disagree about a field, one of them fails.

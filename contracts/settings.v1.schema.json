@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tomato.example/contracts/settings.v1",
+  "title": "Settings snapshot v1",
+  "description": "Everything the gateway needs to know about providers, models, routes, teams and keys. The control plane prepares it, and each gateway holds the newest one in memory. What must not be used is left out: switched-off providers and models, disabled teams, revoked and expired keys.",
+  "type": "object",
+  "required": ["v", "version", "providers", "models", "routes", "roles", "teams", "keys"],
+  "additionalProperties": false,
+  "properties": {
+    "v": { "const": 1 },
+    "version": {
+      "$ref": "#/$defs/id",
+      "description": "A new random one after every change. Two snapshots with the same version are the same"
+    },
+    "providers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "base_url", "credential_env", "is_test"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "$ref": "#/$defs/name", "description": "What the chaos header accepts" },
+          "base_url": { "type": "string", "description": "Ends before /chat/completions" },
+          "credential_env": {
+            "type": ["string", "null"],
+            "description": "The environment variable of the gateway that holds the key, never the key. If that variable is empty, the provider is switched off. Null means that the provider needs no key"
+          },
+          "is_test": { "type": "boolean", "description": "Only test teams may use it" }
+        }
+      }
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "provider", "upstream_name", "supports_tools", "context_window", "price_id", "input_price", "output_price", "quality"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "$ref": "#/$defs/name", "description": "What callers send" },
+          "provider": { "$ref": "#/$defs/name" },
+          "upstream_name": { "type": "string", "description": "What the provider calls it" },
+          "supports_tools": { "type": "boolean" },
+          "context_window": { "type": "integer", "minimum": 1, "description": "Tokens of question and answer together" },
+          "price_id": { "$ref": "#/$defs/id" },
+          "input_price": { "$ref": "#/$defs/price" },
+          "output_price": { "$ref": "#/$defs/price" },
+          "quality": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "Null when nobody has measured it" }
+        }
+      }
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "team_id", "name", "strategy", "targets"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "team_id": {
+            "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }],
+            "description": "Null for a route that all teams share"
+          },
+          "name": { "type": "string", "minLength": 1 },
+          "strategy": { "enum": ["cheapest", "fastest", "best_quality", "weighted"] },
+          "targets": {
+            "type": "array",
+            "description": "In the order that the team chose",
+            "items": {
+              "type": "object",
+              "required": ["model", "weight"],
+              "additionalProperties": false,
+              "properties": {
+                "model": { "$ref": "#/$defs/name" },
+                "weight": { "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "permissions"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "permissions": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "teams": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "default_route_id", "is_test"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "default_route_id": { "$ref": "#/$defs/id", "description": "Used for every name that we do not know, such as auto" },
+          "is_test": { "type": "boolean", "description": "Made by the evaluators' test hook" }
+        }
+      }
+    },
+    "keys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "hash", "team_id", "role_id", "owner_kind", "uses", "expires_at"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the key" },
+          "team_id": { "$ref": "#/$defs/id" },
+          "role_id": { "$ref": "#/$defs/id", "description": "For a person's key, the role that this person has in the team now" },
+          "owner_kind": { "enum": ["application", "person", "agent", "service"] },
+          "uses": { "type": "array", "items": { "enum": ["models", "tools", "agents", "customer_passes", "reports"] } },
+          "expires_at": { "type": ["string", "null"], "format": "date-time" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "format": "uuid" },
+    "name": { "type": "string", "minLength": 1 },
+    "price": { "type": "integer", "minimum": 0, "description": "For a million tokens, in micro-rupees: ₹1 is 1,000,000" }
+  }
+}
