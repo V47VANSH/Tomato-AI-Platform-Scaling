@@ -12,6 +12,7 @@ from control_plane.api.service_access import ServiceAccess
 from control_plane.apps import create_internal_app
 from control_plane.database.connection import connect
 from control_plane.database.migrate import migrate_forwards
+from control_plane.services.gateway_settings import GatewaySettings
 from control_plane.settings import Settings
 from fastapi.testclient import TestClient
 
@@ -59,7 +60,9 @@ def database(server_port: int) -> Database:
 def client(database: Database, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     for name, value in describe_environment(database).items():
         monkeypatch.setenv(name, value)
-    app = create_internal_app(connect(Settings()), ServiceAccess({"gateway": GATEWAY_TOKEN, "agents": "another"}))
+    connections = connect(Settings())
+    access = ServiceAccess({"gateway": GATEWAY_TOKEN, "agents": "another"})
+    app = create_internal_app(connections, access, GatewaySettings(connections.snapshot))
     with TestClient(app) as client:
         yield client
 

@@ -57,5 +57,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0030](0030-judging-provider-failures-v1.md) | Judge a provider's failure by its meaning, not only by its status | Accepted |
 | [0031](0031-one-settings-version-v1.md) | One version for all settings; an unknown key asks for newer settings | Accepted |
 | [0032](0032-named-model-has-a-fallback-v1.md) | A model asked for by name also has a fallback | Accepted |
+| [0033](0033-copies-of-the-settings-v1.md) | How new settings and broken models reach every gateway | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

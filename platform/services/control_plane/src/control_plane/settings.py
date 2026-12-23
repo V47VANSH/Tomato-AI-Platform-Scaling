@@ -2,8 +2,10 @@
 
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from control_plane.domain.sealing import read_key
 
 
 class Settings(BaseSettings):
@@ -48,3 +50,15 @@ class Settings(BaseSettings):
 
     # What the gateway proves itself with. The gateway reads the same variable.
     gateway_token: SecretStr = Field(validation_alias="TOMATO_GATEWAY_TOKEN", min_length=1)
+
+    # Where gateways hear that settings have changed. Secret, because an address can hold a password.
+    redis_url: SecretStr = Field(default=SecretStr("redis://127.0.0.1:6380/0"), validation_alias="REDIS_LIMITS_URL")
+
+    # Seals the copy of the settings in Redis. The gateway opens it with the same key.
+    encryption_key: SecretStr = Field(validation_alias="TOMATO_ENCRYPTION_KEY")
+
+    @field_validator("encryption_key")
+    @classmethod
+    def check_encryption_key(cls, value: SecretStr) -> SecretStr:
+        read_key(value.get_secret_value())  # a wrong one stops the start, and not the first change of a setting
+        return value

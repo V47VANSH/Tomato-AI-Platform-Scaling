@@ -13,6 +13,8 @@ Owns all settings: teams, people, keys, models, routes. So far it has its tables
 | `src/control_plane/api/settings_for_gateways.py` | `GET /internal/settings`: "is there something newer than what I have?" |
 | `src/control_plane/services/gateway_settings.py` | Prepares the snapshot once after each change, however many gateways ask |
 | `src/control_plane/repositories/snapshot.py` | **The SQL that decides what a gateway knows**, and what is left out |
+| `src/control_plane/services/announcer.py` | **Tells the gateways within a second that settings have changed** |
+| `src/control_plane/repositories/settings_in_redis.py`, `domain/sealing.py` | The copy in Redis, encrypted so that nobody can read or change it |
 | `src/control_plane/catalog/real.toml` | **The providers, models, prices and routes of a new installation**, each price with its source. `test.toml` holds the pretend ones |
 | `src/control_plane/domain/catalog.py`, `services/catalog.py`, `repositories/catalog.py` | Read these files, turn dollars into rupees, and add what does not exist yet |
 | `src/control_plane/domain/keys.py`, `services/teams.py`, `repositories/teams.py` | How a key is made; creating teams, giving and revoking keys |
@@ -54,6 +56,8 @@ A key is printed once and stored only as a hash. A revoked key never works again
 | `CONTROL_PLANE_DATABASE_HOST`, `_PORT`, `_NAME` | The database of `compose.yaml`: `127.0.0.1`, `5433`, `tomato` |
 | `CONTROL_APP_DB_PASSWORD`, `CONTROL_PLATFORM_DB_PASSWORD`, `CONTROL_SNAPSHOT_DB_PASSWORD` | None. They must be set |
 | `TOMATO_GATEWAY_TOKEN` | None. It must be set, and the gateway needs the same one |
+| `TOMATO_ENCRYPTION_KEY` | None. It must be set, 32 bytes in base64, and the gateway needs the same one |
+| `REDIS_LIMITS_URL` | The Redis of `compose.yaml`: `redis://127.0.0.1:6380/0` |
 | `TOMATO_EVAL_HOOKS`, `TOMATO_EVAL_ROUTE` | `0`: no test hook. The shared route of its teams: `default`. The gateway needs the same two |
 | `CONTROL_PLANE_EVAL_TEAMS_PER_MINUTE`, `_PER_DAY`, `_PER_DAY_IN_TOTAL` | `60` and `300` from one address, `1000` in total |
 | `CONTROL_PLANE_EVAL_DEFAULT_RPM`, `CONTROL_PLANE_EVAL_DEFAULT_BUDGET_INR` | `600`, `100`: what a test team gets if its creator asked for nothing |

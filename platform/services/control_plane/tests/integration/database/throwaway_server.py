@@ -1,9 +1,10 @@
-"""A Postgres server only for these tests. It starts empty, lives in memory and disappears at the end.
+"""A Postgres and a Redis server only for these tests. They start empty, live in memory and disappear at the end.
 
 The tests log in as each real database user, so they need passwords, and a server whose users they may change. That is
 why they do not use the databases of compose.yaml.
 """
 
+import base64
 import re
 import subprocess
 import time
@@ -16,11 +17,15 @@ from pathlib import Path
 import psycopg
 import pytest
 from control_plane.database.users import MIGRATOR, SERVICES, password_variable, prepare_server
+from redis import Redis
+from redis.backoff import ConstantBackoff
+from redis.retry import Retry
 from sqlalchemy import URL
 
 REPOSITORY = Path(__file__).resolve().parents[6]
 PASSWORD = "only-for-tests"
 GATEWAY_TOKEN = "the-gateway-in-tests"
+ENCRYPTION_KEY = base64.b64encode(b"k" * 32).decode()
 
 
 @dataclass
@@ -53,6 +58,7 @@ def describe_environment(database: Database) -> dict[str, str]:
         "CONTROL_PLATFORM_DB_PASSWORD": PASSWORD,
         "CONTROL_SNAPSHOT_DB_PASSWORD": PASSWORD,
         "TOMATO_GATEWAY_TOKEN": GATEWAY_TOKEN,
+        "TOMATO_ENCRYPTION_KEY": ENCRYPTION_KEY,
     }
 
 
@@ -69,7 +75,7 @@ def run_server() -> Iterator[int]:
     """Start the server, give its port, and stop it at the end."""
     container = docker(
         *("run", "--detach", "--rm", "--publish", "127.0.0.1::5432", "--tmpfs", "/var/lib/postgresql/data"),
-        *("--env", f"POSTGRES_PASSWORD={PASSWORD}", read_postgres_image(), "-c", "fsync=off"),
+        *("--env", f"POSTGRES_PASSWORD={PASSWORD}", read_image("pgvector/pgvector"), "-c", "fsync=off"),
     )
     try:
         port = int(docker("port", container, "5432").rsplit(":", 1)[1])
@@ -79,10 +85,22 @@ def run_server() -> Iterator[int]:
         docker("stop", "--time", "1", container)
 
 
-def read_postgres_image() -> str:
+@contextmanager
+def run_redis() -> Iterator[int]:
+    container = docker("run", "--detach", "--rm", "--publish", "127.0.0.1::6379", read_image("redis"))
+    try:
+        port = int(docker("port", container, "6379").rsplit(":", 1)[1])
+        with Redis(port=port, retry=Retry(ConstantBackoff(0.2), 100)) as redis:
+            redis.ping()  # tries again until the server is up
+        yield port
+    finally:
+        docker("stop", "--time", "1", container)
+
+
+def read_image(name: str) -> str:
     """Use the version that compose.yaml names, so that tests and services never differ."""
-    # "    image: pgvector/pgvector:1.0.0-pg17-bookworm"  ->  "pgvector/pgvector:1.0.0-pg17-bookworm"
-    match = re.search(r"image: (pgvector/\S+)", (REPOSITORY / "compose.yaml").read_text(encoding="utf-8"))
+    # "    image: redis:8.6-alpine"  ->  "redis:8.6-alpine"
+    match = re.search(rf"image: ({name}:\S+)", (REPOSITORY / "compose.yaml").read_text(encoding="utf-8"))
     assert match is not None
     return match[1]
 

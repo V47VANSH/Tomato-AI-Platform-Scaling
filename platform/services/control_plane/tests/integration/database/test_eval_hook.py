@@ -14,6 +14,7 @@ from control_plane.database.migrate import migrate_forwards
 from control_plane.domain.eval_team import EvalLimits
 from control_plane.services.catalog import add_missing, read_test_catalog
 from control_plane.services.eval_teams import EvalTeams
+from control_plane.services.gateway_settings import GatewaySettings
 from control_plane.settings import Settings
 from fastapi.testclient import TestClient
 
@@ -21,6 +22,7 @@ from .throwaway_server import GATEWAY_TOKEN, Database, create_database, describe
 
 TOKEN = {"Authorization": f"Bearer {GATEWAY_TOKEN}"}
 LIMITS = EvalLimits(per_minute=3, per_day=5, per_day_in_total=7, default_rpm=600, default_budget_inr=100)
+ONLY_THE_GATEWAY = ServiceAccess({"gateway": GATEWAY_TOKEN})
 ADDRESS = "/internal/eval/team"
 
 
@@ -46,7 +48,8 @@ def client(database: Database, monkeypatch: pytest.MonkeyPatch) -> Iterator[Test
     asyncio.run(fill_catalog())
     connections = connect(Settings())
     hook = EvalTeams(connections.platform, LIMITS, "test")
-    with TestClient(create_internal_app(connections, ServiceAccess({"gateway": GATEWAY_TOKEN}), hook)) as client:
+    settings = GatewaySettings(connections.snapshot)
+    with TestClient(create_internal_app(connections, ONLY_THE_GATEWAY, settings, hook)) as client:
         yield client
 
 
@@ -191,7 +194,8 @@ def test_only_the_gateway_may_ask(client: TestClient) -> None:
 
 
 def test_switched_off_there_is_no_such_address(client: TestClient, database: Database) -> None:
-    app = create_internal_app(connect(Settings()), ServiceAccess({"gateway": GATEWAY_TOKEN}))
+    connections = connect(Settings())
+    app = create_internal_app(connections, ONLY_THE_GATEWAY, GatewaySettings(connections.snapshot))
 
     answer = TestClient(app).post(ADDRESS, headers={**TOKEN, "X-Caller-Address": "203.0.113.7"})
 

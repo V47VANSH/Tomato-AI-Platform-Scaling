@@ -19,7 +19,9 @@ def create_public_app() -> FastAPI:
     return create_app("Tomato control plane")
 
 
-def create_internal_app(database: Database, access: ServiceAccess, eval_teams: EvalTeams | None = None) -> FastAPI:
+def create_internal_app(
+    database: Database, access: ServiceAccess, settings: GatewaySettings, eval_teams: EvalTeams | None = None
+) -> FastAPI:
     """For our own services and monitoring only. Without eval_teams, the address of the test hook does not exist."""
     app = create_app("Tomato control plane, internal")
     add_metrics_page(app)
@@ -32,7 +34,7 @@ def create_internal_app(database: Database, access: ServiceAccess, eval_teams: E
         return JSONResponse({"status": "not ready"}, status_code=503)
 
     app.add_api_route("/ready", say_ready, methods=["GET"])
-    app.include_router(settings_for_gateways.create_router(GatewaySettings(database.snapshot), access))
+    app.include_router(settings_for_gateways.create_router(settings, access))
     if eval_teams is not None:
         app.include_router(eval_hook.create_router(eval_teams, access))
     return app

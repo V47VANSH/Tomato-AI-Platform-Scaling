@@ -10,6 +10,7 @@ import urllib.request
 
 import psycopg
 from control_plane.database.users import allow_login, create_user
+from redis import Redis
 
 from .throwaway_server import GATEWAY_TOKEN, PASSWORD, Database, describe_environment
 
@@ -19,7 +20,7 @@ SERVICE_PASSWORDS = {
 
 
 def environment_with(changes: dict[str, str]) -> dict[str, str]:
-    ours = ("CONTROL_", "DATABASE_URL", "MIGRATOR_", "TOMATO_", "MOCK_")
+    ours = ("CONTROL_", "DATABASE_URL", "MIGRATOR_", "TOMATO_", "MOCK_", "REDIS_")
     return {name: value for name, value in os.environ.items() if not name.startswith(ours)} | changes
 
 
@@ -105,11 +106,24 @@ def wait_for(address: str) -> None:
             time.sleep(0.1)
 
 
-def test_the_service_runs_on_two_ports(database: Database) -> None:
+def wait_for_copy(redis_port: int) -> bytes:
+    deadline = time.monotonic() + 10
+    with Redis(port=redis_port, db=1) as redis:
+        while time.monotonic() < deadline:
+            copy = redis.get("tomato:settings")
+            if copy is not None:
+                assert isinstance(copy, bytes)
+                return copy
+            time.sleep(0.05)
+    raise AssertionError("no copy of the settings arrives in Redis")
+
+
+def test_the_service_runs_on_two_ports_and_puts_its_settings_into_redis(database: Database, redis_port: int) -> None:
     public, internal = find_free_port(), find_free_port()
     settings = {
         "CONTROL_PLANE_PORT": str(public),
         "CONTROL_PLANE_INTERNAL_PORT": str(internal),
+        "REDIS_LIMITS_URL": f"redis://127.0.0.1:{redis_port}/1",
         **describe_environment(database),
     }
     service = subprocess.Popen(  # noqa: S603
@@ -123,11 +137,13 @@ def test_the_service_runs_on_two_ports(database: Database) -> None:
         wait_for(f"http://127.0.0.1:{internal}/health")
         wait_for(f"http://127.0.0.1:{public}/health")
         answers = [read_status(f"http://127.0.0.1:{port}/ready") for port in (public, internal)]
+        copy = wait_for_copy(redis_port)
     finally:
         service.terminate()
         output, _ = service.communicate(timeout=20)
 
     assert answers == [404, 200], output
+    assert copy.startswith(b"tomato-settings-1")
     assert PASSWORD not in output
     assert GATEWAY_TOKEN not in output
 

@@ -6,12 +6,18 @@ import pytest
 from control_plane.database.migrate import migrate_forwards
 
 from .teams import Team, create_team
-from .throwaway_server import Database, create_database, run_server
+from .throwaway_server import Database, create_database, run_redis, run_server
 
 
 @pytest.fixture(scope="session")
 def server_port() -> Iterator[int]:
     with run_server() as port:
+        yield port
+
+
+@pytest.fixture(scope="session")
+def redis_port() -> Iterator[int]:
+    with run_redis() as port:
         yield port
 
 

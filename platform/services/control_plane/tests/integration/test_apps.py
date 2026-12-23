@@ -1,7 +1,10 @@
+import base64
+
 import pytest
 from control_plane.api.service_access import ServiceAccess
 from control_plane.apps import create_internal_app, create_public_app
 from control_plane.database.connection import connect
+from control_plane.services.gateway_settings import GatewaySettings
 from control_plane.settings import Settings
 from fastapi.testclient import TestClient
 
@@ -13,7 +16,10 @@ def internal(monkeypatch: pytest.MonkeyPatch) -> TestClient:
         monkeypatch.setenv(name, "only-for-tests")
     monkeypatch.setenv("TOMATO_GATEWAY_TOKEN", "only-for-tests")
     monkeypatch.setenv("CONTROL_PLANE_DATABASE_PORT", "1")
-    return TestClient(create_internal_app(connect(Settings()), ServiceAccess({"gateway": "only-for-tests"})))
+    monkeypatch.setenv("TOMATO_ENCRYPTION_KEY", base64.b64encode(b"k" * 32).decode())
+    database = connect(Settings())
+    access = ServiceAccess({"gateway": "only-for-tests"})
+    return TestClient(create_internal_app(database, access, GatewaySettings(database.snapshot)))
 
 
 @pytest.fixture

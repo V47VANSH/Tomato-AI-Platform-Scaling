@@ -1,5 +1,6 @@
 """What the test hook accepts, and when it says "enough"."""
 
+import base64
 from decimal import Decimal
 
 import pytest
@@ -102,6 +103,7 @@ def test_the_hook_exists_only_when_it_is_switched_on(monkeypatch: pytest.MonkeyP
     for secret in ("CONTROL_APP_DB_PASSWORD", "CONTROL_PLATFORM_DB_PASSWORD", "CONTROL_SNAPSHOT_DB_PASSWORD"):
         monkeypatch.setenv(secret, "only-for-tests")
     monkeypatch.setenv("TOMATO_GATEWAY_TOKEN", "only-for-tests")
+    monkeypatch.setenv("TOMATO_ENCRYPTION_KEY", base64.b64encode(b"k" * 32).decode())
     monkeypatch.delenv("TOMATO_EVAL_HOOKS", raising=False)
     if name is not None:
         monkeypatch.setenv(name, "1")

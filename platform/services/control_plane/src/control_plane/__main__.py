@@ -12,7 +12,11 @@ from control_plane.api.service_access import ServiceAccess
 from control_plane.apps import create_internal_app, create_public_app
 from control_plane.database.connection import Database, connect
 from control_plane.domain.eval_team import EvalLimits
+from control_plane.domain.sealing import read_key
+from control_plane.repositories.settings_in_redis import SettingsInRedis, connect_redis
+from control_plane.services.announcer import Announcer
 from control_plane.services.eval_teams import EvalTeams
+from control_plane.services.gateway_settings import GatewaySettings
 from control_plane.settings import Settings
 
 
@@ -27,18 +31,24 @@ def main() -> None:
 
 
 async def serve(settings: Settings) -> None:
-    """Run both apps in one process until it is told to stop."""
+    """Run both apps in one process until it is told to stop, and announce new settings meanwhile."""
     database = connect(settings)
+    redis = connect_redis(settings.redis_url.get_secret_value())
+    gateway_settings = GatewaySettings(database.snapshot)
+    sealed_copy = SettingsInRedis(redis, read_key(settings.encryption_key.get_secret_value()))
     access = ServiceAccess({"gateway": settings.gateway_token.get_secret_value()})
     public = create_server(create_public_app(), settings.host, settings.port)
     internal = create_server(
-        create_internal_app(database, access, create_eval_teams(settings, database)),
+        create_internal_app(database, access, gateway_settings, create_eval_teams(settings, database)),
         settings.host,
         settings.internal_port,
     )
+    announcing = asyncio.create_task(Announcer(gateway_settings, sealed_copy).run())
     try:
         await asyncio.gather(public.serve(), internal.serve())
     finally:
+        announcing.cancel()
+        await redis.aclose()
         await database.close()
 
 

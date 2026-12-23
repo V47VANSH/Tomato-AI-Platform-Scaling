@@ -1,3 +1,5 @@
+import base64
+
 import pytest
 from control_plane.__main__ import create_server
 from control_plane.apps import create_public_app
@@ -10,6 +12,7 @@ def test_each_engine_uses_the_settings_and_its_own_limited_user(monkeypatch: pyt
     monkeypatch.setenv("CONTROL_PLATFORM_DB_PASSWORD", "password-2")
     monkeypatch.setenv("CONTROL_SNAPSHOT_DB_PASSWORD", "password-3")
     monkeypatch.setenv("TOMATO_GATEWAY_TOKEN", "a-token")
+    monkeypatch.setenv("TOMATO_ENCRYPTION_KEY", base64.b64encode(b"k" * 32).decode())
     monkeypatch.setenv("CONTROL_PLANE_DATABASE_HOST", "a-host")
     monkeypatch.setenv("CONTROL_PLANE_DATABASE_PORT", "7000")
     monkeypatch.setenv("CONTROL_PLANE_DATABASE_NAME", "a-database")

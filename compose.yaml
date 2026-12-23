@@ -78,6 +78,8 @@ services:
       CONTROL_PLATFORM_DB_PASSWORD: ${CONTROL_PLATFORM_DB_PASSWORD}
       CONTROL_SNAPSHOT_DB_PASSWORD: ${CONTROL_SNAPSHOT_DB_PASSWORD}
       TOMATO_GATEWAY_TOKEN: ${TOMATO_GATEWAY_TOKEN:?copy it from .env.example to .env}
+      TOMATO_ENCRYPTION_KEY: ${TOMATO_ENCRYPTION_KEY:?copy it from .env.example to .env}
+      REDIS_LIMITS_URL: redis://redis:6379/0
       TOMATO_EVAL_HOOKS: ${TOMATO_EVAL_HOOKS:-0}
       TOMATO_EVAL_ROUTE: ${TOMATO_EVAL_ROUTE:-default}
     ports:
@@ -85,6 +87,8 @@ services:
     depends_on:
       prepare-database:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
     healthcheck:
       # Python, because this image has no program for web requests. A 503 counts as a failure.
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8001/ready', timeout=3)"]

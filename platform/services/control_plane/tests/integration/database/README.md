@@ -1,6 +1,6 @@
 # Database tests
 
-They need Docker. Each run starts its own empty Postgres in memory, of the version in `compose.yaml`, and removes it at the end. Your local data is
+They need Docker. Each run starts its own empty Postgres in memory, and a Redis for the few tests that need one, of the versions in `compose.yaml`, and removes them at the end. Your local data is
 not touched.
 
 | File | Proves that |
@@ -9,6 +9,7 @@ not touched.
 | `test_audit_log.py` | The audit log can only grow, and every later change shows |
 | `test_settings_version.py` | Every change to a setting gives a new version, and a team cannot pass its cap |
 | `test_snapshot.py` | A gateway is told exactly what it may use: no revoked key, no disabled team, nothing half finished |
+| `test_announcing.py` | A change reaches Redis: the message, and a sealed copy in which a revoked key is missing |
 | `test_catalog.py` | A new installation gets its models once, and what an admin changed stays |
 | `test_operate.py` | An operator can create a team and a key and revoke it, and the audit log knows |
 | `test_eval_hook.py` | The test hook creates what was asked for, and its limits hold, also when all come at once |

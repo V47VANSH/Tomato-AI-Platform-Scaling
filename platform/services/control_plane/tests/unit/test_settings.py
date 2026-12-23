@@ -1,3 +1,5 @@
+import base64
+
 import pytest
 from control_plane.settings import Settings
 from pydantic import ValidationError
@@ -9,12 +11,14 @@ SECRETS = [
     "CONTROL_SNAPSHOT_DB_PASSWORD",
     "TOMATO_GATEWAY_TOKEN",
 ]
+KEY = base64.b64encode(b"value-of-the-encryption-key-abcd").decode()
 
 
 @pytest.fixture(autouse=True)
 def set_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in SECRETS:
         monkeypatch.setenv(name, f"value-of-{name}")
+    monkeypatch.setenv("TOMATO_ENCRYPTION_KEY", KEY)
 
 
 def test_by_default_only_this_computer_can_reach_it() -> None:
@@ -28,6 +32,7 @@ def test_the_default_database_is_the_one_of_compose_yaml() -> None:
 
     database = (settings.database_host, settings.database_port, settings.database_name)
     assert database == ("127.0.0.1", 5433, "tomato")
+    assert settings.redis_url.get_secret_value() == "redis://127.0.0.1:6380/0"
 
 
 def test_even_a_very_short_secret_is_passed_on(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -76,5 +81,20 @@ def test_it_does_not_start_without_a_secret(monkeypatch: pytest.MonkeyPatch, nam
         Settings()
 
 
-def test_a_secret_is_not_printed_by_mistake() -> None:
-    assert "value-of-" not in repr(Settings())
+@pytest.mark.parametrize("given", ["", "not base64!", base64.b64encode(b"too short").decode()])
+def test_it_does_not_start_with_a_wrong_encryption_key(monkeypatch: pytest.MonkeyPatch, given: str) -> None:
+    monkeypatch.setenv("TOMATO_ENCRYPTION_KEY", given)
+
+    with pytest.raises(ValidationError, match="TOMATO_ENCRYPTION_KEY") as error:
+        Settings()
+
+    assert given == "" or given not in str(error.value)
+
+
+def test_a_secret_is_not_printed_by_mistake(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("REDIS_LIMITS_URL", "redis://:value-of-a-password@redis:6379/0")
+
+    printed = repr(Settings())
+
+    assert "value-of-" not in printed
+    assert KEY not in printed
