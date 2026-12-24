@@ -180,6 +180,21 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | After a failure, all waiting lines go into a new file | Half a line may be in the old one. A line that is there twice does no harm, because the ledger takes a request only once | `internal/journal/journal.go` |
 | The gateway does not start without a folder for it | Better to learn this at the start than with the first money | `internal/journal/journal.go` |
 
+## The ingester
+
+| Choice | Why | Where |
+|---|---|---|
+| `pgx` talks to Postgres | Go's standard library has no driver for it. This one is the most used, and needs nothing else | `go.mod` |
+| 500 usage records or 100 traces in one transaction | A trace has up to 35 KB, so 100 are a few MB at most | `internal/ingester/run.go` |
+| It waits 200 ms between two deliveries that are not full | Otherwise every single request would be a transaction. Nobody looks at a dashboard five times a second | `internal/ingester/mover.go` |
+| A record that Postgres refuses for its content is put aside; after any other error all are tried again | "The value is impossible" stays true for ever. "The database is away" does not | `internal/ingester/database.go` |
+| A delivery that has begun is finished before the ingester stops | Otherwise its records would wait a minute until another one takes them over | `internal/ingester/mover.go` |
+| Which record of 500 is wrong is found by storing them one by one | It happens hardly ever, and then the simplest way is good enough | `internal/ingester/mover.go` |
+| The letter with the number 0 becomes `�` in a trace | JSON allows it and Postgres refuses it. A caller could make all their traces disappear with it | `internal/records/trace.go` |
+| It waits at most 5 seconds for a table that somebody else holds | The records are safe in Redis. A waiting transaction would hold up others in turn | `internal/ingester/database.go` |
+| The gateways' token for the journal is not the one for the control plane | Otherwise the ingester would know a token that can create teams | `.env.example` |
+| Records from the journal go to the ledger and not into the counters | They come five minutes late and are nearly always doubles. Only the ledger can tell | `internal/journal/handover.go` |
+
 ## Tests and tools
 
 | Choice | Why | Where |

@@ -9,10 +9,20 @@ import (
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
-// The gateway and the ingester could both be changed in the same wrong way, and would still understand each other. So the
-// shape is held against the contract.
-func TestARecordFollowsTheContract(t *testing.T) {
-	file, err := os.Open("../../../contracts/events/usage.v1.schema.json")
+func TestAUsageRecordFollowsTheContract(t *testing.T) {
+	const id = "01890a5d-ac96-774b-bcce-b302099a8057"
+	key := id
+	expectContract(t, "usage.v1.schema.json", map[string]any{
+		"with a key":                Usage{Format: UsageFormat, RequestID: id, TeamID: id, KeyID: &key, ModelID: id, PriceID: id, InputTokens: 1, OutputTokens: 2, Cost: 3, OccurredAt: time.Now()},
+		"from the console, nothing": Usage{Format: UsageFormat, RequestID: id, TeamID: id, ModelID: id, PriceID: id, IsEstimated: true, OccurredAt: time.Now().UTC()},
+	})
+}
+
+// expectContract holds records against a file in contracts/events. The gateway and the ingester could both be changed in
+// the same wrong way, and would still understand each other.
+func expectContract(t *testing.T, name string, examples map[string]any) {
+	t.Helper()
+	file, err := os.Open("../../../contracts/events/" + name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,17 +33,12 @@ func TestARecordFollowsTheContract(t *testing.T) {
 	}
 	compiler := jsonschema.NewCompiler()
 	compiler.AssertFormat() // an id must really be a UUID
-	if err := compiler.AddResource("usage.json", contract); err != nil {
+	if err := compiler.AddResource("contract.json", contract); err != nil {
 		t.Fatal(err)
 	}
-	schema := compiler.MustCompile("usage.json")
+	schema := compiler.MustCompile("contract.json")
 
-	const id = "01890a5d-ac96-774b-bcce-b302099a8057"
-	key := id
-	for name, record := range map[string]Usage{
-		"with a key":                {Format: UsageFormat, RequestID: id, TeamID: id, KeyID: &key, ModelID: id, PriceID: id, InputTokens: 1, OutputTokens: 2, Cost: 3, OccurredAt: time.Now()},
-		"from the console, nothing": {Format: UsageFormat, RequestID: id, TeamID: id, ModelID: id, PriceID: id, IsEstimated: true, OccurredAt: time.Now().UTC()},
-	} {
+	for example, record := range examples {
 		text, err := json.Marshal(record)
 		if err != nil {
 			t.Fatal(err)
@@ -43,7 +48,7 @@ func TestARecordFollowsTheContract(t *testing.T) {
 			t.Fatal(err)
 		}
 		if err := schema.Validate(value); err != nil {
-			t.Errorf("%s: %v", name, err)
+			t.Errorf("%s: %v", example, err)
 		}
 	}
 }

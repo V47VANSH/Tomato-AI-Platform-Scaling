@@ -35,7 +35,10 @@ x-gateway: &gateway
     GATEWAY_COPIES: 2
     GOMEMLIMIT: 900MiB # Go tidies up more often when it comes near this, instead of being ended by Docker
     REDIS_LIMITS_URL: redis://redis:6379/0
+    REDIS_QUEUE_URL: redis://redis:6379/1
     TOMATO_STATE_DIR: /state
+    GATEWAY_INGESTER: http://ingester:8091
+    TOMATO_JOURNAL_TOKEN: ${TOMATO_JOURNAL_TOKEN:?copy it from .env.example to .env}
     TOMATO_GATEWAY_TOKEN: ${TOMATO_GATEWAY_TOKEN}
     TOMATO_ENCRYPTION_KEY: ${TOMATO_ENCRYPTION_KEY}
     TOMATO_EVAL_HOOKS: ${TOMATO_EVAL_HOOKS:-0}
@@ -90,6 +93,34 @@ services:
     <<: *gateway
     ports: ["127.0.0.1:8093:8090"]
     volumes: ["gateway-2-state:/state"]
+
+  # Brings usage and traces from Redis into the databases. No request waits for it.
+  ingester:
+    <<: *our-service
+    image: tomato/ingester
+    mem_limit: 512m
+    build:
+      context: gateway
+      args:
+        PROGRAM: ingester
+    environment:
+      GOMEMLIMIT: 450MiB
+      INGESTER_ADDRESS: 0.0.0.0:8091 # inside the network of these containers, and not published
+      INGESTER_DATABASE_URL: postgresql://ingester:${INGESTER_DB_PASSWORD}@postgres:5432/tomato
+      INGESTER_TELEMETRY_DATABASE_URL: postgresql://ingester:${INGESTER_DB_PASSWORD}@postgres:5432/tomato_telemetry
+      REDIS_LIMITS_URL: redis://redis:6379/0
+      REDIS_QUEUE_URL: redis://redis:6379/1
+      TOMATO_JOURNAL_TOKEN: ${TOMATO_JOURNAL_TOKEN}
+    depends_on:
+      prepare-database:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8091/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
   postgres:
     image: pgvector/pgvector:1.0.0-pg17-bookworm

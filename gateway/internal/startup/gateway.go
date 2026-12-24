@@ -55,6 +55,7 @@ func Run(ctx context.Context, settings Settings, getenv func(string) string) err
 	untilStopped, stopKeeper := context.WithCancel(context.WithoutCancel(ctx))
 	defer stopKeeper()
 	go keeper.Keep(untilStopped)
+	go book.HandOver(ctx, journal.NewLedgerClient(settings.Ingester, settings.JournalToken))
 
 	requests := pipeline.New(pipeline.Parts{PlacesPerModel: settings.RequestsPerModel, Limiter: keeper, Book: book})
 	if err := connectOthers(ctx, settings, redis, store, requests); err != nil {

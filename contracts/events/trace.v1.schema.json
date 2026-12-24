@@ -236,7 +236,8 @@
               "timeout",
               "connection_error",
               "stream_broken",
-              "skipped_open_breaker"
+              "skipped_open_breaker",
+              "caller_left"
             ]
           },
           "status_code": {

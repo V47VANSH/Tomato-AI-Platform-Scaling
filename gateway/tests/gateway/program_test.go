@@ -29,7 +29,7 @@ func TestTheProgramDoesNotStart(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			command := exec.Command(program)
-			command.Env = append(os.Environ(), "TOMATO_GATEWAY_TOKEN=a", "TOMATO_ENCRYPTION_KEY="+encryptionKey,
+			command.Env = append(os.Environ(), "TOMATO_GATEWAY_TOKEN=a", "TOMATO_JOURNAL_TOKEN=b", "TOMATO_ENCRYPTION_KEY="+encryptionKey,
 				"TOMATO_STATE_DIR="+t.TempDir(), testCase.setting)
 			output, err := command.Output()
 			if exit, ok := errors.AsType[*exec.ExitError](err); !ok || exit.ExitCode() != 1 {

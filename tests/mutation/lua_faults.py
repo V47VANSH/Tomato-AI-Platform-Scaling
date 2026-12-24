@@ -10,6 +10,11 @@ ADMIT = "admit.lua"
 SETTLE = "settle.lua"
 
 FAULTS = [
+    # A Redis that has lost everything
+    Fault("an empty Redis admits everybody", ADMIT, "if redis.call('EXISTS', KEYS[4]) == 0 then", "if false then"),
+    Fault(
+        "an empty Redis begins to count at zero", SETTLE, "if redis.call('EXISTS', KEYS[5]) == 0 then", "if false then"
+    ),
     # Requests per minute
     Fault("one request too many in a minute", ADMIT, "accepted >= per_minute", "accepted > per_minute"),
     Fault(
@@ -55,14 +60,14 @@ FAULTS = [
     Fault(
         "only the first counter is checked",
         ADMIT,
-        "for position = 4, #KEYS do\n  local settings",
-        "for position = 4, 4 do\n  local settings",
+        "for position = 5, #KEYS do\n  local settings",
+        "for position = 5, 5 do\n  local settings",
     ),
     Fault(
         "only the first counter reserves",
         ADMIT,
-        "for position = 4, #KEYS do\n  redis.call('HINCRBY', KEYS[position], 'reserved', micro",
-        "for position = 4, 4 do\n  redis.call('HINCRBY', KEYS[position], 'reserved', micro",
+        "for position = 5, #KEYS do\n  redis.call('HINCRBY', KEYS[position], 'reserved', micro",
+        "for position = 5, 5 do\n  redis.call('HINCRBY', KEYS[position], 'reserved', micro",
     ),
     Fault(
         "money is reserved and tokens are not",
@@ -107,7 +112,7 @@ FAULTS = [
         "    redis.call('HINCRBY', KEYS[position], 'reserved_tokens', '-' .. reservation[2])\n",
         "",
     ),
-    Fault("only the first counter gets the cost", SETTLE, "for position = 5, #KEYS do", "for position = 5, 5 do"),
+    Fault("only the first counter gets the cost", SETTLE, "for position = 6, #KEYS do", "for position = 6, 6 do"),
     Fault("tokens are not counted", SETTLE, "  redis.call('HINCRBY', KEYS[position], 'spent_tokens', ARGV[2])\n", ""),
     Fault("the ledger gets no record", SETTLE, "if ARGV[4] ~= '' then", "if ARGV[4] == nil then"),
     Fault("the ledger gets empty records", SETTLE, "if ARGV[4] ~= '' then", "if ARGV[4] then"),

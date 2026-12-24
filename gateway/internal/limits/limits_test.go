@@ -42,6 +42,7 @@ func newDesk(t *testing.T) *desk {
 	desk.now = func() time.Time { return desk.time }
 	desk.Limits.wait = time.Minute // a slow PC must not fail a test that is about something else
 	desk.setTime(noon)
+	_ = server.Set(Ready, "1")
 	return desk
 }
 
@@ -441,7 +442,7 @@ func TestRedisForgetsWhatIsOver(t *testing.T) {
 
 	left := func(wait time.Duration) []string {
 		desk.redis.FastForward(wait)
-		return slices.DeleteFunc(desk.redis.Keys(), func(key string) bool { return key == UsageRecords })
+		return slices.DeleteFunc(desk.redis.Keys(), func(key string) bool { return key == UsageRecords || key == Ready })
 	}
 	const day, month, total = "tomato:bud:{team}:2026-12-24", "tomato:bud:{team}:2026-12", "tomato:bud:{team}:total"
 	if keys := left(2 * time.Hour); !slices.Equal(keys, []string{month, day, total}) {

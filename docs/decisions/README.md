@@ -64,6 +64,7 @@ The design changed several times before any code. The reasons matter as much as 
 | [0036](0036-how-personal-data-is-found-v1.md) | Find personal data with rules inside the gateway | Accepted |
 | [0037](0037-how-blocked-topics-are-found-v1.md) | Find blocked topics by their words first, then by their meaning | Accepted |
 | [0038](0038-records-enter-through-functions-v1.md) | Usage and traces enter the database only through functions | Accepted |
+| [0039](0039-what-happens-after-lost-records-v1.md) | After Redis lost something, the ledger fills the counters and the journal fills the ledger | Accepted |
 | [0040](0040-related-words-for-common-topics-v1.md) | Common topics bring their related words, and meaning stays off | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

@@ -4,15 +4,18 @@
 -- the last place.
 --
 -- KEYS  1: accepted requests of this API key in the last minute   2: open reservations of the team   3: this reservation
---       4 and more: the counters
+--       4: the sign that the counters are right   5 and more: the counters
 -- ARGV  1: request   2: requests per minute, or ""   3: micro-rupees to reserve   4: tokens to reserve
 --       5: how many milliseconds a reservation lasts   then for each counter: its limit in micro-rupees, or ""
 --       its limit in tokens, or ""   the seconds until Redis may forget it, or 0
 -- Returns  {"admitted", places left}   {"rate", milliseconds until a place is free}
---          {"budget", number of the counter, "money" or "tokens"}
+--          {"budget", number of the counter, "money" or "tokens"}   {"empty", 0}
 
 local request, per_minute, micro_rupees, tokens, lasts = ARGV[1], tonumber(ARGV[2]), ARGV[3], ARGV[4], tonumber(ARGV[5])
 local MINUTE = 60 * 1000 * 1000
+
+-- Redis has lost everything, or is new. Nobody knows what the teams have spent (docs/decisions/0039).
+if redis.call('EXISTS', KEYS[4]) == 0 then return {'empty', 0} end
 
 -- After a broken connection the Redis client asks the same again by itself. It gets the same answer, and nothing is
 -- reserved a second time.
@@ -39,14 +42,14 @@ end
 
 -- The budgets come before the requests per minute. "Come back in three seconds" would be wrong if the budget is empty.
 local counters = {}
-for position = 4, #KEYS do
-  local settings = 6 + (position - 4) * 3
+for position = 5, #KEYS do
+  local settings = 6 + (position - 5) * 3
   local limit, token_limit = tonumber(ARGV[settings]), tonumber(ARGV[settings + 1])
   local used = redis.call('HMGET', KEYS[position], 'spent', 'reserved', 'spent_tokens', 'reserved_tokens')
   for number = 1, 4 do used[number] = tonumber(used[number] or 0) end
   -- The request itself is not counted. Otherwise a small budget would refuse its very first request.
-  if limit and used[1] + used[2] >= limit then return {'budget', position - 3, 'money'} end
-  if token_limit and used[3] + used[4] >= token_limit then return {'budget', position - 3, 'tokens'} end
+  if limit and used[1] + used[2] >= limit then return {'budget', position - 4, 'money'} end
+  if token_limit and used[3] + used[4] >= token_limit then return {'budget', position - 4, 'tokens'} end
   counters[#counters + 1] = KEYS[position]
 end
 
@@ -65,10 +68,10 @@ if per_minute then
   places_left = per_minute - accepted - 1
 end
 
-for position = 4, #KEYS do
+for position = 5, #KEYS do
   redis.call('HINCRBY', KEYS[position], 'reserved', micro_rupees)
   redis.call('HINCRBY', KEYS[position], 'reserved_tokens', tokens)
-  local forget_after = tonumber(ARGV[6 + (position - 4) * 3 + 2])
+  local forget_after = tonumber(ARGV[6 + (position - 5) * 3 + 2])
   if forget_after > 0 then redis.call('EXPIRE', KEYS[position], forget_after) end
 end
 redis.call('HSET', KEYS[3], 'micro_rupees', micro_rupees, 'tokens', tokens, 'counters', table.concat(counters, ' '),

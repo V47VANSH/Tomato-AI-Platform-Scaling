@@ -129,7 +129,9 @@ func (admitAll) Settle(context.Context, *limits.Admission, limits.Amount, []byte
 
 // useRealLimits counts in a small Redis inside this test.
 func (world *world) useRealLimits() {
-	client := redis.NewClient(&redis.Options{Addr: miniredis.RunT(world.t).Addr(), ContextTimeoutEnabled: true})
+	server := miniredis.RunT(world.t)
+	_ = server.Set(limits.Ready, "1")
+	client := redis.NewClient(&redis.Options{Addr: server.Addr(), ContextTimeoutEnabled: true})
 	world.t.Cleanup(func() { _ = client.Close() })
 	world.limiter = limits.New(client, 0)
 	world.restart(Limits{Requests: 10, RequestsPerTeam: 10, BodyBytes: 1 << 20})

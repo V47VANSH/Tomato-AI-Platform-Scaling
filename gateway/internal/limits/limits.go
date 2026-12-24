@@ -10,6 +10,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"tomato-ai-platform/gateway/internal/config"
+	"tomato-ai-platform/gateway/internal/records"
 )
 
 //go:embed admit.lua
@@ -25,7 +26,7 @@ var (
 )
 
 // UsageRecords is the line in Redis from which the ingester takes usage records.
-const UsageRecords = "tomato:stream:usage"
+const UsageRecords = records.UsageStream
 
 const (
 	// longestWait is for one script. Redis usually answers in less than a millisecond (docs/architecture, "hot path").
@@ -45,6 +46,7 @@ const (
 type Client interface {
 	redis.Scripter
 	Set(ctx context.Context, key string, value any, lasts time.Duration) *redis.StatusCmd
+	Exists(ctx context.Context, keys ...string) *redis.IntCmd
 }
 
 // Limits asks Redis, where all gateways count together.
@@ -95,13 +97,13 @@ const (
 )
 
 // Admit asks whether a request may go on, and reserves the estimate. Exactly one of the three results is set. An error
-// means that Redis did not answer, and says nothing about the limits.
+// means that Redis did not answer or has lost its counters. It says nothing about the limits.
 func (limits *Limits) Admit(ctx context.Context, key *config.Key, request string, estimate Amount) (*Admission, *Refusal, error) {
 	ctx, cancel := context.WithTimeout(ctx, limits.wait)
 	defer cancel()
 
 	admission := limits.newAdmission(key, request, limits.now())
-	keys := append([]string{"tomato:rl:{" + admission.team + "}:" + key.ID, admission.openReservations(), admission.reservation()}, admission.counterKeys()...)
+	keys := append([]string{"tomato:rl:{" + admission.team + "}:" + key.ID, admission.openReservations(), admission.reservation(), Ready}, admission.counterKeys()...)
 	values := []any{request, numberOrNothing(key.PerMinute), estimate.MicroRupees, estimate.Tokens, reservationLasts.Milliseconds()}
 	for _, counter := range admission.counters {
 		values = append(values, numberOrNothing(counter.limit.MicroRupees), numberOrNothing(counter.limit.Tokens), counter.forgetAfter())
@@ -129,7 +131,14 @@ func (limits *Limits) newAdmission(key *config.Key, request string, now time.Tim
 func (limits *Limits) Check(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, limits.wait)
 	defer cancel()
-	return limits.client.Set(ctx, "tomato:limits:check", "1", minute).Err()
+	if err := limits.client.Set(ctx, "tomato:limits:check", "1", minute).Err(); err != nil {
+		return err
+	}
+	found, err := limits.client.Exists(ctx, Ready).Result()
+	if err == nil && found == 0 {
+		return errEmpty
+	}
+	return err
 }
 
 var errUnknownAnswer = errors.New("the script for the limits gave an unknown answer")
@@ -144,6 +153,8 @@ func (admission *Admission) read(answer []any) (*Refusal, error) {
 		return nil, errUnknownAnswer
 	}
 	switch answer[0] {
+	case "empty":
+		return nil, errEmpty
 	case "admitted":
 		if number >= 0 {
 			places := int(number)
@@ -170,12 +181,16 @@ func (limits *Limits) Settle(ctx context.Context, admission *Admission, used Amo
 	defer cancel()
 
 	sign := admission.reservation() + ":settled"
-	keys := append([]string{admission.openReservations(), admission.reservation(), sign, UsageRecords}, admission.counterKeys()...)
+	keys := append([]string{admission.openReservations(), admission.reservation(), sign, UsageRecords, Ready}, admission.counterKeys()...)
 	values := []any{used.MicroRupees, used.Tokens, int(signLasts.Seconds()), record}
 	for _, counter := range admission.counters {
 		values = append(values, counter.forgetAfter())
 	}
-	if err := settleScript.Run(ctx, limits.client, keys, values...).Err(); err != nil {
+	result, err := settleScript.Run(ctx, limits.client, keys, values...).Int()
+	if err == nil && result == -1 {
+		err = errEmpty
+	}
+	if err != nil {
 		return fmt.Errorf("the usage of request %s was not counted: %w", admission.request, err)
 	}
 	return nil

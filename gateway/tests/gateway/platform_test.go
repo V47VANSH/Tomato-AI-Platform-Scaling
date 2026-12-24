@@ -27,6 +27,7 @@ import (
 
 	"tomato-ai-platform/gateway/internal/api"
 	"tomato-ai-platform/gateway/internal/config"
+	"tomato-ai-platform/gateway/internal/limits"
 	"tomato-ai-platform/gateway/internal/mockprovider"
 	"tomato-ai-platform/gateway/internal/startup"
 )
@@ -81,9 +82,15 @@ func startPlatform(t *testing.T, limits api.Limits, models ...string) *platform 
 	return platform
 }
 
+// fillCounters does what the ingester does with a new Redis.
+func fillCounters(server *miniredis.Miniredis) {
+	_ = server.Set(limits.Ready, "1")
+}
+
 func newPlatform(t *testing.T, limits api.Limits, models ...string) *platform {
 	t.Helper()
 	platform := &platform{t: t, redis: miniredis.RunT(t)}
+	fillCounters(platform.redis)
 	mock := mockprovider.NewServer(mockprovider.Settings{FirstWordDelay: firstWord, WordDelay: wordPause})
 	platform.mock = httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		platform.mockCalls.Add(1)
@@ -96,7 +103,7 @@ func newPlatform(t *testing.T, limits api.Limits, models ...string) *platform {
 
 	platform.settings = startup.Settings{
 		ControlPlane: controlPlane.URL, Token: token,
-		Redis: "redis://" + platform.redis.Addr(), EncryptionKey: encryptionKey, StateFolder: t.TempDir(),
+		Redis: "redis://" + platform.redis.Addr(), TraceRedis: "redis://" + platform.redis.Addr() + "/1", TracesWaiting: 1000, EncryptionKey: encryptionKey, StateFolder: t.TempDir(), Ingester: "http://127.0.0.1:1", JournalToken: "a token",
 		Limits: limits, RequestsPerModel: limits.Requests, PauseBeforeStopping: 300 * time.Millisecond,
 		HasTestHooks: true, TestRoute: "default", Gateways: 2, TestAllowance: 1_000_000_000,
 	}

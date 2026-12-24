@@ -16,7 +16,7 @@ import (
 	"tomato-ai-platform/gateway/internal/records"
 )
 
-const usageStream = "tomato:stream:usage"
+const usageStream = records.UsageStream
 
 // send sends a body as it is, and returns the status and the whole answer.
 func (platform *platform) send(body string) (int, string) {

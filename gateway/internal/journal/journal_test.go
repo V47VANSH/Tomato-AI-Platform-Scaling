@@ -152,6 +152,19 @@ func TestANewFileAfterFiveMinutes(t *testing.T) {
 	})
 }
 
+func TestAQuietGatewayKeepsItsEmptyFile(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		journal := open(t, t.TempDir())
+		first := journal.current()
+		time.Sleep(3 * longestFile)
+		synctest.Wait()
+		if now := journal.current(); now != first {
+			t.Errorf("%q was ended without a line in it", first)
+		}
+		journal.Close()
+	})
+}
+
 func TestANewFileWhenOneIsFull(t *testing.T) {
 	folder := t.TempDir()
 	journal := open(t, folder)
@@ -164,9 +177,8 @@ func TestANewFileWhenOneIsFull(t *testing.T) {
 		{largestFile, 3, 3},
 	} {
 		journal.size = step.size
-		if err := journal.writeToFile([]byte("12\n")); err != nil {
-			t.Fatal(err)
-		}
+		journal.waiting = []byte("12\n")
+		journal.writeWaiting()
 		if files := read(t, folder); len(files) != step.files || journal.size != step.sizeAfter {
 			t.Errorf("%+v: got %d files and %d bytes", step, len(files), journal.size)
 		}

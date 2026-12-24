@@ -15,6 +15,7 @@ Admit: "this will cost about ₹3"  ->  reserved ₹3   ->  the provider answers
 | `settle.lua` | Runs inside Redis: replace the reservation by the real cost, and hand the usage record on |
 | `keeper.go` | What the gateway really asks. It uses the rows above, notices when Redis is away, and hands in later what Redis has missed |
 | `outage.go` | What one gateway allows by itself during that time |
+| `refill.go` | Fills the counters from the ledger when Redis is empty. The [ingester](../ingester/README.md) calls it |
 
 ## Worth knowing
 
@@ -39,6 +40,8 @@ Redis answers: count there  ->  it does not: count alone  ->  every second: is i
 
 Why: [ADR 0019](../../../docs/decisions/0019-redis-outage-v1.md).
 
+**A Redis that has lost everything** counts as away, until the counters are filled again. Otherwise every budget would begin at zero ([ADR 0039](../../../docs/decisions/0039-what-happens-after-lost-records-v1.md)).
+
 ## What is in Redis
 
 | Key | Holds | Ends |
@@ -49,6 +52,7 @@ Why: [ADR 0019](../../../docs/decisions/0019-redis-outage-v1.md).
 | `tomato:resv:{team}` | The open reservations, by the time at which they end | when none is open |
 | `tomato:resv:{team}:<request>` | One of them | when it is settled, or 5 minutes later at the team's next request |
 | `tomato:resv:{team}:<request>:settled` | The sign that it was paid | after an hour |
+| `tomato:limits:ready` | The sign that the counters are right | never |
 | `tomato:limits:check` | Nothing. Whoever can write it knows that Redis takes something again | after a minute |
 | `tomato:stream:usage` | Usage records for the ledger | when the ingester has stored them |
 

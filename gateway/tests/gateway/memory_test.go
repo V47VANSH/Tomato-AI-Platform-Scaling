@@ -108,6 +108,7 @@ func (platform *platform) replaceRedis(t *testing.T) {
 	if err := platform.redis.StartAddr(address); err != nil {
 		t.Fatal(err)
 	}
+	fillCounters(platform.redis)
 }
 
 // measure waits until everything is quiet, lets Go tidy up, and counts what is left.

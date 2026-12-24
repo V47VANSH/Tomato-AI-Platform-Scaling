@@ -18,7 +18,7 @@ const (
 	mostWaiting = 20_000
 )
 
-// Keeper is what the rest of the gateway asks. It counts in Redis, together with all gateways. When Redis does not answer,
+// Keeper is what the rest of the gateway asks. It counts in Redis, together with all gateways. When Redis does not answer, or is empty,
 // it goes on alone within strict limits (docs/decisions/0019), and hands in what it has counted when Redis is back.
 type Keeper struct {
 	redis    *Limits
@@ -115,7 +115,7 @@ func (keeper *Keeper) beginOutage(err error) {
 	defer keeper.lock.Unlock()
 	if keeper.outage == nil {
 		keeper.outage = newOutage(keeper.redis.now())
-		slog.Error("Redis does not answer. This gateway counts alone, within small limits", "error", err)
+		slog.Error("Redis cannot count. This gateway counts alone, within small limits", "error", err)
 	}
 }
 
@@ -146,7 +146,7 @@ func (keeper *Keeper) nextWaiting() (settlement, bool) {
 	if len(keeper.waiting) > 0 {
 		return keeper.waiting[0], true
 	}
-	slog.Info("Redis answers again, and has all usage", "outage", keeper.redis.now().Sub(keeper.outage.began).String())
+	slog.Info("Redis counts again, and has all usage", "outage", keeper.redis.now().Sub(keeper.outage.began).String())
 	keeper.outage, keeper.waiting = nil, nil
 	return settlement{}, false
 }

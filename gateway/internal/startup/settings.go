@@ -17,8 +17,13 @@ type Settings struct {
 	Token        string // proves to it that we are the gateway
 
 	Redis         string // its address
+	TraceRedis    string // where traces wait for the ingester. Small installations use the same server
+	TracesWaiting int    // how many of them at most
 	EncryptionKey string // opens and seals the copies of the settings
 	StateFolder   string // on our own disk
+
+	Ingester     string // compares our journal with the ledger
+	JournalToken string // proves to it that we are a gateway
 
 	Limits           api.Limits
 	RequestsPerModel int
@@ -41,7 +46,10 @@ const (
 	defaultAddress          = "127.0.0.1:8090"
 	defaultControlPlane     = "http://127.0.0.1:8001"
 	defaultRedis            = "redis://127.0.0.1:6380/0"
+	defaultTraceRedis       = "redis://127.0.0.1:6380/1"
+	defaultTracesWaiting    = 5000 // at most 35 KB each, so 170 MB
 	defaultStateFolder      = ".state"
+	defaultIngester         = "http://127.0.0.1:8091"
 	defaultRequests         = 500
 	defaultRequestsPerTeam  = 300
 	defaultRequestsPerModel = 400
@@ -63,8 +71,13 @@ func ReadSettings(getenv func(name string) string) (Settings, error) {
 		Token:        read.required("TOMATO_GATEWAY_TOKEN"),
 
 		Redis:         read.text("REDIS_LIMITS_URL", defaultRedis),
+		TraceRedis:    read.text("REDIS_QUEUE_URL", defaultTraceRedis),
+		TracesWaiting: read.number("GATEWAY_TRACES_WAITING", defaultTracesWaiting),
 		EncryptionKey: read.required("TOMATO_ENCRYPTION_KEY"),
 		StateFolder:   read.text("TOMATO_STATE_DIR", defaultStateFolder),
+
+		Ingester:     read.text("GATEWAY_INGESTER", defaultIngester),
+		JournalToken: read.required("TOMATO_JOURNAL_TOKEN"),
 
 		Limits: api.Limits{
 			Requests:        read.number("GATEWAY_REQUESTS", defaultRequests),

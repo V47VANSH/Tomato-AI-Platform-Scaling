@@ -30,10 +30,11 @@ const (
 type Journal struct {
 	folder string
 
-	// lock protects the two fields below it.
-	lock    sync.Mutex
-	waiting []byte
-	lost    int
+	// lock protects the three fields below it.
+	lock      sync.Mutex
+	waiting   []byte
+	lost      int
+	writingTo string // the name of the file
 
 	// Only the goroutine of write uses these.
 	file      *os.File // nil if a new one is needed
@@ -103,6 +104,9 @@ func (journal *Journal) writeWaiting() {
 	journal.lock.Lock()
 	lines, lost := journal.waiting, journal.lost
 	journal.lock.Unlock()
+	if journal.isFileFull() {
+		journal.endFile() // also when nobody writes any more, because only an ended file is compared with the ledger
+	}
 	if len(lines) == 0 {
 		return
 	}
@@ -132,10 +136,12 @@ func (journal *Journal) writeWaiting() {
 	journal.isFailing = false
 }
 
+// isFileFull is never true for a file without a line, so that a quiet gateway does not make one every five minutes.
+func (journal *Journal) isFileFull() bool {
+	return journal.file != nil && journal.size > 0 && (journal.size >= largestFile || time.Since(journal.begun) >= longestFile)
+}
+
 func (journal *Journal) writeToFile(lines []byte) error {
-	if journal.file != nil && (journal.size >= largestFile || time.Since(journal.begun) >= longestFile) {
-		journal.endFile()
-	}
 	if journal.file == nil {
 		if err := journal.beginFile(); err != nil {
 			return err
@@ -151,11 +157,15 @@ func (journal *Journal) writeToFile(lines []byte) error {
 func (journal *Journal) beginFile() error {
 	// This kind of id begins with the time, so the names are in the right order.
 	name := fmt.Sprintf("usage-%s.jsonl", uuid.NewV7())
-	file, err := os.OpenFile(filepath.Join(journal.folder, name), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	path := filepath.Join(journal.folder, name)
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
 	}
 	journal.file, journal.size, journal.begun = file, 0, time.Now()
+	journal.lock.Lock()
+	defer journal.lock.Unlock()
+	journal.writingTo = path
 	return nil
 }
 
@@ -165,4 +175,7 @@ func (journal *Journal) endFile() {
 	}
 	_ = journal.file.Close() // every line in it is on the disk already
 	journal.file = nil
+	journal.lock.Lock()
+	defer journal.lock.Unlock()
+	journal.writingTo = ""
 }
