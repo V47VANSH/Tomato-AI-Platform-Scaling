@@ -30,7 +30,8 @@ COSMIC_RAY = "cosmic-ray==8.9.0"
 # Folders of Go code that must be protected by the tests beside it.
 GO_FOLDERS = [
     *("mockprovider", "chat", "providers", "resilience", "routing"),
-    *("config", "auth", "overload", "pipeline", "api", "startup", "sealed", "shared", "guardrails", "limits"),
+    *("config", "auth", "overload", "pipeline", "api", "startup", "sealed", "shared"),
+    *("guardrails", "limits", "journal"),
 ]
 
 # Files that only connect parts and start them. The tests of a whole gateway cover them, and those are too slow to

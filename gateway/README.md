@@ -30,6 +30,7 @@ Module layout and interfaces: [architecture](../docs/architecture-v2.md#gateway-
 | [internal/overload](internal/overload/README.md) | Says no at once when there is too much work |
 | [internal/guardrails](internal/guardrails/README.md) | Personal data, blocked topics, and answers that must follow a JSON schema |
 | [internal/limits](internal/limits/README.md) | Requests per minute and budgets, counted in Redis by all gateways together |
+| [internal/journal](internal/journal/README.md) | A copy of all usage on our own disk, in case Redis loses it |
 | [internal/pipeline](internal/pipeline/README.md) | The steps of one request. Here all parts above come together |
 | [internal/api](internal/api/README.md) | The addresses, headers and bytes that callers see |
 | [internal/startup](internal/startup/README.md) | Reads the settings, connects the parts, stops them in order |

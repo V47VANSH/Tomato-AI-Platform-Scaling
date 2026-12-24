@@ -135,6 +135,16 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Redis gets 100 ms to answer | It usually needs about one. A caller should not wait for a broken one | `limits/limits.go` |
 | Mistakes in the Redis scripts are written by hand for the mutation test | The tool for Go does not read Lua | `tests/mutation/lua_faults.py` |
 
+## The journal
+
+| Choice | Why | Where |
+|---|---|---|
+| It is written five times a second, and each time forced onto the disk | A caller never waits for it. If the computer stops, a fifth of a second is missing | `internal/journal/journal.go` |
+| One line of JSON for each event, and new files every five minutes | A crash damages the last line at most. Old files can be deleted while we go on | `internal/journal/journal.go` |
+| If the disk fails, lines wait in memory up to 8 MB. After that they are lost, counted and reported | Without a border, a full disk would also use up the memory | `internal/journal/journal.go` |
+| After a failure, all waiting lines go into a new file | Half a line may be in the old one. A line that is there twice does no harm, because the ledger takes a request only once | `internal/journal/journal.go` |
+| The gateway does not start without a folder for it | Better to learn this at the start than with the first money | `internal/journal/journal.go` |
+
 ## Tests and tools
 
 | Choice | Why | Where |

@@ -343,6 +343,19 @@ Tests are in `gateway/internal/limits/limits_test.go`, with a pretend Redis that
 | Every entry in Redis | Its end | `RedisForgetsWhatIsOver` |
 | No answer, a silent Redis, or an unknown answer | An error, which is not a refusal | `WithoutRedisThereIsAnErrorAndNoRefusal`, `ASilentRedisIsGivenUp`, `AnUnknownAnswerIsAnError` |
 
+## The journal
+
+Tests are in `gateway/internal/journal/journal_test.go`, with real files and a pretend clock.
+
+| Set | Used | Test |
+|---|---|---|
+| An entry: reserved, settled, without a cost, not valid JSON; by 2,000 requests at once | The line in the file | `WhatALineSays`, `ManyRequestsWriteAtOnce` |
+| Its time: now, a fifth of a second ago | Whether it is on the disk | `LinesReachTheDiskWithoutClosing` |
+| The age and size of a file: just below the limit, at it | Where the next line goes | `ANewFileAfterFiveMinutes`, `ANewFileWhenOneIsFull` |
+| Files of an earlier run | Whoever compares them with the ledger | `FilesOfEarlierRunsStay` |
+| A disk that fails for a while, and for too long | The lines that wait; the memory; what is reported as lost | `WhatTheDiskRefusedIsWrittenLater`, `ABrokenDiskCannotFillTheMemory` |
+| A folder that cannot be used | The start | `AFolderThatCannotBeUsed` |
+
 ## A test team
 
 Anybody can ask for one, so the limits matter more than the wish. `rules` is `test_eval_team.py`; `hook` is `test_eval_hook.py`, beside `isolation`; the gateway's tests are `test_teams_test.go`
