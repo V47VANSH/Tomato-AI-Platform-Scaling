@@ -84,7 +84,7 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | `go test ./internal/...` in `gateway/`, or `./tests/...` | Runs the Go unit tests, or the integration tests. More Go commands: [gateway](gateway/README.md#commands) |
 | `uv run pytest -m unit` in `platform/`, or `-m integration` | Runs the Python tests of one kind. More Python commands: [platform](platform/README.md#commands) |
 | [Contract tests](tests/contract/README.md#run-them) | Call the running gateways with the official OpenAI SDK |
-| [Chaos tests](tests/chaos/README.md#run-them) | Stop one service after the other while callers keep asking. About 13 minutes |
+| [Chaos tests](tests/chaos/README.md#run-them) | Stop one service after the other while callers keep asking. About 15 minutes |
 | `python tests/mutation/run.py go`, or `python`, `sql`, `lua` | [Breaks the code on purpose](tests/mutation/README.md) to see whether the tests notice |
 | `python tests/load/run.py` | [Measures](tests/load/README.md) how much each part can do. About 30 minutes |
 | `python tests/results/record.py` | Runs all other tests and [keeps their complete output](tests/results/README.md). At the end of each stage |

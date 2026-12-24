@@ -25,7 +25,7 @@ Failures of a single provider need no stopped service: `tests/contract/test_gate
 
 ## Run them
 
-They stop services, so do not run them while you use the local platform. They take about 13 minutes, half of it waiting for the journal, and need test hooks and the mock provider. In the main folder:
+They stop services, so do not run them while you use the local platform. They take about 15 minutes, half of it waiting for the journal, and need test hooks and the mock provider. In the main folder:
 
 ```
 docker compose --env-file .env --env-file tests/test-hooks.env up -d --wait --build
