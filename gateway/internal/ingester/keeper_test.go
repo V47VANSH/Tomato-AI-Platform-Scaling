@@ -86,6 +86,26 @@ func TestTablesArePreparedEveryHour(t *testing.T) {
 	expect("so they are tried again", 8)
 }
 
+// In synctest the clock stands still, so this is one hour to the nanosecond on every system.
+func TestTablesArePreparedAfterExactlyOneHour(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		prepared := 0
+		prepare := func(context.Context) error {
+			prepared++
+			return nil
+		}
+		keeper := &Keeper{Prepare: []func(context.Context) error{prepare}, preparedAt: time.Now()}
+		time.Sleep(prepareEvery - time.Nanosecond)
+		if err := keeper.prepare(t.Context()); err != nil || prepared != 0 {
+			t.Errorf("too early: prepared %d times, %v", prepared, err)
+		}
+		time.Sleep(time.Nanosecond)
+		if err := keeper.prepare(t.Context()); err != nil || prepared != 1 {
+			t.Errorf("an hour later: prepared %d times, %v", prepared, err)
+		}
+	})
+}
+
 func TestReadyFollowsTheTruth(t *testing.T) {
 	log := readLog(t)
 	synctest.Test(t, func(t *testing.T) {

@@ -231,6 +231,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Choice | Why | Where |
 |---|---|---|
 | The memory test uses four connections to Redis, and puts a new pretend Redis in place of the old one before it measures | Each connection has 64 KB of buffers, and the pretend one keeps the name of every key it ever had. Both looked like a leak of ours, and could have hidden one | `tests/gateway/memory_test.go` |
+| Tests of an exact moment, such as "after one hour", use a clock that stands still (`synctest`) | The clock of Windows moves in larger steps than that of Linux. Two planted mistakes were noticed on one and not on the other | `keeper_test.go`, `queue_test.go` |
 | The tests of the guardrails end themselves at 500 MB, and this guard is a package of its own | Go starts imported packages first. One planted mistake filled 6 GB in seconds while the lists of words were prepared, before any test had begun | `gateway/internal/memoryguard` |
 | It compares the smaller of the last two rounds with the second one | One buffer more or less is no leak. A leak makes every later round bigger | `tests/gateway/memory_test.go` |
 | A mock provider, although real ones exist | Real ones do not fail on command, and their free quota is small | `internal/mockprovider` |

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/alicebob/miniredis/v2"
@@ -178,4 +179,20 @@ func TestTheLogIsNotFilledWithDroppedTraces(t *testing.T) {
 	if !strings.Contains(log.String(), "traces=5") || queue.dropped != 0 {
 		t.Errorf("an hour later the log says %s", log)
 	}
+}
+
+// In synctest the clock stands still, so this is one hour to the nanosecond on every system.
+func TestDroppedTracesAreReportedAfterExactlyOneHour(t *testing.T) {
+	log := readLog(t)
+	synctest.Test(t, func(t *testing.T) {
+		queue := &Queue{dropped: 7, reportedAt: time.Now()}
+		time.Sleep(time.Hour - time.Nanosecond)
+		if queue.report(time.Hour); log.Len() > 0 {
+			t.Errorf("too early, the log says %s", log)
+		}
+		time.Sleep(time.Nanosecond)
+		if queue.report(time.Hour); !strings.Contains(log.String(), "traces=7") {
+			t.Errorf("an hour later the log says %s", log)
+		}
+	})
 }
