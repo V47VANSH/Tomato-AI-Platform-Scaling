@@ -26,10 +26,12 @@ class Database:
     team: AsyncEngine  # control_app: the pages of one team. The row rules limit it to one team at a time
     platform: AsyncEngine  # control_platform: all teams. Only after a check that the caller may do this
     snapshot: AsyncEngine  # control_snapshot: reads all settings, changes nothing
-    telemetry: AsyncEngine  # control_platform again, in the database with the traces of all teams
+    # The same two users again, in the other database: the one with the traces.
+    team_traces: AsyncEngine
+    all_traces: AsyncEngine  # has no right to the text of any question or answer
 
     async def close(self) -> None:
-        for engine in (self.team, self.platform, self.snapshot, self.telemetry):
+        for engine in (self.team, self.platform, self.snapshot, self.team_traces, self.all_traces):
             await engine.dispose()
 
 
@@ -44,7 +46,8 @@ def connect(settings: Settings) -> Database:
         team=create_engine(main, "control_app", settings.control_app_password),
         platform=create_engine(main, "control_platform", settings.control_platform_password),
         snapshot=create_engine(main, "control_snapshot", settings.control_snapshot_password),
-        telemetry=create_engine(telemetry, "control_platform", settings.control_platform_password),
+        team_traces=create_engine(telemetry, "control_app", settings.control_app_password),
+        all_traces=create_engine(telemetry, "control_platform", settings.control_platform_password),
     )
 
 

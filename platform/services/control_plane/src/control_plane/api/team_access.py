@@ -18,6 +18,11 @@ class TeamRules:
         return self.access.in_team(None, platform=Permission.PLATFORM_SETTINGS_READ)
 
     @property
+    def may_see_usage(self) -> params.Depends:
+        """Usage, cost and traces, never the text of a message."""
+        return self.access.in_team(Permission.USAGE_READ, platform=Permission.PLATFORM_USAGE_READ)
+
+    @property
     def may_belong(self) -> params.Depends:
         """Every member, and nobody else."""
         return self.access.in_team(None)

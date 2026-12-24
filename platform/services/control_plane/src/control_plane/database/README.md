@@ -29,6 +29,7 @@ Run it in `platform/`. It does only what is missing, so it is safe to run again.
 | `migrations/versions/sql_0009/` | A team can remove its budget, but never its cap |
 | `migrations/versions/sql_0010/` | Requests that somebody else has to approve |
 | `migrations/telemetry/sql_0001/` | The other database: traces, the texts of questions and answers, and the summary for the dashboard |
+| `migrations/telemetry/sql_0002/` | A second summary, by hour, for a week or a month |
 | `migrations/env.py` | Alembic, the tool that remembers which migrations have run, starts here |
 
 ## Add a migration

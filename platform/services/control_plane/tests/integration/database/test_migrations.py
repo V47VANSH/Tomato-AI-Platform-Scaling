@@ -1,13 +1,16 @@
 """Migrations must run forwards and backwards on an empty database, and end where they began."""
 
+import uuid
+
 import psycopg
 import pytest
 from alembic import command
 from control_plane.database import migrate, users
 from control_plane.database.migrate import History, create_config, migrate_back_to_nothing, migrate_forwards
-from control_plane.database.sql_files import VERSIONS
 from control_plane.database.users import FUNCTION_OWNER, MIGRATOR, SERVICES, Layout, prepare_server
 
+from .test_traces import add as add_traces
+from .test_traces import read, trace
 from .throwaway_server import Database, create_database
 
 # Everything that a migration can create in our schemas, each as one line of text. Postgres leaves the list of rights
@@ -67,12 +70,19 @@ def test_forwards_backwards_and_forwards_again(server_port: int, name: str, layo
     assert describe(database) == full
 
 
-def test_each_migration_can_be_taken_back_alone(server_port: int) -> None:
+@pytest.mark.parametrize(
+    ("name", "layout", "history"),
+    [
+        ("one_by_one", users.MAIN, migrate.MAIN),
+        ("one_by_one_telemetry", users.TELEMETRY, migrate.TELEMETRY),
+    ],
+)
+def test_each_migration_can_be_taken_back_alone(server_port: int, name: str, layout: Layout, history: History) -> None:
     """After a bad release only the newest one goes back. The round trip above would not see what it leaves behind."""
-    database = create_database(server_port, "one_by_one")
-    config = create_config(database.migrator_address())
+    database = create_database(server_port, name, layout)
+    config = create_config(database.migrator_address(), history)
     states = [describe(database)]
-    for _ in range(len(list(VERSIONS.glob("0*.py")))):
+    for _ in range(len(list(history.versions.glob("0*.py")))):
         command.upgrade(config, "+1")
         states.append(describe(database))
 
@@ -80,6 +90,19 @@ def test_each_migration_can_be_taken_back_alone(server_port: int) -> None:
         states.pop()
         command.downgrade(config, "-1")
         assert describe(database) == states[-1], f"migration {len(states)} leaves something behind"
+
+
+def test_traces_from_before_are_in_the_summary_by_hour(server_port: int) -> None:
+    telemetry = create_database(server_port, "older_traces", users.TELEMETRY)
+    config = create_config(telemetry.migrator_address(), migrate.TELEMETRY)
+    command.upgrade(config, "0001")
+    team = str(uuid.uuid4())
+    add_traces(telemetry, *[trace(team, total_ms=time) for time in [3, 30, 30]])
+    command.upgrade(config, "0002")
+    add_traces(telemetry, trace(team, total_ms=3))
+    assert read(telemetry, team, "SELECT requests, latency_counts[1:5] FROM telemetry.traffic_hour") == [
+        (4, [2, 0, 0, 2, 0])
+    ]
 
 
 def test_running_the_preparation_again_changes_nothing(database: Database) -> None:

@@ -30,6 +30,7 @@ CAPS = "sql_0009/1_removing_a_budget.sql"
 REQUESTS = "sql_0010/1_change_requests.sql"
 DAYS = "../telemetry/sql_0001/2_days.sql"
 TRACES = "../telemetry/sql_0001/3_adding.sql"
+HOURS = "../telemetry/sql_0002/1_traffic_by_hour.sql"
 TRACE_RULES = "../telemetry/sql_0001/4_row_rules.sql"
 SNAPSHOT = "../../../repositories/snapshot.py"
 HOOK = "../../../repositories/eval_teams.py"
@@ -388,40 +389,78 @@ FAULTS = [
     # Traces
     Fault(
         "a trace that comes twice stops the ingester",
-        TRACES,
+        HOURS,
         "    ON CONFLICT DO NOTHING\n    RETURNING *",
         "    RETURNING *",
     ),
     Fault(
         "a trace that comes twice in one delivery stops the ingester",
-        TRACES,
+        HOURS,
         "    ON CONFLICT DO NOTHING -- the same",
         "    -- the same",
     ),
-    Fault("a caller's mistake counts as our error", TRACES, " AND status_code NOT BETWEEN 400 AND 499", ""),
+    Fault("a caller's mistake counts as our error", HOURS, " AND status_code NOT BETWEEN 400 AND 499", ""),
     Fault(
         "a broken stream is no error",
-        TRACES,
+        HOURS,
         "error_code IS NOT NULL AND status_code NOT BETWEEN 400 AND 499",
         "status_code >= 500",
     ),
-    Fault("only exact answers from the cache count", TRACES, "IN ('exact_hit', 'semantic_hit')", "IN ('exact_hit')"),
+    Fault("only exact answers from the cache count", HOURS, "IN ('exact_hit', 'semantic_hit')", "IN ('exact_hit')"),
     Fault(
-        "two other models are two requests", TRACES, "count(*) FILTER (WHERE fallback_count > 0)", "sum(fallback_count)"
+        "two other models are two requests", HOURS, "count(*) FILTER (WHERE fallback_count > 0)", "sum(fallback_count)"
     ),
     Fault(
         "every time is one range too low",
-        TRACES,
+        HOURS,
         "telemetry.latency_limits()) + 1 AS place",
         "telemetry.latency_limits()) AS place",
     ),
     Fault(
         "the ranges are not added up",
-        TRACES,
-        "latency_counts = telemetry.add_counts(known.latency_counts, EXCLUDED.latency_counts)",
-        "latency_counts = EXCLUDED.latency_counts",
+        HOURS,
+        "latency_counts = telemetry.add_counts(known.latency_counts, EXCLUDED.latency_counts)\n  ), summary_by_hour",
+        "latency_counts = EXCLUDED.latency_counts\n  ), summary_by_hour",
     ),
-    Fault("errors are not added up", TRACES, "errors = known.errors + ", "errors = "),
+    Fault(
+        "the ranges of an hour are not added up",
+        HOURS,
+        "latency_counts = telemetry.add_counts(known.latency_counts, EXCLUDED.latency_counts)\n  )\n",
+        "latency_counts = EXCLUDED.latency_counts\n  )\n",
+    ),
+    Fault(
+        "errors are not added up",
+        HOURS,
+        "ON CONFLICT (minute, team_id, route, served_model) DO UPDATE SET\n"
+        "      requests = known.requests + EXCLUDED.requests,\n      errors = known.errors + ",
+        "ON CONFLICT (minute, team_id, route, served_model) DO UPDATE SET\n"
+        "      requests = known.requests + EXCLUDED.requests,\n      errors = ",
+    ),
+    Fault(
+        "requests of an hour are not added up",
+        HOURS,
+        "ON CONFLICT (hour, team_id, route, served_model) DO UPDATE SET\n      requests = known.requests + ",
+        "ON CONFLICT (hour, team_id, route, served_model) DO UPDATE SET\n      requests = ",
+    ),
+    Fault(
+        "an hour begins at the full hour of UTC",
+        HOURS,
+        "SELECT date_trunc('hour', minute, 'Asia/Kolkata') AS hour, team_id, route, served_model,",
+        "SELECT date_trunc('hour', minute, 'UTC') AS hour, team_id, route, served_model,",
+    ),
+    Fault(
+        "the traces from before are not in the hours",
+        HOURS,
+        "FROM telemetry.traffic_minute\nGROUP BY 1, 2, 3, 4;",
+        "FROM telemetry.traffic_minute\nWHERE false GROUP BY 1, 2, 3, 4;",
+    ),
+    Fault("minutes are forgotten after a day", HOURS, "interval '7 days'", "interval '1 day'"),
+    Fault(
+        "a team reads the numbers of all",
+        HOURS,
+        "FOR SELECT TO control_app USING (team_id = (SELECT telemetry.current_team()));",
+        "FOR SELECT TO control_app USING (true);",
+    ),
     Fault(
         "a percentile is the end of its range",
         TRACES,
@@ -430,18 +469,18 @@ FAULTS = [
     ),
     Fault(
         "old texts are saved again",
-        TRACES,
+        HOURS,
         "    WHERE (incoming.started_at AT TIME ZONE 'UTC')::date + 1"
         " > ((now() - telemetry.keep_bodies()) AT TIME ZONE 'UTC')::date\n",
         "",
     ),
     Fault(
         "a trace that nobody keeps is saved",
-        TRACES,
+        HOURS,
         "> ((now() - telemetry.keep_traces()) AT TIME ZONE 'UTC')::date)",
         "> '2000-01-01'::date)",
     ),
-    Fault("a trace without a date disappears", TRACES, "'UTC')::date) IS NOT FALSE", "'UTC')::date)"),
+    Fault("a trace without a date disappears", HOURS, "'UTC')::date) IS NOT FALSE", "'UTC')::date)"),
     Fault("only today is ready", DAYS, "generate_series(0, 7) AS ahead;", "generate_series(0, 0) AS ahead;"),
     Fault(
         "a day is read from the name of any table",

@@ -27,7 +27,8 @@ def test_each_engine_uses_the_settings_and_its_own_limited_user(monkeypatch: pyt
         "team": "postgresql+asyncpg://control_app:password-1@a-host:7000/a-database",
         "platform": "postgresql+asyncpg://control_platform:password-2@a-host:7000/a-database",
         "snapshot": "postgresql+asyncpg://control_snapshot:password-3@a-host:7000/a-database",
-        "telemetry": "postgresql+asyncpg://control_platform:password-2@b-host:7001/b-database",
+        "team_traces": "postgresql+asyncpg://control_app:password-1@b-host:7001/b-database",
+        "all_traces": "postgresql+asyncpg://control_platform:password-2@b-host:7001/b-database",
     }
     assert all(engine.sync_engine.hide_parameters for engine in vars(database).values())
 

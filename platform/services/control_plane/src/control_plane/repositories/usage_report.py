@@ -6,6 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from control_plane.domain.usage_report import Spend, Traffic
+from control_plane.repositories.reports import LATENCY_COUNTS
 
 # The ledger has no foreign keys, so a payment of an unknown team is shown and not left out.
 SPEND = """
@@ -18,15 +19,15 @@ GROUP BY usage.team_id, teams.name
 """
 
 # The second set, (), is one more row for all teams together. Its percentiles do not follow from those of the teams.
-TRAFFIC = """
+TRAFFIC = f"""
 SELECT team_id, sum(requests)::bigint AS requests, sum(errors)::bigint AS errors, sum(fallbacks)::bigint AS fallbacks,
-  telemetry.percentile(telemetry.sum_counts(latency_counts), 0.5) AS p50_ms,
-  telemetry.percentile(telemetry.sum_counts(latency_counts), 0.95) AS p95_ms
-FROM telemetry.traffic_minute
-WHERE minute >= :begin AND minute < :end
+  telemetry.percentile({LATENCY_COUNTS}, 0.5) AS p50_ms,
+  telemetry.percentile({LATENCY_COUNTS}, 0.95) AS p95_ms
+FROM telemetry.traffic_hour
+WHERE hour >= :begin AND hour < :end
 GROUP BY GROUPING SETS ((team_id), ())
 HAVING count(*) > 0
-"""
+"""  # noqa: S608  every part is written in our files
 
 
 async def read_spend(main: AsyncConnection, begin: datetime, end: datetime) -> list[Spend]:

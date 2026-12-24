@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy.ext.asyncio import AsyncConnection
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from control_plane.domain.access import Access
 from control_plane.domain.people import SignedIn
@@ -20,6 +20,7 @@ class Visit:
     person: SignedIn
     access: Access
     log: UUID | None  # the team whose audit log gets the entries. None: the platform's own
+    traces: AsyncEngine  # the other database, with the same rights as the connection
 
     @property
     def team_id(self) -> UUID:

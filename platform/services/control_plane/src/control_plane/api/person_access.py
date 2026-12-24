@@ -64,13 +64,14 @@ class TeamRule(Rule):
         async with self._open(self._database.team, person, team_id) as connection:
             own = await read_access(connection, person, team_id)
             if own and (self.permission is None or own.allows(self.permission)):
-                yield Visit(connection, person, own, log=team_id)
+                yield Visit(connection, person, own, log=team_id, traces=self._database.team_traces)
                 return
         if self.platform is not None:
             async with self._open(self._database.platform, person, team_id) as connection:
                 platform = await read_access(connection, person, PLATFORM_TEAM)
                 if platform and platform.allows(self.platform) and await rows.is_team(connection, team_id):
-                    yield Visit(connection, person, Access(team_id, frozenset()), log=team_id)  # they only look
+                    only_looking = Access(team_id, frozenset())
+                    yield Visit(connection, person, only_looking, log=team_id, traces=self._database.all_traces)
                     return
         if own is None:
             raise NotFound("There is no such team, or you do not belong to it.")
@@ -90,7 +91,7 @@ class PlatformRule(Rule):
             if access is None:
                 raise NotFound("This page is only for the Platform team.")
             access.check(self.permission)
-            yield Visit(connection, person, access, log=None)
+            yield Visit(connection, person, access, log=None, traces=self._database.all_traces)
 
 
 async def read_access(connection: AsyncConnection, person: SignedIn, team_id: UUID) -> Access | None:

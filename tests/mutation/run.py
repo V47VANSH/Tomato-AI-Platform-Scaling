@@ -18,7 +18,9 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from pathlib import Path
 
 import console_faults
@@ -56,6 +58,7 @@ PYTHON_TARGETS = {
     f"{CONTROL_PLANE}/domain/eval_team.py": "services/control_plane/tests/unit/test_eval_team.py",
     f"{CONTROL_PLANE}/domain/usage_report.py": "services/control_plane/tests/unit/test_usage_report.py",
     f"{CONTROL_PLANE}/domain/access.py": "services/control_plane/tests/unit/test_access.py",
+    f"{CONTROL_PLANE}/domain/reports.py": "services/control_plane/tests/unit/test_reports.py",
     f"{CONTROL_PLANE}/domain/keys.py": "services/control_plane/tests/unit/test_keys.py",
     f"{CONTROL_PLANE}/domain/sealing.py": "services/control_plane/tests/unit/test_sealing.py",
     f"{CONTROL_PLANE}/domain/login_token.py": "services/control_plane/tests/unit/test_login.py",
@@ -93,6 +96,7 @@ ACCEPTED = {
     "login_service.py:38 ReplaceComparisonOperator_NotEq_Lt: if answer.status_code < 422:": "the same",
     "announcer.py:36 NumberReplacer: self._announced_at = 1.0": "the first look always announces",
     "announcer.py:36 NumberReplacer: self._announced_at = -1.0": "the same",
+    "reports.py:24 ReplaceTrueWithFalse: @dataclass(frozen=False)": "nobody changes a window. The word only says so",
     "usage_report.py:52 ReplaceUnaryOperator_USub_Invert: "
     "for one in sorted(spend, key=lambda one: (~one.micro_inr, one.team)):": "~5 is -6, so the order is the same",
     "usage_report.py:72 ReplaceTrueWithFalse: "
@@ -169,6 +173,12 @@ def install_python(work: Path) -> str:
     return python.as_posix()
 
 
+def refuse_nothing(chosen: Sequence[object]) -> None:
+    """A mistyped name chooses nothing, and "0 not noticed" would look like a good result."""
+    if not chosen:
+        raise SystemExit(f"there is nothing to break in {' '.join(sys.argv[2:])}")
+
+
 def run_module(python: str, copy: Path, *command: str) -> subprocess.CompletedProcess[str]:
     """Run a Python module in the copy."""
     return subprocess.run(
@@ -231,19 +241,30 @@ def describe_go(line: str) -> str:
     return f"{found} {Path(file).name} {function}"
 
 
-# Python: one copy for each file, so that several can run at the same time.
+# Python: the tool tries one break after the other. So each file's breaks are dealt out to several copies.
+
+BREAKS_IN_A_PART = 30
 
 
 def test_python(work: Path) -> list[str]:
     python = install_python(work)
     chosen = sys.argv[2:]
     targets = [(file, tests) for file, tests in PYTHON_TARGETS.items() if not chosen or Path(file).stem in chosen]
+    refuse_nothing(targets)
+    survivors = []
     with ThreadPoolExecutor(COPIES_AT_ONCE) as pool:
-        results = pool.map(lambda target: test_python_file(python, work, *target), targets)
-        return [survivor for survivors in results for survivor in survivors]
+        found = list(pool.map(lambda target: find_breaks(python, work, *target), targets))
+        running = [[pool.submit(try_part, python, copy, part) for part in parts] for copy, parts in found]
+        for (file, _), parts_of_file in zip(targets, running, strict=True):
+            rows = [row for part in parts_of_file for row in part.result()]
+            missed = [describe(file, *row) for row in rows if row[2] != "KILLED"]
+            print(f"{file}: {len(rows)} breaks, {len(missed)} not noticed", flush=True)
+            survivors += missed
+    return survivors
 
 
-def test_python_file(python: str, work: Path, file: str, tests: str) -> list[str]:
+def find_breaks(python: str, work: Path, file: str, tests: str) -> tuple[Path, list[list[str]]]:
+    """Return a copy of the repository, and the ids of all breaks of this file in parts."""
     copy = work / Path(file).stem
     copy_repository(copy)
     settings = f"""
@@ -256,21 +277,40 @@ test-command = '"{python}" -m pytest -x -q -p no:cacheprovider {tests}'
 name = "local"
 """
     (copy / "platform/mutation.toml").write_text(settings, encoding="utf-8")
+    run_cosmic_ray(python, copy, "init", "mutation.toml", "session.sqlite")
+    run_cosmic_ray(python, copy, "baseline", "mutation.toml")  # the tests are good without any break
+    with closing(sqlite3.connect(copy / "platform/session.sqlite")) as session:
+        breaks = [job for (job,) in session.execute("SELECT job_id FROM work_items")]
+    parts = max(1, round(len(breaks) / BREAKS_IN_A_PART))
+    return copy, [breaks[number::parts] for number in range(parts)]
 
-    for step in ("init", "baseline", "exec"):
-        session = [] if step == "baseline" else ["session.sqlite"]
-        result = run_module(python, copy, "cosmic_ray.cli", step, "mutation.toml", *session)
-        if result.returncode != 0:
-            raise SystemExit(f"{file}, {step}: {result.stdout}\n{result.stderr}")
 
-    with sqlite3.connect(copy / "platform/session.sqlite") as session_file:
-        rows = session_file.execute(
+def try_part(python: str, whole: Path, breaks: list[str]) -> list[tuple[str, int, str, str | None]]:
+    """Try some of the breaks, in a copy of our own."""
+    copy = Path(tempfile.mkdtemp(prefix=f"{whole.name}-", dir=whole.parent))
+    shutil.copytree(whole, copy, dirs_exist_ok=True)
+    with closing(sqlite3.connect(copy / "platform/session.sqlite")) as session:
+        session.execute("CREATE TEMP TABLE ours (job_id TEXT)")
+        session.executemany("INSERT INTO ours VALUES (?)", [(job,) for job in breaks])
+        for table in ("mutation_specs", "work_items"):
+            session.execute(f"DELETE FROM {table} WHERE job_id NOT IN (SELECT job_id FROM ours)")  # noqa: S608
+        session.commit()
+    run_cosmic_ray(python, copy, "exec", "mutation.toml", "session.sqlite")
+    with closing(sqlite3.connect(copy / "platform/session.sqlite")) as session:
+        rows = session.execute(
             """SELECT operator_name, start_pos_row, test_outcome, diff
                FROM mutation_specs JOIN work_results USING (job_id)"""
         ).fetchall()
-    survivors = [describe(file, *row) for row in rows if row[2] != "KILLED"]
-    print(f"{file}: {len(rows)} breaks, {len(survivors)} not noticed", flush=True)
-    return survivors
+    shutil.rmtree(copy, ignore_errors=True)
+    if len(rows) != len(breaks):
+        raise SystemExit(f"{whole.name}: {len(breaks)} breaks were to be tried, and {len(rows)} were")
+    return rows
+
+
+def run_cosmic_ray(python: str, copy: Path, *command: str) -> None:
+    result = run_module(python, copy, "cosmic_ray.cli", *command)
+    if result.returncode != 0:
+        raise SystemExit(f"{copy.name}, {command[0]}: {result.stdout}\n{result.stderr}")
 
 
 def describe(file: str, operator: str, line: int, outcome: str, diff: str | None) -> str:
@@ -315,6 +355,10 @@ CONSOLE_TESTS: dict[str, tuple[str, ...]] = {
     "api/change_requests.py": ("change_requests",),
     "repositories/audit_log.py": ("audit_pages", "every_address"),
     "services/audit_watch.py": ("audit_pages",),
+    "repositories/reports.py": ("report_pages", "every_address"),
+    "repositories/traces.py": ("report_pages", "every_address"),
+    "services/reports.py": ("report_pages",),
+    "api/reports.py": ("report_pages",),
 }
 
 
@@ -338,6 +382,7 @@ def test_faults(work: Path, kind: str, folder: str, pairs: list[tuple[Fault, lis
     python = install_python(work)
     chosen = sys.argv[2:]
     pairs = [pair for pair in pairs if not chosen or any(part in pair[0].file for part in chosen)]
+    refuse_nothing(pairs)
     with ThreadPoolExecutor(COPIES_AT_ONCE) as pool:
         results = pool.map(lambda one: test_fault(python, work / str(one[0]), folder, *one[1]), enumerate(pairs))
         survivors = [name for name in results if name]

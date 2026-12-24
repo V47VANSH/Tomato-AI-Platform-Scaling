@@ -30,6 +30,10 @@ REQUESTS = "services/change_requests.py"
 REQUEST_PAGES = "api/change_requests.py"
 LOG_ROWS = "repositories/audit_log.py"
 WATCH = "services/audit_watch.py"
+SUMS = "repositories/reports.py"
+TRACE_ROWS = "repositories/traces.py"
+REPORTS = "services/reports.py"
+REPORT_PAGES = "api/reports.py"
 
 FAULTS = [
     # The door
@@ -576,5 +580,103 @@ FAULTS = [
         WATCH,
         "        self._known = newest",
         "        self._known = []",
+    ),
+    # Reports
+    Fault(
+        "the platform sees the requests of all teams added up as one team's",
+        SUMS,
+        "WHERE {{time}} >= :begin AND team_id = ANY(:teams)",
+        "WHERE {{time}} >= :begin AND (team_id = ANY(:teams) OR true)",
+    ),
+    Fault(
+        "the platform sees the money of all teams added up as one team's",
+        SUMS,
+        "WHERE {{time}} >= :begin AND usage.team_id = ANY(:teams)",
+        "WHERE {{time}} >= :begin AND (usage.team_id = ANY(:teams) OR true)",
+    ),
+    Fault(
+        "money for a model that is gone is left out",
+        SUMS,
+        "AS usage LEFT JOIN control.models",
+        "AS usage JOIN control.models",
+    ),
+    Fault(
+        "a week shows what is older too",
+        SUMS,
+        "WHERE {{time}} >= :begin AND team_id",
+        "WHERE {{time}} >= :begin - interval '20 days' AND team_id",
+    ),
+    Fault(
+        "p95 is p50",
+        SUMS,
+        "telemetry.percentile({LATENCY_COUNTS}, 0.95) AS p95_ms",
+        "telemetry.percentile({LATENCY_COUNTS}, 0.5) AS p95_ms",
+    ),
+    Fault(
+        "the longest waiting times are left out",
+        SUMS,
+        "RANGES = 27",
+        "RANGES = 22",
+    ),
+    Fault(
+        "a request can be opened under any team",
+        TRACE_ROWS,
+        "FROM telemetry.traces WHERE request_id = :request_id AND team_id = :team_id",
+        "FROM telemetry.traces WHERE request_id = :request_id AND (team_id = :team_id OR true)",
+    ),
+    Fault(
+        "the list of a team shows the requests of all",
+        TRACE_ROWS,
+        "WHERE traces.team_id = chosen.team_id AND",
+        "WHERE (traces.team_id = chosen.team_id OR true) AND",
+    ),
+    Fault(
+        "a request is on two pages",
+        TRACE_ROWS,
+        "(started_at, request_id) < (:older_time, :older_id)",
+        "(started_at, request_id) <= (:older_time, :older_id)",
+    ),
+    Fault(
+        "requests of the same moment are left out",
+        TRACE_ROWS,
+        "(started_at, request_id) < (:older_time, :older_id)",
+        "started_at < :older_time AND :older_id IS NOT NULL",
+    ),
+    Fault(
+        "a page of requests that is just full promises another one",
+        TRACE_ROWS,
+        "len(found) > LINES_ON_A_PAGE",
+        "len(found) >= LINES_ON_A_PAGE",
+    ),
+    Fault(
+        "a caller's mistake is in the list of our errors",
+        TRACE_ROWS,
+        "error_code IS NOT NULL AND status_code NOT BETWEEN 400 AND 499",
+        "error_code IS NOT NULL",
+    ),
+    Fault(
+        "nobody learns who read a text",
+        REPORTS,
+        '    await visit.record("message.read", "traces", request_id)\n',
+        "",
+    ),
+    Fault(
+        "without the traces nobody sees the money",
+        REPORTS,
+        "        traffic = None  # what was spent is still worth showing",
+        "        raise",
+    ),
+    Fault(
+        "whoever may see usage may read the text",
+        REPORT_PAGES,
+        "rules.may(Permission.MESSAGES_READ)",
+        "rules.may_see_usage",
+    ),
+    Fault(
+        "test teams are in the reports",
+        REPORT_PAGES,
+        "names = await read_names(visit.connection, are_test_teams=are_test_teams)\n"
+        "        return await reports.show_overview",
+        "names = await read_names(visit.connection, are_test_teams=True)\n        return await reports.show_overview",
     ),
 ]

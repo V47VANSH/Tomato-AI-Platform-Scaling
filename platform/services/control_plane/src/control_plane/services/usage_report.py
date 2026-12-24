@@ -12,6 +12,6 @@ async def report_usage(database: Database, first: date, last: date) -> list[Line
     begin, end = begin_and_end(first, last)
     async with database.platform.connect() as main:
         spend = await read_spend(main, begin, end)
-    async with database.telemetry.connect() as telemetry:
+    async with database.all_traces.connect() as telemetry:
         traffic = await read_traffic(telemetry, begin, end)
     return make_lines(spend, traffic)

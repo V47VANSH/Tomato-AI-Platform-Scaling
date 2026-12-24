@@ -176,6 +176,21 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | A chain is worked out again when somebody asks, not every hour | 300,000 entries take about three seconds | `repositories/audit_log.py` |
 | Each hour, what we saw the last time must still be there | A chain cannot show that its own end is missing. Test teams are left out, because there can be thousands | `services/audit_watch.py` |
 
+## Reports in the console
+
+| Choice | Why | Where |
+|---|---|---|
+| A second summary of the traces, by hour | A month of 40 busy teams is 5 million rows by minute. Adding them up took 40 seconds, from the hours it takes 0.2 | `telemetry/sql_0002` |
+| The rows by minute are kept for a week | They only show the last hour. A year of them would need more disk than the traces | `telemetry/sql_0002` |
+| The counts of waiting times are added up with 27 plain sums, and not with our own aggregate | 28 ms against 655 ms for a month. An aggregate in SQL calls a function for each row | `repositories/reports.py` |
+| Fixed times to choose from: the last hour, day, week, month | Each has the right step for its chart, and nobody can ask for ten years at once | `domain/reports.py` |
+| Hours and days begin where those of the budgets do, in India | Otherwise "today" on two pages would be two different days | `domain/reports.py` |
+| If the database with the traces is away, the Overview still shows money and tokens, and says what is missing | They come from the ledger, in the other database | `services/reports.py` |
+| A search is stopped after five seconds | A few wide searches could otherwise keep that database busy while new traces wait | `services/reports.py` |
+| The list for the platform takes the newest of each team, and then the newest of these | The index knows a team and a time. An index by time alone would cost disk and time at every request | `repositories/traces.py` |
+| Test teams are in a report only if somebody asks for them | A load test would hide everything else | `api/reports.py` |
+| Reading a text is written into the audit log before it is shown, and the platform's people cannot read any | The text can still contain what a pattern does not find, such as a name | `services/reports.py` |
+
 ## Test hooks
 
 | Choice | Why | Where |

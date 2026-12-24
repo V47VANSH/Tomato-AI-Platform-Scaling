@@ -156,6 +156,44 @@ def test_what_is_counted_in_a_minute(telemetry: Database, team: str) -> None:
     ]
 
 
+HOURS_FROM_MINUTES = """
+SELECT date_trunc('hour', minute, 'Asia/Kolkata') AS hour, team_id, route, served_model, sum(requests)::bigint,
+  sum(errors)::bigint, sum(cache_hits)::bigint, sum(fallbacks)::bigint, telemetry.sum_counts(latency_counts)
+FROM telemetry.traffic_minute GROUP BY 1, 2, 3, 4 ORDER BY 1, 2, 3, 4
+"""
+HOURS = "SELECT * FROM telemetry.traffic_hour ORDER BY 1, 2, 3, 4"
+
+
+def test_the_hours_say_the_same_as_the_minutes(telemetry: Database, team: str) -> None:
+    """Several deliveries, each with several minutes and hours. The hours of India begin at half past in UTC."""
+    half_past = NOW.replace(minute=30, second=0)
+    for _ in range(2):
+        add(
+            telemetry,
+            *[
+                trace(team, started_at=(half_past + timedelta(minutes=late)).isoformat())
+                for late in [-31, -1, 0, 5, 59]
+            ],
+            trace(team, started_at=half_past.isoformat(), fallback_count=1, cache_result="exact_hit", total_ms=7),
+            trace(team, started_at=half_past.isoformat(), status_code=503, error_code="x", served_model=None),
+        )
+    hours = read(telemetry, team, HOURS)
+    assert [(row[0], row[3], row[4]) for row in hours] == [
+        (half_past - timedelta(hours=1), "groq/small", 4),
+        (half_past, "", 2),
+        (half_past, "groq/small", 8),
+    ]
+    assert hours == read(telemetry, team, HOURS_FROM_MINUTES)
+
+
+def test_minutes_are_forgotten_after_a_week_and_hours_stay(telemetry: Database, team: str) -> None:
+    add(telemetry, *[trace(team, started_at=(NOW - timedelta(days=days)).isoformat()) for days in [0, 6, 8]])
+    with telemetry.transaction("ingester") as ingester:
+        ingester.execute("SELECT telemetry.forget_minutes()")
+    assert read(telemetry, team, "SELECT count(*) FROM telemetry.traffic_minute") == [(2,)]
+    assert read(telemetry, team, "SELECT count(*) FROM telemetry.traffic_hour") == [(3,)]
+
+
 def test_each_waiting_time_falls_into_its_range(telemetry: Database, team: str) -> None:
     # Exactly at a limit belongs to the next range.
     add(telemetry, *[trace(team, total_ms=time) for time in [0, 4.9, 5, 9.9, 42, 89_999, 90_000, 500_000]])
@@ -266,7 +304,7 @@ def test_old_traces_after_a_long_outage(telemetry: Database, team: str) -> None:
     assert read(telemetry, team, "SELECT count(*) FROM telemetry.trace_bodies") == [(1,)]
 
 
-@pytest.mark.parametrize("table", [*PARTED, "traffic_minute"])
+@pytest.mark.parametrize("table", [*PARTED, "traffic_minute", "traffic_hour"])
 def test_a_team_sees_only_its_own_traces(telemetry: Database, team: str, table: str) -> None:
     other = str(uuid.uuid4())
     add(telemetry, trace(team), trace(other))
@@ -281,7 +319,7 @@ def test_the_platform_sees_all_traces_and_no_text(telemetry: Database, team: str
     add(telemetry, trace(team))
 
     with telemetry.transaction("control_platform") as platform:
-        for table in ["traces", "trace_attempts", "traffic_minute"]:
+        for table in ["traces", "trace_attempts", "traffic_minute", "traffic_hour"]:
             query = f"SELECT count(*) > 0 FROM telemetry.{table} WHERE team_id = %s"  # noqa: S608
             assert platform.execute(query.encode(), [team]).fetchone() == (True,)
     with pytest.raises(InsufficientPrivilege), telemetry.transaction("control_platform") as platform:
@@ -306,6 +344,7 @@ def test_a_wrong_trace_is_refused_with_its_whole_delivery(
         "DELETE FROM telemetry.trace_attempts",
         "DELETE FROM telemetry.trace_bodies",
         "UPDATE telemetry.traffic_minute SET errors = 0",
+        "UPDATE telemetry.traffic_hour SET errors = 0",
         "SELECT telemetry.drop_old_days('traces', interval '0 days')",
         "SELECT telemetry.add_day('traces', DATE '2040-01-01')",
         f"SELECT FROM telemetry.trace_bodies_{NOW:%Y_%m_%d}",
@@ -317,9 +356,11 @@ def test_nobody_can_change_a_trace(telemetry: Database, user: str, statement: st
 
 
 @pytest.mark.parametrize("user", ["control_app", "control_platform"])
-@pytest.mark.parametrize("call", ["telemetry.add_traces('[]')", "telemetry.prepare_days()"])
+@pytest.mark.parametrize(
+    "call", ["telemetry.add_traces('[]')", "telemetry.prepare_days()", "telemetry.forget_minutes()"]
+)
 def test_only_the_ingester_adds_traces_and_days(telemetry: Database, user: str, call: str) -> None:
-    """Both functions run with the rights of their owner, so whoever may call them can write."""
+    """These functions run with the rights of their owner, so whoever may call them can write."""
     with pytest.raises(InsufficientPrivilege), telemetry.transaction(user) as connection:
         connection.execute(f"SELECT {call}".encode())
 

@@ -27,6 +27,8 @@ Owns all settings: teams, people, keys, models, routes. It gives the gateways th
 | `src/control_plane/api/team_access.py`, `api/teams.py`, `api/members.py`, `api/keys.py`, `api/policies.py`, `api/routes.py` | **The addresses of one team**, each with its rule. The work is in `services/` under the same names, the SQL in `repositories/` |
 | `src/control_plane/api/change_requests.py`, `services/change_requests.py` | **What nobody may do alone.** A team asks for a bigger cap, somebody else on the Platform team decides |
 | `src/control_plane/api/audit_log.py`, `repositories/audit_log.py`, `services/audit_watch.py` | Read the audit log, check its chain, and write its newest hash into the service log each hour |
+| `src/control_plane/api/reports.py`, `services/reports.py`, `domain/reports.py`, `repositories/reports.py` | **The Overview page**: requests, waiting times, errors and money for an hour, a day, a week or a month |
+| `src/control_plane/repositories/traces.py` | The list of requests with its filters, one request with every attempt, and its text |
 | `src/control_plane/api/platform_teams.py`, `api/platform_shared.py`, `api/platform_models.py` | The addresses of the Platform team: all teams and their caps, roles and routes for all teams, providers, models and prices |
 | `src/control_plane/api/problems.py` | Turns a refusal into an answer with a sentence for people and a word for programs |
 | `src/control_plane/domain/eval_team.py`, `services/eval_teams.py`, `repositories/eval_teams.py`, `api/eval_hook.py` | The evaluators' test hook: a team without a login, and the limits that fence it in |

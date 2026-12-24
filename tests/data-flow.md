@@ -520,6 +520,7 @@ Tests are in `gateway/internal/ingester/`, with a pretend Redis and a pretend da
 | The waiting time: below, at and above the end of a range; longer than all | Its range; a percentile, compared with the true one of 500 times | traces: `each_waiting_time_falls_into_its_range`, `a_percentile_from_counts_is_close_to_the_true_one`, `the_borders_of_a_percentile` |
 | Wrong ones: nothing in it, no date, a missing field | Refused with the whole delivery | traces: `a_wrong_trace_is_refused_with_its_whole_delivery` |
 | Its day: today, a week, 90 days, older | What is prepared, saved and dropped | traces: `days_are_prepared_and_old_ones_dropped`, `days_are_prepared_whatever_plan_postgres_chooses`, `old_traces_after_a_long_outage` |
+| Minutes on both sides of an hour of India, in several deliveries; traces from before the summary by hour existed | The summary by hour, compared with the one by minute | traces: `the_hours_say_the_same_as_the_minutes`, `minutes_are_forgotten_after_a_week_and_hours_stay`; migrations: `traces_from_before_are_in_the_summary_by_hour` |
 | The text of question and answer | Its own team, and not the platform | traces: `the_platform_sees_all_traces_and_no_text`, `a_team_sees_only_its_own_traces` |
 | The rights of the three services | Adding, changing, deleting, preparing days | traces: `only_the_ingester_adds_traces_and_days`, `nobody_can_change_a_trace`, `every_table_with_traces_has_row_rules` |
 
@@ -531,6 +532,22 @@ Tests are in `gateway/internal/ingester/`, with a pretend Redis and a pretend da
 |---|---|---|
 | The two days: a moment before the first, its beginning, the end of the last, a moment after | Which records count | rules: `both_days_count_and_begin_in_india`; report: `both_days_count_and_no_other` |
 | A team: with spend and traces, with only one of the two; none at all | Its line, the order, the sum | rules: `the_most_expensive_team_comes_first_and_the_sum_last`, `a_team_that_was_only_refused_is_shown`, `nothing_at_all`; report: `the_ledger_and_the_traces_come_together` |
+
+## The reports in the console
+
+`pages` is `test_report_pages.py`, `rules` is `test_reports.py` in `tests/unit/`.
+
+| Set | Used | Test |
+|---|---|---|
+| The moment: ten minutes after midnight in India, exactly at the beginning of a step | Where each chart begins | rules: `ten_minutes_after_midnight_in_india`, `a_moment_that_begins_a_step_belongs_to_it` |
+| Records of now, of 2 hours, 2, 10 and 40 days ago | The hour, day, week, month | pages: `the_overview_of_a_team`, `what_is_older_does_not_count` |
+| A payment for a model that is gone; a request that nobody answered | Their own lines | pages: `the_overview_of_a_team` |
+| A test team and a real one | The platform's page | pages: `the_platform_sees_each_team` |
+| Requests of each kind; 100 that began in the same moment | The filters and pages of the list | pages: `each_filter`, `page_after_page_nothing_is_missing_or_twice` |
+| A key, a person, a key that nobody knows | The name in the list | pages: `a_line_names_the_caller_and_the_team` |
+| The text: of today, of 20 days ago; read by each kind of person | The page, and the audit log | pages: `reading_the_text_stands_in_the_audit_log` |
+| The other database is away, or a question takes 20 seconds | What the page still shows | pages: `without_the_traces_only_they_are_missing`, `a_question_that_takes_too_long_is_stopped` |
+| A month of 40 busy teams | How long each page takes | `test_report_speed.py` |
 
 ## The journal
 

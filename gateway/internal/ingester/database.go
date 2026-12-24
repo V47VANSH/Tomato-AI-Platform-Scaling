@@ -81,9 +81,9 @@ func (database *Database) PrepareMonths(ctx context.Context) error {
 	return err
 }
 
-// PrepareDays creates the next parts of the traces, and drops those that are too old.
+// PrepareDays creates the next parts of the traces, and drops what is too old, also from the summary by minute.
 func (database *Database) PrepareDays(ctx context.Context) error {
-	_, err := database.pool.Exec(ctx, "SELECT telemetry.prepare_days()")
+	_, err := database.pool.Exec(ctx, "SELECT telemetry.prepare_days(), telemetry.forget_minutes()")
 	return err
 }
 

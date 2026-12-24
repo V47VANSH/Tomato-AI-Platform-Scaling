@@ -8,6 +8,8 @@ from fastapi import FastAPI
 
 from .console import PLATFORM, ConsoleForTests
 from .teams import Team
+from .test_traces import add as add_traces
+from .test_traces import trace
 from .throwaway_server import Database
 
 
@@ -24,12 +26,13 @@ def lists_of_a_team(console: ConsoleForTests) -> list[str]:
         and address.rule.platform
         and address.path.count("{") == 1
     ]
-    assert len(found) >= 8
+    assert len(found) >= 12
     return found
 
 
-def fill(database: Database, team: Team) -> None:
+def fill(database: Database, telemetry: Database, team: Team) -> None:
     """Something that every list can show, and that must not appear in the list of another team."""
+    add_traces(telemetry, trace(str(team.id)))
     with database.connect("postgres") as administrator:
         administrator.execute(
             "INSERT INTO billing.usage_hour VALUES (now(), %s, %s, 1, 10, 1, 5)", [team.id, uuid.uuid4()]
@@ -37,11 +40,16 @@ def fill(database: Database, team: Team) -> None:
 
 
 def test_the_platform_sees_of_a_team_what_the_team_sees(
-    console: ConsoleForTests, database: Database, team_a: Team, team_b: Team, lists_of_a_team: list[str]
+    console: ConsoleForTests,
+    database: Database,
+    telemetry: Database,
+    team_a: Team,
+    team_b: Team,
+    lists_of_a_team: list[str],
 ) -> None:
     """A team's database user sees one team, the platform's sees all. There only our own filter keeps them apart."""
     for team in (team_a, team_b):
-        fill(database, team)
+        fill(database, telemetry, team)
     member = console.add_person("ann", team_a.id, "Admin")
     visitor = console.add_person("olga", PLATFORM, "Viewer")
     for address in lists_of_a_team:
