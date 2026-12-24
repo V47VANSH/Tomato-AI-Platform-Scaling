@@ -290,6 +290,7 @@ SQL_TESTS = (
     "snapshot",
     "eval_hook",
     "migrations",
+    "change_requests",
     *RECORDS,
 )
 # Which tests must protect a file of the console. The files that are not here are used by every address.
@@ -310,6 +311,10 @@ CONSOLE_TESTS: dict[str, tuple[str, ...]] = {
     "repositories/teams.py": ("platform_teams",),
     "services/models.py": ("platform_teams",),
     "api/teams.py": ("platform_teams",),
+    "services/change_requests.py": ("change_requests",),
+    "api/change_requests.py": ("change_requests",),
+    "repositories/audit_log.py": ("audit_pages", "every_address"),
+    "services/audit_watch.py": ("audit_pages",),
 }
 
 

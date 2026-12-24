@@ -18,6 +18,7 @@ from control_plane.domain.sealing import read_key
 from control_plane.repositories.settings_in_redis import SettingsInRedis, connect_redis
 from control_plane.services.accounts import Accounts
 from control_plane.services.announcer import Announcer
+from control_plane.services.audit_watch import AuditWatch
 from control_plane.services.eval_teams import EvalTeams
 from control_plane.services.gateway_settings import GatewaySettings
 from control_plane.services.login import Login
@@ -35,7 +36,7 @@ def main() -> None:
 
 
 async def serve(settings: Settings) -> None:
-    """Run both apps in one process until it is told to stop, and announce new settings meanwhile."""
+    """Run both apps in one process until it is told to stop, and two small tasks beside them."""
     database = connect(settings)
     redis = connect_redis(settings.redis_url.get_secret_value())
     gateway_settings = GatewaySettings(database.snapshot)
@@ -50,10 +51,12 @@ async def serve(settings: Settings) -> None:
         settings.internal_port,
     )
     announcing = asyncio.create_task(Announcer(gateway_settings, sealed_copy).run())
+    watching = asyncio.create_task(AuditWatch(database.platform).run())
     try:
         await asyncio.gather(public.serve(), internal.serve())
     finally:
         announcing.cancel()
+        watching.cancel()
         await login_connection.aclose()
         await redis.aclose()
         await database.close()

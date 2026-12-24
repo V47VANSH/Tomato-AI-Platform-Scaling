@@ -1,15 +1,13 @@
 """What a team may spend, and its guardrails."""
 
-from typing import Literal, get_args
 from uuid import UUID
 
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from control_plane.domain.budgets import Period
 from control_plane.domain.guardrails import Guardrails
-
-Period = Literal["day", "month", "total"]
 
 
 class Budget(BaseModel):
@@ -100,9 +98,6 @@ async def read_guardrails(connection: AsyncConnection, team_id: UUID) -> Guardra
 
 async def set_guardrails(connection: AsyncConnection, team_id: UUID, wish: Guardrails) -> None:
     await connection.execute(text(SET_GUARDRAILS), {"team_id": team_id, **wish.model_dump()})
-
-
-PERIODS: tuple[Period, ...] = get_args(Period)
 
 
 # The cap, for the Platform team.

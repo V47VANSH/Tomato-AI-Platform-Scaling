@@ -8,9 +8,9 @@ from pydantic import BaseModel
 
 from control_plane.api.forms import Created, MicroRupees, Name, Slug
 from control_plane.api.person_access import PersonAccess
+from control_plane.domain.budgets import Period
 from control_plane.domain.permissions import Permission
 from control_plane.repositories import teams as rows
-from control_plane.repositories.policies import Period
 from control_plane.services import platform_teams as teams
 from control_plane.services.visit import Visit
 

@@ -7,10 +7,10 @@ from pydantic import BaseModel
 
 from control_plane.api.forms import MicroRupees, Tokens
 from control_plane.api.team_access import TeamRules
+from control_plane.domain.budgets import Period
 from control_plane.domain.guardrails import Guardrails
 from control_plane.domain.permissions import Permission
 from control_plane.repositories import policies as rows
-from control_plane.repositories.policies import Period
 from control_plane.services import policies
 from control_plane.services.visit import Visit
 

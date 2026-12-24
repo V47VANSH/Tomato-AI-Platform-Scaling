@@ -162,6 +162,20 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Everything the platform does to a team stands in that team's audit log, and an admin from the platform is shown at the top of the team's pages for 30 days | It cannot be prevented ([0015](0015-roles-and-permissions-v1.md)), so the team has to learn of it | `services/platform_teams.py`, `api/teams.py` |
 | No answer of the console's API may be stored by a program in between | Each depends on who is asking, and one of them holds a new key | `apps.py` |
 
+## Requests that need a second person, and the audit log
+
+| Choice | Why | Where |
+|---|---|---|
+| A request remembers the cap of that day. If it changes meanwhile, an approval is refused | Nobody should approve a different step from the one they read | `services/change_requests.py` |
+| Only one request for the same cap can wait | Otherwise nobody could say which of two was approved | `sql_0010` |
+| Approving, the new cap and both entries in the audit log are one transaction | An approval without its effect, or an effect without its name, is worse than an error | `services/change_requests.py` |
+| A refusal needs a reason, an approval does not | The team has to know what to do next | `services/change_requests.py` |
+| Each kind of request has its own address for the decision | Each needs another right, and the rule stands in the first line of an address | `api/change_requests.py` |
+| Every member of a team can read its audit log | It holds no secret, and whatever is done to a team should not be one inside the team | `api/audit_log.py` |
+| A name that the team cannot see is left empty, also in the log | The log must not become the way to learn who works elsewhere. The Platform team sees the name | `repositories/audit_log.py` |
+| A chain is worked out again when somebody asks, not every hour | 300,000 entries take about three seconds | `repositories/audit_log.py` |
+| Each hour, what we saw the last time must still be there | A chain cannot show that its own end is missing. Test teams are left out, because there can be thousands | `services/audit_watch.py` |
+
 ## Test hooks
 
 | Choice | Why | Where |

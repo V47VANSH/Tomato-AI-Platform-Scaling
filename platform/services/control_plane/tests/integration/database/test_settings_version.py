@@ -26,6 +26,7 @@ def test_every_table_of_settings_is_watched(database: Database) -> None:
             """SELECT relname FROM pg_class
                WHERE relkind = 'r' AND relnamespace = 'control'::regnamespace
                  AND relname NOT IN ('settings_version', 'alembic_version')
+                 AND relname <> 'change_requests' -- a wish is no setting. What it changes is in another table
                  AND NOT EXISTS (SELECT FROM pg_trigger WHERE tgrelid = pg_class.oid AND tgname = 'settings_change')"""
         ).fetchall()
     assert forgotten == []

@@ -2,10 +2,10 @@
 
 from uuid import UUID
 
+from control_plane.domain.budgets import Period
 from control_plane.domain.problems import Conflict, NeedsSecondPerson, NotFound
 from control_plane.repositories import members, people, policies, roles
 from control_plane.repositories import teams as rows
-from control_plane.repositories.policies import Period
 from control_plane.services.teams import create_team
 from control_plane.services.visit import Visit
 

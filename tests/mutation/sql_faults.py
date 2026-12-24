@@ -27,6 +27,7 @@ USAGE = "sql_0006/1_usage.sql"
 ADMINS = "sql_0007/1_the_last_admin.sql"
 LOCKS = "sql_0007/2_second_locks.sql"
 CAPS = "sql_0009/1_removing_a_budget.sql"
+REQUESTS = "sql_0010/1_change_requests.sql"
 DAYS = "../telemetry/sql_0001/2_days.sql"
 TRACES = "../telemetry/sql_0001/3_adding.sql"
 TRACE_RULES = "../telemetry/sql_0001/4_row_rules.sql"
@@ -486,5 +487,48 @@ FAULTS = [
         CAPS,
         "USING (ceiling_micro_inr IS NULL);",
         "USING (true);",
+    ),
+    # Requests that need a second person
+    Fault(
+        "somebody approves their own wish",
+        REQUESTS,
+        "CHECK (decided_by <> requested_by)",
+        "CHECK (decided_by <> requested_by OR true)",
+    ),
+    Fault(
+        "somebody asks in the name of a colleague",
+        REQUESTS,
+        "WITH CHECK (team_id = (SELECT control.current_team()) AND requested_by = (SELECT control.current_person()));",
+        "WITH CHECK (team_id = (SELECT control.current_team()));",
+    ),
+    Fault(
+        "a team may write into the columns of the decision",
+        REQUESTS,
+        "UPDATE (status, decided_at)",
+        "UPDATE",
+    ),
+    Fault(
+        "a colleague withdraws somebody's wish",
+        REQUESTS,
+        " AND requested_by = (SELECT control.current_person())\n    AND status",
+        "\n    AND status",
+    ),
+    Fault(
+        "a decision is signed with another name",
+        REQUESTS,
+        "WITH CHECK (decided_by = (SELECT control.current_person()));",
+        "WITH CHECK (true);",
+    ),
+    Fault(
+        "a decision can be changed later",
+        REQUESTS,
+        "FOR UPDATE TO control_platform\n  USING (status = 'waiting')",
+        "FOR UPDATE TO control_platform\n  USING (true)",
+    ),
+    Fault(
+        "a team reads the requests of others",
+        REQUESTS,
+        "FOR SELECT TO control_app\n  USING (team_id = (SELECT control.current_team()));",
+        "FOR SELECT TO control_app\n  USING (true);",
     ),
 ]

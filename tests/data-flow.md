@@ -103,6 +103,20 @@ Each goes through the API as a signed-in person: into the table, into the audit 
 | A team: disabled and back; the Platform team | Its people and keys | platform: "Teams" |
 | An admin from the platform | What the team's admins see | platform: `the_teams_admins_are_told_about_an_admin_from_the_platform` |
 
+## A request that needs a second person
+
+In `test_change_requests.py`: from the team's form, through the list of the Platform team, to the cap that the gateway gets.
+
+| Set | Used | Test |
+|---|---|---|
+| A bigger cap: higher by one millionth of a rupee, the same, without a cap, without a reason | Whether it can be asked for | `a_wish_that_makes_no_sense` |
+| Who asks: each role, a member of another team | The same | `who_may_ask` |
+| Who decides: the asker, each role of the Platform team, a team's admin | The cap | `nobody_decides_about_their_own_wish`, `who_may_decide` |
+| Approved, refused, withdrawn, asked twice | The cap, the list, the audit log | `from_the_wish_to_the_bigger_budget`, `a_refusal_says_why_and_changes_nothing`, `only_the_person_who_asked_can_withdraw`, `one_request_for_the_same_cap_at_a_time` |
+| The cap changes between wish and decision | Nothing is approved, and the wish still waits | `nobody_approves_a_step_that_changed_meanwhile` |
+| Six decisions at the same moment | One counts | `two_decisions_at_the_same_moment_count_once` |
+| The same, written directly into the database by a service with a mistake | It refuses | "What the database refuses by itself" |
+
 ## An audit entry
 
 | Set | Used | Test |
@@ -112,6 +126,9 @@ Each goes through the API as a signed-in person: into the table, into the audit 
 | The hash of the entry before | Checking the chain | audit: twelve writers at once; every column edited; entry removed, moved, reordered |
 | The time | The hash, when checked in another time zone | audit: `the_chain_is_whole_in_every_time_zone` |
 | In a transaction that fails | The log | audit: `an_entry_disappears_with_the_change_it_describes` |
+| 101 entries, and exactly 50 | The pages of the console | `test_audit_pages.py`: `page_after_page_nothing_is_missing_or_twice`, `a_last_page_that_is_just_full` |
+| By somebody of another team | The name beside the entry | `test_audit_pages.py`: `an_entry_says_who_did_what_to_whom` |
+| The last entry removed, or written anew | The service log, within the hour | `test_audit_pages.py`: `a_lost_end_of_the_log_is_noticed_within_the_hour` |
 
 ## A password or key
 

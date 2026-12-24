@@ -1,9 +1,10 @@
 """What a team may spend, up to the cap from the Platform team, and its guardrails."""
 
+from control_plane.domain.budgets import Period
 from control_plane.domain.guardrails import Guardrails
 from control_plane.domain.problems import Conflict, Invalid, OverTheCap
 from control_plane.repositories import policies as rows
-from control_plane.repositories.policies import Budget, Period
+from control_plane.repositories.policies import Budget
 from control_plane.services.visit import Visit
 
 MICRO = 1_000_000  # one rupee

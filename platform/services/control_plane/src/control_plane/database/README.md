@@ -27,6 +27,7 @@ Run it in `platform/`. It does only what is missing, so it is safe to run again.
 | `migrations/versions/sql_0007/` | The last admin of a team stays, a revoked key stays revoked, and other rules about rights |
 | `migrations/versions/sql_0008/` | Whether somebody still has the temporary password from an admin |
 | `migrations/versions/sql_0009/` | A team can remove its budget, but never its cap |
+| `migrations/versions/sql_0010/` | Requests that somebody else has to approve |
 | `migrations/telemetry/sql_0001/` | The other database: traces, the texts of questions and answers, and the summary for the dashboard |
 | `migrations/env.py` | Alembic, the tool that remembers which migrations have run, starts here |
 

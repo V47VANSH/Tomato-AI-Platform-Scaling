@@ -26,6 +26,10 @@ TEAMS = "services/platform_teams.py"
 TEAM_ROWS = "repositories/teams.py"
 FRAME = "api/teams.py"
 MODELS = "services/models.py"
+REQUESTS = "services/change_requests.py"
+REQUEST_PAGES = "api/change_requests.py"
+LOG_ROWS = "repositories/audit_log.py"
+WATCH = "services/audit_watch.py"
 
 FAULTS = [
     # The door
@@ -480,5 +484,97 @@ FAULTS = [
         MODELS,
         "before=old.model_dump(), after=after)",
         "after=after)",
+    ),
+    # What needs a second person
+    Fault(
+        "a refusal does not say why",
+        REQUESTS,
+        "if not is_approved and not reason:",
+        "if False:",
+    ),
+    Fault(
+        "somebody approves a step that they did not see",
+        REQUESTS,
+        "if budget.cap_micro_inr != wish.from_micro_inr:",
+        "if False:",
+    ),
+    Fault(
+        "a refusal raises the cap as well",
+        REQUESTS,
+        "    if is_approved:\n        await raise_cap",
+        "    if True:\n        await raise_cap",
+    ),
+    Fault(
+        "an approval changes nothing",
+        REQUESTS,
+        "    if is_approved:\n        await raise_cap",
+        "    if False:\n        await raise_cap",
+    ),
+    Fault(
+        "one's own wish is a decision that somebody else made already",
+        REQUESTS,
+        "if request.requested_by == visit.person.id:",
+        "if False:",
+    ),
+    Fault(
+        "a colleague can withdraw a wish",
+        REQUESTS,
+        "if request.requested_by != visit.person.id:",
+        "if False:",
+    ),
+    Fault(
+        "a wish for the same cap",
+        REQUESTS,
+        "if cap_micro_inr <= cap:",
+        "if cap_micro_inr < cap:",
+    ),
+    Fault(
+        "everybody in the team may ask for a bigger cap",
+        REQUEST_PAGES,
+        "rules.may(Permission.BUDGETS_EDIT)",
+        "rules.may_belong",
+    ),
+    Fault(
+        "whoever may look at the platform may decide",
+        REQUEST_PAGES,
+        "access.on_platform(Permission.PLATFORM_BUDGET_CAPS_APPROVE)",
+        "access.on_platform(Permission.PLATFORM_SETTINGS_READ)",
+    ),
+    # The audit log
+    Fault(
+        "the platform sees the log of all teams together",
+        LOG_ROWS,
+        'OF_TEAM = "log.team_id = :team_id"',
+        'OF_TEAM = "(log.team_id = :team_id OR true)"',
+    ),
+    Fault(
+        "the platform's own log contains that of the teams",
+        LOG_ROWS,
+        'OF_PLATFORM = "log.team_id IS NULL"',
+        'OF_PLATFORM = "true"',
+    ),
+    Fault(
+        "an entry is on two pages",
+        LOG_ROWS,
+        "OR log.id < cast(:older_than AS bigint)",
+        "OR log.id <= cast(:older_than AS bigint)",
+    ),
+    Fault(
+        "a page that is just full promises another one",
+        LOG_ROWS,
+        "has_more=len(found) > ENTRIES_ON_A_PAGE",
+        "has_more=len(found) >= ENTRIES_ON_A_PAGE",
+    ),
+    Fault(
+        "an entry with another hash still counts as the one we knew",
+        LOG_ROWS,
+        "ON log.id = known.id AND log.row_hash = known.row_hash",
+        "ON log.id = known.id",
+    ),
+    Fault(
+        "the watch forgets what it saw",
+        WATCH,
+        "        self._known = newest",
+        "        self._known = []",
     ),
 ]
