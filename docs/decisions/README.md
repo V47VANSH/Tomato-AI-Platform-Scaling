@@ -62,5 +62,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0034](0034-two-gateways-behind-a-proxy-v1.md) | Two gateways behind Caddy, on every computer | Accepted |
 | [0035](0035-a-gateway-accepts-what-stays-fast-v1.md) | A gateway accepts only as many requests as stay fast | Accepted |
 | [0036](0036-how-personal-data-is-found-v1.md) | Find personal data with rules inside the gateway | Accepted |
+| [0037](0037-how-blocked-topics-are-found-v1.md) | Find blocked topics by their words first, then by their meaning | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

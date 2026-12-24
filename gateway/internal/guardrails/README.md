@@ -1,6 +1,8 @@
 # guardrails
 
-Checks what goes to a provider and what comes back. So far: personal data.
+Checks what goes to a provider and what comes back.
+
+## Personal data
 
 ```
 "call 98765 43210"  ->  "call [PHONE_1]"  ->  provider  ->  "I will call [PHONE_1]"  ->  "I will call 98765 43210"
@@ -16,11 +18,20 @@ Checks what goes to a provider and what comes back. So far: personal data.
 | `request.go` | Goes through all texts of a request |
 | `restored_stream.go` | Puts the values back into an answer while it arrives |
 
+## Topics and formats
+
+| File | Job |
+|---|---|
+| `topics.go` | Does a user bring up a topic that the team has blocked? |
+| `format.go` | Does an answer follow the JSON schema that the caller sent? |
+| `work_limit.go`, `pattern_limit.go` | How much work and memory a schema may cost |
+
 ## Worth knowing
 
 - **All of it takes values and returns values.** It asks nobody and stores nothing.
 - **A false alarm is cheap, a miss is not.** The caller gets the hidden value back and does not notice. So in doubt we hide.
+- **A schema comes from outside.** It may not open files or addresses, and its size, patterns, levels and steps are limited. Before that, 8 KB of schema could take 280 MB.
 - **A placeholder can be cut in two by a stream.** The end of a piece waits if it could be the beginning of one of our placeholders, and only then.
 - **`Hidden` must never be logged.** Its `Counts` may.
 
-Why rules and not a model: [ADR 0036](../../../docs/decisions/0036-how-personal-data-is-found-v1.md).
+Why rules and not a model: [ADR 0036](../../../docs/decisions/0036-how-personal-data-is-found-v1.md). Why words first: [ADR 0037](../../../docs/decisions/0037-how-blocked-topics-are-found-v1.md).

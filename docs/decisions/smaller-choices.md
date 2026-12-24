@@ -63,6 +63,13 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Pictures, speech and Google's `thought_signature` are not searched | Changing one letter destroys them | `internal/guardrails/request.go` |
 | The first twelve digits of a card number are hidden as Aadhaar | An exception for cards would have let "1234 5678 9012 2024" through | `internal/guardrails/aadhaar.go` |
 | Three years in a row stay, unless the check digit or a word speaks for Aadhaar | A model cannot compare years that it does not see | `internal/guardrails/aadhaar.go` |
+| New library: `santhosh-tekuri/jsonschema` | Go has none. It knows all versions of JSON schema and uses Go's own patterns, which cannot be made slow | `internal/guardrails/format.go` |
+| A check of an answer stops after 100,000 steps | 1,300 bytes of schema took one second, and each further level doubled it. One request could have kept a processor busy for days | `internal/guardrails/work_limit.go` |
+| A schema has at most 100,000 bytes, and its patterns 20,000 parts together | 300 patterns such as `a{1,1000}` fit into 8 KB, and took 280 MB of memory. The parts are counted before the pattern is built | `internal/guardrails/pattern_limit.go` |
+| Schemas and answers have at most 100 levels | The library keeps the way to each problem. An answer with 9,000 levels took 2.2 seconds and 2.2 GB in passing | `internal/guardrails/work_limit.go` |
+| Only as many schema checks at once as there are processor cores | It is pure calculation: more at once would not be ready earlier, and only need more memory | `internal/guardrails/work_limit.go` |
+| A schema may not refer to other documents | The gateway would open files, or addresses in our network, for a caller | `internal/guardrails/format.go` |
+| `json_object` is checked too, as "any object" | A caller who asks for JSON and gets a sentence has the same problem | `internal/guardrails/format.go` |
 | A caller who writes `[PHONE_1]` themselves gets their own phone number there | It is their own data, and avoiding it would cost a third search | `internal/guardrails/placeholders.go` |
 
 ## Settings that reach the gateway

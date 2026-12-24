@@ -71,6 +71,7 @@ ACCEPTED = {
     "LIVED CONDITIONALS_BOUNDARY strategy.go weighted.Order": "dividing by a weight of 0 gives infinity as well",
     "LIVED CONDITIONALS_BOUNDARY plain.go usualSign": "the sign 128 is no digit, space, dash or letter",
     "LIVED CONDITIONALS_BOUNDARY plain.go isASCII": "no text begins a sign with the byte 128",
+    "LIVED CONDITIONALS_BOUNDARY work_limit.go workLimit.Validate": "one step more or less of 100,000",
     "LIVED CONDITIONALS_BOUNDARY strategy.go fastest.Order": "nobody ever draws exactly 0.05",
 }
 

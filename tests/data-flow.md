@@ -83,6 +83,23 @@ Tests are in `gateway/internal/guardrails/`.
 | By the model, unfinished at the end; the stream breaks | Nothing is lost, an error stays an error | `NothingHeldBackIsLost`, `ABrokenStreamStaysBroken` |
 | By the model, a placeholder that is not ours | It stays | `RestoringLeavesWhatIsNotOurs` |
 
+## A blocked topic
+
+| Set | Used | Test |
+|---|---|---|
+| By a team: one word, two words, in Hindi, only signs, none | A message of a user | `topics_test.go`: `BlockedTopics`, `ATeamWithoutTopicsBlocksNothing` |
+| In a message by each of the five roles | Only the user's counts | `OnlyUsersCanBringUpATopic` |
+
+## A JSON schema of a caller
+
+| Set | Used | Test |
+|---|---|---|
+| Right; wrong in nine ways, two of them attempts to read something of ours | Before a provider is asked | `format_test.go`: `ASchemaThatCannotBeUsedIsTheCallersMistake` |
+| Not at all, any object, a schema | The answer: right, wrong in eight ways | `AnAnswerIsCheckedAgainstTheSchema`, `AnyJSONObject`, `WithoutADemandThereIsNoFormat` |
+| With parts that double the work, in three ways | The time of a check | `AFewLinesOfSchemaCannotKeepUsBusy`, `ALargeButHonestAnswerIsChecked` |
+| Its bytes, levels and pattern parts, and the levels of an answer: at the limit and one above; a hundred honest patterns | The refusal, before it takes memory | `HowLongAndDeepASchemaMayBe`, `AnAnswerMayNotBeTooDeep`, `AllPatternsOfASchemaCountTogether`, `AHundredFieldsWithPatternsAreFine` |
+| By as many callers as there are cores, and one more | When the last one is checked | `OneCheckAtATimeForEachCore` |
+
 ## The trace id
 
 | Set | Used | Test |
