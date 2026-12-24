@@ -65,7 +65,8 @@ func (server *Server) answerChat(exchange *exchange) {
 	exchange.noteAttempts(answer)
 	exchange.noteFindings(answer.Findings)
 	exchange.describeLimit(answer)
-	// Both run after the last byte, so that no caller waits for them: first Finish, then the trace.
+	// Both run after the last word has left: first Finish, then the trace. Only the empty piece that closes a stream comes
+	// after them, because Go sends it when this function returns. So a gateway that stops waits for them too.
 	defer func() { server.traces.Add(exchange.describe(answer)) }()
 	if problem != nil {
 		exchange.refuse(problem)

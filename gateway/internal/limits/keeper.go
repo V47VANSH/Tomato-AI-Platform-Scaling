@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
+	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"tomato-ai-platform/gateway/internal/config"
@@ -14,15 +17,24 @@ const (
 	// lookEvery is how often we look whether Redis is back, and send what it has missed.
 	lookEvery = time.Second
 
+	// mostAsks is how often one request asks a Redis that is late. One late answer says little: a gateway or a Redis whose
+	// CPU is full for a moment is late too, and is not broken.
+	mostAsks = 5
+
 	// mostWaiting is how much usage may wait in memory for Redis. There is more only in the journal.
 	mostWaiting = 20_000
+
+	// handedInTogether is how many go to Redis at once. One after the other was slower than a busy gateway adds new ones,
+	// so an outage only ended when the callers went away.
+	handedInTogether = 50
 )
 
-// Keeper is what the rest of the gateway asks. It counts in Redis, together with all gateways. When Redis does not answer, or is empty,
+// Keeper is what the rest of the gateway asks. It counts in Redis, together with all gateways. When Redis is away, or empty,
 // it goes on alone within strict limits (docs/decisions/0019), and hands in what it has counted when Redis is back.
 type Keeper struct {
 	redis    *Limits
 	gateways int
+	answers  atomic.Int64 // from Redis, to all requests together. Atomic: many may add to it at once without a lock
 
 	lock    sync.Mutex
 	outage  *outage          // nil: Redis answers
@@ -52,21 +64,32 @@ func NewKeeper(redis *Limits, gateways int) *Keeper {
 // Admit is the same as Limits.Admit, but it only fails if Redis has been away for too long, or a team has used its small
 // allowance for that time.
 func (keeper *Keeper) Admit(ctx context.Context, key *config.Key, request string, estimate Amount) (*Admission, *Refusal, error) {
-	if !keeper.isAlone() {
-		admission, refusal, err := keeper.redis.Admit(ctx, key, request, estimate)
+	answersBefore := keeper.answers.Load()
+	for ask := 1; ask <= mostAsks && !keeper.isAlone(); ask++ {
+		admission, refusal, err := keeper.redis.Admit(ctx, key, request, estimate) // asking twice reserves once
 		if err == nil {
+			keeper.answers.Add(1)
 			keeper.remember(key.Team, refusal)
 			return admission, refusal, nil
 		}
 		if ctx.Err() != nil { // the caller left. That says nothing about Redis
 			return nil, nil, err
 		}
-		keeper.beginOutage(err)
+		nobodyHasAnAnswer := ask == mostAsks && keeper.answers.Load() == answersBefore
+		if !isLate(err) || nobodyHasAnAnswer {
+			keeper.beginOutage(err)
+		}
 	}
 	return keeper.admitAlone(key, request, estimate)
 }
 
-// Settle is the same as Limits.Settle. What Redis does not take now, it gets later.
+// isLate tells a Redis that has not answered in time from one that cannot count.
+func isLate(err error) bool {
+	timeout, isFromNetwork := errors.AsType[net.Error](err) // our own time limit counts as one too
+	return isFromNetwork && timeout.Timeout()
+}
+
+// Settle is the same as Limits.Settle. What Redis does not take now, it gets later. So nobody has to ask it again here.
 func (keeper *Keeper) Settle(ctx context.Context, admission *Admission, used Amount, record []byte) error {
 	done := settlement{admission: admission, used: used, record: record}
 	if !keeper.isAlone() {
@@ -74,7 +97,9 @@ func (keeper *Keeper) Settle(ctx context.Context, admission *Admission, used Amo
 		if err == nil {
 			return nil
 		}
-		keeper.beginOutage(err)
+		if !isLate(err) {
+			keeper.beginOutage(err)
+		}
 	}
 	keeper.lock.Lock()
 	defer keeper.lock.Unlock()
@@ -88,14 +113,14 @@ func (keeper *Keeper) Settle(ctx context.Context, admission *Admission, used Amo
 	return nil
 }
 
-// Keep looks for Redis after an outage, until ctx ends.
+// Keep hands in what waits and looks for Redis after an outage, until ctx ends.
 func (keeper *Keeper) Keep(ctx context.Context) {
 	next := time.NewTicker(lookEvery)
 	defer next.Stop()
 	for {
 		select {
 		case <-next.C:
-			if keeper.isAlone() {
+			if keeper.isAlone() || keeper.isAnyWaiting() {
 				keeper.tryToReturn(ctx)
 			}
 		case <-ctx.Done():
@@ -108,6 +133,12 @@ func (keeper *Keeper) isAlone() bool {
 	keeper.lock.Lock()
 	defer keeper.lock.Unlock()
 	return keeper.outage != nil
+}
+
+func (keeper *Keeper) isAnyWaiting() bool {
+	keeper.lock.Lock()
+	defer keeper.lock.Unlock()
+	return len(keeper.waiting) > 0
 }
 
 func (keeper *Keeper) beginOutage(err error) {
@@ -125,30 +156,57 @@ func (keeper *Keeper) tryToReturn(ctx context.Context) {
 		return
 	}
 	for {
-		next, isAny := keeper.nextWaiting()
-		if !isAny {
-			return // nextWaiting has ended the outage
+		next := keeper.takeWaiting()
+		if len(next) == 0 {
+			return // takeWaiting has ended the outage
 		}
-		if keeper.redis.Settle(ctx, next.admission, next.used, next.record) != nil {
-			return // it stays the first in the line
+		failed := keeper.handIn(ctx, next)
+		keeper.putBack(failed)
+		if len(failed) == len(next) {
+			return // Redis is away again
 		}
-		keeper.lock.Lock()
-		keeper.waiting = keeper.waiting[1:]
-		keeper.lock.Unlock()
 	}
 }
 
-// nextWaiting returns the first in the line. If there is none, the outage ends in the same moment, so that nothing can
-// come in between and be left behind.
-func (keeper *Keeper) nextWaiting() (settlement, bool) {
+// takeWaiting takes the first ones out of the line. If there is none, the outage ends in the same moment, so that nothing
+// can come in between and be left behind.
+func (keeper *Keeper) takeWaiting() []settlement {
 	keeper.lock.Lock()
 	defer keeper.lock.Unlock()
 	if len(keeper.waiting) > 0 {
-		return keeper.waiting[0], true
+		next := slices.Clone(keeper.waiting[:min(handedInTogether, len(keeper.waiting))])
+		keeper.waiting = keeper.waiting[len(next):]
+		return next
 	}
-	slog.Info("Redis counts again, and has all usage", "outage", keeper.redis.now().Sub(keeper.outage.began).String())
+	if keeper.outage != nil {
+		slog.Info("Redis counts again, and has all usage", "outage", keeper.redis.now().Sub(keeper.outage.began).String())
+	}
 	keeper.outage, keeper.waiting = nil, nil
-	return settlement{}, false
+	return nil
+}
+
+// handIn returns those that Redis did not take. It may have taken one all the same, and only answered too late. Then it
+// recognises it the next time, and counts it once.
+func (keeper *Keeper) handIn(ctx context.Context, settlements []settlement) (failed []settlement) {
+	var lock sync.Mutex
+	var all sync.WaitGroup
+	for _, done := range settlements {
+		all.Go(func() {
+			if keeper.redis.Settle(ctx, done.admission, done.used, done.record) != nil {
+				lock.Lock()
+				defer lock.Unlock()
+				failed = append(failed, done)
+			}
+		})
+	}
+	all.Wait()
+	return failed
+}
+
+func (keeper *Keeper) putBack(settlements []settlement) {
+	keeper.lock.Lock()
+	defer keeper.lock.Unlock()
+	keeper.waiting = append(keeper.waiting, settlements...)
 }
 
 // remember takes note of budgets with nothing left. Such a team stays refused when Redis goes away.

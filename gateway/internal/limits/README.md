@@ -29,8 +29,10 @@ Admit: "this will cost about ₹3"  ->  reserved ₹3   ->  the provider answers
 ## When Redis is away
 
 ```
-Redis answers: count there  ->  it does not: count alone  ->  every second: is it back?  ->  hand in what it missed, count there again
+Redis answers: count there  ->  it is away: count alone  ->  every second: is it back?  ->  hand in what it missed, count there again
 ```
+
+**Late is not away.** A gateway whose CPU is full reads a good answer too late. So a request asks up to five times, for 100 ms each. Redis is away if nobody got an answer in that time, or if it says clearly that it cannot count.
 
 | For each gateway alone | Limit |
 |---|---|
@@ -55,5 +57,7 @@ Why: [ADR 0019](../../../docs/decisions/0019-redis-outage-v1.md).
 | `tomato:limits:ready` | The sign that the counters are right | never |
 | `tomato:limits:check` | Nothing. Whoever can write it knows that Redis takes something again | after a minute |
 | `tomato:stream:usage` | Usage records for the ledger | when the ingester has stored them |
+
+**How much memory:** about 240 bytes for each request, for an hour. The 256 MB on a laptop are enough for about 290 requests a second for a whole hour, and 1 GB for about 1,100.
 
 Why reservations: [ADR 0006](../../../docs/decisions/0006-money-and-budgets-v1.md). Try a mistake in the scripts: `python tests/mutation/run.py lua`.

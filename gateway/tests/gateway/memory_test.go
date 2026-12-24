@@ -18,6 +18,7 @@ const (
 	atOnce           = 200
 
 	// mostGrowth is for the 2,000 requests of two rounds: 50 bytes for each. Without a leak it was never more than 46 KB.
+	// Do not run this test with -cpuprofile: the profile itself grows in the same memory, by 300 KB.
 	mostGrowth = 100 << 10
 )
 

@@ -3,8 +3,11 @@ package limits
 import (
 	"context"
 	"fmt"
+	"sync"
 	"testing"
 	"time"
+
+	"github.com/redis/go-redis/v9"
 
 	"tomato-ai-platform/gateway/internal/config"
 )
@@ -236,6 +239,150 @@ func TestACallerWhoLeavesIsNoOutage(t *testing.T) {
 	}
 }
 
+// lateRedis does its work, but some of its answers come too late.
+type lateRedis struct {
+	Client
+	lock  sync.Mutex // usage is handed in by many at once
+	late  int        // how many of the next answers
+	asked int
+	then  func() // happens after each late answer
+}
+
+func (late *lateRedis) EvalSha(ctx context.Context, script string, keys []string, values ...any) *redis.Cmd {
+	answer := late.Client.EvalSha(ctx, script, keys, values...)
+	late.lock.Lock()
+	defer late.lock.Unlock()
+	late.asked++
+	if late.late > 0 {
+		late.late--
+		answer.SetErr(fmt.Errorf("read tcp: %w", context.DeadlineExceeded))
+		if late.then != nil {
+			late.then()
+		}
+	}
+	return answer
+}
+
+func newLateDesk(t *testing.T) (*keptDesk, *lateRedis) {
+	t.Helper()
+	desk := newKeptDesk(t, 1)
+	desk.mustSettle(desk.mustAsk(keyOf(teamWith()), Amount{}), Amount{}) // so that Redis knows both scripts
+	late := &lateRedis{Client: desk.client}
+	desk.Limits.client = late
+	return desk, late
+}
+
+func TestALateAnswerIsNoOutage(t *testing.T) {
+	desk, redis := newLateDesk(t)
+	redis.late = mostAsks - 1
+	key := keyOf(teamWith())
+	key.PerMinute = pointer(10)
+	admission := desk.mustAsk(key, Amount{MicroRupees: 9, Tokens: 9})
+	if desk.keeper.isAlone() || redis.asked != mostAsks {
+		t.Errorf("asked %d times; alone: %t", redis.asked, desk.keeper.isAlone())
+	}
+	// Redis has worked every time. All the same, the request has one place and one reservation.
+	if counted := desk.counted("tomato:bud:{team}:total"); *admission.PlacesLeft != 9 || counted != [4]string{"0", "9", "0", "9"} {
+		t.Errorf("%d places left, counted %v", *admission.PlacesLeft, counted)
+	}
+}
+
+func TestARedisThatIsLateForEverybodyIsAway(t *testing.T) {
+	desk, redis := newLateDesk(t)
+	redis.late = 1000
+	desk.mustAsk(keyOf(teamWith()), Amount{})
+	if !desk.keeper.isAlone() || redis.asked != mostAsks {
+		t.Errorf("asked %d times; alone: %t", redis.asked, desk.keeper.isAlone())
+	}
+	desk.mustAsk(keyOf(teamWith()), Amount{})
+	if redis.asked != mostAsks {
+		t.Error("the next request had to wait for Redis too")
+	}
+}
+
+// The pretended lateness above is only as good as this: a real connection must give an error that we recognise.
+func TestARealRedisThatSaysNothingIsAwayAfterFiveAsks(t *testing.T) {
+	keeper := NewKeeper(New(connectToSilence(t), 0), 1)
+	begin := time.Now()
+	if admission, _, err := keeper.Admit(t.Context(), keyOf(teamWith()), "x", Amount{}); admission == nil {
+		t.Fatal(err)
+	}
+	if took := time.Since(begin); !keeper.isAlone() || took < (mostAsks-1)*longestWait || took > 3*time.Second {
+		t.Errorf("alone: %t, after %s", keeper.isAlone(), took)
+	}
+}
+
+func TestRealSilenceWhileSettlingIsNoOutage(t *testing.T) {
+	keeper := NewKeeper(New(connectToSilence(t), 0), 1)
+	if err := keeper.Settle(t.Context(), &Admission{}, Amount{}, nil); err != nil || keeper.isAlone() || !keeper.isAnyWaiting() {
+		t.Errorf("got %v; alone: %t, waiting: %t", err, keeper.isAlone(), keeper.isAnyWaiting())
+	}
+}
+
+func TestOneUnluckyRequestIsNoOutageForTheOthers(t *testing.T) {
+	desk, redis := newLateDesk(t)
+	redis.late = 1000
+	redis.then = func() { desk.keeper.answers.Add(1) } // somebody else has got an answer meanwhile
+	desk.mustAsk(keyOf(teamWith()), Amount{})
+	if desk.keeper.isAlone() {
+		t.Error("the gateway counts alone, although Redis answers others")
+	}
+}
+
+func TestNobodyAsksAgainOnceTheOutageHasBegun(t *testing.T) {
+	desk, redis := newLateDesk(t)
+	redis.late = 1000
+	redis.then = func() { desk.keeper.beginOutage(context.DeadlineExceeded) } // another request was quicker to find out
+	desk.mustAsk(keyOf(teamWith()), Amount{})
+	if redis.asked != 1 {
+		t.Errorf("asked %d times", redis.asked)
+	}
+}
+
+func TestUsageThatRedisAcceptsTooLateIsCountedOnce(t *testing.T) {
+	desk, redis := newLateDesk(t)
+	admission := desk.mustAsk(keyOf(teamWith()), Amount{MicroRupees: 9, Tokens: 9})
+	redis.late = 1
+	desk.mustSettle(admission, Amount{MicroRupees: 5, Tokens: 1})
+	if desk.keeper.isAlone() || !desk.keeper.isAnyWaiting() {
+		t.Fatalf("alone: %t, waiting: %t", desk.keeper.isAlone(), desk.keeper.isAnyWaiting())
+	}
+	desk.keeper.tryToReturn(context.Background())
+	if desk.keeper.isAnyWaiting() {
+		t.Error("the usage still waits")
+	}
+	if counted := desk.counted("tomato:bud:{team}:total"); counted != [4]string{"5", "0", "1", "0"} {
+		t.Errorf("counted %v", counted)
+	}
+	if records := desk.records(); len(records) != 2 { // the other one is of newLateDesk
+		t.Errorf("%d records reached the ledger", len(records))
+	}
+}
+
+func TestKeepHandsInWhatWaitsWithoutAnOutage(t *testing.T) {
+	desk, redis := newLateDesk(t)
+	admission := desk.mustAsk(keyOf(teamWith()), Amount{})
+	redis.late = 1
+	desk.mustSettle(admission, Amount{MicroRupees: 1})
+	ctx, stop := context.WithCancel(context.Background())
+	stopped := make(chan struct{})
+	go func() {
+		desk.keeper.Keep(ctx)
+		close(stopped)
+	}()
+	for range 500 {
+		if !desk.keeper.isAnyWaiting() {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if desk.keeper.isAnyWaiting() {
+		t.Error("nobody handed the usage in")
+	}
+	stop()
+	<-stopped
+}
+
 func TestUsageWaitsUntilRedisHasTakenAllOfIt(t *testing.T) {
 	desk := newKeptDesk(t, 1)
 	desk.redisIsDown(true)
@@ -244,13 +391,43 @@ func TestUsageWaitsUntilRedisHasTakenAllOfIt(t *testing.T) {
 	}
 	// Redis takes one and goes away again.
 	desk.redisIsDown(false)
-	first, _ := desk.keeper.nextWaiting()
+	first := desk.keeper.waiting[0]
 	if err := desk.Settle(context.Background(), first.admission, first.used, first.record); err != nil {
 		t.Fatal(err)
 	}
 	desk.keeper.tryToReturn(context.Background()) // the first one comes a second time
 	if counted := desk.counted("tomato:bud:{team}:total"); counted[0] != "3" || desk.keeper.isAlone() || desk.keeper.waiting != nil {
 		t.Errorf("counted %v", counted)
+	}
+}
+
+// A gateway with much to do gets new usage while it hands in the old one. It must be quicker than that.
+func TestALongLineIsHandedInDuringTheLoad(t *testing.T) {
+	desk, redis := newLateDesk(t)
+	desk.redisIsDown(true)
+	const settled = 3*handedInTogether + 1
+	for range settled {
+		desk.mustSettle(desk.mustAsk(keyOf(teamWith()), Amount{}), Amount{MicroRupees: 1})
+	}
+	desk.redisIsDown(false)
+	redis.late = 10 // these ten go back into the line and come again
+	desk.keeper.tryToReturn(context.Background())
+	if counted := desk.counted("tomato:bud:{team}:total"); counted[0] != fmt.Sprint(settled) || desk.keeper.isAlone() || desk.keeper.isAnyWaiting() {
+		t.Errorf("counted %v; alone: %t", counted, desk.keeper.isAlone())
+	}
+}
+
+func TestARedisThatTakesNothingIsNotAskedForEver(t *testing.T) {
+	desk, redis := newLateDesk(t)
+	desk.redisIsDown(true)
+	for range handedInTogether + 1 {
+		desk.mustSettle(desk.mustAsk(keyOf(teamWith()), Amount{}), Amount{})
+	}
+	desk.redisIsDown(false)
+	redis.late, redis.asked = 1_000_000, 0
+	desk.keeper.tryToReturn(context.Background())
+	if redis.asked != handedInTogether || len(desk.keeper.waiting) != handedInTogether+1 || !desk.keeper.isAlone() {
+		t.Errorf("asked %d times, %d wait, alone: %t", redis.asked, len(desk.keeper.waiting), desk.keeper.isAlone())
 	}
 }
 

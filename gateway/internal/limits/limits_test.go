@@ -475,15 +475,23 @@ func TestWithoutRedisThereIsAnErrorAndNoRefusal(t *testing.T) {
 	}
 }
 
-func TestASilentRedisIsGivenUp(t *testing.T) {
-	silent, err := net.Listen("tcp", "127.0.0.1:0") // takes connections and never says a word
+// connectToSilence connects to a Redis that takes connections and never says a word.
+func connectToSilence(t *testing.T) *redis.Client {
+	t.Helper()
+	silent, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer silent.Close()
 	client := redis.NewClient(&redis.Options{Addr: silent.Addr().String(), ContextTimeoutEnabled: true})
-	defer client.Close()
-	limits := New(client, 0)
+	t.Cleanup(func() {
+		_ = client.Close()
+		_ = silent.Close()
+	})
+	return client
+}
+
+func TestASilentRedisIsGivenUp(t *testing.T) {
+	limits := New(connectToSilence(t), 0)
 
 	begin := time.Now()
 	if _, _, err := limits.Admit(context.Background(), keyOf(teamWith()), "x", Amount{}); err == nil {
