@@ -201,6 +201,7 @@ func TestFilesAreHandedOverEveryMinute(t *testing.T) {
 			close(stopped)
 		}()
 		time.Sleep(3*handOverEvery + time.Second)
+		synctest.Wait() // until it sleeps again, or we would read the log while it writes there
 		if !exists(file) || strings.Count(log(), "cannot be compared") != 1 {
 			t.Errorf("the log says %s", log())
 		}
