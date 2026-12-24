@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from fastapi import FastAPI, Request, params
-from fastapi.routing import APIRoute
+from fastapi.routing import RouteContext, iter_route_contexts
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from control_plane.database.connection import Database
@@ -143,7 +143,23 @@ class PersonAccess:
         return params.Depends(PlatformRule(self._database, self._login, permission), scope="function")
 
 
-def find_rule(route: APIRoute) -> Rule | None:
+@dataclass(frozen=True)
+class Address:
+    method: str
+    path: str
+    rule: Rule | None  # None: somebody forgot it
+
+
+def list_addresses(app: FastAPI) -> list[Address]:
+    """Every address of the console's API. Not from app.routes: the addresses of an included router are not in there."""
+    found = []
+    for route in iter_route_contexts(app.routes):
+        if route.path and route.path.startswith("/api/"):
+            found += [Address(method, route.path, find_rule(route)) for method in sorted(route.methods or ())]
+    return found
+
+
+def find_rule(route: RouteContext) -> Rule | None:
     calls: list[object] = [dependency.call for dependency in route.dependant.dependencies]
     rules = [call for call in calls if isinstance(call, Rule)]
     return rules[0] if len(rules) == 1 else None
@@ -151,6 +167,9 @@ def find_rule(route: APIRoute) -> Rule | None:
 
 def check_every_address_has_a_rule(app: FastAPI) -> None:
     """One forgotten rule would open an address to everybody. So the service does not even start with it."""
-    for route in app.routes:
-        if isinstance(route, APIRoute) and route.path.startswith("/api/") and find_rule(route) is None:
-            raise RuntimeError(f"{route.path} does not say who may use it")
+    addresses = list_addresses(app)
+    if not addresses:
+        raise RuntimeError("no address was found, so nothing was checked")
+    for address in addresses:
+        if address.rule is None:
+            raise RuntimeError(f"{address.method} {address.path} does not say who may use it")

@@ -80,8 +80,14 @@ FAULTS = [
     Fault(
         "an address without a rule starts",
         DOOR,
-        "and find_rule(route) is None:",
-        "and find_rule(route) is None and False:",
+        "        if address.rule is None:",
+        "        if False:",
+    ),
+    Fault(
+        "a check that finds no address is content",
+        DOOR,
+        "    if not addresses:",
+        "    if False:",
     ),
     # What the door knows
     Fault(

@@ -2,14 +2,14 @@ import base64
 
 import pytest
 from control_plane.__main__ import create_console
-from control_plane.api.person_access import check_every_address_has_a_rule
+from control_plane.api.person_access import check_every_address_has_a_rule, list_addresses
 from control_plane.api.service_access import ServiceAccess
 from control_plane.apps import create_internal_app, create_public_app
 from control_plane.clients.login_service import connect_login_service
 from control_plane.database.connection import Database, connect
 from control_plane.services.gateway_settings import GatewaySettings
 from control_plane.settings import Settings
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
 
 
@@ -63,9 +63,31 @@ def test_without_a_login_service_the_console_says_what_is_missing(public: TestCl
 
 
 def test_an_address_that_forgot_its_rule_stops_the_start() -> None:
+    """In a router, as all our addresses are. FastAPI does not list those together with the app's own."""
+    forgetful = APIRouter(prefix="/api/teams/{team_id}")
+    forgetful.add_api_route("/open", lambda: None)
+    app = FastAPI()
+    app.include_router(forgetful)
+    with pytest.raises(RuntimeError, match="GET /api/teams/{team_id}/open does not say who may use it"):
+        check_every_address_has_a_rule(app)
+
+
+def test_finding_no_address_at_all_is_a_mistake_too() -> None:
     app = FastAPI()
     app.add_api_route("/health", lambda: None)
-    check_every_address_has_a_rule(app)
-    app.add_api_route("/api/teams/{team_id}/open", lambda: None)
-    with pytest.raises(RuntimeError, match="/api/teams/{team_id}/open does not say who may use it"):
+    with pytest.raises(RuntimeError, match="nothing was checked"):
         check_every_address_has_a_rule(app)
+
+
+def test_the_check_sees_every_address_of_the_console(public: TestClient) -> None:
+    """As many as the description of the API has, which FastAPI makes in its own way."""
+    app = public.app
+    assert isinstance(app, FastAPI)
+    described = {
+        (method.upper(), path)
+        for path, methods in app.openapi()["paths"].items()
+        for method in methods
+        if path.startswith("/api/")
+    }
+    assert len(described) >= 7
+    assert {(address.method, address.path) for address in list_addresses(app)} == described
