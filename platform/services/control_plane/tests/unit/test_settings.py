@@ -27,11 +27,13 @@ def test_by_default_only_this_computer_can_reach_it() -> None:
     assert (settings.host, settings.port, settings.internal_port) == ("127.0.0.1", 8000, 8001)
 
 
-def test_the_default_database_is_the_one_of_compose_yaml() -> None:
+def test_the_default_databases_are_those_of_compose_yaml() -> None:
     settings = Settings()
 
     database = (settings.database_host, settings.database_port, settings.database_name)
     assert database == ("127.0.0.1", 5433, "tomato")
+    traces = (settings.telemetry_database_host, settings.telemetry_database_port, settings.telemetry_database_name)
+    assert traces == ("127.0.0.1", 5433, "tomato_telemetry")
     assert settings.redis_url.get_secret_value() == "redis://127.0.0.1:6380/0"
 
 

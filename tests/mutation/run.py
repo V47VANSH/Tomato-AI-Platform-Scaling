@@ -69,7 +69,7 @@ ACCEPTED = {
     ),
     "eval_team.py:63 ReplaceComparisonOperator_Eq_LtE: "
     'return f"{address}/{32 if ip_address(address).version <= 4 else 64}"': "there is no IP version below 4",
-    "settings.py:61 RemoveDecorator: ": "pydantic makes a class method of a validator by itself",
+    "settings.py:66 RemoveDecorator: ": "pydantic makes a class method of a validator by itself",
     "announcer.py:36 NumberReplacer: self._announced_at = 1.0": "the first look always announces",
     "announcer.py:36 NumberReplacer: self._announced_at = -1.0": "the same",
     "usage_report.py:52 ReplaceUnaryOperator_USub_Invert: "
