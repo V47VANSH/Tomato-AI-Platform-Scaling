@@ -173,6 +173,19 @@ func TestAWrongAddress(t *testing.T) {
 }
 
 // A server that takes the connection and then says nothing is worse than one that is away.
+func TestHowManyConnections(t *testing.T) {
+	for address, expected := range map[string]int{"redis://127.0.0.1:1": mostConnections, "redis://127.0.0.1:1?pool_size=20": 20} {
+		redis, err := Connect(address)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := redis.client.Options().PoolSize; got != expected {
+			t.Errorf("%s: %d connections, expected %d", address, got, expected)
+		}
+		_ = redis.Close()
+	}
+}
+
 func TestTheCallersTimeLimitCounts(t *testing.T) {
 	silent, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

@@ -32,7 +32,7 @@ Admit: "this will cost about ₹3"  ->  reserved ₹3   ->  the provider answers
 Redis answers: count there  ->  it is away: count alone  ->  every second: is it back?  ->  hand in what it missed, count there again
 ```
 
-**Late is not away.** A gateway whose CPU is full reads a good answer too late. So a request asks up to five times, for 100 ms each. Redis is away if nobody got an answer in that time, or if it says clearly that it cannot count.
+**Late is not away.** A gateway with too much to do gets a good answer too late. So a request asks up to five times, for 100 ms each. Redis is away if nobody got an answer in that time, or if it says clearly that it cannot count.
 
 | For each gateway alone | Limit |
 |---|---|

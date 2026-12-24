@@ -268,6 +268,7 @@ Tests are in `gateway/internal/config/`; `snapshot` is `test_snapshot.py`, besid
 | A breaker that opens: by failures, by the chaos header, by a message | Whether others are told | `TheOthersAreToldOnce`, `ChaosIsNotToldToOthers`, `WhatAnotherGatewayFoundOut` |
 | The period in a message: shorter, longer, a day, zero, negative, too large for a number | Until when the model is left alone | `TheLongerPeriodCountsWhenBothKnow`, `NobodyCanCloseAModelForLong`, `StrangeMessagesAreIgnored` |
 | Who sent it: we, another gateway | Whether it counts | `ABrokenModelIsToldToTheOthersOnly`; whole: `OneGatewayWarnsTheOthersOfABrokenModel` |
+| The address of Redis: with a number of connections, without | How many a gateway opens | `HowManyConnections` |
 | Redis: away, back again | Later messages arrive, and no request waits | `ItWorksAgainAfterRedisWasDown`, `TellingNeverWaits` |
 
 ## An API key

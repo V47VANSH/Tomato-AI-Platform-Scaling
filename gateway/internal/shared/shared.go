@@ -26,6 +26,10 @@ const (
 const (
 	longestWait = 2 * time.Second // Redis is near and quick. If it does not answer by then, it will not
 
+	// mostConnections is for one gateway. The library would take 10 for each core. With 2 cores, 500 streams had to queue for
+	// them: half of the callers waited 56 ms longer, although Redis had little to do. 50 were enough in the load test.
+	mostConnections = 100
+
 	// waitingMessages is how many messages may wait to be sent. More are dropped, because no request may wait for them.
 	waitingMessages = 64
 )
@@ -52,6 +56,9 @@ func Connect(address string) (*Redis, error) {
 	}
 	options.DialTimeout, options.ReadTimeout, options.WriteTimeout = longestWait, longestWait, longestWait
 	options.ContextTimeoutEnabled = true // otherwise the library ignores the time limit of whoever asks
+	if options.PoolSize == 0 {           // the address may name a number: redis://…?pool_size=20
+		options.PoolSize = mostConnections
+	}
 	return &Redis{client: redis.NewClient(options), us: uuid.NewV7().String(), broken: make(chan brokenModel, waitingMessages)}, nil
 }
 
