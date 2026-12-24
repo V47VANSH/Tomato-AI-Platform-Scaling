@@ -251,7 +251,7 @@ def test_every_table_has_row_rules(database: Database) -> None:
     with database.connect("postgres") as administrator:
         unprotected = administrator.execute(
             """SELECT oid::regclass::text FROM pg_class
-               WHERE relkind = 'r' AND NOT relrowsecurity AND relname <> 'alembic_version'
+               WHERE relkind IN ('r', 'p') AND NOT relrowsecurity AND relname <> 'alembic_version'
                  AND relnamespace::regnamespace::text = ANY (%s)""",
             [["control", "audit", "billing", "cache", "knowledge", "agents", "demo"]],
         ).fetchall()
@@ -277,7 +277,7 @@ def test_functions_are_not_open_to_everyone(database: Database) -> None:
     with database.connect("postgres") as administrator:
         rows = administrator.execute(
             """SELECT oid::regprocedure::text FROM pg_proc
-               WHERE pronamespace::regnamespace::text IN ('control', 'audit')
+               WHERE pronamespace::regnamespace::text IN ('control', 'audit', 'billing')
                  AND has_function_privilege('gateway', oid, 'EXECUTE')"""
         ).fetchall()
     assert rows == []

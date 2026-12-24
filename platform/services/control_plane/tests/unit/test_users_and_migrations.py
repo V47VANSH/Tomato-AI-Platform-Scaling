@@ -1,11 +1,12 @@
 """Preparing the database, as far as it can be tested without one."""
 
 import json
+from pathlib import Path
 
 import pytest
 from control_plane.database.__main__ import main
-from control_plane.database.migrate import MIGRATIONS, create_config
-from control_plane.database.sql_files import VERSIONS
+from control_plane.database.migrate import create_config
+from control_plane.database.sql_files import MIGRATIONS, TELEMETRY_VERSIONS, VERSIONS
 from control_plane.database.users import FUNCTION_OWNER, MIGRATOR, SERVICES, password_variable
 from sqlalchemy import make_url
 
@@ -29,21 +30,23 @@ def test_the_address_is_not_among_the_options_that_alembic_prints() -> None:
     assert "a-password" not in str(config.file_config.items("alembic"))
 
 
-def test_every_migration_can_be_taken_back() -> None:
-    folders = sorted(VERSIONS.glob("sql_*"))
+@pytest.mark.parametrize("versions", [VERSIONS, TELEMETRY_VERSIONS])
+def test_every_migration_can_be_taken_back(versions: Path) -> None:
+    folders = sorted(versions.glob("sql_*"))
 
-    assert len(folders) >= 2
+    assert len(folders) == len(list(versions.glob("[0-9]*.py"))) >= 1
     for folder in folders:
         assert (folder / "undo.sql").exists(), folder.name
         assert list(folder.glob("1_*.sql")), folder.name
 
 
-@pytest.mark.parametrize("missing", ["DATABASE_URL", "MIGRATOR_DB_PASSWORD"])
+@pytest.mark.parametrize("missing", ["DATABASE_URL", "TELEMETRY_DATABASE_URL", "MIGRATOR_DB_PASSWORD"])
 @pytest.mark.parametrize("value", [None, ""])
 def test_a_missing_setting_is_named(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], missing: str, value: str | None
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", "postgresql://tomato:a-password@localhost/tomato")
+    monkeypatch.setenv("TELEMETRY_DATABASE_URL", "postgresql://tomato:a-password@localhost/tomato_telemetry")
     monkeypatch.setenv("MIGRATOR_DB_PASSWORD", "another-password")
     if value is None:
         monkeypatch.delenv(missing)

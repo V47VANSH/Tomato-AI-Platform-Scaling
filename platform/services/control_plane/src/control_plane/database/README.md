@@ -1,6 +1,6 @@
 # database
 
-The tables of the main database, the rules that keep teams apart, and the database users. The design, with a picture of the tables:
+The tables of both databases, the rules that keep teams apart, and the database users. The design, with a picture of the tables:
 [database](../../../../../../docs/database-v1.md).
 
 ```
@@ -23,18 +23,23 @@ Run it in `platform/`. It does only what is missing, so it is safe to run again.
 | `migrations/versions/sql_0003/` | A team's budget and guardrail policy, and the one version that changes with every setting |
 | `migrations/versions/sql_0004/` | An index that counts the uses of the test hook |
 | `migrations/versions/sql_0005/` | Only texts may be blocked topics |
+| `migrations/versions/sql_0006/` | The usage ledger, its summary by hour, and the only function that adds to them |
+| `migrations/telemetry/sql_0001/` | The other database: traces, the texts of questions and answers, and the summary for the dashboard |
 | `migrations/env.py` | Alembic, the tool that remembers which migrations have run, starts here |
 
 ## Add a migration
 
-1. Add `migrations/versions/0005_<name>.py`, a copy of `0002_audit_log.py` with new numbers, and the folder `sql_0005/`.
+1. Add `migrations/versions/0007_<name>.py`, a copy of `0006_usage.py` with new numbers, and the folder `sql_0007/`. For the database with the traces the same in
+   `migrations/telemetry/`.
 2. Write `1_<name>.sql`, and `undo.sql` that takes all of it back.
 3. A new table needs `ENABLE ROW LEVEL SECURITY`, its rules, and rights for the users that need it. The tests fail without the first.
 4. A new table in `control` also needs the trigger `settings_change`, or gateways will not notice its changes. The tests check this too.
 5. Never change a migration that has run anywhere else. Add the next one.
 
-## Three things to know
+## Four things to know
 
 - **A row that no rule allows does not exist for that user.** A forgotten filter returns nothing, not another team's data.
 - A `CHECK` accepts "unknown", which is what comparing with an empty value gives. Say what should happen with an empty value.
+- **The ledger and the traces have no writer.** The ingester calls `billing.add_usage` and `telemetry.add_traces`, which take a list of records, add those that are new, and
+  count them in the summary in the same step. Nobody can change or delete a row ([why](../../../../../../docs/decisions/0038-records-enter-through-functions-v1.md)).
 - A foreign key ignores a row in which one of its columns is empty. That is why shared rows have rules of their own.

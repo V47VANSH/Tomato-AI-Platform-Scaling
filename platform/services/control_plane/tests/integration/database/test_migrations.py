@@ -1,8 +1,10 @@
 """Migrations must run forwards and backwards on an empty database, and end where they began."""
 
 import psycopg
-from control_plane.database.migrate import migrate_back_to_nothing, migrate_forwards
-from control_plane.database.users import FUNCTION_OWNER, MIGRATOR, SERVICES, prepare_server
+import pytest
+from control_plane.database import migrate, users
+from control_plane.database.migrate import History, migrate_back_to_nothing, migrate_forwards
+from control_plane.database.users import FUNCTION_OWNER, MIGRATOR, SERVICES, Layout, prepare_server
 
 from .throwaway_server import Database, create_database
 
@@ -21,17 +23,17 @@ DESCRIBE_EVERYTHING = """
   SELECT 'policy ' || policies::text FROM pg_policies AS policies WHERE schemaname = ANY (%(schemas)s)
   UNION ALL
   SELECT 'function ' || oid::regprocedure || ' ' || proowner::regrole || ' ' || coalesce(proacl::text, 'everyone')
-    || prosrc
+    || ' ' || prosecdef || prosrc
   FROM pg_proc WHERE pronamespace::regnamespace::text = ANY (%(schemas)s)
   UNION ALL
   SELECT 'rights ' || oid::regclass || ' ' || relowner::regrole || ' ' || coalesce(relacl::text, '') || relrowsecurity
-  FROM pg_class WHERE relnamespace::regnamespace::text = ANY (%(schemas)s) AND relkind IN ('r', 'v', 'S')
+  FROM pg_class WHERE relnamespace::regnamespace::text = ANY (%(schemas)s) AND relkind IN ('r', 'p', 'v', 'S')
   UNION ALL
   SELECT 'schema ' || nspname || ' ' || coalesce(nspacl, acldefault('n', nspowner))::text
   FROM pg_namespace WHERE nspname = ANY (%(schemas)s)
   ORDER BY 1
 """
-SCHEMAS = ["control", "audit", "billing", "cache", "knowledge", "agents", "demo", "public"]
+SCHEMAS = [*users.MAIN.schemas, *users.TELEMETRY.schemas, "public"]
 
 
 def describe(database: Database) -> list[str]:
@@ -41,15 +43,22 @@ def describe(database: Database) -> list[str]:
     return [str(row[0]) for row in rows if "alembic_version" not in str(row[0])]
 
 
-def test_forwards_backwards_and_forwards_again(server_port: int) -> None:
-    database = create_database(server_port, "round_trip")
+@pytest.mark.parametrize(
+    ("name", "layout", "history"),
+    [
+        ("round_trip", users.MAIN, migrate.MAIN),
+        ("round_trip_telemetry", users.TELEMETRY, migrate.TELEMETRY),
+    ],
+)
+def test_forwards_backwards_and_forwards_again(server_port: int, name: str, layout: Layout, history: History) -> None:
+    database = create_database(server_port, name, layout)
     empty = describe(database)
 
-    migrate_forwards(database.migrator_address())
+    migrate_forwards(database.migrator_address(), history)
     full = describe(database)
-    migrate_back_to_nothing(database.migrator_address())
+    migrate_back_to_nothing(database.migrator_address(), history)
     emptied = describe(database)
-    migrate_forwards(database.migrator_address())
+    migrate_forwards(database.migrator_address(), history)
 
     assert len(full) > len(empty)
     assert emptied == empty
@@ -66,6 +75,16 @@ def test_running_the_preparation_again_changes_nothing(database: Database) -> No
     assert describe(database) == before
     # Without passwords in the environment, those that exist stay.
     database.connect("control_app").close()
+
+
+def test_only_who_needs_the_traces_can_connect_to_them(telemetry: Database) -> None:
+    for user in SERVICES:
+        try:
+            telemetry.connect(user).close()
+            can_connect = True
+        except psycopg.OperationalError:
+            can_connect = False
+        assert can_connect == (user in users.TELEMETRY.services), user
 
 
 def test_users_have_no_special_powers(database: Database) -> None:

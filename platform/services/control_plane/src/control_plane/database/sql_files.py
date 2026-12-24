@@ -7,17 +7,19 @@ from pathlib import Path
 
 from alembic import op
 
-VERSIONS = Path(__file__).parent / "migrations" / "versions"
+MIGRATIONS = Path(__file__).parent / "migrations"
+VERSIONS = MIGRATIONS / "versions"  # of the main database
+TELEMETRY_VERSIONS = MIGRATIONS / "telemetry"
 
 
-def run_all(folder: str) -> None:
+def run_all(folder: str, versions: Path = VERSIONS) -> None:
     """Run 1_teams.sql, 2_models.sql and so on, in the order of their numbers."""
-    for file in sorted((VERSIONS / folder).glob("[0-9]_*.sql")):
+    for file in sorted((versions / folder).glob("[0-9]_*.sql")):
         run_file(file)
 
 
-def run_undo(folder: str) -> None:
-    run_file(VERSIONS / folder / "undo.sql")
+def run_undo(folder: str, versions: Path = VERSIONS) -> None:
+    run_file(versions / folder / "undo.sql")
 
 
 def run_file(file: Path) -> None:

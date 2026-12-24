@@ -3,13 +3,11 @@
 from alembic import context
 from sqlalchemy import create_engine, text
 
-# Alembic's own table notes which migrations have run. It lives beside the tables it speaks about.
-VERSION_TABLE_SCHEMA = "control"
-
 engine = create_engine(context.config.attributes["address"])
 try:
     with engine.connect() as connection:
-        context.configure(connection=connection, version_table_schema=VERSION_TABLE_SCHEMA)
+        # Alembic's own table notes which migrations have run. It lives beside the tables it speaks about.
+        context.configure(connection=connection, version_table_schema=context.config.attributes["schema"])
         with context.begin_transaction():
             # A change that waits for a busy table makes everyone else wait behind it. Better to give up and try later.
             connection.execute(text("SET LOCAL lock_timeout = '5s'"))

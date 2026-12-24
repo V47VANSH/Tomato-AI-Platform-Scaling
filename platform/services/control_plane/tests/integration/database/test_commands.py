@@ -20,24 +20,28 @@ SERVICE_PASSWORDS = {
 
 
 def environment_with(changes: dict[str, str]) -> dict[str, str]:
-    ours = ("CONTROL_", "DATABASE_URL", "MIGRATOR_", "TOMATO_", "MOCK_", "REDIS_")
+    ours = ("CONTROL_", "DATABASE_URL", "MIGRATOR_", "TOMATO_", "MOCK_", "REDIS_", "TELEMETRY_")
     return {name: value for name, value in os.environ.items() if not name.startswith(ours)} | changes
 
 
 def prepare_database(
     database: Database, password: str = PASSWORD, changes: dict[str, str] | None = None
 ) -> subprocess.CompletedProcess[str]:
-    address = f"postgresql://postgres:{password}@127.0.0.1:{database.port}/{database.name}"
+    server = f"postgresql://postgres:{password}@127.0.0.1:{database.port}"
+    addresses = {
+        "DATABASE_URL": f"{server}/{database.name}",
+        "TELEMETRY_DATABASE_URL": f"{server}/tomato_telemetry",
+    }
     return subprocess.run(  # noqa: S603
         [sys.executable, "-m", "control_plane.database"],
-        env=environment_with({"DATABASE_URL": address, **SERVICE_PASSWORDS, **(changes or {})}),
+        env=environment_with({**addresses, **SERVICE_PASSWORDS, **(changes or {})}),
         capture_output=True,
         text=True,
         timeout=60,
     )
 
 
-def test_an_empty_database_is_prepared_and_a_ready_one_left_alone(server_port: int) -> None:
+def test_an_empty_database_is_prepared_and_a_ready_one_left_alone(server_port: int, telemetry: Database) -> None:
     with psycopg.connect(
         host="127.0.0.1", port=server_port, user="postgres", password=PASSWORD, autocommit=True
     ) as administrator:

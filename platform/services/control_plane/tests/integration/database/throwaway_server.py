@@ -16,7 +16,7 @@ from pathlib import Path
 
 import psycopg
 import pytest
-from control_plane.database.users import MIGRATOR, SERVICES, password_variable, prepare_server
+from control_plane.database.users import MAIN, MIGRATOR, SERVICES, Layout, password_variable, prepare_server
 from redis import Redis
 from redis.backoff import ConstantBackoff
 from redis.retry import Retry
@@ -54,6 +54,7 @@ def describe_environment(database: Database) -> dict[str, str]:
     return {
         "CONTROL_PLANE_DATABASE_PORT": str(database.port),
         "CONTROL_PLANE_DATABASE_NAME": database.name,
+        "CONTROL_PLANE_TELEMETRY_DATABASE_PORT": str(database.port),
         "CONTROL_APP_DB_PASSWORD": PASSWORD,
         "CONTROL_PLATFORM_DB_PASSWORD": PASSWORD,
         "CONTROL_SNAPSHOT_DB_PASSWORD": PASSWORD,
@@ -124,7 +125,7 @@ def wait_until_ready(port: int) -> None:
             time.sleep(0.2)
 
 
-def create_database(port: int, name: str) -> Database:
+def create_database(port: int, name: str, layout: Layout = MAIN) -> Database:
     """Create an empty database and prepare it, exactly as "python -m control_plane.database" does."""
     with psycopg.connect(
         host="127.0.0.1", port=port, user="postgres", password=PASSWORD, autocommit=True
@@ -134,5 +135,5 @@ def create_database(port: int, name: str) -> Database:
     environment = {password_variable(user): PASSWORD for user in [MIGRATOR, *SERVICES]}
     database = Database(port, name)
     with database.connect("postgres") as administrator:
-        prepare_server(administrator, environment)
+        prepare_server(administrator, environment, layout)
     return database

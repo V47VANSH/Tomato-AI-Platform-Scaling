@@ -6,6 +6,7 @@ that is already right.
 """
 
 from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 import psycopg
 from psycopg import sql
@@ -26,8 +27,28 @@ SERVICES = [
 # Owns the few functions that may do more than their caller. Nobody can log in as this user.
 FUNCTION_OWNER = "function_owner"
 
-# Locally infra/postgres/init.sql has created these already. Any other server starts without them.
-SCHEMAS = ["control", "audit", "billing", "cache", "knowledge", "agents", "demo"]
+
+@dataclass(frozen=True)
+class Layout:
+    """What one of our databases needs before its migrations can run."""
+
+    schemas: list[str]  # locally infra/postgres/init.sql has created these already
+    function_schemas: list[str]  # where FUNCTION_OWNER owns tables, so that nobody else can write to them
+    services: list[str]  # who may connect
+    extensions: list[str] = field(default_factory=list)
+
+
+MAIN = Layout(
+    schemas=["control", "audit", "billing", "cache", "knowledge", "agents", "demo"],
+    function_schemas=["audit", "billing"],
+    services=SERVICES,
+    extensions=["vector"],
+)
+TELEMETRY = Layout(
+    schemas=["telemetry"],
+    function_schemas=["telemetry"],
+    services=["control_app", "control_platform", "ingester"],
+)
 
 
 def password_variable(user: str) -> str:
@@ -35,8 +56,11 @@ def password_variable(user: str) -> str:
     return f"{user.upper()}_DB_PASSWORD"
 
 
-def prepare_server(administrator: psycopg.Connection, environment: Mapping[str, str]) -> None:
-    """Create users and schemas and share out the rights that migrations rely on, all in one transaction."""
+def prepare_server(administrator: psycopg.Connection, environment: Mapping[str, str], layout: Layout = MAIN) -> None:
+    """Create users and schemas and share out the rights that migrations rely on, all in one transaction.
+
+    The users belong to the server. Both databases may stand on one server or on two, so this is done for each.
+    """
     with administrator.transaction():
         for user in [MIGRATOR, *SERVICES]:
             create_user(administrator, user)
@@ -47,11 +71,12 @@ def prepare_server(administrator: psycopg.Connection, environment: Mapping[str, 
 
         # The migrator may hand a table to the function owner, but does not have its rights all the time.
         run(administrator, "GRANT {} TO {} WITH INHERIT FALSE, SET TRUE", FUNCTION_OWNER, MIGRATOR)
-        prepare_database(administrator)
-        for schema in SCHEMAS:
+        prepare_database(administrator, layout)
+        for schema in layout.schemas:
             run(administrator, "CREATE SCHEMA IF NOT EXISTS {}", schema)
             run(administrator, "ALTER SCHEMA {} OWNER TO {}", schema, MIGRATOR)
-        run(administrator, "GRANT USAGE, CREATE ON SCHEMA {} TO {}", "audit", FUNCTION_OWNER)
+        for schema in layout.function_schemas:
+            run(administrator, "GRANT USAGE, CREATE ON SCHEMA {} TO {}", schema, FUNCTION_OWNER)
 
 
 def create_user(administrator: psycopg.Connection, user: str) -> None:
@@ -70,13 +95,14 @@ def allow_login(administrator: psycopg.Connection, user: str, password: str) -> 
     administrator.execute(statement)
 
 
-def prepare_database(administrator: psycopg.Connection) -> None:
-    administrator.execute("CREATE EXTENSION IF NOT EXISTS vector")
+def prepare_database(administrator: psycopg.Connection, layout: Layout) -> None:
+    for extension in layout.extensions:
+        run(administrator, "CREATE EXTENSION IF NOT EXISTS {}", extension)
 
     # By default every user of a server may connect to every database in it, and create temporary tables there.
     database = administrator.info.dbname
     run(administrator, "REVOKE ALL ON DATABASE {} FROM PUBLIC", database)
-    for user in [MIGRATOR, *SERVICES]:
+    for user in [MIGRATOR, *layout.services]:
         run(administrator, "GRANT CONNECT ON DATABASE {} TO {}", database, user)
 
 

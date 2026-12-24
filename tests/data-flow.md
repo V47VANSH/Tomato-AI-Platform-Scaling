@@ -377,6 +377,31 @@ Tests are in `gateway/internal/limits/keeper_test.go`.
 | The limit per minute and the number of gateways: 6 for 2, 7 for 3, 1 for 4 | Each gateway's share, `Retry-After` | `EachGatewayTakesItsShareOfTheMinute` |
 | Waiting records: one below 20,000, at them | The memory; an error for the log | `AFullLineIsReported` |
 
+## A usage record on its way into the ledger
+
+Tests are in `platform/services/control_plane/tests/integration/database/`: `ledger` is `test_usage_ledger.py`.
+
+| Set | Used | Test |
+|---|---|---|
+| By a gateway: new; twice in one delivery; again in the next; with every field, and with the fewest; an empty list | The ledger and its summary by hour | ledger: `a_record_counts_once_however_often_it_comes`, `every_field_arrives` |
+| Its time: the last second of a month in India, the first moment of the next | The part of the ledger, the hour, the budget | ledger: `hours_and_months_are_those_of_india` |
+| A negative number, a price that is missing | The whole delivery is refused | ledger: `a_wrong_record_is_refused_with_its_whole_delivery` |
+| The spend of a team: at the first moment of a day and a month, and a second before | The counters in Redis, if they were lost | ledger: `what_a_team_has_spent` |
+| The rights of three services and the parts of the table | Changing, deleting, reading | ledger: `nobody_can_change_what_is_written`, `only_the_ingester_can_add`, `a_team_sees_only_its_own_spend`, `the_parts_of_the_ledger_are_closed` |
+
+## A trace on its way into its database
+
+`traces` is `test_traces.py`, in the same folder.
+
+| Set | Used | Test |
+|---|---|---|
+| By a gateway: new, twice, again; with every field and with the fewest | Four tables | traces: `a_trace_counts_once_however_often_it_comes`, `every_field_arrives` |
+| The result: good, another model, from the cache, broken off with status 200, the caller's own mistake, nobody answered | What the dashboard counts | traces: `what_is_counted_in_a_minute` |
+| The waiting time: below, at and above the end of a range; longer than all | Its range; a percentile, compared with the true one of 500 times | traces: `each_waiting_time_falls_into_its_range`, `a_percentile_from_counts_is_close_to_the_true_one`, `the_borders_of_a_percentile` |
+| Wrong ones: nothing in it, no date, a missing field | Refused with the whole delivery | traces: `a_wrong_trace_is_refused_with_its_whole_delivery` |
+| Its day: today, a week, 90 days, older | What is prepared, saved and dropped | traces: `days_are_prepared_and_old_ones_dropped`, `days_are_prepared_whatever_plan_postgres_chooses`, `old_traces_after_a_long_outage` |
+| The text of question and answer | Its own team, and not the platform | traces: `the_platform_sees_all_traces_and_no_text`, `a_team_sees_only_its_own_traces` |
+
 ## The journal
 
 Tests are in `gateway/internal/journal/journal_test.go`, with real files and a pretend clock.

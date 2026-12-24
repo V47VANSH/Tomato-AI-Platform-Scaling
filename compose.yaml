@@ -22,6 +22,8 @@ x-control-plane-image: &control-plane-image
 x-gateway: &gateway
   <<: *our-service
   image: tomato/gateway
+  # Every service has a limit, so that a leak in one ends that one and not the whole computer. Sizes: docs/operations.
+  mem_limit: 1g
   build:
     context: gateway
     args:
@@ -31,6 +33,7 @@ x-gateway: &gateway
     GATEWAY_CONTROL_PLANE: http://control-plane:8001
     GATEWAY_BEHIND_PROXY: 1
     GATEWAY_COPIES: 2
+    GOMEMLIMIT: 900MiB # Go tidies up more often when it comes near this, instead of being ended by Docker
     REDIS_LIMITS_URL: redis://redis:6379/0
     TOMATO_STATE_DIR: /state
     TOMATO_GATEWAY_TOKEN: ${TOMATO_GATEWAY_TOKEN}
@@ -57,6 +60,7 @@ services:
   # The door for all callers. It shares the requests between the gateways.
   proxy:
     image: caddy:2.11.9-alpine
+    mem_limit: 256m
     read_only: true
     tmpfs: [/data, /config]
     cap_drop: [ALL]
@@ -89,6 +93,7 @@ services:
 
   postgres:
     image: pgvector/pgvector:1.0.0-pg17-bookworm
+    mem_limit: 2g
     environment:
       POSTGRES_DB: tomato
       POSTGRES_USER: tomato
@@ -107,6 +112,7 @@ services:
 
   redis:
     image: redis:8.6-alpine
+    mem_limit: 512m # twice its data, because it copies itself for a moment when it rewrites its file
     # noeviction: losing a budget counter silently would be worse than an error.
     command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
     ports:
@@ -126,10 +132,12 @@ services:
     command: ["python", "-m", "control_plane.database"]
     environment:
       DATABASE_URL: postgresql://tomato:${POSTGRES_PASSWORD}@postgres:5432/tomato
+      TELEMETRY_DATABASE_URL: postgresql://tomato:${POSTGRES_PASSWORD}@postgres:5432/tomato_telemetry
       MIGRATOR_DB_PASSWORD: ${MIGRATOR_DB_PASSWORD:?copy it from .env.example to .env}
       CONTROL_APP_DB_PASSWORD: ${CONTROL_APP_DB_PASSWORD:?copy it from .env.example to .env}
       CONTROL_PLATFORM_DB_PASSWORD: ${CONTROL_PLATFORM_DB_PASSWORD:?copy it from .env.example to .env}
       CONTROL_SNAPSHOT_DB_PASSWORD: ${CONTROL_SNAPSHOT_DB_PASSWORD:?copy it from .env.example to .env}
+      INGESTER_DB_PASSWORD: ${INGESTER_DB_PASSWORD:?copy it from .env.example to .env}
       MOCK_PROVIDER_URL: ${MOCK_PROVIDER_URL-http://mock-provider:8900/v1} # empty in a real deployment
     depends_on:
       postgres:
@@ -138,10 +146,13 @@ services:
   control-plane:
     <<: [*our-service, *control-plane-image]
     command: ["python", "-m", "control_plane"]
+    mem_limit: 512m
     environment:
       CONTROL_PLANE_HOST: 0.0.0.0 # inside its container, so that others can reach it
       CONTROL_PLANE_DATABASE_HOST: postgres
       CONTROL_PLANE_DATABASE_PORT: 5432
+      CONTROL_PLANE_TELEMETRY_DATABASE_HOST: postgres
+      CONTROL_PLANE_TELEMETRY_DATABASE_PORT: 5432
       CONTROL_APP_DB_PASSWORD: ${CONTROL_APP_DB_PASSWORD}
       CONTROL_PLATFORM_DB_PASSWORD: ${CONTROL_PLATFORM_DB_PASSWORD}
       CONTROL_SNAPSHOT_DB_PASSWORD: ${CONTROL_SNAPSHOT_DB_PASSWORD}
@@ -168,6 +179,7 @@ services:
   mock-provider:
     <<: *our-service
     image: tomato/mock-provider
+    mem_limit: 1g # it remembers every request
     build:
       context: gateway
       args:

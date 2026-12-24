@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 
 import pytest
+from control_plane.database import migrate, users
 from control_plane.database.migrate import migrate_forwards
 
 from .teams import Team, create_team
@@ -26,6 +27,14 @@ def database(server_port: int) -> Database:
     """The database most tests share. Each test makes its own teams in it, so they do not disturb each other."""
     database = create_database(server_port, "tomato")
     migrate_forwards(database.migrator_address())
+    return database
+
+
+@pytest.fixture(scope="session")
+def telemetry(server_port: int) -> Database:
+    """The database with the traces."""
+    database = create_database(server_port, "tomato_telemetry", users.TELEMETRY)
+    migrate_forwards(database.migrator_address(), migrate.TELEMETRY)
     return database
 
 

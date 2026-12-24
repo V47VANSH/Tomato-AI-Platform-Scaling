@@ -31,12 +31,12 @@ COSMIC_RAY = "cosmic-ray==8.9.0"
 GO_FOLDERS = [
     *("mockprovider", "chat", "providers", "resilience", "routing"),
     *("config", "auth", "overload", "pipeline", "api", "startup", "sealed", "shared"),
-    *("guardrails", "limits", "journal"),
+    *("guardrails", "limits", "journal", "telemetry", "records", "ingester"),
 ]
 
-# Files that only connect parts and start them. The tests of a whole gateway cover them, and those are too slow to
-# repeat for every break.
-GO_LEFT_OUT = ["gateway.go", "others.go"]
+# Files that only connect parts and start them, or talk to a real database. The tests of the whole platform cover them,
+# and those are too slow to repeat for every break.
+GO_LEFT_OUT = ["gateway.go", "others.go", "run.go", "database.go"]
 
 COMMON = "packages/common/src/tomato_common"
 CONTROL_PLANE = "services/control_plane/src/control_plane"
@@ -58,6 +58,9 @@ PYTHON_TARGETS = {
     f"{CONTROL_PLANE}/api/service_access.py": "services/control_plane/tests/unit/test_service_access.py",
 }
 
+# The tests of the tables in which requests leave their records.
+RECORDS = ("usage_ledger", "traces")
+
 # Breaks that change nothing anybody could notice, each with its reason.
 ACCEPTED = {
     'tracing.py:23 ReplaceComparisonOperator_NotEq_Gt: if match and match["trace_id"] > EMPTY_TRACE_ID:': (
@@ -68,6 +71,15 @@ ACCEPTED = {
     "settings.py:61 RemoveDecorator: ": "pydantic makes a class method of a validator by itself",
     "announcer.py:36 NumberReplacer: self._announced_at = 1.0": "the first look always announces",
     "announcer.py:36 NumberReplacer: self._announced_at = -1.0": "the same",
+    "usage_report.py:52 ReplaceUnaryOperator_USub_Invert: "
+    "for one in sorted(spend, key=lambda one: (~one.micro_inr, one.team)):": "~5 is -6, so the order is the same",
+    "usage_report.py:72 ReplaceTrueWithFalse: "
+    "widest_team, *widths = [max(len(cell) for cell in column) for column in zip(*rows, strict=False)]": (
+        "all rows are made with the same number of cells"
+    ),
+    "usage_report.py:74 ReplaceTrueWithFalse: "
+    '"  ".join([team.ljust(widest_team), '
+    "*(cell.rjust(width) for cell, width in zip(numbers, widths, strict=False))])": ("the same"),
     "LIVED CONDITIONALS_BOUNDARY stream.go openAIStream.brokenOff": "one byte more or less of 4 MB for an error",
     "LIVED CONDITIONALS_BOUNDARY sealed.go Box.Open": "without its 16 last bytes it is refused anyway",
     "LIVED INCREMENT_DECREMENT breaker.go Breaker.changeTo": "a round only has to differ from the one before",
@@ -76,6 +88,10 @@ ACCEPTED = {
     "LIVED CONDITIONALS_BOUNDARY plain.go isASCII": "no text begins a sign with the byte 128",
     "LIVED CONDITIONALS_BOUNDARY work_limit.go workLimit.Validate": "one step more or less of 100,000",
     "LIVED CONDITIONALS_BOUNDARY strategy.go fastest.Order": "nobody ever draws exactly 0.05",
+    "LIVED ARITHMETIC_BASE mover.go collectFor": "only more and smaller transactions without this pause",
+    "LIVED CONDITIONALS_BOUNDARY mover.go Mover.next": "a billionth of a second earlier or later",
+    "LIVED CONDITIONALS_BOUNDARY handover.go Journal.handOverAll": "the same, for a file of five minutes",
+    "LIVED CONDITIONALS_BOUNDARY transcript.go beginningOf": "a text cut at its very end is the same text",
 }
 
 # On a PC that is also used for other work, set both variables to 1. It takes longer and leaves memory for the rest.
@@ -164,7 +180,10 @@ def test_go_folder(work: Path, folder: str) -> list[str]:
     if not totals:
         raise SystemExit(f"{folder}: the tool did not finish:\n{result.stdout}\n{result.stderr}")
     print(f"{folder}: {totals[0]}", flush=True)
-    survivors = [describe_go(line) for line in lines if line.startswith(("LIVED", "NOT COVERED"))]
+    found = [line for line in lines if line.startswith(("LIVED", "NOT COVERED"))]
+    for line in found:
+        print(f"  {line}", flush=True)  # at once and with its place: a later folder can still stop the whole run
+    survivors = [describe_go(line) for line in found]
     return [survivor for survivor in survivors if not any(f" {file} " in survivor for file in GO_LEFT_OUT)]
 
 
@@ -250,7 +269,7 @@ def test_sql_fault(python: str, work: Path, number: int, fault: Fault) -> str | 
 
     tests = [
         f"services/control_plane/tests/integration/database/test_{name}.py"
-        for name in ("team_isolation", "audit_log", "settings_version", "snapshot", "eval_hook", "migrations")
+        for name in ("team_isolation", "audit_log", "settings_version", "snapshot", "eval_hook", "migrations", *RECORDS)
     ]
     for _ in range(ATTEMPTS):
         result = run_module(python, copy, "pytest", "-x", "-q", "-p", "no:cacheprovider", "--tb=line", *tests)

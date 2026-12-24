@@ -23,6 +23,10 @@ AUDIT = "sql_0002/1_audit_log.sql"
 POLICIES = "sql_0003/1_team_policies.sql"
 VERSION = "sql_0003/2_settings_version.sql"
 TOPICS = "sql_0005/1_topics_are_texts.sql"
+USAGE = "sql_0006/1_usage.sql"
+DAYS = "../telemetry/sql_0001/2_days.sql"
+TRACES = "../telemetry/sql_0001/3_adding.sql"
+TRACE_RULES = "../telemetry/sql_0001/4_row_rules.sql"
 SNAPSHOT = "../../../repositories/snapshot.py"
 HOOK = "../../../repositories/eval_teams.py"
 
@@ -228,4 +232,174 @@ FAULTS = [
     ),
     Fault("real teams are disabled when they are old", HOOK, "WHERE is_eval AND", "WHERE"),
     Fault("test teams stay for ever", HOOK, "created_at < now() - make_interval(days => :days)", ":days < 0"),
+    # The ledger
+    Fault("a record that comes twice stops the ingester", USAGE, "    ON CONFLICT DO NOTHING\n", ""),
+    Fault("a new record replaces the sum", USAGE, "cost_micro_inr = known.cost_micro_inr + ", "cost_micro_inr = "),
+    Fault("requests are not added up", USAGE, "requests = known.requests + ", "requests = "),
+    Fault(
+        "input counts as output",
+        USAGE,
+        "count(*), sum(input_tokens), sum(output_tokens)",
+        "count(*), sum(input_tokens), sum(input_tokens)",
+    ),
+    Fault(
+        "the hours are those of London",
+        USAGE,
+        "date_trunc('hour', occurred_at, 'Asia/Kolkata')",
+        "date_trunc('hour', occurred_at)",
+    ),
+    Fault(
+        "the months are those of London",
+        USAGE,
+        "date_trunc('month', p_at AT TIME ZONE 'Asia/Kolkata')",
+        "date_trunc('month', p_at AT TIME ZONE 'UTC')",
+    ),
+    Fault("only this month is ready", USAGE, "generate_series(0, 2)", "generate_series(0, 0)"),
+    Fault(
+        "a record of a month without a part is lost",
+        USAGE,
+        "  PERFORM billing.add_month(months.at)\n",
+        "  PERFORM months.at\n",
+    ),
+    Fault(
+        "a part of the ledger without row rules",
+        USAGE,
+        "  EXECUTE format('ALTER TABLE billing.%I ENABLE ROW LEVEL SECURITY', part);\n",
+        "",
+    ),
+    Fault(
+        "the last hour before the day counts too",
+        USAGE,
+        "sum(cost_micro_inr) FILTER (WHERE hour >= p_day)",
+        "sum(cost_micro_inr) FILTER (WHERE hour >= p_day - interval '1 hour')",
+    ),
+    Fault(
+        "the month begins too late",
+        USAGE,
+        "sum(cost_micro_inr) FILTER (WHERE hour >= p_month)",
+        "sum(cost_micro_inr) FILTER (WHERE hour > p_month)",
+    ),
+    Fault(
+        "only the input counts for a budget in tokens",
+        USAGE,
+        "    sum(input_tokens + output_tokens)::bigint\n",
+        "    sum(input_tokens)::bigint\n",
+    ),
+    Fault("negative costs", USAGE, "CHECK (cost_micro_inr >= 0)", ""),
+    Fault(
+        "a team sees the ledger of all",
+        USAGE,
+        "ON billing.usage_ledger FOR SELECT TO control_app\n  USING (team_id = (SELECT control.current_team()))",
+        "ON billing.usage_ledger FOR SELECT TO control_app\n  USING (true)",
+    ),
+    Fault(
+        "a team sees the summary of all",
+        USAGE,
+        "ON billing.usage_hour FOR SELECT TO control_app\n  USING (team_id = (SELECT control.current_team()))",
+        "ON billing.usage_hour FOR SELECT TO control_app\n  USING (true)",
+    ),
+    Fault(
+        "a service can change the ledger",
+        USAGE,
+        "GRANT SELECT ON billing.usage_ledger, billing.usage_hour",
+        "GRANT SELECT, UPDATE, DELETE ON billing.usage_ledger, billing.usage_hour",
+    ),
+    Fault("every service can add usage", USAGE, "REVOKE ALL ON ALL FUNCTIONS IN SCHEMA billing FROM PUBLIC;\n", ""),
+    # Traces
+    Fault(
+        "a trace that comes twice stops the ingester",
+        TRACES,
+        "    ON CONFLICT DO NOTHING\n    RETURNING *",
+        "    RETURNING *",
+    ),
+    Fault(
+        "a trace that comes twice in one delivery stops the ingester",
+        TRACES,
+        "    ON CONFLICT DO NOTHING -- the same",
+        "    -- the same",
+    ),
+    Fault("a caller's mistake counts as our error", TRACES, " AND status_code NOT BETWEEN 400 AND 499", ""),
+    Fault(
+        "a broken stream is no error",
+        TRACES,
+        "error_code IS NOT NULL AND status_code NOT BETWEEN 400 AND 499",
+        "status_code >= 500",
+    ),
+    Fault("only exact answers from the cache count", TRACES, "IN ('exact_hit', 'semantic_hit')", "IN ('exact_hit')"),
+    Fault(
+        "two other models are two requests", TRACES, "count(*) FILTER (WHERE fallback_count > 0)", "sum(fallback_count)"
+    ),
+    Fault(
+        "every time is one range too low",
+        TRACES,
+        "telemetry.latency_limits()) + 1 AS place",
+        "telemetry.latency_limits()) AS place",
+    ),
+    Fault(
+        "the ranges are not added up",
+        TRACES,
+        "latency_counts = telemetry.add_counts(known.latency_counts, EXCLUDED.latency_counts)",
+        "latency_counts = EXCLUDED.latency_counts",
+    ),
+    Fault("errors are not added up", TRACES, "errors = known.errors + ", "errors = "),
+    Fault(
+        "a percentile is the end of its range",
+        TRACES,
+        "lower_end + (upper_end - lower_end) * (wanted - (until_here - number)) / number",
+        "upper_end",
+    ),
+    Fault(
+        "old texts are saved again",
+        TRACES,
+        "    WHERE (incoming.started_at AT TIME ZONE 'UTC')::date + 1"
+        " > ((now() - telemetry.keep_bodies()) AT TIME ZONE 'UTC')::date\n",
+        "",
+    ),
+    Fault(
+        "a trace that nobody keeps is saved",
+        TRACES,
+        "> ((now() - telemetry.keep_traces()) AT TIME ZONE 'UTC')::date)",
+        "> '2000-01-01'::date)",
+    ),
+    Fault("a trace without a date disappears", TRACES, "'UTC')::date) IS NOT FALSE", "'UTC')::date)"),
+    Fault("only today is ready", DAYS, "generate_series(0, 7) AS ahead;", "generate_series(0, 0) AS ahead;"),
+    Fault(
+        "a day is read from the name of any table",
+        DAYS,
+        "    WHERE inhparent = to_regclass('telemetry.' || p_table)\n",
+        "    WHERE inhparent = to_regclass('telemetry.' || p_table)"
+        " AND to_date(right(child.relname, 10), 'YYYY_MM_DD') IS NOT NULL\n",
+    ),
+    Fault("a day is dropped while a part of it is wanted", DAYS, "'YYYY_MM_DD') + 1 <= ", "'YYYY_MM_DD') <= "),
+    Fault(
+        "texts are kept as long as traces",
+        DAYS,
+        "telemetry.drop_old_days('trace_bodies', telemetry.keep_bodies())",
+        "telemetry.drop_old_days('trace_bodies', telemetry.keep_traces())",
+    ),
+    Fault(
+        "a part of the traces without row rules",
+        DAYS,
+        "  EXECUTE format('ALTER TABLE telemetry.%I ENABLE ROW LEVEL SECURITY', part);\n",
+        "",
+    ),
+    Fault(
+        "the platform reads the text of questions",
+        TRACE_RULES,
+        "GRANT SELECT ON telemetry.traces, telemetry.trace_attempts, telemetry.traffic_minute TO control_platform;",
+        "GRANT SELECT ON telemetry.traces, telemetry.trace_attempts, telemetry.trace_bodies, telemetry.traffic_minute"
+        " TO control_platform;",
+    ),
+    Fault(
+        "a team reads the text of all",
+        TRACE_RULES,
+        "ON telemetry.trace_bodies FOR SELECT TO control_app USING (team_id = (SELECT telemetry.current_team()))",
+        "ON telemetry.trace_bodies FOR SELECT TO control_app USING (true)",
+    ),
+    Fault(
+        "every service can drop old days",
+        TRACE_RULES,
+        "REVOKE ALL ON ALL FUNCTIONS IN SCHEMA telemetry FROM PUBLIC;\n",
+        "",
+    ),
 ]
