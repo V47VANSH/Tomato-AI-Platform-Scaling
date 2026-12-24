@@ -257,8 +257,8 @@ func TestALongQuestionIsCut(t *testing.T) {
 	if text := describeTexts(exact + "x"); !strings.Contains(text, "is_cut") {
 		t.Error("it was not cut although there was no room")
 	}
-	if text := describeTexts(long[:len(long)/2] + exact); len(text) > longestText+100 {
-		t.Errorf("%d bytes are left of it", len(text))
+	if left := strings.Count(describeTexts(strings.Repeat("x", 2*longestText)), "x"); left != longestText-32-1 { // 1 quote
+		t.Errorf("%d letters are left of it", left)
 	}
 	// If there is only room for the name of a speaker, nothing is shown of them.
 	if text := describeTexts("first", exact[32:]); strings.Count(text, "role") != 1 || !strings.Contains(text, "is_cut") {

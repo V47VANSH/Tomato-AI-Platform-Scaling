@@ -36,6 +36,7 @@ Module layout and interfaces: [architecture](../docs/architecture-v2.md#gateway-
 | [internal/ingester](internal/ingester/README.md) | A program of its own: brings what requests leave behind from Redis into the databases |
 | [internal/pipeline](internal/pipeline/README.md) | The steps of one request. Here all parts above come together |
 | [internal/api](internal/api/README.md) | The addresses, headers and bytes that callers see |
+| [internal/memoryguard](internal/memoryguard/README.md) | For tests only: ends one that uses too much memory |
 | [internal/startup](internal/startup/README.md) | Reads the settings, connects the parts, stops them in order |
 
 ## Rules for the code here
