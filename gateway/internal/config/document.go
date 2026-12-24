@@ -65,6 +65,17 @@ type TeamDocument struct {
 	ID             string `json:"id"`
 	DefaultRouteID string `json:"default_route_id"`
 	IsTest         bool   `json:"is_test"`
+
+	Budgets       []BudgetDocument `json:"budgets"`
+	PIIMode       string           `json:"pii_mode"`
+	BlockedTopics []string         `json:"blocked_topics"`
+	SchemaRepair  bool             `json:"schema_repair"`
+}
+
+type BudgetDocument struct {
+	Period      string `json:"period"`
+	MicroRupees *int64 `json:"limit_micro_inr"` // nil: money is not limited. 0: nothing may be spent
+	Tokens      *int64 `json:"limit_tokens"`    // the same for tokens
 }
 
 type KeyDocument struct {
@@ -74,6 +85,7 @@ type KeyDocument struct {
 	RoleID    string     `json:"role_id"`
 	OwnerKind string     `json:"owner_kind"`
 	Uses      []string   `json:"uses"`
+	RPMLimit  *int       `json:"rpm_limit"` // requests per minute. nil: no limit
 	ExpiresAt *time.Time `json:"expires_at"`
 }
 

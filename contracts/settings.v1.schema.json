@@ -96,12 +96,29 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "default_route_id", "is_test"],
+        "required": ["id", "default_route_id", "is_test", "budgets", "pii_mode", "blocked_topics", "schema_repair"],
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "#/$defs/id" },
           "default_route_id": { "$ref": "#/$defs/id", "description": "Used for every name that we do not know, such as auto" },
-          "is_test": { "type": "boolean", "description": "Made by the evaluators' test hook" }
+          "is_test": { "type": "boolean", "description": "Made by the evaluators' test hook" },
+          "budgets": {
+            "type": "array",
+            "description": "At most one for each period. Empty means that nothing is limited. A request must fit into all of them",
+            "items": {
+              "type": "object",
+              "required": ["period", "limit_micro_inr", "limit_tokens"],
+              "additionalProperties": false,
+              "properties": {
+                "period": { "enum": ["day", "month", "total"] },
+                "limit_micro_inr": { "$ref": "#/$defs/limit", "description": "₹1 is 1,000,000. 0 means that nothing may be spent" },
+                "limit_tokens": { "$ref": "#/$defs/limit", "description": "Tokens of questions and answers together" }
+              }
+            }
+          },
+          "pii_mode": { "enum": ["redact", "block"], "description": "Hide personal data from providers, or refuse the request. There is no off" },
+          "blocked_topics": { "type": "array", "items": { "type": "string" }, "description": "Plain texts, never patterns" },
+          "schema_repair": { "type": "boolean", "description": "Whether an answer that breaks the caller's JSON schema is asked for once more" }
         }
       }
     },
@@ -109,7 +126,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "hash", "team_id", "role_id", "owner_kind", "uses", "expires_at"],
+        "required": ["id", "hash", "team_id", "role_id", "owner_kind", "uses", "rpm_limit", "expires_at"],
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "#/$defs/id" },
@@ -118,6 +135,7 @@
           "role_id": { "$ref": "#/$defs/id", "description": "For a person's key, the role that this person has in the team now" },
           "owner_kind": { "enum": ["application", "person", "agent", "service"] },
           "uses": { "type": "array", "items": { "enum": ["models", "tools", "agents", "customer_passes", "reports"] } },
+          "rpm_limit": { "type": ["integer", "null"], "minimum": 1, "description": "Requests in any 60 seconds. Null means no limit" },
           "expires_at": { "type": ["string", "null"], "format": "date-time" }
         }
       }
@@ -126,6 +144,7 @@
   "$defs": {
     "id": { "type": "string", "format": "uuid" },
     "name": { "type": "string", "minLength": 1 },
+    "limit": { "type": ["integer", "null"], "minimum": 0 },
     "price": { "type": "integer", "minimum": 0, "description": "For a million tokens, in micro-rupees: ₹1 is 1,000,000" }
   }
 }

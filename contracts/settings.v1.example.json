@@ -42,19 +42,30 @@
     { "id": "01900000-0000-7000-8000-000000000402", "permissions": ["development_keys.create", "usage.read"] }
   ],
   "teams": [
-    { "id": "01900000-0000-7000-8000-000000000501", "default_route_id": "01900000-0000-7000-8000-000000000301", "is_test": false },
-    { "id": "01900000-0000-7000-8000-000000000502", "default_route_id": "01900000-0000-7000-8000-000000000302", "is_test": true }
+    {
+      "id": "01900000-0000-7000-8000-000000000501", "default_route_id": "01900000-0000-7000-8000-000000000301", "is_test": false,
+      "budgets": [
+        { "period": "day", "limit_micro_inr": 500000000, "limit_tokens": null },
+        { "period": "month", "limit_micro_inr": 9000000000, "limit_tokens": 40000000 }
+      ],
+      "pii_mode": "block", "blocked_topics": ["politics", "medical advice"], "schema_repair": false
+    },
+    {
+      "id": "01900000-0000-7000-8000-000000000502", "default_route_id": "01900000-0000-7000-8000-000000000302", "is_test": true,
+      "budgets": [{ "period": "total", "limit_micro_inr": 0, "limit_tokens": null }],
+      "pii_mode": "redact", "blocked_topics": [], "schema_repair": true
+    }
   ],
   "keys": [
     {
       "id": "01900000-0000-7000-8000-000000000601", "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "team_id": "01900000-0000-7000-8000-000000000501", "role_id": "01900000-0000-7000-8000-000000000401",
-      "owner_kind": "application", "uses": ["models"], "expires_at": null
+      "owner_kind": "application", "uses": ["models"], "rpm_limit": 600, "expires_at": null
     },
     {
       "id": "01900000-0000-7000-8000-000000000602", "hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
       "team_id": "01900000-0000-7000-8000-000000000502", "role_id": "01900000-0000-7000-8000-000000000402",
-      "owner_kind": "person", "uses": ["models"], "expires_at": "2099-01-01T00:00:00Z"
+      "owner_kind": "person", "uses": ["models"], "rpm_limit": null, "expires_at": "2099-01-01T00:00:00Z"
     }
   ]
 }

@@ -59,6 +59,9 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Settings are read in one transaction that sees a single moment | Otherwise a key could arrive without its team | `repositories/snapshot.py` |
 | Settings with a mistake are refused as a whole | Leaving out only the wrong part would hide it | [0031](0031-one-settings-version-v1.md) |
 | A team without a default route is left out, with its keys and routes | Half a team would make gateways refuse everybody's settings | `repositories/snapshot.py` |
+| A team that has set no guardrails gets hidden personal data and one repair. No budget means no limit | The safe side for personal data. For money, only a person can say what is too much | `repositories/snapshot.py` |
+| Settings without a mode for personal data are refused, also an old copy | Guessing could let a phone number out | `internal/config/prepare.go` |
+| The database accepts only texts as blocked topics | A gateway refuses unreadable settings whole, so one team's mistake would keep new settings from everybody | `sql_0005` |
 | The snapshot already carries the ids of models and prices, which only accounting needs | Otherwise the contract would change right after it is made | `contracts/` |
 | The control plane looks twice a second whether something changed, and tells the gateways. The code that makes a change does not | One forgotten place would leave a revoked key working for ten more seconds | [0033](0033-copies-of-the-settings-v1.md) |
 | The whole copy of the settings is encrypted and protected against changes, not only the credentials in it | Whoever could change the copy could give themselves a key | [0033](0033-copies-of-the-settings-v1.md) |

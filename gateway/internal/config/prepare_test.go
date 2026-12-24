@@ -1,6 +1,7 @@
 package config
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -96,6 +97,46 @@ func TestWhatAKeyMayDo(t *testing.T) {
 	}
 }
 
+func TestWhatATeamMayUseAndSay(t *testing.T) {
+	settings := prepareExample(t)
+	careful, open := settings.FindKey(realKey).Team, settings.FindKey(personsKey).Team
+
+	if len(careful.Budgets) != 2 {
+		t.Fatalf("got the budgets %+v", careful.Budgets)
+	}
+	day, month := careful.Budgets[0], careful.Budgets[1]
+	if day.Period != PerDay || *day.MicroRupees != 500_000_000 || day.Tokens != nil {
+		t.Errorf("the budget for a day is %+v", day)
+	}
+	if month.Period != PerMonth || *month.MicroRupees != 9_000_000_000 || *month.Tokens != 40_000_000 {
+		t.Errorf("the budget for a month is %+v", month)
+	}
+	// A budget of 0 must not turn into "no budget" on the way.
+	if len(open.Budgets) != 1 || open.Budgets[0].Period != PerTeam || open.Budgets[0].MicroRupees == nil || *open.Budgets[0].MicroRupees != 0 {
+		t.Errorf("the budget of the other team is %+v", open.Budgets)
+	}
+
+	if careful.PersonalData != RefusePersonalData || open.PersonalData != HidePersonalData {
+		t.Errorf("personal data: %q and %q", careful.PersonalData, open.PersonalData)
+	}
+	if !slices.Equal(careful.BlockedTopics, []string{"politics", "medical advice"}) || len(open.BlockedTopics) != 0 {
+		t.Errorf("blocked topics: %q and %q", careful.BlockedTopics, open.BlockedTopics)
+	}
+	if careful.RepairsSchema || !open.RepairsSchema {
+		t.Error("the repair of schemas is mixed up")
+	}
+}
+
+func TestTheRequestsPerMinuteOfAKey(t *testing.T) {
+	settings := prepareExample(t)
+	if limit := settings.FindKey(realKey).PerMinute; limit == nil || *limit != 600 {
+		t.Errorf("the limit is %v, not 600", limit)
+	}
+	if limit := settings.FindKey(personsKey).PerMinute; limit != nil {
+		t.Errorf("a key without a limit has %d", *limit)
+	}
+}
+
 func TestOnlyTestTeamsMayUseTestModels(t *testing.T) {
 	settings := prepareExample(t)
 	realOne, testOne := settings.FindKey(realKey).Team, settings.FindKey(personsKey).Team
@@ -142,6 +183,9 @@ func TestSettingsThatDoNotFitTogetherAreRefused(t *testing.T) {
 		{"route of an unknown team", func(document *Document) { document.Routes[2].TeamID = &stranger }, "unknown team " + stranger},
 		{"unknown default route", func(document *Document) { document.Teams[0].DefaultRouteID = stranger }, "unknown default route " + stranger},
 		{"key of an unknown team", func(document *Document) { document.Keys[0].TeamID = stranger }, "unknown team " + stranger},
+		{"unknown mode for personal data", func(document *Document) { document.Teams[1].PIIMode = "off" }, `unknown mode "off"`},
+		{"no mode for personal data, as in an old copy", func(document *Document) { document.Teams[0].PIIMode = "" }, `unknown mode ""`},
+		{"unknown period", func(document *Document) { document.Teams[0].Budgets[1].Period = "year" }, `unknown period "year"`},
 		{"key with an unknown role", func(document *Document) { document.Keys[0].RoleID = stranger }, "unknown role " + stranger},
 	}
 	for _, testCase := range cases {

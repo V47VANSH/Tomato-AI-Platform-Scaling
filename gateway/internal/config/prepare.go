@@ -95,8 +95,28 @@ func (work *preparation) addModels(document Document, connect Connect, getenv fu
 
 func (work *preparation) addTeams(teams []TeamDocument) {
 	for _, team := range teams {
-		work.teams[team.ID] = &Team{ID: team.ID, IsTest: team.IsTest, ownRoutes: map[string]*Route{}}
+		mode := PersonalDataMode(team.PIIMode)
+		if mode != HidePersonalData && mode != RefusePersonalData {
+			// Also a copy from before this field existed. Guessing could let a phone number out.
+			work.refuse("team %s has the unknown mode %q for personal data", team.ID, team.PIIMode)
+		}
+		work.teams[team.ID] = &Team{
+			ID: team.ID, IsTest: team.IsTest, ownRoutes: map[string]*Route{},
+			Budgets: work.readBudgets(team), PersonalData: mode, BlockedTopics: team.BlockedTopics, RepairsSchema: team.SchemaRepair,
+		}
 	}
+}
+
+func (work *preparation) readBudgets(team TeamDocument) []Budget {
+	var budgets []Budget
+	for _, budget := range team.Budgets {
+		period := Period(budget.Period)
+		if period != PerDay && period != PerMonth && period != PerTeam {
+			work.refuse("team %s has a budget for the unknown period %q", team.ID, budget.Period)
+		}
+		budgets = append(budgets, Budget{Period: period, MicroRupees: budget.MicroRupees, Tokens: budget.Tokens})
+	}
+	return budgets
 }
 
 func (work *preparation) addRoutes(routes []RouteDocument) {
@@ -162,7 +182,7 @@ func (work *preparation) addKeys(keys []KeyDocument, roles []RoleDocument) {
 			work.refuse("key %s has the unknown role %s", key.ID, key.RoleID)
 		}
 		work.settings.keys[key.Hash] = &Key{
-			ID: key.ID, Team: team, OwnerKind: key.OwnerKind, ExpiresAt: key.ExpiresAt,
+			ID: key.ID, Team: team, OwnerKind: key.OwnerKind, ExpiresAt: key.ExpiresAt, PerMinute: key.RPMLimit,
 			uses: asSet(key.Uses), permissions: permissions,
 		}
 	}

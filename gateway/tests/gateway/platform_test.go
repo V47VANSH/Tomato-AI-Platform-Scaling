@@ -135,7 +135,7 @@ func (platform *platform) describe(models []string) config.Document {
 	}
 	document.Routes = []config.RouteDocument{route}
 	document.Roles = []config.RoleDocument{{ID: "role"}}
-	document.Teams = []config.TeamDocument{{ID: "team", DefaultRouteID: "route"}}
+	document.Teams = []config.TeamDocument{{ID: "team", DefaultRouteID: "route", PIIMode: "redact"}}
 	document.Keys = []config.KeyDocument{describeKey(newKey("first"))}
 	return document
 }

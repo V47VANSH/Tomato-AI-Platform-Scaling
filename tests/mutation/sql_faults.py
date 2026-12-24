@@ -22,6 +22,7 @@ RULES = "sql_0001/4_row_rules.sql"
 AUDIT = "sql_0002/1_audit_log.sql"
 POLICIES = "sql_0003/1_team_policies.sql"
 VERSION = "sql_0003/2_settings_version.sql"
+TOPICS = "sql_0005/1_topics_are_texts.sql"
 SNAPSHOT = "../../../repositories/snapshot.py"
 HOOK = "../../../repositories/eval_teams.py"
 
@@ -135,6 +136,24 @@ FAULTS = [
         POLICIES,
         "UPDATE (limit_micro_inr, limit_tokens)\n  ON control.budgets TO control_app",
         "UPDATE\n  ON control.budgets TO control_app",
+    ),
+    Fault(
+        "a list inside the list counts as a blocked topic",
+        TOPICS,
+        "strict $[*]",
+        "$[*]",
+    ),
+    Fault(
+        "a gateway sees the budgets of all teams as one team's",
+        SNAPSHOT,
+        "FROM control.budgets WHERE budgets.team_id = teams.id",
+        "FROM control.budgets",
+    ),
+    Fault(
+        "a team without a policy is not protected",
+        SNAPSHOT,
+        "coalesce(policies.pii_mode, 'redact') AS pii_mode",
+        "policies.pii_mode",
     ),
     Fault(
         "a limit in rupees can be removed under a cap",

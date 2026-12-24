@@ -127,7 +127,7 @@ func newWorld(t *testing.T) *world {
 	}
 	world.document.Routes[1].Strategy = "weighted"
 	world.document.Teams = []config.TeamDocument{
-		{ID: "team", DefaultRouteID: "default"}, {ID: "test-team", DefaultRouteID: "for-tests", IsTest: true},
+		{ID: "team", DefaultRouteID: "default", PIIMode: "redact"}, {ID: "test-team", DefaultRouteID: "for-tests", IsTest: true, PIIMode: "redact"},
 	}
 	world.document.Roles = []config.RoleDocument{{ID: "role"}}
 	for _, team := range []string{"team", "test-team"} {

@@ -48,7 +48,38 @@ type Team struct {
 	IsTest       bool
 	DefaultRoute *Route
 	ownRoutes    map[string]*Route
+
+	Budgets       []Budget // a request must fit into all of them. None: nothing is limited
+	PersonalData  PersonalDataMode
+	BlockedTopics []string
+	RepairsSchema bool // ask once more when an answer breaks the caller's JSON schema
 }
+
+// Budget is what a team may use in one period.
+type Budget struct {
+	Period      Period
+	MicroRupees *int64 // nil: money is not limited. 0: nothing may be spent
+	Tokens      *int64 // the same for tokens of questions and answers together
+}
+
+// Period is how long a budget lasts until it begins anew.
+type Period string
+
+// The periods. PerTeam never begins anew.
+const (
+	PerDay   Period = "day"
+	PerMonth Period = "month"
+	PerTeam  Period = "total"
+)
+
+// PersonalDataMode is what happens to a request with a phone number in it. There is no "off".
+type PersonalDataMode string
+
+// The modes.
+const (
+	HidePersonalData   PersonalDataMode = "redact" // the provider sees [PHONE_1] instead
+	RefusePersonalData PersonalDataMode = "block"
+)
 
 // Key is what we know about an API key. The key itself is nowhere, only its hash.
 type Key struct {
@@ -56,6 +87,7 @@ type Key struct {
 	Team        *Team
 	OwnerKind   string
 	ExpiresAt   *time.Time // nil: never
+	PerMinute   *int       // requests in any 60 seconds. nil: no limit
 	uses        map[string]bool
 	permissions map[string]bool
 }

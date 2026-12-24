@@ -22,6 +22,7 @@ Run it in `platform/`. It does only what is missing, so it is safe to run again.
 | `migrations/versions/sql_0002/` | The audit log and the function that adds to it |
 | `migrations/versions/sql_0003/` | A team's budget and guardrail policy, and the one version that changes with every setting |
 | `migrations/versions/sql_0004/` | An index that counts the uses of the test hook |
+| `migrations/versions/sql_0005/` | Only texts may be blocked topics |
 | `migrations/env.py` | Alembic, the tool that remembers which migrations have run, starts here |
 
 ## Add a migration

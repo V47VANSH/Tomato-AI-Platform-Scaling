@@ -36,9 +36,22 @@ ORDER BY models.id, prices.effective_from DESC
 """
 
 # A team that has chosen no default route uses the shared route named "default".
+# A team without a row for its guardrails gets the same as the defaults of that table: hide personal data, repair once.
 TEAMS = """
-SELECT teams.id, coalesce(teams.default_route_id, shared.id) AS default_route_id, teams.is_eval AS is_test
+SELECT teams.id, coalesce(teams.default_route_id, shared.id) AS default_route_id, teams.is_eval AS is_test,
+  coalesce((
+    SELECT jsonb_agg(
+      jsonb_build_object(
+        'period', budgets.period, 'limit_micro_inr', budgets.limit_micro_inr, 'limit_tokens', budgets.limit_tokens
+      ) ORDER BY budgets.period
+    )
+    FROM control.budgets WHERE budgets.team_id = teams.id
+  ), '[]') AS budgets,
+  coalesce(policies.pii_mode, 'redact') AS pii_mode,
+  coalesce(policies.blocked_topics, '[]') AS blocked_topics,
+  coalesce(policies.schema_repair, true) AS schema_repair
 FROM control.teams
+LEFT JOIN control.guardrail_policies AS policies ON policies.team_id = teams.id
 LEFT JOIN control.routes AS shared ON shared.team_id IS NULL AND shared.name = 'default'
 WHERE teams.status = 'active' AND coalesce(teams.default_route_id, shared.id) IS NOT NULL
 ORDER BY teams.id
@@ -71,7 +84,7 @@ ORDER BY roles.id
 KEYS = f"""
 WITH usable_teams AS ({TEAMS})
 SELECT keys.id, keys.key_hash AS hash, keys.team_id, coalesce(keys.role_id, members.role_id) AS role_id,
-  keys.owner_kind, keys.uses, keys.expires_at
+  keys.owner_kind, keys.uses, keys.rpm_limit, keys.expires_at
 FROM control.api_keys AS keys
 JOIN usable_teams ON usable_teams.id = keys.team_id
 LEFT JOIN control.users AS owners ON owners.id = keys.owner_user_id

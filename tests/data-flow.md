@@ -181,6 +181,17 @@ Tests are in `test_settings_version.py`, beside `isolation`.
 | Set | Used | Test |
 |---|---|---|
 | The cap, by the platform | The team's own limit: equal, one more, none | `test_settings_version.py`: `a_budget_stays_within_the_cap`, `a_team_cannot_raise_its_own_cap` |
+| By a team: in rupees, in tokens as 0, two periods, none | The gateway's memory. 0 must stay 0, and none must stay none | snapshot: `every_budget_of_a_team_and_only_its_own`, `a_team_without_budget_and_guardrails_is_still_protected`; `prepare_test.go`: `WhatATeamMayUseAndSay` |
+| A period that we do not know | The last good settings stay | `prepare_test.go`: `SettingsThatDoNotFitTogetherAreRefused` |
+| A key's requests per minute: a number, none | The gateway's memory | snapshot: `a_keys_limit`, `an_applications_key`; `prepare_test.go`: `TheRequestsPerMinuteOfAKey` |
+
+## The guardrails of a team
+
+| Set | Used | Test |
+|---|---|---|
+| By a team: every field; by nobody | The gateway's memory | snapshot: `the_guardrails_of_a_team`, `a_team_without_budget_and_guardrails_is_still_protected`; `prepare_test.go`: `WhatATeamMayUseAndSay` |
+| A topic that is no text, in five ways | It is not stored | snapshot: `a_topic_that_is_no_text_is_not_stored` |
+| A mode for personal data that is unknown or missing, as in an old copy | The settings are refused, because guessing could let a phone number out | `prepare_test.go`: `SettingsThatDoNotFitTogetherAreRefused` |
 
 ## The settings
 
@@ -197,7 +208,7 @@ Tests are in `gateway/internal/config/`; `snapshot` is `test_snapshot.py`, besid
 | A person's role: changed, removed; the person disabled | Their own key | snapshot: `a_persons_key_follows_the_person` |
 | The token of a service: right, wrong in ten ways, another's | Whether it gets an answer | `test_service_access.py`; snapshot: `only_the_gateway_may_ask` |
 | By the control plane, any field of the contract | The gateway's memory | `document_test.go`: the example of the contract, read and written again, is the same |
-| By the control plane, not fitting together, in seven ways | The last good settings stay; at the start, there are none | `prepare_test.go`, `BadSettingsNeverReplaceGoodOnes`, `BadSettingsAtTheStart` |
+| By the control plane, not fitting together, in ten ways | The last good settings stay; at the start, there are none | `prepare_test.go`, `BadSettingsNeverReplaceGoodOnes`, `BadSettingsAtTheStart` |
 | A provider's key: present, missing, not needed | Whether its models exist | `prepare_test.go` |
 | A route's team: own, another's, none | Finding a route by name | `ATeamFindsItsOwnRoutesAndTheSharedOnes`, `ATeamsOwnRouteHidesASharedOneWithTheSameName` |
 | A key made a moment ago: before, during and after a question to the control plane | Finding it | `store_test.go` |

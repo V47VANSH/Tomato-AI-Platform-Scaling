@@ -88,7 +88,7 @@ func (world *world) FetchSettings(context.Context, string) (*config.Document, er
 			{ID: "by weight", Name: "shared-by-weight", Strategy: "weighted", Targets: []config.TargetDocument{{Model: "model-one", Weight: 1}, {Model: "model-two", Weight: 1}}},
 		},
 		Roles: []config.RoleDocument{{ID: "role"}},
-		Teams: []config.TeamDocument{{ID: "the-team", DefaultRouteID: "route"}},
+		Teams: []config.TeamDocument{{ID: "the-team", DefaultRouteID: "route", PIIMode: "redact"}},
 		Keys:  []config.KeyDocument{{ID: "the-key", Hash: hex.EncodeToString(digest[:]), TeamID: "the-team", RoleID: "role", Uses: []string{"models"}}},
 	}, nil
 }

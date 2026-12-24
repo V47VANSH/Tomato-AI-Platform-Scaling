@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import jsonschema
+import psycopg
 import pytest
 from control_plane.api.service_access import ServiceAccess
 from control_plane.apps import create_internal_app
@@ -239,12 +240,66 @@ def test_a_team_without_a_choice_uses_the_shared_default_route(
     snapshot = read(client)
 
     [shared] = [route["id"] for route in snapshot["routes"] if route["team_id"] is None]
-    assert find(snapshot["teams"], team_a.id) == {"id": str(team_a.id), "default_route_id": shared, "is_test": False}
-    assert find(snapshot["teams"], team_b.id) == {
-        "id": str(team_b.id),
-        "default_route_id": str(team_b.route),
-        "is_test": False,
-    }
+    of_a, of_b = find(snapshot["teams"], team_a.id), find(snapshot["teams"], team_b.id)
+    assert of_a is not None
+    assert of_b is not None
+    assert (of_a["default_route_id"], of_a["is_test"]) == (shared, False)
+    assert (of_b["default_route_id"], of_b["is_test"]) == (str(team_b.route), False)
+
+
+def test_every_budget_of_a_team_and_only_its_own(
+    client: TestClient, database: Database, team_a: Team, team_b: Team
+) -> None:
+    with database.transaction("control_app", team_a.id) as app:
+        app.execute("INSERT INTO control.budgets (team_id, period, limit_tokens) VALUES (%s, 'day', 0)", [team_a.id])
+
+    teams = read(client)["teams"]
+
+    of_a, of_b = find(teams, team_a.id), find(teams, team_b.id)
+    assert of_a is not None
+    assert of_b is not None
+    in_money = {"period": "month", "limit_micro_inr": 5_000_000, "limit_tokens": None}
+    # 0 tokens must not turn into "no limit" on the way
+    assert of_a["budgets"] == [{"period": "day", "limit_micro_inr": None, "limit_tokens": 0}, in_money]
+    assert of_b["budgets"] == [in_money]
+
+
+def test_the_guardrails_of_a_team(client: TestClient, database: Database, team_a: Team, team_b: Team) -> None:
+    with database.transaction("control_app", team_a.id) as app:
+        app.execute(
+            """UPDATE control.guardrail_policies
+               SET pii_mode = 'block', blocked_topics = '["politics", "चुनाव"]', schema_repair = false"""
+        )
+
+    teams = read(client)["teams"]
+
+    def guardrails(team: Team) -> tuple[object, ...]:
+        row = find(teams, team.id)
+        assert row is not None
+        return row["pii_mode"], row["blocked_topics"], row["schema_repair"]
+
+    assert guardrails(team_a) == ("block", ["politics", "चुनाव"], False)
+    assert guardrails(team_b) == ("redact", [], True)
+
+
+def test_a_team_without_budget_and_guardrails_is_still_protected(client: TestClient, database: Database) -> None:
+    with database.transaction("control_platform") as platform:
+        team = insert(platform, "INSERT INTO control.teams (slug, name) VALUES ('bare', 'Bare') RETURNING id")
+
+    row = find(read(client)["teams"], team)
+
+    assert row is not None
+    assert row["budgets"] == []
+    assert (row["pii_mode"], row["blocked_topics"], row["schema_repair"]) == ("redact", [], True)
+
+
+@pytest.mark.parametrize(
+    "topics", ["[7]", '["politics", null]', '[["politics"]]', '[{"name": "politics"}]', '"politics"']
+)
+def test_a_topic_that_is_no_text_is_not_stored(database: Database, team_a: Team, topics: str) -> None:
+    """One such row would keep new settings from every team."""
+    with pytest.raises(psycopg.errors.CheckViolation), database.transaction("control_app", team_a.id) as app:
+        app.execute("UPDATE control.guardrail_policies SET blocked_topics = %s", [topics])
 
 
 def test_a_disabled_team_disappears_with_its_routes_and_keys(
@@ -288,8 +343,19 @@ def test_an_applications_key(client: TestClient, database: Database, team_a: Tea
         "role_id": str(team_a.role),
         "owner_kind": "application",
         "uses": ["models", "tools"],
+        "rpm_limit": None,
         "expires_at": None,
     }
+
+
+def test_a_keys_limit(client: TestClient, database: Database, team_a: Team) -> None:
+    with database.transaction("control_app", team_a.id) as app:
+        key = insert_key(app, team_a.id, role_id=team_a.role, rpm_limit=7)
+
+    row = find(read(client)["keys"], key)
+
+    assert row is not None
+    assert row["rpm_limit"] == 7
 
 
 @pytest.mark.parametrize(
