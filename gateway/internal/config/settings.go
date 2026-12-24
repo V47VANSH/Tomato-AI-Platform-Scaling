@@ -30,10 +30,11 @@ type Model struct {
 
 // Route is a list of models under one name, and the rule that orders them.
 type Route struct {
-	ID       string
-	Name     string
-	Strategy routing.Strategy
-	Targets  []Target
+	ID           string
+	Name         string
+	StrategyName string
+	Strategy     routing.Strategy
+	Targets      []Target
 }
 
 // Target is one model of a route.
@@ -86,6 +87,9 @@ type Key struct {
 	ID          string
 	Team        *Team
 	OwnerKind   string
+	ActorID     string // the person, or the key itself if a program uses it
+	Application string // this and the next one say in a trace what the key is for
+	Environment string
 	ExpiresAt   *time.Time // nil: never
 	PerMinute   *int       // requests in any 60 seconds. nil: no limit
 	uses        map[string]bool

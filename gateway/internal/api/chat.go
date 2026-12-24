@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strconv"
 	"time"
-	"uuid"
 
 	"tomato-ai-platform/gateway/internal/auth"
 	"tomato-ai-platform/gateway/internal/chat"
@@ -66,11 +65,13 @@ func (server *Server) answerChat(exchange *exchange) {
 	exchange.noteAttempts(answer)
 	exchange.noteFindings(answer.Findings)
 	exchange.describeLimit(answer)
+	// Both run after the last byte, so that no caller waits for them: first Finish, then the trace.
+	defer func() { server.traces.Add(exchange.describe(answer)) }()
 	if problem != nil {
 		exchange.refuse(problem)
 		return
 	}
-	defer answer.Finish(exchange.request.Context()) // after the last byte, so that no caller waits for it
+	defer answer.Finish(exchange.request.Context())
 	exchange.describeAnswer(answer)
 	if answer.Stream != nil {
 		exchange.sendStream(answer.Stream, question.Request.WantsUsage())
@@ -99,9 +100,6 @@ func readQuestion(exchange *exchange, caller auth.Caller) (pipeline.Question, *c
 	session := header.Get("X-Tomato-Session")
 	if len(session) > longestSession {
 		return pipeline.Question{}, chat.InvalidRequest("X-Tomato-Session", fmt.Sprintf("A session name has at most %d characters.", longestSession))
-	}
-	if session == "" {
-		session = uuid.New().String() // a conversation of its own
 	}
 
 	body, problem := readBody(exchange, largestBody)
@@ -144,8 +142,9 @@ func (exchange *exchange) describeAnswer(answer pipeline.Answer) {
 
 	// A standard header, which browsers show in their developer tools. The first number is the delay that we add.
 	providers := answer.WaitedForProviders()
-	ours := time.Since(exchange.arrivedAt) - providers
-	header.Set("Server-Timing", fmt.Sprintf("gateway;dur=%.1f, provider;dur=%.1f", milliseconds(ours), milliseconds(providers)))
+	exchange.firstWord = time.Since(exchange.arrivedAt)
+	exchange.ours = exchange.firstWord - providers
+	header.Set("Server-Timing", fmt.Sprintf("gateway;dur=%.1f, provider;dur=%.1f", milliseconds(exchange.ours), milliseconds(providers)))
 }
 
 // describeLimit tells a caller how many more requests they may send in this minute.

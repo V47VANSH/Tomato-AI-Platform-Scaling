@@ -152,7 +152,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 
 | Choice | Why | Where |
 |---|---|---|
-| Topics are looked for before personal data is hidden, and both before the limits | A refused request should cost nothing, and a topic is found best in the original text | `internal/pipeline/inspect.go` |
+| Topics are looked for in the original text, after personal data was hidden in a copy. Both come before the limits | A refused request should cost nothing, and gets a trace too. That trace must not have personal data | `internal/pipeline/inspect.go` |
 | An answer is repaired once, by the model that gave it | It knows its own words, and another model has its own mistakes. A second repair rarely helps and doubles the wait | `internal/pipeline/repair.go` |
 | The model is told what was wrong with placeholders in place of values, also with values that it made up itself | A repair is one more message that leaves the house | `internal/pipeline/repair.go` |
 | A stream with a JSON schema is sent when it is whole | It can only be checked then, and words that have left cannot be repaired | `internal/pipeline/replayed_stream.go` |
@@ -179,6 +179,20 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | If the disk fails, lines wait in memory up to 8 MB. After that they are lost, counted and reported | Without a border, a full disk would also use up the memory | `internal/journal/journal.go` |
 | After a failure, all waiting lines go into a new file | Half a line may be in the old one. A line that is there twice does no harm, because the ledger takes a request only once | `internal/journal/journal.go` |
 | The gateway does not start without a folder for it | Better to learn this at the start than with the first money | `internal/journal/journal.go` |
+
+## Traces
+
+| Choice | Why | Where |
+|---|---|---|
+| A trace is made after the last byte | Only then is it known how a stream ended, and nobody waits for it | `internal/api/chat.go` |
+| Requests without a valid key, or with a body we cannot read, have no trace | They belong to no team, or have nothing to show. The log has them | `internal/api/chat.go` |
+| Question and answer are cut after 16 KB each. Of a question the last messages stay | One team with long documents would fill the database. The last message says what the caller wanted | `internal/pipeline/transcript.go` |
+| Where an answer was cut, the last word and digits before it go too | Half a phone number is not recognised as one | `internal/pipeline/transcript.go` |
+| The answer is searched for personal data once more, and so are the names of session and model | A model can make up a number, and a caller can write one anywhere | `internal/pipeline/trace.go` |
+| A stream that broke off keeps status 200 and has an error code. If the caller left, it has status 499 | The caller did get 200. A caller who leaves is not our failure, and 499 is the usual number for it | `internal/api/trace.go` |
+| A failed attempt that the caller left has an outcome of its own, `caller_left` | Counted as a provider's failure, it would blame somebody for nothing | `contracts/events` |
+| Traces go to Redis five times a second, all together | A message for each request would double the work of Redis | `internal/telemetry/queue.go` |
+| A trace that Redis does not take is dropped, and not tried again | Otherwise they pile up in our memory exactly when something is broken | `internal/telemetry/queue.go` |
 
 ## The ingester
 

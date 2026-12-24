@@ -79,14 +79,17 @@ type BudgetDocument struct {
 }
 
 type KeyDocument struct {
-	ID        string     `json:"id"`
-	Hash      string     `json:"hash"`
-	TeamID    string     `json:"team_id"`
-	RoleID    string     `json:"role_id"`
-	OwnerKind string     `json:"owner_kind"`
-	Uses      []string   `json:"uses"`
-	RPMLimit  *int       `json:"rpm_limit"` // requests per minute. nil: no limit
-	ExpiresAt *time.Time `json:"expires_at"`
+	ID          string     `json:"id"`
+	Hash        string     `json:"hash"`
+	TeamID      string     `json:"team_id"`
+	RoleID      string     `json:"role_id"`
+	OwnerKind   string     `json:"owner_kind"`
+	ActorID     string     `json:"actor_id"`
+	Application string     `json:"application"`
+	Environment string     `json:"environment"`
+	Uses        []string   `json:"uses"`
+	RPMLimit    *int       `json:"rpm_limit"` // requests per minute. nil: no limit
+	ExpiresAt   *time.Time `json:"expires_at"`
 }
 
 const knownFormat = 1

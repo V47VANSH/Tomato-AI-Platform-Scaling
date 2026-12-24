@@ -269,3 +269,23 @@ func TestAVisitFromBeforeTheMessageSaysNothing(t *testing.T) {
 		t.Error("it changed the breaker")
 	}
 }
+
+func TestTheStateInOneWord(t *testing.T) {
+	expect := func(breaker *Breaker, now time.Time, expected string) {
+		t.Helper()
+		if state := breaker.State(now); state != expected {
+			t.Errorf("at %s: %s, expected %s", now.Sub(start), state, expected)
+		}
+	}
+	breaker := NewBreaker()
+	expect(breaker, at(0), "closed")
+	breaker.Rest(at(0), 5*time.Second)
+	expect(breaker, at(5*time.Second-1), "open")
+	expect(breaker, at(5*time.Second), "closed")
+
+	breaker = openAt(t, at(0))
+	expect(breaker, at(firstWait-1), "open")
+	expect(breaker, at(firstWait), "half_open")
+	attempt(t, breaker, at(firstWait), Worked)
+	expect(breaker, at(firstWait), "half_open")
+}

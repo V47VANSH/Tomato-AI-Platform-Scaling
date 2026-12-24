@@ -25,21 +25,25 @@ type inspected struct {
 	format  *guardrails.Format // nil: the caller made no demand
 }
 
-// inspect applies the team's guardrails to a request. It comes before everything that could store or send a text.
+// inspect applies the team's guardrails to a request. It comes before everything that could store or send a text. Also a
+// refused request gets a trace, so its personal data is hidden in any case.
 func inspect(request chat.Request, team *config.Team) (inspected, Findings, *chat.Error) {
-	if topic := guardrails.FindBlockedTopic(request, team.BlockedTopics); topic != "" {
-		return inspected{}, Findings{BlockedTopic: topic}, chat.BlockedTopic(topic)
-	}
 	clean, hidden, err := guardrails.HidePersonalData(request)
 	if err != nil {
 		return inspected{}, Findings{}, chat.InvalidRequest("", "The body is not valid JSON.")
 	}
-	findings := Findings{PersonalData: hidden.Counts()}
+	result, findings := inspected{request: clean, hidden: hidden}, Findings{PersonalData: hidden.Counts()}
+	// In the original text, because a topic could stand inside an email address.
+	if topic := guardrails.FindBlockedTopic(request, team.BlockedTopics); topic != "" {
+		findings.BlockedTopic = topic
+		return result, findings, chat.BlockedTopic(topic)
+	}
 	if team.PersonalData == config.RefusePersonalData && !hidden.IsEmpty() {
-		return inspected{}, findings, refusePersonalData(hidden)
+		return result, findings, refusePersonalData(hidden)
 	}
 	format, problem := guardrails.ReadFormat(request)
-	return inspected{request: clean, hidden: hidden, format: format}, findings, problem
+	result.format = format
+	return result, findings, problem
 }
 
 func refusePersonalData(hidden *guardrails.Hidden) *chat.Error {

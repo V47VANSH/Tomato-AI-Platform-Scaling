@@ -24,6 +24,8 @@ ask the models:  for each, in order:  may it be asked?  ->  ask it  ->  learn fr
 | `meter.go` | Counts what one call to a provider uses, also when the provider does not say |
 | `repair.go` | Holds an answer against the caller's JSON schema, and asks once more if it is wrong |
 | `replayed_stream.go` | Sends a whole answer as a stream |
+| `trace.go` | Describes afterwards what happened to a request |
+| `transcript.go` | The beginning of question and answer, for the trace |
 | `chaos.go` | The header with which tests let a provider fail |
 | `problems.go`, `refusals.go` | What a caller is told when no other model could help, or when a limit is reached |
 
@@ -35,4 +37,5 @@ ask the models:  for each, in order:  may it be asked?  ->  ask it  ->  learn fr
 - **Nothing leaves before it was inspected.** After the first step, `question.Request` has no personal data any more, so no later step can send it by mistake.
 - **`Finish` comes after the last byte.** The caller never waits for our accounting. If there is no answer, `Ask` settles by itself.
 - **The caller pays for what they got**: the model that answered, a repair, and the beginning of an answer that they left. Not for a model that failed before.
-- **`Attempts` tells the whole story** of a request. It goes into the log, and later into the trace.
+- **`Attempts` tells the whole story** of a request. It goes into the log and the trace.
+- **A trace is made of the question without personal data.** What the model said is searched once more, because a model can make up a phone number.

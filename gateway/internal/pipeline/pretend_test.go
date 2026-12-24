@@ -1,10 +1,12 @@
 package pipeline
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"strings"
 	"sync"
 	"testing"
@@ -278,4 +280,12 @@ func results(answer Answer) string {
 		list = append(list, attempt.Model+":"+attempt.Result)
 	}
 	return strings.Join(list, " ")
+}
+
+func readLog(t *testing.T) *bytes.Buffer {
+	t.Helper()
+	before, log := slog.Default(), &bytes.Buffer{}
+	slog.SetDefault(slog.New(slog.NewTextHandler(log, nil)))
+	t.Cleanup(func() { slog.SetDefault(before) })
+	return log
 }

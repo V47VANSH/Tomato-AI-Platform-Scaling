@@ -27,6 +27,7 @@ func (exchange *exchange) sendStream(stream providers.Stream, wantsUsage bool) {
 		if err != nil {
 			// The status 200 has left long ago. An event with an error is all that we can still say. Without [DONE], a
 			// program knows that the answer is not whole.
+			exchange.failure = nameBreak(err)
 			exchange.note("broke_off", err.Error())
 			exchange.sendEventJSON(chat.Unavailable("The provider broke off in the middle of the answer.", 0).Body())
 			return

@@ -1,0 +1,115 @@
+package pipeline
+
+import (
+	"maps"
+	"slices"
+	"strings"
+
+	"tomato-ai-platform/gateway/internal/guardrails"
+	"tomato-ai-platform/gateway/internal/providers"
+	"tomato-ai-platform/gateway/internal/records"
+)
+
+// story is what an answer remembers about its question, for the trace.
+type story struct {
+	question   Question           // its request has no personal data
+	hidden     *guardrails.Hidden // nil: the request could not be read
+	wantStream bool
+	route      string
+	strategy   string
+	stream     *watchedStream // knows how a streamed answer ended
+}
+
+// direct is the strategy of a request that names its model.
+const direct = "direct"
+
+// How a trace names the result of an attempt.
+var outcomes = map[string]string{
+	Answered:                       "success",
+	Skipped:                        "skipped_open_breaker",
+	string(providers.Unreachable):  "connection_error",
+	string(providers.TooSlow):      "timeout",
+	string(providers.TimedOut):     "timeout",
+	string(providers.RateLimited):  "rate_limited",
+	string(providers.BrokenAnswer): "stream_broken",
+	string(providers.CallerLeft):   "caller_left",
+	// ServerError, OurMistake, CallersMistake and Chaos: "http_error"
+}
+
+// Trace describes what happened. Call it after the last byte has left. The times and the status are missing, because only
+// internal/api knows them.
+func (answer *Answer) Trace() records.Trace {
+	story, key := answer.story, answer.story.question.Caller.Key
+	findings := answer.Findings.describe() // first, because hide counts too, and these are what the question had
+	trace := records.Trace{
+		Format: records.TraceFormat, RequestID: story.question.ID,
+		TeamID: key.Team.ID, KeyID: key.ID, ActorKind: key.OwnerKind, ActorID: key.ActorID,
+		Application: key.Application, Environment: key.Environment, Kind: "live",
+		Route: story.route, Strategy: story.strategy, RequestedModel: story.hide(story.question.Request.Model),
+		IsStream: story.wantStream, CacheResult: "bypass", // there is no cache yet
+		FallbackCount: answer.Fallbacks, Attempts: answer.describeAttempts(), Guardrails: findings,
+		Request: describeQuestion(story.question.Request), StartedAt: story.question.ArrivedAt.UTC(),
+	}
+	if story.question.Session != "" {
+		session := story.hide(story.question.Session)
+		trace.SessionID = &session
+	}
+	if answer.Model != nil {
+		trace.ServedModel, trace.ServedProvider = &answer.Model.Name, &answer.Model.Facts.Provider
+	}
+	if answer.bill != nil && len(answer.bill.calls) > 0 {
+		usage, _ := answer.bill.total()
+		trace.InputTokens, trace.OutputTokens = usage.PromptTokens, usage.CompletionTokens
+		trace.Cost = amountOf(answer.bill.calls[0].model, usage).MicroRupees
+		trace.Response = answer.bill.calls[len(answer.bill.calls)-1].said.describe(story.hide)
+	}
+	return trace
+}
+
+// hide replaces the personal data of a text that was not part of the messages.
+func (story *story) hide(text string) string {
+	if story.hidden == nil {
+		return ""
+	}
+	return story.hidden.HideText(text)
+}
+
+func (answer *Answer) describeAttempts() []records.Attempt {
+	described := []records.Attempt{}
+	for position, attempt := range answer.Attempts {
+		if stream := answer.story.stream; stream != nil && position == len(answer.Attempts)-1 {
+			// It was "answered" when the first word came. Now we know the end.
+			attempt.Took += stream.took
+			if stream.failure != nil {
+				attempt.Result = string(stream.failure.Kind)
+			}
+		}
+		outcome, isSpecial := outcomes[attempt.Result]
+		if !isSpecial {
+			outcome = "http_error"
+		}
+		line := records.Attempt{
+			Number: position + 1, Provider: attempt.Provider, Model: attempt.Model, Outcome: outcome, Breaker: attempt.Breaker,
+			IsChaos: attempt.Result == string(providers.Chaos), LatencyMs: attempt.Took.Milliseconds(),
+		}
+		if attempt.Status != 0 {
+			line.StatusCode = &attempt.Status
+		}
+		described = append(described, line)
+	}
+	return described
+}
+
+func (findings Findings) describe() []records.Finding {
+	described := []records.Finding{}
+	for _, kind := range slices.Sorted(maps.Keys(findings.PersonalData)) {
+		described = append(described, records.Finding{Kind: strings.ToLower(string(kind)), Count: findings.PersonalData[kind]})
+	}
+	if findings.BlockedTopic != "" {
+		described = append(described, records.Finding{Kind: "blocked_topic", Count: 1})
+	}
+	if findings.Repairs > 0 {
+		described = append(described, records.Finding{Kind: "schema_repair", Count: findings.Repairs})
+	}
+	return described
+}

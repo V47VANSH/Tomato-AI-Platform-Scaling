@@ -32,6 +32,7 @@ Module layout and interfaces: [architecture](../docs/architecture-v2.md#gateway-
 | [internal/limits](internal/limits/README.md) | Requests per minute and budgets, counted in Redis by all gateways together |
 | [internal/journal](internal/journal/README.md) | A copy of all usage on our own disk, in case Redis loses it |
 | [internal/records](internal/records/README.md) | The shape of what a request leaves behind, for the gateway and the ingester |
+| [internal/telemetry](internal/telemetry/README.md) | Sends what happened to each request on its way, without making it wait |
 | [internal/ingester](internal/ingester/README.md) | A program of its own: brings what requests leave behind from Redis into the databases |
 | [internal/pipeline](internal/pipeline/README.md) | The steps of one request. Here all parts above come together |
 | [internal/api](internal/api/README.md) | The addresses, headers and bytes that callers see |

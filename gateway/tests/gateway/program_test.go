@@ -25,6 +25,7 @@ func TestTheProgramDoesNotStart(t *testing.T) {
 		"without a token":         {"TOMATO_GATEWAY_TOKEN=", "TOMATO_GATEWAY_TOKEN is not set"},
 		"with a wrong key":        {"TOMATO_ENCRYPTION_KEY=short", "TOMATO_ENCRYPTION_KEY: the encryption key must be"},
 		"without redis's address": {"REDIS_LIMITS_URL=somewhere:secret", "REDIS_LIMITS_URL is not an address"},
+		"without the other one":   {"REDIS_QUEUE_URL=somewhere:secret", "REDIS_QUEUE_URL is not an address"},
 		"on a port that is taken": {"GATEWAY_ADDRESS=" + taken, taken},
 	} {
 		t.Run(name, func(t *testing.T) {

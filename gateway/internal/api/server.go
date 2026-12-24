@@ -31,6 +31,7 @@ type Limits struct {
 type Server struct {
 	settings Settings
 	pipeline *pipeline.Pipeline
+	traces   Traces
 
 	places *overload.Limit
 	shares *overload.Shares
@@ -43,10 +44,11 @@ type Server struct {
 }
 
 // NewServer connects the parts.
-func NewServer(settings Settings, pipeline *pipeline.Pipeline, limits Limits) *Server {
+func NewServer(settings Settings, pipeline *pipeline.Pipeline, traces Traces, limits Limits) *Server {
 	return &Server{
 		settings: settings,
 		pipeline: pipeline,
+		traces:   traces,
 		places:   overload.NewLimit(int64(limits.Requests)),
 		shares:   overload.NewShares(limits.RequestsPerTeam),
 		bodies:   overload.NewLimit(limits.BodyBytes),

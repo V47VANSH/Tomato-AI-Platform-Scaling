@@ -84,7 +84,8 @@ ORDER BY roles.id
 KEYS = f"""
 WITH usable_teams AS ({TEAMS})
 SELECT keys.id, keys.key_hash AS hash, keys.team_id, coalesce(keys.role_id, members.role_id) AS role_id,
-  keys.owner_kind, keys.uses, keys.rpm_limit, keys.expires_at
+  keys.owner_kind, CASE WHEN keys.owner_kind = 'person' THEN keys.owner_user_id ELSE keys.id END AS actor_id,
+  keys.application, keys.environment, keys.uses, keys.rpm_limit, keys.expires_at
 FROM control.api_keys AS keys
 JOIN usable_teams ON usable_teams.id = keys.team_id
 LEFT JOIN control.users AS owners ON owners.id = keys.owner_user_id

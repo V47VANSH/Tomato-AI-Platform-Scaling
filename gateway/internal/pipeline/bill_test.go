@@ -247,6 +247,38 @@ func TestWithoutLimitsNobodyIsAnswered(t *testing.T) {
 	}
 }
 
+func TestWhatAModelThinksIsPaidToo(t *testing.T) {
+	meter := meter{model: &config.Model{}}
+	meter.watch(&chat.Chunk{Choices: []chat.ChunkChoice{{Delta: chat.Delta{Reasoning: "12345678"}}}})
+	if used, isEstimated := meter.used(); used.CompletionTokens != 2 || !isEstimated {
+		t.Errorf("got %+v", used)
+	}
+}
+
+func TestEveryPieceOfAnAnswerIsCounted(t *testing.T) {
+	meter, word := meter{model: &config.Model{}}, "1234"
+	call := chat.ToolCall{Function: chat.CalledFunction{Name: "find", Arguments: `{"a":12}`}}
+	for range 2 {
+		meter.watch(&chat.Chunk{Choices: []chat.ChunkChoice{{Delta: chat.Delta{Content: &word, Reasoning: "12345678", ToolCalls: []chat.ToolCall{call, call}}}}})
+	}
+	if expected := 2 * (4 + 8 + 2*(4+8)); meter.answerBytes != expected {
+		t.Errorf("counted %d of %d bytes", meter.answerBytes, expected)
+	}
+}
+
+func TestOneGuessMakesTheSumAGuess(t *testing.T) {
+	counted, guessed := &meter{told: &chat.Usage{PromptTokens: 1, CompletionTokens: 2, TotalTokens: 3}}, &meter{model: &config.Model{}, answerBytes: 4}
+	for _, testCase := range []struct {
+		calls    []*meter
+		isAGuess bool
+	}{{[]*meter{counted, counted}, false}, {[]*meter{counted, guessed}, true}, {[]*meter{guessed, counted}, true}} {
+		usage, isEstimated := (&bill{calls: testCase.calls}).total()
+		if isEstimated != testCase.isAGuess || usage.TotalTokens < 4 {
+			t.Errorf("got %+v, estimated: %t", usage, isEstimated)
+		}
+	}
+}
+
 func TestUsageThatRedisDoesNotTakeIsInTheJournal(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		world := newWorld(t)
@@ -255,7 +287,11 @@ func TestUsageThatRedisDoesNotTakeIsInTheJournal(t *testing.T) {
 			t.Fatal(problem)
 		}
 		world.limiter.isDown = true
+		log := readLog(t)
 		answer.Finish(t.Context())
+		if !strings.Contains(log.String(), "only in our journal") {
+			t.Errorf("the log says %s", log)
+		}
 		if len(world.book.entries) != 2 || world.book.entries[1].Usage == nil {
 			t.Errorf("the journal says %+v", world.book.entries)
 		}

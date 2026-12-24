@@ -2,6 +2,7 @@ package pipeline
 
 import (
 	"io"
+	"time"
 
 	"tomato-ai-platform/gateway/internal/chat"
 	"tomato-ai-platform/gateway/internal/providers"
@@ -15,6 +16,11 @@ type watchedStream struct {
 	meter    *meter
 	name     string // of the model, as callers know it
 	hasEnded bool
+
+	// For the trace.
+	begun   time.Time
+	took    time.Duration      // from the first word to the end
+	failure *providers.Failure // nil: it arrived completely
 }
 
 // Next is part of the interface providers.Stream.
@@ -42,6 +48,7 @@ func (watched *watchedStream) Close() {
 func (watched *watchedStream) end(failure *providers.Failure) {
 	if !watched.hasEnded {
 		watched.hasEnded = true
+		watched.failure, watched.took = failure, time.Since(watched.begun)
 		watched.permit.finish(failure)
 	}
 }

@@ -23,7 +23,13 @@ type exchange struct {
 	id        string // joins our log line, the caller's answer and, later, the trace
 	arrivedAt time.Time
 	status    int
-	notes     []any // more for the log line, as name, value, name, value. Never text of the conversation
+	failure   string // the code of what went wrong, also after status 200
+
+	// For the trace. Both end when the answer begins.
+	ours      time.Duration // the part of the time that is not the providers'
+	firstWord time.Duration // since the request arrived
+
+	notes []any // more for the log line, as name, value, name, value. Never text of the conversation
 }
 
 func newExchange(response http.ResponseWriter, request *http.Request) *exchange {
@@ -70,6 +76,7 @@ func (exchange *exchange) write(data []byte) (isDelivered bool) {
 		err = connection.Flush()
 	}
 	if err != nil {
+		exchange.failure = codeCallerLeft
 		exchange.note("not_delivered", err.Error())
 	}
 	return err == nil
@@ -77,6 +84,7 @@ func (exchange *exchange) write(data []byte) (isDelivered bool) {
 
 // refuse sends an error in OpenAI's format.
 func (exchange *exchange) refuse(problem *chat.Error) {
+	exchange.failure = problem.Code
 	exchange.note("error", problem.Code)
 	if problem.RetryAfter > 0 {
 		// Whole seconds, rounded up: whoever comes back too early is refused again.

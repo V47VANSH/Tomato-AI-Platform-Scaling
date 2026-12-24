@@ -144,6 +144,19 @@ func (breaker *Breaker) AvailableAt() time.Time {
 	return breaker.restUntil
 }
 
+// State says in one word whether the model may be asked, for the trace: closed, open or half_open.
+func (breaker *Breaker) State(now time.Time) string {
+	breaker.lock.Lock()
+	defer breaker.lock.Unlock()
+	switch {
+	case now.Before(breaker.restUntil), breaker.state == open && now.Before(breaker.openUntil):
+		return "open"
+	case breaker.state == closed:
+		return "closed"
+	}
+	return "half_open" // also when its wait is over and nobody has tried yet
+}
+
 // The methods below expect that the caller holds the lock.
 
 func (breaker *Breaker) finishTrial(now time.Time, outcome Outcome) (opened bool) {

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -22,6 +23,7 @@ import (
 	"tomato-ai-platform/gateway/internal/limits"
 	"tomato-ai-platform/gateway/internal/pipeline"
 	"tomato-ai-platform/gateway/internal/providers"
+	"tomato-ai-platform/gateway/internal/records"
 )
 
 const goodKey = "tmt_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
@@ -78,6 +80,7 @@ type world struct {
 	store    *config.Store
 	server   *Server
 	limiter  pipeline.Limiter
+	traces   pretendTraces
 
 	team      config.TeamDocument // only its limits and guardrails
 	perMinute *int                // of the only key
@@ -137,13 +140,25 @@ func (world *world) useRealLimits() {
 	world.restart(Limits{Requests: 10, RequestsPerTeam: 10, BodyBytes: 1 << 20})
 }
 
+// pretendTraces keeps all traces.
+type pretendTraces struct {
+	lock sync.Mutex
+	all  []records.Trace
+}
+
+func (traces *pretendTraces) Add(trace records.Trace) {
+	traces.lock.Lock()
+	defer traces.lock.Unlock()
+	traces.all = append(traces.all, trace)
+}
+
 type pretendBook struct{}
 
 func (pretendBook) Add(journal.Entry) {}
 
 func (world *world) restart(places Limits) {
 	parts := pipeline.Parts{PlacesPerModel: 10, Limiter: world.limiter, Book: pretendBook{}}
-	world.server = NewServer(world.store, pipeline.New(parts), places)
+	world.server = NewServer(world.store, pipeline.New(parts), &world.traces, places)
 }
 
 // send sends one request. headers are names and values in turn.

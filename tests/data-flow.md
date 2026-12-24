@@ -390,6 +390,36 @@ Tests are in `platform/services/control_plane/tests/integration/database/`: `led
 | The spend of a team: at the first moment of a day and a month, and a second before | The counters in Redis, if they were lost | ledger: `what_a_team_has_spent` |
 | The rights of three services and the parts of the table | Changing, deleting, reading | ledger: `nobody_can_change_what_is_written`, `only_the_ingester_can_add`, `a_team_sees_only_its_own_spend`, `the_parts_of_the_ledger_are_closed` |
 
+## The trace of a request
+
+Tests are in `gateway/internal/`: `pipeline/trace_test.go`, `api/trace_test.go`, `telemetry/queue_test.go` and `records/trace_test.go`.
+
+| Set | Used | Test |
+|---|---|---|
+| By a request: another model took over; a named model, a route, none; a repair; a body nobody can read | Every field | pipeline: `TheTraceOfAFallback`, `ByWhichRouteItWent`, `TheTraceOfARepair`, `ARequestThatNobodyCouldReadHasATraceToo` |
+| The end of a stream: whole, broken off, caller left; an answer that cannot be delivered | The last attempt, the status, the code | pipeline: `TheTraceOfAStream`; api: `AStreamThatEndsTooEarly`, `AnAnswerThatNobodyReceives` |
+| Each result of an attempt | Its name in the database | pipeline: `HowEachResultIsNamed` |
+| Personal data in the question, the names of session and model, the answer, a tool call; in requests that were refused for four reasons | The trace, where it must not be | pipeline: `NoTraceHasPersonalData`; whole gateway: `TracesArriveWithoutPersonalData` |
+| The length of question and answer: exactly 16 KB, a byte more; a cut inside a letter and inside a number | What is kept | pipeline: `ALongQuestionIsCut`, `ALongAnswerIsCut`, `WithoutLastNumber` |
+| The times: ours, the first word, all | The trace | api: `TheTimesOfATrace`, `TheTraceOfARefusal` |
+| Waiting traces: a few, 401 at once, more than our memory or Redis may hold; Redis broken | What arrives; what the log says | telemetry: `ManyRequestsAddAtOnce`, `TheOldestMakeRoom`, `OurMemoryHasABorder`, `WithoutRedisTracesAreDroppedAndCounted`, `TheLogIsNotFilledWithDroppedTraces` |
+| The record | The contract with the ingester | records: `ATraceFollowsTheContract` |
+
+### From Redis into the database
+
+Tests are in `gateway/internal/ingester/`, with a pretend Redis and a pretend database; `whole` is `tests/contract` and `tests/chaos`, where both are real.
+
+| Set | Used | Test |
+|---|---|---|
+| By a gateway: before the ingester ever ran, while it runs, three times as many as fit into one delivery | The database, and an empty line | `RecordsMoveInDeliveries` |
+| The database: away, back; refuses one of many, and one without any text; goes away between two of them | The line, what is put aside, the log | `ADatabaseThatIsAwayLosesNothing`, `AWrongRecordIsPutAside`, `OnlyTheDatabaseDecidesWhatIsWrong`, `WhichErrorsAreFinal` |
+| Received by an ingester that crashed | Another ingester, after a minute | `TheWorkOfACrashedIngesterIsFinished` |
+| Lost: the whole Redis | A new line; the counters of the budgets | `RedisLosesEverything`, `AnEmptyRedisIsFilledWhenAllUsageIsStored`; limits: `refill_test.go` |
+| The journal: a request that ended, in the same file or the next, that cost nothing, that never ended; half a line; 500 and 501 records | The ledger, once | journal: `WhatTheLedgerGetsFromAFile`, `ManyRecordsComeInSeveralDeliveries` |
+| The age of a file, the file that is being written, an ingester that is away | Whether it is deleted | journal: `OnlyRestingFilesAreHandedOver`, `TheFileThatIsWrittenStays`, `AFileStaysUntilTheLedgerHasIt` |
+| The token and the body: right, and in eight wrong ways | The ledger | `WhoMayAddToTheLedger`, `AGatewayHandsOverItsJournal` |
+| The tables of the next days: prepared, an hour ago, failed | `/ready` | `TablesArePreparedEveryHour`, `ReadyFollowsTheTruth` |
+
 ## A trace on its way into its database
 
 `traces` is `test_traces.py`, in the same folder.

@@ -1,6 +1,7 @@
 package pipeline
 
 import (
+	"cmp"
 	"fmt"
 	"time"
 
@@ -17,7 +18,9 @@ const nothingSwitchedOn = 30 * time.Second
 //   - a model. It is asked first, and the team's default route stands behind it in case it fails (docs/decisions/0032)
 //   - a route
 //   - anything else, such as "auto". That means the team's default route
-func (pipeline *Pipeline) choose(question Question) ([]*config.Model, *chat.Error) {
+//
+// It notes in the story by which route and strategy it went.
+func (pipeline *Pipeline) choose(question Question, story *story) ([]*config.Model, *chat.Error) {
 	settings, team, name := question.Caller.Settings, question.Caller.Key.Team, question.Request.Model
 
 	named := settings.FindModel(name)
@@ -26,6 +29,11 @@ func (pipeline *Pipeline) choose(question Question) ([]*config.Model, *chat.Erro
 		if found := settings.FindRoute(team, name); found != nil {
 			route = found
 		}
+	}
+
+	story.route, story.strategy = route.Name, route.StrategyName
+	if named != nil {
+		story.strategy = direct
 	}
 
 	needs := estimateNeeds(question.Request)
@@ -87,7 +95,7 @@ func (pipeline *Pipeline) order(question Question, strategy routing.Strategy, ta
 
 	situation := routing.Situation{
 		Needs:   needs,
-		Session: question.Session,
+		Session: cmp.Or(question.Session, question.ID), // without a name, each request is a conversation of its own
 		FirstWord: func(model string) (time.Duration, bool) {
 			return pipeline.speeds.FirstWord(model, time.Now())
 		},

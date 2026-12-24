@@ -17,6 +17,7 @@ import (
 	"tomato-ai-platform/gateway/internal/pipeline"
 	"tomato-ai-platform/gateway/internal/providers"
 	"tomato-ai-platform/gateway/internal/shared"
+	"tomato-ai-platform/gateway/internal/telemetry"
 )
 
 const (
@@ -49,6 +50,13 @@ func Run(ctx context.Context, settings Settings, getenv func(string) string) err
 		return fmt.Errorf("TOMATO_STATE_DIR: %w", err)
 	}
 	defer book.Close()
+	traceRedis, err := shared.Connect(settings.TraceRedis)
+	if err != nil {
+		return fmt.Errorf("REDIS_QUEUE_URL is not an address such as %s", defaultTraceRedis)
+	}
+	defer traceRedis.Close()
+	traces := telemetry.Open(traceRedis.Client(), settings.TracesWaiting)
+	defer traces.Close() // before its connection: what is deferred last runs first
 
 	keeper := limits.NewKeeper(limits.New(redis.Client(), settings.TestAllowance), settings.Gateways)
 	// Not with ctx: the open answers that finish after its end are counted too.
@@ -62,7 +70,7 @@ func Run(ctx context.Context, settings Settings, getenv func(string) string) err
 		return err
 	}
 
-	server := api.NewServer(store, requests, settings.Limits)
+	server := api.NewServer(store, requests, traces, settings.Limits)
 	if settings.HasTestHooks {
 		server.AddTestHooks(api.TestHooks{Teams: controlPlane, Route: settings.TestRoute, IsBehindProxy: settings.IsBehindProxy})
 	}

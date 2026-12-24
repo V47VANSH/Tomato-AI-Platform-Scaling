@@ -86,6 +86,12 @@ func TestWhatAKeyMayDo(t *testing.T) {
 	if person.Team.ID != testTeam || !person.Team.IsTest || person.ExpiresAt == nil || person.OwnerKind != OwnedByPerson {
 		t.Errorf("the person's key is %+v of %+v", person, person.Team)
 	}
+	if application.ActorID != application.ID || application.Application != "support-chat" || application.Environment != "production" {
+		t.Errorf("a trace would say %+v", application)
+	}
+	if person.ActorID == person.ID || person.Environment != "development" {
+		t.Errorf("a trace would say %+v", person)
+	}
 	if !application.MayBeUsedFor("models") || application.MayBeUsedFor("reports") {
 		t.Error("the uses are wrong")
 	}

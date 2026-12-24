@@ -7,6 +7,7 @@ package pipeline
 import (
 	"context"
 	"math/rand/v2"
+	"net/http"
 	"time"
 
 	"tomato-ai-platform/gateway/internal/auth"
@@ -60,7 +61,7 @@ type Question struct {
 	Request   chat.Request
 	ArrivedAt time.Time
 
-	// Session keeps a conversation with one model, if its route shares the requests by weight.
+	// Session keeps a conversation with one model, if its route shares the requests by weight. Empty: the caller named none.
 	Session string
 
 	// FailingProvider is the one that the chaos header wants to fail. Usually empty.
@@ -84,7 +85,8 @@ type Answer struct {
 	PerMinute  *int // what the key may send in a minute. nil: no limit
 	PlacesLeft *int // of these. nil: not known
 
-	bill *bill // nil until the request is admitted
+	bill  *bill // nil until the request is admitted
+	story story // for the trace
 }
 
 // Attempt is one try with one model.
@@ -92,6 +94,8 @@ type Attempt struct {
 	Model    string
 	Provider string
 	Result   string // "answered", "skipped", or a providers.FailureKind
+	Status   int    // of the provider's answer. 0: there was none
+	Breaker  string // its state when the attempt began
 	Took     time.Duration
 }
 
@@ -123,6 +127,9 @@ func (answer Answer) Finish(ctx context.Context) {
 func (pipeline *Pipeline) answer(ctx context.Context, question Question, answer *Answer) *chat.Error {
 	request, findings, problem := inspect(question.Request, question.Caller.Key.Team)
 	answer.Findings = findings
+	route := question.Caller.Key.Team.DefaultRoute
+	answer.story = story{question: question, hidden: request.hidden, wantStream: question.Request.Stream, route: route.Name, strategy: route.StrategyName}
+	answer.story.question.Request = request.request
 	if problem != nil {
 		return problem
 	}
@@ -132,7 +139,7 @@ func (pipeline *Pipeline) answer(ctx context.Context, question Question, answer 
 		question.Request.Stream = false // an answer can only be checked when it is whole
 	}
 
-	models, problem := pipeline.choose(question)
+	models, problem := pipeline.choose(question, &answer.story)
 	if problem != nil {
 		return problem
 	}
@@ -183,18 +190,23 @@ func (pipeline *Pipeline) askModel(ctx context.Context, question Question, model
 			return false, chat.AllProvidersFailed(time.Second)
 		}
 		permit := pipeline.enter(question, model)
+		attempt := Attempt{Model: model.Name, Provider: model.Facts.Provider, Breaker: pipeline.breakerFor(question, model).State(time.Now())}
 		if permit == nil {
-			answer.note(model, Skipped, 0)
+			attempt.Result = Skipped
+			answer.Attempts = append(answer.Attempts, attempt)
 			return false, nil
 		}
 
 		begin := time.Now()
 		failure := pipeline.try(ctx, question, model, permit, answer)
+		attempt.Took = time.Since(begin)
 		if failure == nil {
-			answer.note(model, Answered, time.Since(begin))
+			attempt.Result, attempt.Status = Answered, http.StatusOK
+			answer.Attempts = append(answer.Attempts, attempt)
 			return true, nil
 		}
-		answer.note(model, string(failure.Kind), time.Since(begin))
+		attempt.Result, attempt.Status = string(failure.Kind), failure.Status
+		answer.Attempts = append(answer.Attempts, attempt)
 
 		switch resilience.ReactTo(failure.Kind, isSecondAttempt).Next {
 		case resilience.NextModel:
@@ -227,9 +239,9 @@ func (pipeline *Pipeline) try(ctx context.Context, question Question, model *con
 	}
 	pipeline.speeds.Add(model.Name, time.Now(), time.Since(begin))
 
-	watched := &watchedStream{stream: stream, permit: permit, meter: answer.bill.begin(model, request), name: model.Name}
+	watched := &watchedStream{stream: stream, permit: permit, meter: answer.bill.begin(model, request), name: model.Name, begun: time.Now()}
 	if question.Request.Stream {
-		answer.Stream = watched
+		answer.Stream, answer.story.stream = watched, watched
 		return nil
 	}
 	defer watched.Close()
@@ -247,11 +259,6 @@ func (pipeline *Pipeline) try(ctx context.Context, question Question, model *con
 
 func (question Question) wantsToFail(model *config.Model) bool {
 	return question.FailingProvider != "" && question.FailingProvider == model.Facts.Provider
-}
-
-func (answer *Answer) note(model *config.Model, result string, took time.Duration) {
-	attempt := Attempt{Model: model.Name, Provider: model.Facts.Provider, Result: result, Took: took}
-	answer.Attempts = append(answer.Attempts, attempt)
 }
 
 // WaitedForProviders is the part of the time that is not ours.

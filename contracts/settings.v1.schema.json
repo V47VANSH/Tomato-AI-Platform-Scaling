@@ -126,7 +126,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "hash", "team_id", "role_id", "owner_kind", "uses", "rpm_limit", "expires_at"],
+        "required": ["id", "hash", "team_id", "role_id", "owner_kind", "actor_id", "application", "environment", "uses", "rpm_limit", "expires_at"],
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "#/$defs/id" },
@@ -134,6 +134,9 @@
           "team_id": { "$ref": "#/$defs/id" },
           "role_id": { "$ref": "#/$defs/id", "description": "For a person's key, the role that this person has in the team now" },
           "owner_kind": { "enum": ["application", "person", "agent", "service"] },
+          "actor_id": { "$ref": "#/$defs/id", "description": "Who acts with this key, for the trace: the person, or the key itself if a program uses it" },
+          "application": { "type": "string" },
+          "environment": { "enum": ["development", "staging", "production"] },
           "uses": { "type": "array", "items": { "enum": ["models", "tools", "agents", "customer_passes", "reports"] } },
           "rpm_limit": { "type": ["integer", "null"], "minimum": 1, "description": "Requests in any 60 seconds. Null means no limit" },
           "expires_at": { "type": ["string", "null"], "format": "date-time" }

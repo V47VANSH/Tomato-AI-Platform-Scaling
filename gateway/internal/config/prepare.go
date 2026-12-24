@@ -125,7 +125,7 @@ func (work *preparation) addRoutes(routes []RouteDocument) {
 		if !exists {
 			work.refuse("route %s has the unknown strategy %s", document.Name, document.Strategy)
 		}
-		route := &Route{ID: document.ID, Name: document.Name, Strategy: strategy, Targets: work.readTargets(document)}
+		route := &Route{ID: document.ID, Name: document.Name, StrategyName: document.Strategy, Strategy: strategy, Targets: work.readTargets(document)}
 		work.routes[document.ID] = route
 
 		if document.TeamID == nil {
@@ -182,7 +182,8 @@ func (work *preparation) addKeys(keys []KeyDocument, roles []RoleDocument) {
 			work.refuse("key %s has the unknown role %s", key.ID, key.RoleID)
 		}
 		work.settings.keys[key.Hash] = &Key{
-			ID: key.ID, Team: team, OwnerKind: key.OwnerKind, ExpiresAt: key.ExpiresAt, PerMinute: key.RPMLimit,
+			ID: key.ID, Team: team, OwnerKind: key.OwnerKind, ActorID: key.ActorID, Application: key.Application, Environment: key.Environment,
+			ExpiresAt: key.ExpiresAt, PerMinute: key.RPMLimit,
 			uses: asSet(key.Uses), permissions: permissions,
 		}
 	}

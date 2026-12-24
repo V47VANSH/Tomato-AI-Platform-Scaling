@@ -12,12 +12,16 @@ type meter struct {
 	questionBytes int
 	answerBytes   int
 	told          *chat.Usage // by the provider
+	said          said        // for the trace
 }
 
 // watch looks at a piece that goes by. If the provider ends without a count, ours takes its place, so that the caller sees
 // the same numbers as the ledger.
 func (meter *meter) watch(chunk *chat.Chunk) {
 	for _, choice := range chunk.Choices {
+		if choice.Index == 0 { // a trace shows the first one, if the caller asked for several
+			meter.said.add(choice.Delta)
+		}
 		if choice.Delta.Content != nil {
 			meter.answerBytes += len(*choice.Delta.Content)
 		}
