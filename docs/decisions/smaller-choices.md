@@ -254,4 +254,6 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | `tests/test-hooks.env` is added on top of `.env` for tests | Nobody has to change their own settings, or remember to change them back | `tests/test-hooks.env` |
 | CI names foreign actions by exact commit | A version can be moved to other code | `.github/workflows` |
 | `.gitleaksignore` lists false alarms one by one, each with its reason | A rule for a whole folder could hide a real secret | `.gitleaksignore` |
+| An image that two services use has one builder: `gateway-1` for the gateways, `prepare-database` for the control plane | When both built it at the same moment, Docker could stop with "already exists". That happened in 1 of 6 builds, and in none of 20 since | `compose.yaml` |
+| Docker never looks for our own images on the internet (`pull_policy: never`) | They exist only where they were built. A new computer asked Docker Hub for `tomato/gateway` before building it, and whoever owns that name there could have sent it any program | `compose.yaml` |
 | Complete output of the test runs is kept in the repository | Anybody can check what a claim rests on, also after CI has deleted its logs | [results](../../tests/results/README.md) |

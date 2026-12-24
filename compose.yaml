@@ -9,25 +9,17 @@ x-our-service: &our-service
   security_opt: ["no-new-privileges:true"]
   read_only: true
   tmpfs: [/tmp]
+  # Our images are built here and exist nowhere else. Without this line, Docker first asks the internet for
+  # "tomato/gateway", and whoever owns that name there could give us any program.
+  pull_policy: never
 
-# The control plane's image has two uses: preparing the database, and the service itself.
-x-control-plane-image: &control-plane-image
-  image: tomato/control-plane
-  build:
-    context: platform
-    args:
-      SERVICE: control-plane
-
-# Both gateways are the same, except for their name, their port and their own disk.
+# Both gateways are the same, except for their name, their port and their own disk. Only gateway-1 builds their image:
+# when two services build the same one at the same moment, Docker can stop with "already exists".
 x-gateway: &gateway
   <<: *our-service
   image: tomato/gateway
   # Every service has a limit, so that a leak in one ends that one and not the whole computer. Sizes: docs/operations.
   mem_limit: 1g
-  build:
-    context: gateway
-    args:
-      PROGRAM: gateway
   environment:
     GATEWAY_ADDRESS: 0.0.0.0:8090
     GATEWAY_CONTROL_PLANE: http://control-plane:8001
@@ -86,6 +78,10 @@ services:
   # Their own ports are for tests that must know which of the two answers. Callers use the proxy.
   gateway-1:
     <<: *gateway
+    build:
+      context: gateway
+      args:
+        PROGRAM: gateway
     ports: ["127.0.0.1:8092:8090"]
     volumes: ["gateway-1-state:/state"]
 
@@ -159,7 +155,12 @@ services:
   # Creates the database users, brings the tables up to date and adds the first models, then ends. The only service with the administrator's
   # password.
   prepare-database:
-    <<: [*our-service, *control-plane-image]
+    <<: *our-service
+    image: tomato/control-plane
+    build: # for the service control-plane too. Only one of the two builds it, as with the gateways
+      context: platform
+      args:
+        SERVICE: control-plane
     command: ["python", "-m", "control_plane.database"]
     environment:
       DATABASE_URL: postgresql://tomato:${POSTGRES_PASSWORD}@postgres:5432/tomato
@@ -175,7 +176,8 @@ services:
         condition: service_healthy
 
   control-plane:
-    <<: [*our-service, *control-plane-image]
+    <<: *our-service
+    image: tomato/control-plane # built by prepare-database
     command: ["python", "-m", "control_plane"]
     mem_limit: 512m
     environment:

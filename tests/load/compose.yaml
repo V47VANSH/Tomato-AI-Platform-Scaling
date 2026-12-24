@@ -36,7 +36,7 @@ services:
   gateway-alone:
     extends:
       file: compose.yaml # seen from the main folder, because the main file comes first
-      service: gateway-1
+      service: gateway-2 # and not gateway-1, which builds the image. Two builders of one image can fail
     ports: !reset []
     volumes: !override [gateway-alone-state:/state]
     cpus: 2
