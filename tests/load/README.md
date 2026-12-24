@@ -51,7 +51,7 @@ One gateway on 2 cores, without its limits:
 | Finding a key among 10,000 | About 13,000 a second | Postgres CPU | A few a minute |
 | Audit entries, many teams | About 2,000 a second | Writing to disk, then CPU | A few a second |
 | Audit entries, one team | **About 500 a second, however many callers** | The lock. Postgres is only at 28% | A few a second |
-| Mock provider, 4 cores | About 5,300 answers a second with 2,000 callers. At 4,000 callers it is full | Its own CPU | See the last point below |
+| Mock provider, 4 cores | About 5,300 answers a second with 2,000 callers. At 4,000 it was itself 259 ms late for 5 of 100 (run [afe2724](runs/afe2724/results.md)) | Its own CPU | See the last point below |
 
 ## Trade-offs
 
@@ -69,7 +69,7 @@ One gateway on 2 cores, without its limits:
 
 - **Python services grow by copies, not by cores.** One process uses one core. So a second copy helps, a second core does not.
 - **Beyond the limit, callers wait and then fail.** With 200 callers, `/ready` gave up on some after its two seconds. The gateway refuses early instead.
-- **The mock provider remembers every request**, so its memory grows with every request, up to 454 MiB in this test. That is on purpose: the list proves what reached a provider.
+- **The mock provider remembers every request**, so its memory grows during a step. That is on purpose: the list proves what reached a provider. `run.py` empties the list before each step.
 - **The mock provider limits what we can say about the gateway.** Use no more than 2,000 callers for each copy of it, or we would measure the mock.
 
 ## Read the numbers with care

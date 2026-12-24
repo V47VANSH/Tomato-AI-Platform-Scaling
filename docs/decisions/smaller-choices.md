@@ -243,6 +243,9 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Load tests do not count the first two seconds | All callers connect at the same instant there, as real ones never do | `tests/load/request.js` |
 | The mock provider gets 4 cores in load tests | With 2 it is full before the gateway, and we would measure the mock | `tests/load/compose.yaml` |
 | 50 streams run for a full minute, as a test of their own | It is the number we promise, so it should not depend on ten seconds | `tests/load/run.py` |
+| No step with 4,000 callers any more | In run `afe2724` the mock itself was 259 ms late there (p95), so no test of a gateway may use more than 2,000. The load tool alone needed 1 GB for it, and a PC with little memory stopped every run | `tests/load/run.py` |
+| Go tidies its memory as often as it does by itself (`GOGC` is not set) | Four times less often gave no more answers a second with 500 and 1,000 streams, and took twice the memory | `compose.yaml` |
+| The mock forgets its requests before each load step | Every step starts from the same state. Before, the memory of one step contained the requests of all earlier ones | `tests/load/run.py` |
 | Chaos tests stop real services while 20 callers keep asking | The table of outages in the operations document would otherwise be only a promise | `tests/chaos` |
 | `tests/test-hooks.env` is added on top of `.env` for tests | Nobody has to change their own settings, or remember to change them back | `tests/test-hooks.env` |
 | CI names foreign actions by exact commit | A version can be moved to other code | `.github/workflows` |

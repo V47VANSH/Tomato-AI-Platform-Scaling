@@ -69,7 +69,7 @@ TESTS = [
         "How many streams can the mock provider hold? The gateway can never be measured beyond this.",
         "mock-provider",
         "http://mock-provider:8900" + CHAT,
-        [50, 500, 1000, 2000, 4000],
+        [50, 500, 1000, 2000],  # at 4,000 it is itself late: run afe2724
         known_wait_ms=MOCK_WAIT_MS,
         model="mock-ok",
     ),
@@ -237,6 +237,13 @@ def create_team() -> str:
     return str(json.loads(run([*COMPOSE, "exec", "-T", "gateway-1", *ask]))["api_key"])
 
 
+def forget_requests() -> None:
+    """The mock provider remembers every request. Each step starts with an empty list, and so with the same memory."""
+    address = "http://mock-provider:8900/mock/requests"
+    program = f"from urllib.request import Request, urlopen; urlopen(Request('{address}', method='DELETE'))"
+    run([*COMPOSE, "exec", "-T", "control-plane", "python", "-c", program])
+
+
 def prepare_generator(*options: str) -> list[str]:
     """The load comes from a container of its own, so that its work is not counted as the work of the service."""
     mount = f"{HERE.as_posix()}:/load:ro"
@@ -376,6 +383,7 @@ def main() -> int:
         for test in chosen:
             steps = []
             for callers in test.callers:
+                forget_requests()
                 steps.append(measure(test, callers, team_key, folder))
                 time.sleep(1)
             sections.append(describe(test, steps))
