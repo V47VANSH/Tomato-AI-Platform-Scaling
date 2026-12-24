@@ -120,6 +120,21 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | With IPv6, a whole /64 network counts as one caller | Everybody has one, and could use a new address each time | `domain/eval_team.py` |
 | Old test teams are disabled by the next use of the hook, 20 at a time | Needs no timer, and their keys have already ended | `services/eval_teams.py` |
 
+## Limits and budgets
+
+| Choice | Why | Where |
+|---|---|---|
+| Day, month and total are counted for every team, also without a budget | A budget for the month that is set on the 15th must know what was spent since the 1st | `limits/counters.go` |
+| A day ends at midnight in India | The teams and their budgets are there | `limits/counters.go` |
+| An empty budget is told before a full minute | "Come back in three seconds" would be wrong if the budget is empty | `limits/admit.lua` |
+| A request counts for the day on which it began | Its reservation is there, and the ledger uses the same time | `limits/limits.go` |
+| The last 60 seconds count, not the minute of the clock | Around the end of a minute, twice as many could come | `limits/admit.lua` |
+| The time is that of Redis | The clocks of two gateways are never exactly the same | `limits/admit.lua` |
+| Both scripts can be repeated: the reservation shows that a request was admitted, and a sign that lasts an hour shows that it was settled | The Redis client repeats a command by itself after a broken connection. Otherwise it would reserve or pay twice | `limits/admit.lua`, `limits/settle.lua` |
+| What a crashed gateway reserved is given back by the next request of the team, and not by a job | No extra program that can fail. Without a next request, nobody misses the money | `limits/admit.lua` |
+| Redis gets 100 ms to answer | It usually needs about one. A caller should not wait for a broken one | `limits/limits.go` |
+| Mistakes in the Redis scripts are written by hand for the mutation test | The tool for Go does not read Lua | `tests/mutation/lua_faults.py` |
+
 ## Tests and tools
 
 | Choice | Why | Where |

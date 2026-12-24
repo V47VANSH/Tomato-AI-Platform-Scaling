@@ -327,6 +327,22 @@ Unit tests are in `gateway/internal/api/`; `whole` is `gateway/tests/gateway/`, 
 |---|---|---|
 | By a request that ends well, whole and streamed; that breaks off; whose caller leaves; whose key is unknown | The next months | `memory_test.go`: `RequestsLeaveNothingBehind`, five rounds of 1,000. Both planted leaks were noticed: a kept text, and a goroutine that never ends |
 
+## Requests per minute and budgets
+
+Tests are in `gateway/internal/limits/limits_test.go`, with a pretend Redis that runs the real scripts, and a clock that the test moves.
+
+| Set | Used | Test |
+|---|---|---|
+| Accepted requests: below the limit, at it; 60 seconds ago and a millionth of a second less; the limit lowered meanwhile | Whether one more may come, and `Retry-After` | `ExactlyAsManyRequestsAsAllowed`, `TheMinuteMovesWithTheRequests`, `ALimitThatWasLowered`, `KeysHaveTheirOwnMinute` |
+| What was spent, in money and in tokens: one below the limit, at it, a limit of nothing | The next request | `TheBorderOfABudget` |
+| What is reserved: by one request, by 50 at once | The same | `AnEstimateHoldsItsPlaceUntilTheRealCostIsKnown`, `ReservedTokensCountToo`, `FiftyRequestsAtOnceCannotOverspend` |
+| A reservation: settled, settled twice, asked for twice, never settled, settled after it was given back, refused | What is reserved and spent afterwards | `AUsageRecordIsHandedOnOnce`, `ARequestThatIsAskedTwiceReservesOnce`, `TheReservationOfACrashedGatewayIsGivenBack`, `ARefusedRequestReservesNothing` |
+| The day and the month: in India and not in London; the last second and the next; a request across midnight | Which counter counts, and when it begins anew | `EachPeriodEndsInIndia`, `ARequestCountsForTheDayOnWhichItBegan`, `ABudgetSetLaterKnowsWhatWasSpentBefore` |
+| The shared allowance of test teams | Other test teams, and no real team | `TeamsCountApartAndTestTeamsAlsoTogether` |
+| The usage record | The line for the ledger, once, or not at all if nothing was used | `AUsageRecordIsHandedOnOnce`, `ARequestThatCostNothingGivesItsReservationBack` |
+| Every entry in Redis | Its end | `RedisForgetsWhatIsOver` |
+| No answer, a silent Redis, or an unknown answer | An error, which is not a refusal | `WithoutRedisThereIsAnErrorAndNoRefusal`, `ASilentRedisIsGivenUp`, `AnUnknownAnswerIsAnError` |
+
 ## A test team
 
 Anybody can ask for one, so the limits matter more than the wish. `rules` is `test_eval_team.py`; `hook` is `test_eval_hook.py`, beside `isolation`; the gateway's tests are `test_teams_test.go`

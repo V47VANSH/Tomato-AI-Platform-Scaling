@@ -1,0 +1,195 @@
+package limits
+
+import (
+	"context"
+	_ "embed" // lets the lines "//go:embed" below put a file into the program
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/redis/go-redis/v9"
+
+	"tomato-ai-platform/gateway/internal/config"
+)
+
+//go:embed admit.lua
+var admitText string
+
+//go:embed settle.lua
+var settleText string
+
+// Redis keeps a script after its first use. From then on only its short fingerprint travels.
+var (
+	admitScript  = redis.NewScript(admitText)
+	settleScript = redis.NewScript(settleText)
+)
+
+// UsageRecords is the line in Redis from which the ingester takes usage records.
+const UsageRecords = "tomato:stream:usage"
+
+const (
+	// longestWait is for one script. Redis usually answers in less than a millisecond (docs/architecture, "hot path").
+	longestWait = 100 * time.Millisecond
+
+	// reservationLasts is longer than any request, which takes 90 seconds at most.
+	reservationLasts = 5 * time.Minute
+
+	// signLasts is how long we recognise a request that is settled a second time.
+	signLasts = time.Hour
+
+	// keptAfterPeriod is for requests that begin before midnight and end after it.
+	keptAfterPeriod = 24 * time.Hour
+)
+
+// Limits asks Redis, where all gateways count together.
+type Limits struct {
+	client        redis.Scripter
+	testAllowance int64
+	now           func() time.Time
+	wait          time.Duration // for one script
+}
+
+// New returns limits. testAllowance is what all test teams together may spend in a day, in micro-rupees.
+//
+// The client needs ContextTimeoutEnabled, as shared.Connect sets it. Otherwise the library ignores our 100 ms, and a Redis
+// that hangs would hold every caller for five seconds.
+func New(client redis.Scripter, testAllowance int64) *Limits {
+	return &Limits{client: client, testAllowance: testAllowance, now: time.Now, wait: longestWait}
+}
+
+// Admission is the permission for one request. Whoever has one must settle it.
+type Admission struct {
+	request  string
+	team     string
+	counters []counter
+
+	// PlacesLeft is how many more requests the key may send in this minute, or nil if it has no limit.
+	PlacesLeft *int
+}
+
+// Refusal says which limit was reached.
+type Refusal struct {
+	Reason     Reason
+	Period     config.Period // of the budget
+	IsShared   bool          // it is the allowance of all test teams together
+	RetryAfter time.Duration // 0: waiting does not help
+}
+
+// Reason is one of the three limits.
+type Reason string
+
+// The reasons.
+const (
+	TooManyRequests Reason = "rate"
+	NoMoneyLeft     Reason = "money"
+	NoTokensLeft    Reason = "tokens"
+)
+
+// Admit asks whether a request may go on, and reserves the estimate. Exactly one of the three results is set. An error
+// means that Redis did not answer, and says nothing about the limits.
+func (limits *Limits) Admit(ctx context.Context, key *config.Key, request string, estimate Amount) (*Admission, *Refusal, error) {
+	ctx, cancel := context.WithTimeout(ctx, limits.wait)
+	defer cancel()
+
+	admission := &Admission{request: request, team: key.Team.ID, counters: countersOf(key.Team, limits.testAllowance, limits.now())}
+	keys := append([]string{"tomato:rl:{" + admission.team + "}:" + key.ID, admission.openReservations(), admission.reservation()}, admission.counterKeys()...)
+	values := []any{request, numberOrNothing(key.PerMinute), estimate.MicroRupees, estimate.Tokens, reservationLasts.Milliseconds()}
+	for _, counter := range admission.counters {
+		values = append(values, numberOrNothing(counter.limit.MicroRupees), numberOrNothing(counter.limit.Tokens), counter.forgetAfter())
+	}
+
+	answer, err := admitScript.Run(ctx, limits.client, keys, values...).Slice()
+	if err != nil {
+		return nil, nil, fmt.Errorf("the limits cannot be checked: %w", err)
+	}
+	refusal, err := admission.read(answer)
+	if err != nil {
+		return nil, nil, err
+	}
+	if refusal != nil {
+		return nil, refusal, nil
+	}
+	return admission, nil, nil
+}
+
+var errUnknownAnswer = errors.New("the script for the limits gave an unknown answer")
+
+// read understands what admit.lua returns.
+func (admission *Admission) read(answer []any) (*Refusal, error) {
+	if len(answer) < 2 {
+		return nil, errUnknownAnswer
+	}
+	number, isNumber := answer[1].(int64)
+	if !isNumber {
+		return nil, errUnknownAnswer
+	}
+	switch answer[0] {
+	case "admitted":
+		if number >= 0 {
+			places := int(number)
+			admission.PlacesLeft = &places
+		}
+		return nil, nil
+	case "rate":
+		return &Refusal{Reason: TooManyRequests, RetryAfter: time.Duration(number) * time.Millisecond}, nil
+	case "budget":
+		counter := admission.counters[number-1]
+		reason := NoMoneyLeft
+		if answer[2] == "tokens" {
+			reason = NoTokensLeft
+		}
+		return &Refusal{Reason: reason, Period: counter.limit.Period, IsShared: counter.isShared, RetryAfter: counter.resetsIn}, nil
+	}
+	return nil, errUnknownAnswer
+}
+
+// Settle replaces the reservation by what was really used. record is the usage record as JSON, or empty if no provider
+// did any work. To settle twice does no harm.
+func (limits *Limits) Settle(ctx context.Context, admission *Admission, used Amount, record []byte) error {
+	ctx, cancel := context.WithTimeout(ctx, limits.wait)
+	defer cancel()
+
+	sign := admission.reservation() + ":settled"
+	keys := append([]string{admission.openReservations(), admission.reservation(), sign, UsageRecords}, admission.counterKeys()...)
+	values := []any{used.MicroRupees, used.Tokens, int(signLasts.Seconds()), record}
+	for _, counter := range admission.counters {
+		values = append(values, counter.forgetAfter())
+	}
+	if err := settleScript.Run(ctx, limits.client, keys, values...).Err(); err != nil {
+		return fmt.Errorf("the usage of request %s was not counted: %w", admission.request, err)
+	}
+	return nil
+}
+
+func (admission *Admission) openReservations() string {
+	return "tomato:resv:{" + admission.team + "}"
+}
+
+func (admission *Admission) reservation() string {
+	return admission.openReservations() + ":" + admission.request
+}
+
+func (admission *Admission) counterKeys() []string {
+	var keys []string
+	for _, counter := range admission.counters {
+		keys = append(keys, counter.key)
+	}
+	return keys
+}
+
+// forgetAfter returns seconds, or 0 for a counter that is kept for ever.
+func (counter counter) forgetAfter() int {
+	if counter.resetsIn == 0 {
+		return 0
+	}
+	return int((counter.resetsIn + keptAfterPeriod).Seconds())
+}
+
+// numberOrNothing writes a limit for a script, in which "" means that there is none. The square brackets make one function
+// for both kinds of whole numbers.
+func numberOrNothing[Number int | int64](limit *Number) string {
+	if limit == nil {
+		return ""
+	}
+	return fmt.Sprint(*limit)
+}

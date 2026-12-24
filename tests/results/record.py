@@ -76,6 +76,11 @@ CHECKS = {
         [sys.executable, "tests/mutation/run.py", "sql"],
         r"^noticed:",  # "noticed: a rule is missing  <-  test_x"
     ),
+    "mutation-lua": Check(
+        "The same for the scripts in Redis that count requests and money",
+        [sys.executable, "tests/mutation/run.py", "lua"],
+        r"^noticed:",
+    ),
 }
 
 

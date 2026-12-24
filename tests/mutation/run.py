@@ -3,6 +3,7 @@
 Run:  python tests/mutation/run.py go         or only some folders: go chat providers
       python tests/mutation/run.py python     or only some files: python settings service_access
       python tests/mutation/run.py sql        needs Docker
+      python tests/mutation/run.py lua        the scripts that run inside Redis
 
 A break that no test notices "survives" and is listed. It ends with 1 if there is one that ACCEPTED does not explain.
 Everything happens in a temporary copy, so your own files are never broken. Needs uv and Go, and nothing installed.
@@ -19,6 +20,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import lua_faults
 from sql_faults import FAULTS, Fault
 
 REPOSITORY = Path(__file__).resolve().parents[2]
@@ -28,7 +30,7 @@ COSMIC_RAY = "cosmic-ray==8.9.0"
 # Folders of Go code that must be protected by the tests beside it.
 GO_FOLDERS = [
     *("mockprovider", "chat", "providers", "resilience", "routing"),
-    *("config", "auth", "overload", "pipeline", "api", "startup", "sealed", "shared", "guardrails"),
+    *("config", "auth", "overload", "pipeline", "api", "startup", "sealed", "shared", "guardrails", "limits"),
 ]
 
 # Files that only connect parts and start them. The tests of a whole gateway cover them, and those are too slow to
@@ -262,7 +264,38 @@ def test_sql_fault(python: str, work: Path, number: int, fault: Fault) -> str | 
     raise SystemExit(f"{fault.name}: the tests did not run\n{result.stdout}\n{result.stderr}")
 
 
-KINDS = {"go": test_go, "python": test_python, "sql": test_sql}
+# Lua: our own list as well. The tests need no real Redis, so one copy after the other is quick enough.
+
+
+def test_lua(work: Path) -> list[str]:
+    copy = work / "lua"
+    copy_repository(copy)
+    folder = copy / "gateway/internal/limits"
+    without_mistake = run_go_tests(copy)
+    if without_mistake.returncode != 0:
+        raise SystemExit(f"the tests fail without any mistake\n{without_mistake.stdout}\n{without_mistake.stderr}")
+    survivors = []
+    for fault in lua_faults.FAULTS:
+        right = (folder / fault.file).read_text(encoding="utf-8")
+        if right.count(fault.right) != 1:
+            raise SystemExit(f"{fault.name}: {fault.file} no longer contains the text that should be broken")
+        (folder / fault.file).write_text(right.replace(fault.right, fault.wrong), encoding="utf-8", newline="\n")
+        failed = re.findall(r"--- FAIL: (\w+) ", run_go_tests(copy).stdout)
+        (folder / fault.file).write_text(right, encoding="utf-8", newline="\n")
+        if failed:
+            print(f"noticed: {fault.name}  <-  {', '.join(failed)}", flush=True)
+        else:
+            survivors.append(fault.name)
+    print(f"Lua: {len(lua_faults.FAULTS)} breaks, {len(survivors)} not noticed")
+    return survivors
+
+
+def run_go_tests(copy: Path) -> subprocess.CompletedProcess[str]:
+    command = ["go", "test", "./internal/limits"]
+    return subprocess.run(command, cwd=copy / "gateway", capture_output=True, text=True, encoding="utf-8")
+
+
+KINDS = {"go": test_go, "python": test_python, "sql": test_sql, "lua": test_lua}
 
 
 def main() -> int:
