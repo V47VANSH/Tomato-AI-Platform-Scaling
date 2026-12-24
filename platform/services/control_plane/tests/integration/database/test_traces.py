@@ -316,6 +316,14 @@ def test_nobody_can_change_a_trace(telemetry: Database, user: str, statement: st
         connection.execute(statement.encode())
 
 
+@pytest.mark.parametrize("user", ["control_app", "control_platform"])
+@pytest.mark.parametrize("call", ["telemetry.add_traces('[]')", "telemetry.prepare_days()"])
+def test_only_the_ingester_adds_traces_and_days(telemetry: Database, user: str, call: str) -> None:
+    """Both functions run with the rights of their owner, so whoever may call them can write."""
+    with pytest.raises(InsufficientPrivilege), telemetry.transaction(user) as connection:
+        connection.execute(f"SELECT {call}".encode())
+
+
 def test_every_table_with_traces_has_row_rules(telemetry: Database) -> None:
     with telemetry.connect("postgres") as administrator:
         rows = administrator.execute(

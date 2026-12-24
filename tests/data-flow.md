@@ -435,6 +435,7 @@ Tests are in `gateway/internal/ingester/`, with a pretend Redis and a pretend da
 | Wrong ones: nothing in it, no date, a missing field | Refused with the whole delivery | traces: `a_wrong_trace_is_refused_with_its_whole_delivery` |
 | Its day: today, a week, 90 days, older | What is prepared, saved and dropped | traces: `days_are_prepared_and_old_ones_dropped`, `days_are_prepared_whatever_plan_postgres_chooses`, `old_traces_after_a_long_outage` |
 | The text of question and answer | Its own team, and not the platform | traces: `the_platform_sees_all_traces_and_no_text`, `a_team_sees_only_its_own_traces` |
+| The rights of the three services | Adding, changing, deleting, preparing days | traces: `only_the_ingester_adds_traces_and_days`, `nobody_can_change_a_trace`, `every_table_with_traces_has_row_rules` |
 
 ## The report on usage
 

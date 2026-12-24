@@ -397,7 +397,7 @@ FAULTS = [
         "ON telemetry.trace_bodies FOR SELECT TO control_app USING (true)",
     ),
     Fault(
-        "every service can drop old days",
+        "every service can add traces",
         TRACE_RULES,
         "REVOKE ALL ON ALL FUNCTIONS IN SCHEMA telemetry FROM PUBLIC;\n",
         "",
