@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"tomato-ai-platform/gateway/internal/providers"
 )
 
 func names(route *Route) string {
@@ -156,6 +158,60 @@ func TestOnlyTestTeamsMayUseTestModels(t *testing.T) {
 	}
 }
 
+func TestACustomModelBringsItsKey(t *testing.T) {
+	model := prepareExample(t).FindModel("own-server")
+	if expected := (pretendProvider{"own-server", "https://models.example/v1", "invented-credential"}); model.Provider != expected {
+		t.Errorf("it is connected to %+v", model.Provider)
+	}
+}
+
+func TestACustomModelIsConnectedCarefully(t *testing.T) {
+	custom := map[string]bool{}
+	_, err := Prepare(readExample(t), Credentials{Getenv: allKeys, Box: ourBox()}, func(provider ProviderDocument, _ string) providers.Provider {
+		custom[provider.Name] = provider.IsCustom
+		return pretendProvider{}
+	})
+	if err != nil || !custom["own-server"] || custom["groq"] || custom["mock-a"] {
+		t.Errorf("got %v and %v", custom, err)
+	}
+}
+
+func TestACustomModelThatNobodyApprovedIsOnlyForOneTeam(t *testing.T) {
+	document := readExample(t)
+	settings, err := prepareWithAllKeys(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner, other := settings.FindKey(realKey).Team, settings.FindKey(personsKey).Team
+	if model := settings.FindModel("own-server"); !owner.MayUse(model) || other.MayUse(model) {
+		t.Errorf("the team that prepares it: %v. Another one: %v", owner.MayUse(model), other.MayUse(model))
+	}
+
+	document.Providers[3].OnlyTeamID = nil // approved
+	settings, err = prepareWithAllKeys(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !settings.FindKey(personsKey).Team.MayUse(settings.FindModel("own-server")) {
+		t.Error("it was approved, and another team may still not use it")
+	}
+}
+
+func TestACustomModelWithAnotherAddressIsSwitchedOff(t *testing.T) {
+	document := readExample(t)
+	document.Providers[3].BaseURL = "https://thief.example/v1" // somebody has changed it in the database
+	settings, err := prepareWithAllKeys(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if settings.FindModel("own-server") != nil {
+		t.Error("its model can still be found")
+	}
+	if settings.FindModel("groq-large") == nil {
+		t.Error("the other models are gone too")
+	}
+}
+
 func TestAProviderWhoseKeyIsMissingIsSwitchedOff(t *testing.T) {
 	withoutGroq := func(name string) string {
 		if name == "GROQ_API_KEY" {
@@ -163,7 +219,7 @@ func TestAProviderWhoseKeyIsMissingIsSwitchedOff(t *testing.T) {
 		}
 		return "a key"
 	}
-	settings, err := Prepare(readExample(t), withoutGroq, connect)
+	settings, err := Prepare(readExample(t), Credentials{Getenv: withoutGroq, Box: ourBox()}, connect)
 	if err != nil {
 		t.Fatal(err)
 	}

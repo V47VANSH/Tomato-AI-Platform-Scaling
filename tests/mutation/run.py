@@ -6,7 +6,7 @@ Run:  python tests/mutation/run.py go         or only some folders: go chat prov
       python tests/mutation/run.py console    who gets into the console, and what is saved. Needs Docker as well
       python tests/mutation/run.py lua        the scripts that run inside Redis
 
-A break that no test notices "survives" and is listed. It ends with 1 if there is one that ACCEPTED does not explain.
+A break that no test notices "survives" and is listed. It ends with 1 if there is one that nothing here explains.
 Everything happens in a temporary copy, so your own files are never broken. Needs uv and Go, and nothing installed.
 """
 
@@ -59,6 +59,7 @@ PYTHON_TARGETS = {
     f"{CONTROL_PLANE}/domain/usage_report.py": "services/control_plane/tests/unit/test_usage_report.py",
     f"{CONTROL_PLANE}/domain/access.py": "services/control_plane/tests/unit/test_access.py",
     f"{CONTROL_PLANE}/domain/reports.py": "services/control_plane/tests/unit/test_reports.py",
+    f"{CONTROL_PLANE}/domain/addresses.py": "services/control_plane/tests/unit/test_addresses.py",
     f"{CONTROL_PLANE}/domain/keys.py": "services/control_plane/tests/unit/test_keys.py",
     f"{CONTROL_PLANE}/domain/sealing.py": "services/control_plane/tests/unit/test_sealing.py",
     f"{CONTROL_PLANE}/domain/login_token.py": "services/control_plane/tests/unit/test_login.py",
@@ -96,7 +97,8 @@ ACCEPTED = {
     "login_service.py:38 ReplaceComparisonOperator_NotEq_Lt: if answer.status_code < 422:": "the same",
     "announcer.py:36 NumberReplacer: self._announced_at = 1.0": "the first look always announces",
     "announcer.py:36 NumberReplacer: self._announced_at = -1.0": "the same",
-    "reports.py:24 ReplaceTrueWithFalse: @dataclass(frozen=False)": "nobody changes a window. The word only says so",
+    "addresses.py:70 ReplaceComparisonOperator_Eq_LtE: "
+    'if parts.scheme <= "http" and not allows_private:': "the only other one is https, and it comes later",
     "usage_report.py:52 ReplaceUnaryOperator_USub_Invert: "
     "for one in sorted(spend, key=lambda one: (~one.micro_inr, one.team)):": "~5 is -6, so the order is the same",
     "usage_report.py:72 ReplaceTrueWithFalse: "
@@ -119,6 +121,12 @@ ACCEPTED = {
     "LIVED CONDITIONALS_BOUNDARY handover.go Journal.handOverAll": "the same, for a file of five minutes",
     "LIVED CONDITIONALS_BOUNDARY transcript.go beginningOf": "a text cut at its very end is the same text",
 }
+
+# The same in every file: such a word tells the next programmer something, and the program runs the same without it.
+ONLY_FOR_READERS = re.compile(
+    r"ReplaceTrueWithFalse: @dataclass\(frozen=False\)"  # nobody changes such a value
+    r"|ReplaceBinaryOperator_Mul_Div: (async )?def "  # the names of the last arguments must be written out, and we do
+)
 
 # On a PC that is also used for other work, set both variables to 1. It takes longer and leaves memory for the rest.
 COPIES_AT_ONCE = int(os.environ.get("MUTATION_COPIES", "4"))
@@ -331,6 +339,7 @@ SQL_TESTS = (
     "eval_hook",
     "migrations",
     "change_requests",
+    "custom_models",
     *RECORDS,
 )
 # Which tests must protect a file of the console. The files that are not here are used by every address.
@@ -346,13 +355,18 @@ CONSOLE_TESTS: dict[str, tuple[str, ...]] = {
     "services/policies.py": ("policies",),
     "repositories/policies.py": ("policies", "platform_teams", "every_address"),
     "services/routes.py": ("console_routes", "platform_teams"),
-    "repositories/routes.py": ("console_routes", "every_address"),
+    "repositories/routes.py": ("console_routes", "custom_models", "every_address"),
     "services/platform_teams.py": ("platform_teams",),
     "repositories/teams.py": ("platform_teams",),
     "services/models.py": ("platform_teams",),
     "api/teams.py": ("platform_teams",),
-    "services/change_requests.py": ("change_requests",),
-    "api/change_requests.py": ("change_requests",),
+    "services/change_requests.py": ("change_requests", "custom_models"),
+    "repositories/change_requests.py": ("change_requests", "custom_models"),
+    "api/change_requests.py": ("change_requests", "custom_models"),
+    "services/custom_models.py": ("custom_models",),
+    "repositories/custom_models.py": ("custom_models",),
+    "api/custom_models.py": ("custom_models",),
+    "repositories/snapshot.py": ("snapshot", "custom_models"),
     "repositories/audit_log.py": ("audit_pages", "every_address"),
     "services/audit_watch.py": ("audit_pages",),
     "repositories/reports.py": ("report_pages", "every_address"),
@@ -383,11 +397,25 @@ def test_faults(work: Path, kind: str, folder: str, pairs: list[tuple[Fault, lis
     chosen = sys.argv[2:]
     pairs = [pair for pair in pairs if not chosen or any(part in pair[0].file for part in chosen)]
     refuse_nothing(pairs)
+    check_unbroken(python, work / "unbroken", sorted({test for _, tests in pairs for test in tests}))
     with ThreadPoolExecutor(COPIES_AT_ONCE) as pool:
         results = pool.map(lambda one: test_fault(python, work / str(one[0]), folder, *one[1]), enumerate(pairs))
         survivors = [name for name in results if name]
     print(f"{kind}: {len(pairs)} breaks, {len(survivors)} not noticed")
     return survivors
+
+
+def check_unbroken(python: str, copy: Path, tests: list[str]) -> None:
+    """A test that always fails would "notice" every break, and the result would look perfect."""
+    copy_repository(copy)
+    with ThreadPoolExecutor(COPIES_AT_ONCE) as pool:
+        for test, result in zip(tests, pool.map(lambda test: run_tests(python, copy, [test]), tests), strict=True):
+            if result.returncode != 0:
+                raise SystemExit(f"{test} fails without any break\n{result.stdout}\n{result.stderr}")
+
+
+def run_tests(python: str, copy: Path, tests: list[str]) -> subprocess.CompletedProcess[str]:
+    return run_module(python, copy, "pytest", "-x", "-q", "-p", "no:cacheprovider", "--tb=line", *tests)
 
 
 def test_fault(python: str, copy: Path, folder: str, fault: Fault, tests: list[str]) -> str | None:
@@ -400,7 +428,7 @@ def test_fault(python: str, copy: Path, folder: str, fault: Fault, tests: list[s
     file.write_text(text.replace(fault.right, fault.wrong), encoding="utf-8")
 
     for _ in range(ATTEMPTS):
-        result = run_module(python, copy, "pytest", "-x", "-q", "-p", "no:cacheprovider", "--tb=line", *tests)
+        result = run_tests(python, copy, tests)
         if result.returncode == 0:
             return fault.name
         failed = [line for line in result.stdout.splitlines() if line.startswith("FAILED")]
@@ -455,7 +483,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="tomato-mutation-", ignore_cleanup_errors=True) as work:
         survivors = KINDS[sys.argv[1]](Path(work))
 
-    unexplained = [survivor for survivor in survivors if survivor not in ACCEPTED]
+    unexplained = [name for name in survivors if name not in ACCEPTED and not ONLY_FOR_READERS.search(name)]
     for survivor in unexplained:
         print(f"NOT NOTICED  {survivor}")
     return 1 if unexplained else 0

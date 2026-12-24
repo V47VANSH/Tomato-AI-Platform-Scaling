@@ -8,13 +8,13 @@ import (
 )
 
 // Connect makes the connection to one provider. key is empty if the provider needs none.
-type Connect func(name, baseURL, key string) providers.Provider
+type Connect func(provider ProviderDocument, key string) providers.Provider
 
 // Prepare turns a document into settings, and refuses one that does not fit together.
 //
 // A whole document is refused because of one mistake. The gateway then stays with the last good settings, and the error is
 // in the log. Leaving out only the wrong part would hide it, and a team would notice that something is missing.
-func Prepare(document Document, getenv func(name string) string, connect Connect) (*Settings, error) {
+func Prepare(document Document, credentials Credentials, connect Connect) (*Settings, error) {
 	work := preparation{
 		settings: &Settings{
 			Version:      document.Version,
@@ -28,7 +28,7 @@ func Prepare(document Document, getenv func(name string) string, connect Connect
 	}
 
 	// Each step uses what the steps before it have prepared.
-	work.addModels(document, connect, getenv)
+	work.addModels(document, credentials, connect)
 	work.addTeams(document.Teams)
 	work.addRoutes(document.Routes)
 	work.connectDefaultRoutes(document.Teams)
@@ -55,19 +55,14 @@ func (work *preparation) refuse(format string, values ...any) {
 	}
 }
 
-func (work *preparation) addModels(document Document, connect Connect, getenv func(string) string) {
+func (work *preparation) addModels(document Document, credentials Credentials, connect Connect) {
 	providersByName := map[string]ProviderDocument{}
 	connections := map[string]providers.Provider{}
 	for _, provider := range document.Providers {
 		providersByName[provider.Name] = provider
-		key := ""
-		if provider.CredentialEnv != nil {
-			key = getenv(*provider.CredentialEnv)
-			if key == "" {
-				continue // switched off: we have no key for it
-			}
+		if key, isThere := credentials.find(provider); isThere {
+			connections[provider.Name] = connect(provider, key)
 		}
-		connections[provider.Name] = connect(provider.Name, provider.BaseURL, key)
 	}
 
 	for _, model := range document.Models {
@@ -83,7 +78,7 @@ func (work *preparation) addModels(document Document, connect Connect, getenv fu
 		}
 		work.settings.models[model.Name] = &Model{
 			ID: model.ID, Name: model.Name, UpstreamName: model.UpstreamName, PriceID: model.PriceID,
-			IsTest: provider.IsTest, Provider: connection,
+			IsTest: provider.IsTest, OnlyTeam: textOrNothing(provider.OnlyTeamID), Provider: connection,
 			Facts: routing.Candidate{
 				Model: model.Name, Provider: model.Provider,
 				SupportsTools: model.SupportsTools, SupportsJSONSchema: model.SupportsJSONSchema, ContextWindow: model.ContextWindow,
@@ -187,6 +182,13 @@ func (work *preparation) addKeys(keys []KeyDocument, roles []RoleDocument) {
 			uses: asSet(key.Uses), permissions: permissions,
 		}
 	}
+}
+
+func textOrNothing(text *string) string {
+	if text == nil {
+		return ""
+	}
+	return *text
 }
 
 // asSet makes "is it in the list?" one quick look. Go has no set; a map to true is the usual way.

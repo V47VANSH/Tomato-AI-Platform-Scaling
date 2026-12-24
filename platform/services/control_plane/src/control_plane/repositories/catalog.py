@@ -46,9 +46,10 @@ async def add(connection: AsyncConnection, statement: str, values: dict[str, obj
     return new_id
 
 
-async def find_provider(connection: AsyncConnection, name: str) -> UUID:
-    query = text("SELECT id FROM control.providers WHERE name = :name")
-    found: UUID = (await connection.execute(query, {"name": name})).scalar_one()
+async def find_provider(connection: AsyncConnection, name: str) -> UUID | None:
+    """Return None if a custom model has taken the name. Its server is not the one that the catalog means."""
+    query = text("SELECT id FROM control.providers WHERE name = :name AND NOT is_custom")
+    found: UUID | None = (await connection.execute(query, {"name": name})).scalar_one_or_none()
     return found
 
 

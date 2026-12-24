@@ -108,14 +108,14 @@ func (world *world) FetchSettings(context.Context, string) (*config.Document, er
 func newWorld(t *testing.T) *world {
 	t.Helper()
 	world := &world{t: t, one: &pretendProvider{name: "one"}, two: &pretendProvider{name: "two"}, limiter: admitAll{}}
-	connect := func(name, _, _ string) providers.Provider {
-		if name == "one" {
+	connect := func(provider config.ProviderDocument, _ string) providers.Provider {
+		if provider.Name == "one" {
 			return world.one
 		}
 		return world.two
 	}
 	world.store = config.NewStore(world, func(document config.Document) (*config.Settings, error) {
-		return config.Prepare(document, func(string) string { return "" }, connect)
+		return config.Prepare(document, config.Credentials{}, connect)
 	})
 	world.restart(Limits{Requests: 10, RequestsPerTeam: 10, BodyBytes: 1 << 20})
 	return world

@@ -76,6 +76,26 @@ func TestABreakInTheMiddle(t *testing.T) {
 	}
 }
 
+func TestACustomModelOnThisComputer(t *testing.T) {
+	for _, isAllowed := range []bool{false, true} {
+		platform := newPlatform(t, manyPlaces, "custom/mock-ok", "usual/mock-ok")
+		platform.document.Providers[0].IsCustom = true
+		platform.settings.AllowsPrivateURLs = isAllowed
+		platform.startGateway()
+		platform.waitUntilReady()
+
+		expected := map[bool]string{false: "usual", true: "custom"}[isAllowed]
+		response, err := platform.ask(t.Context(), newKey("first"), "auto", false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		response.Body.Close()
+		if response.StatusCode != http.StatusOK || response.Header.Get("X-Tomato-Provider") != expected || platform.mockCalls.Load() != 1 {
+			t.Errorf("allowed: %t. Got %d by %q after %d calls", isAllowed, response.StatusCode, response.Header.Get("X-Tomato-Provider"), platform.mockCalls.Load())
+		}
+	}
+}
+
 func TestAllProvidersFail(t *testing.T) {
 	platform := startPlatform(t, manyPlaces, "a/mock-ok", "a/mock-error-500")
 	response, err := platform.ask(t.Context(), newKey("first"), "auto", false, "X-Tomato-Chaos", "fail-provider=a")

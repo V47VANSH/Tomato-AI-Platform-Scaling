@@ -131,7 +131,7 @@ func TestOneGatewayWarnsTheOthersOfABrokenModel(t *testing.T) {
 
 func TestAWrongEncryptionKeyStopsTheStart(t *testing.T) {
 	platform := newPlatform(t, manyPlaces, "a/mock-ok")
-	platform.settings.EncryptionKey = "short"
+	platform.settings.EncryptionKeys = "short"
 	platform.startGateway()
 	select {
 	case err := <-platform.stopped:

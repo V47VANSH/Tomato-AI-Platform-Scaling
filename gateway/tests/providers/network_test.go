@@ -239,3 +239,42 @@ func askForWhole(ctx context.Context, provider providers.Provider, request chat.
 	defer stream.Close()
 	return providers.Collect(stream)
 }
+
+func TestACustomModelInOurOwnNetworkIsNotAsked(t *testing.T) {
+	var connections atomic.Int64
+	server := httptest.NewUnstartedServer(mockprovider.NewServer(mockprovider.Settings{}))
+	server.Config.ConnState = func(_ net.Conn, state http.ConnState) {
+		if state == http.StateNew {
+			connections.Add(1)
+		}
+	}
+	server.Start()
+	t.Cleanup(server.Close)
+	_, port, err := net.SplitHostPort(server.Listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The second one is a name. Only when it is looked up does it turn out to be this computer.
+	for _, address := range []string{server.URL, "http://localhost:" + port, "http://[::ffff:127.0.0.1]:" + port} {
+		model := func(client *http.Client) *providers.OpenAIFormat {
+			return providers.NewOpenAIFormat("custom", address+"/v1", "invented-key", client, providers.DefaultTimeLimits)
+		}
+		_, err := model(providers.NewClientForCustomModels(false)).Stream(t.Context(), ask(t, "mock-ok"))
+		if failure, ok := errors.AsType[*providers.Failure](err); !ok || failure.Kind != providers.Unreachable {
+			t.Errorf("%s: got %v", address, err)
+		}
+		if connections.Load() != 0 {
+			t.Fatalf("%s: we were connected", address)
+		}
+	}
+
+	allowed := providers.NewOpenAIFormat("custom", server.URL+"/v1", "", providers.NewClientForCustomModels(true), providers.DefaultTimeLimits)
+	stream, err := allowed.Stream(t.Context(), ask(t, "mock-ok"))
+	if err != nil {
+		t.Fatalf("with the switch for development: %v", err)
+	}
+	if text, err := readToTheEnd(stream); err != io.EOF || text == "" {
+		t.Errorf("got %q and %v", text, err)
+	}
+}

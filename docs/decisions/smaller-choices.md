@@ -176,6 +176,22 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | A chain is worked out again when somebody asks, not every hour | 300,000 entries take about three seconds | `repositories/audit_log.py` |
 | Each hour, what we saw the last time must still be there | A chain cannot show that its own end is missing. Test teams are left out, because there can be thousands | `services/audit_watch.py` |
 
+## Custom models
+
+| Choice | Why | Where |
+|---|---|---|
+| Whoever prepares a model can try it at once in the Platform team. All others get it after a second person has agreed | Nobody can judge a server that has never answered | `sql_0011`, `repositories/snapshot.py` |
+| Neither the person who prepared it nor the one who asked may decide. The database refuses it too | Two names on the paper must be two people | `services/custom_models.py`, `sql_0011` |
+| Once approved, it cannot become something else. Only its key can be replaced | Otherwise the approval would hold for a server that nobody has looked at | `services/custom_models.py` |
+| The gateway checks the address again each time it connects, after the name was looked up | A name can point to our own network a second after somebody approved it | `internal/providers/addresses.go` |
+| Every address that is not on the public internet is refused, also cloud metadata, and whatever a later standard adds | A list of the bad ones would always be one too short | `contracts/custom-model-addresses.json` |
+| No redirects and no proxy for a custom model | Each would lead around the check | `internal/providers/connection.go` |
+| Its key is encrypted together with its address | Whoever can write to the database could otherwise change the address, and receive our key | `domain/sealing.py`, `internal/sealed` |
+| If a key cannot be opened, only this model is switched off | One wrong key must not keep new settings from everybody | `internal/config/credentials.go` |
+| `TOMATO_ENCRYPTION_KEY` can hold two keys | One can be replaced while everything runs | `internal/sealed`, `domain/sealing.py` |
+| Its name must not be that of any model, provider or route, also not of another team | A model wins over a route, so it would get that team's requests | `repositories/custom_models.py` |
+| A request that concerns all teams stands in the platform's own audit log | It belongs to no team, not even to the Platform team | `repositories/change_requests.py` |
+
 ## Reports in the console
 
 | Choice | Why | Where |
@@ -322,6 +338,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Tests are chosen by data flow and judged by mutation tests | Coverage says only that a line ran | [Testing](../../tests/README.md) |
 | `startup/gateway.go` is left out of the mutation tests | It only connects parts. Tests with a whole gateway cover it, and are too slow to repeat for every break | `tests/mutation/run.py` |
 | Go mutation tests use 16 workers together, not one for each core and copy | 64 used up the memory of a PC. Tests that could not start then counted as noticed breaks | `tests/mutation/run.py` |
+| Before anything is broken, the tests must pass on the whole code | A test that always failed once "noticed" every break, and the result looked perfect | `tests/mutation/run.py` |
 | A test that lost its connection is repeated, and does not count as a noticed break | Two breaks in the database rules once counted as noticed, only because Windows had no free port left | `tests/mutation/run.py` |
 | Mutation tests keep no compiled Python and read output as UTF-8 | On Windows some breaks were wrongly called "not noticed" | `tests/mutation/run.py` |
 | Load tests do not count the first two seconds | All callers connect at the same instant there, as real ones never do | `tests/load/request.js` |

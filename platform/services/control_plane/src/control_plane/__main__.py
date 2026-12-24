@@ -12,6 +12,7 @@ from tomato_common.redaction import Redactor, find_secrets
 from control_plane.api.service_access import ServiceAccess
 from control_plane.apps import Console, create_internal_app, create_public_app
 from control_plane.clients.login_service import LoginService, connect_login_service
+from control_plane.clients.names import look_up
 from control_plane.database.connection import Database, connect
 from control_plane.domain.eval_team import EvalLimits
 from control_plane.domain.sealing import read_key
@@ -19,6 +20,7 @@ from control_plane.repositories.settings_in_redis import SettingsInRedis, connec
 from control_plane.services.accounts import Accounts
 from control_plane.services.announcer import Announcer
 from control_plane.services.audit_watch import AuditWatch
+from control_plane.services.custom_models import CustomModels
 from control_plane.services.eval_teams import EvalTeams
 from control_plane.services.gateway_settings import GatewaySettings
 from control_plane.services.login import Login
@@ -69,6 +71,9 @@ def create_console(settings: Settings, database: Database, http: httpx2.AsyncCli
         database=database,
         login=Login(service, issuer=f"{settings.login_address}/auth/v1"),
         accounts=Accounts(database, service, settings.first_admin_email),
+        custom_models=CustomModels(
+            read_key(settings.encryption_key.get_secret_value()), look_up, allows_private=settings.allow_private_urls
+        ),
     )
 
 

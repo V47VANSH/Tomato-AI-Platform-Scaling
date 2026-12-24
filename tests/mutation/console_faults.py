@@ -28,6 +28,11 @@ FRAME = "api/teams.py"
 MODELS = "services/models.py"
 REQUESTS = "services/change_requests.py"
 REQUEST_PAGES = "api/change_requests.py"
+REQUEST_ROWS = "repositories/change_requests.py"
+CUSTOM = "services/custom_models.py"
+CUSTOM_ROWS = "repositories/custom_models.py"
+CUSTOM_PAGES = "api/custom_models.py"
+SNAPSHOT = "repositories/snapshot.py"
 LOG_ROWS = "repositories/audit_log.py"
 WATCH = "services/audit_watch.py"
 SUMS = "repositories/reports.py"
@@ -678,5 +683,162 @@ FAULTS = [
         "names = await read_names(visit.connection, are_test_teams=are_test_teams)\n"
         "        return await reports.show_overview",
         "names = await read_names(visit.connection, are_test_teams=True)\n        return await reports.show_overview",
+    ),
+    # Custom models
+    Fault(
+        "what was approved becomes something else",
+        CUSTOM,
+        "        if old.is_approved:\n",
+        "        if False:\n",
+    ),
+    Fault(
+        "it changes while somebody decides about it",
+        CUSTOM,
+        "        if old.is_waiting:\n",
+        "        if False:\n",
+    ),
+    Fault(
+        "our key goes to a new address",
+        CUSTOM,
+        "wish.base_url != old.model.base_url",
+        "False",
+    ),
+    Fault(
+        "a new key is sealed for the old address",
+        CUSTOM,
+        "provider_id, self._seal(credential, wish.base_url)",
+        "provider_id, self._seal(credential, old.model.base_url)",
+    ),
+    Fault(
+        "a key is stored as somebody typed it in",
+        CUSTOM,
+        "return seal_credential(self._sealing_key, credential, address) if credential else None",
+        "return credential or None",
+    ),
+    Fault(
+        "nobody looks where a name leads",
+        CUSTOM,
+        "        check_found(found, allows_private=self._allows_private)\n",
+        "        del found\n",
+    ),
+    Fault(
+        "a custom model gets the requests of everybody who writes auto",
+        CUSTOM,
+        "wish.name in RESERVED_NAMES or ",
+        "",
+    ),
+    Fault(
+        "a price that nobody changed is a new one",
+        CUSTOM,
+        "if wish.model_dump(include=PRICE) != old.model.model_dump(include=PRICE):",
+        "if True:",
+    ),
+    Fault(
+        "a new price is forgotten",
+        CUSTOM,
+        "if wish.model_dump(include=PRICE) != old.model.model_dump(include=PRICE):",
+        "if False:",
+    ),
+    Fault(
+        "somebody refuses or approves what they prepared",
+        CUSTOM,
+        "    if preparation.prepared_by == visit.person.id:\n",
+        "    if False:\n",
+    ),
+    Fault(
+        "what is approved can be asked for again",
+        CUSTOM,
+        "    if preparation.is_approved:\n",
+        "    if False:\n",
+    ),
+    Fault(
+        "a refused model can still be tried",
+        CUSTOM_ROWS,
+        "SET enabled = false",
+        "SET enabled = true",
+    ),
+    Fault(
+        "a repaired model stays switched off",
+        CUSTOM_ROWS,
+        "prepared_by = :prepared_by, enabled = true",
+        "prepared_by = :prepared_by",
+    ),
+    Fault(
+        "whoever repairs it is not its author",
+        CUSTOM_ROWS,
+        "prepared_by = :prepared_by, enabled = true",
+        "enabled = true",
+    ),
+    Fault(
+        "a model takes the name of a team's route, and its requests",
+        CUSTOM_ROWS,
+        "  OR EXISTS (SELECT FROM control.routes WHERE name = :name)\n",
+        "",
+    ),
+    Fault(
+        "a model takes the name of a built-in one",
+        CUSTOM_ROWS,
+        "OR EXISTS (SELECT FROM control.models WHERE alias = :name AND",
+        "OR EXISTS (SELECT FROM control.models WHERE alias = :name AND false AND",
+    ),
+    Fault(
+        "a built-in provider can be changed like a custom one",
+        CUSTOM_ROWS,
+        "WHERE id = :provider_id AND is_custom FOR UPDATE",
+        "WHERE id = :provider_id FOR UPDATE",
+    ),
+    Fault(
+        "whoever may look can prepare a model",
+        CUSTOM_PAGES,
+        "may_prepare = access.on_platform(Permission.PLATFORM_MODELS_PREPARE)",
+        "may_prepare = access.on_platform(Permission.PLATFORM_SETTINGS_READ)",
+    ),
+    Fault(
+        "whoever prepares a model can replace its key after the approval",
+        CUSTOM_PAGES,
+        "access.on_platform(Permission.PLATFORM_PROVIDERS_MANAGE)",
+        "may_prepare",
+    ),
+    Fault(
+        "whoever decides about caps opens an endpoint",
+        REQUEST_PAGES,
+        "access.on_platform(Permission.PLATFORM_ENDPOINTS_APPROVE)",
+        "access.on_platform(Permission.PLATFORM_BUDGET_CAPS_APPROVE)",
+    ),
+    Fault(
+        "a decision about a cap works for an endpoint too",
+        REQUESTS,
+        "if request is None or not isinstance(request.proposal, BiggerCap):",
+        "if request is None:",
+    ),
+    Fault(
+        "a decision about an endpoint works for a cap too",
+        REQUESTS,
+        "if request is None or not isinstance(request.proposal, NewEndpoint):",
+        "if request is None:",
+    ),
+    Fault(
+        "what concerns all teams is in the log of one",
+        REQUEST_ROWS,
+        "return None if isinstance(self.proposal, NewEndpoint) else self.team_id",
+        "return self.team_id",
+    ),
+    Fault(
+        "the gateways open a custom model before anybody approved it",
+        SNAPSHOT,
+        "CASE WHEN NOT is_approved THEN control.platform_team() END AS only_team_id",
+        "cast(NULL AS uuid) AS only_team_id",
+    ),
+    Fault(
+        "the gateways treat a custom model like a built-in one",
+        SNAPSHOT,
+        "is_test, is_custom,",
+        "is_test, false AS is_custom,",
+    ),
+    Fault(
+        "a route of all teams contains what nobody approved",
+        ROUTE_ROWS,
+        "    AND (providers.is_approved OR cast(:team_id AS uuid) = control.platform_team())\n",
+        "    AND (true OR cast(:team_id AS uuid) IS NULL)\n",
     ),
 ]

@@ -3,6 +3,9 @@ package providers
 import (
 	"net"
 	"net/http"
+	"net/netip"
+	"net/url"
+	"syscall"
 	"time"
 )
 
@@ -17,12 +20,32 @@ const (
 	freeConnectionsTogether      = 1024
 )
 
-// NewClient makes the HTTP client that all providers share. It keeps connections open and reuses them.
+// NewClient makes the HTTP client that all built-in providers share. It keeps connections open and reuses them.
 func NewClient() *http.Client {
+	return newClient(&net.Dialer{Timeout: longestConnect}, http.ProxyFromEnvironment)
+}
+
+// NewClientForCustomModels makes a client that only connects to the public internet. allowsPrivate is for development: a
+// model on this computer or in its network is allowed too.
+func NewClientForCustomModels(allowsPrivate bool) *http.Client {
 	dialer := &net.Dialer{Timeout: longestConnect}
+	// Go calls Control when it has looked up the name and is about to connect. So we check the address that is really used.
+	// Looking the name up ourselves before would not be enough: the second answer can be another one.
+	dialer.Control = func(_, target string, _ syscall.RawConn) error {
+		address, err := netip.ParseAddrPort(target)
+		if err != nil || !mayConnect(address.Addr(), allowsPrivate) {
+			return errNotPublic
+		}
+		return nil
+	}
+	// No proxy: it would look up the name itself, and we would only see the address of the proxy.
+	return newClient(dialer, nil)
+}
+
+func newClient(dialer *net.Dialer, proxy func(*http.Request) (*url.URL, error)) *http.Client {
 	return &http.Client{
 		Transport: &http.Transport{
-			Proxy:               http.ProxyFromEnvironment,
+			Proxy:               proxy,
 			DialContext:         dialer.DialContext,
 			TLSHandshakeTimeout: longestConnect,
 			ForceAttemptHTTP2:   true, // several requests over one connection, where the provider can do it

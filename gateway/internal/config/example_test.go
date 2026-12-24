@@ -2,12 +2,15 @@ package config
 
 import (
 	"context"
+	"encoding/base64"
 	"log/slog"
 	"os"
+	"strings"
 	"testing"
 
 	"tomato-ai-platform/gateway/internal/chat"
 	"tomato-ai-platform/gateway/internal/providers"
+	"tomato-ai-platform/gateway/internal/sealed"
 )
 
 // What the example of the contract contains.
@@ -47,15 +50,24 @@ func (provider pretendProvider) Stream(context.Context, chat.Request) (providers
 	panic("nobody asks it in these tests")
 }
 
-func connect(name, baseURL, key string) providers.Provider {
-	return pretendProvider{name, baseURL, key}
+func connect(provider ProviderDocument, key string) providers.Provider {
+	return pretendProvider{provider.Name, provider.BaseURL, key}
 }
 
 // allKeys is an environment in which every provider has a key.
 func allKeys(name string) string { return "value of " + name }
 
+// ourBox opens the key of the custom model in the example. It was sealed with 32 times the letter k.
+func ourBox() *sealed.Box {
+	box, err := sealed.NewBox(base64.StdEncoding.EncodeToString([]byte(strings.Repeat("k", 32))))
+	if err != nil {
+		panic(err)
+	}
+	return box
+}
+
 func prepareWithAllKeys(document Document) (*Settings, error) {
-	return Prepare(document, allKeys, connect)
+	return Prepare(document, Credentials{Getenv: allKeys, Box: ourBox()}, connect)
 }
 
 func prepareExample(t *testing.T) *Settings {

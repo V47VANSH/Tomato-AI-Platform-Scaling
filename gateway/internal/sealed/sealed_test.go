@@ -53,6 +53,58 @@ func TestTheControlPlanesSealIsUnderstood(t *testing.T) {
 	}
 }
 
+// The same for the key of a custom model, sealed for this address. The example of the contract contains it too.
+const (
+	credentialFromPython = "5e318f8c.b/k5NjnAoKDDvBsjDTz/osM/kukl1YgofyN2S5CgDUv4keaqU+0OwT3SuD9X7YQ="
+	itsAddress           = "https://models.example/v1"
+)
+
+func TestTheKeyOfACustomModel(t *testing.T) {
+	if opened, err := newBox(t, testKey).OpenCredential(credentialFromPython, itsAddress); err != nil || opened != "invented-credential" {
+		t.Errorf("got %q and %v", opened, err)
+	}
+}
+
+func TestTheKeyOfACustomModelOpensOnlyForItsAddress(t *testing.T) {
+	box := newBox(t, testKey)
+	for _, address := range []string{"https://thief.example/v1", itsAddress + "/", "", "http://models.example/v1"} {
+		if opened, err := box.OpenCredential(credentialFromPython, address); opened != "" || !errors.Is(err, ErrNotOurs) {
+			t.Errorf("%q: got %q and %v", address, opened, err)
+		}
+	}
+}
+
+func TestABrokenKeyOfACustomModel(t *testing.T) {
+	box := newBox(t, testKey)
+	name, text, _ := strings.Cut(credentialFromPython, ".")
+	for _, sealed := range []string{name + ".", name + ".AAAA", name + ".no base64", name + "." + text[:40], name + ".B" + text[1:]} {
+		if opened, err := box.OpenCredential(sealed, itsAddress); opened != "" || !errors.Is(err, ErrNotOurs) {
+			t.Errorf("%q: got %q and %v", sealed, opened, err)
+		}
+	}
+	// Whoever reads this in a log should see at once that a key was changed, and not look for a thief.
+	for _, sealed := range []string{"", text, "00000000." + text} {
+		if _, err := box.OpenCredential(sealed, itsAddress); err == nil || !strings.Contains(err.Error(), "which we do not have") {
+			t.Errorf("%q: got %v", sealed, err)
+		}
+	}
+}
+
+func TestAKeyIsReplacedWhileEverythingRuns(t *testing.T) {
+	newKey := base64.StdEncoding.EncodeToString([]byte(strings.Repeat("n", 32)))
+	old, both, after := newBox(t, testKey), newBox(t, newKey+", "+testKey), newBox(t, newKey)
+
+	if opened, err := both.Open(old.Seal([]byte("content"))); err != nil || string(opened) != "content" {
+		t.Errorf("what the old key sealed: got %q and %v", opened, err)
+	}
+	if opened, err := both.OpenCredential(credentialFromPython, itsAddress); err != nil || opened != "invented-credential" {
+		t.Errorf("a credential that the old key sealed: got %q and %v", opened, err)
+	}
+	if opened, err := after.Open(both.Seal([]byte("content"))); err != nil || string(opened) != "content" {
+		t.Errorf("the first key does not seal: got %q and %v", opened, err)
+	}
+}
+
 func TestEveryChangeIsNoticed(t *testing.T) {
 	box := newBox(t, testKey)
 	sealed := box.Seal([]byte("content"))
@@ -75,7 +127,7 @@ func TestEveryChangeIsNoticed(t *testing.T) {
 }
 
 func TestWrongKeys(t *testing.T) {
-	for _, key := range []string{"", "not base64!", base64.StdEncoding.EncodeToString(make([]byte, 16)), base64.StdEncoding.EncodeToString(make([]byte, 33))} {
+	for _, key := range []string{"", testKey + ",", testKey + ",x", "not base64!", base64.StdEncoding.EncodeToString(make([]byte, 16)), base64.StdEncoding.EncodeToString(make([]byte, 33))} {
 		if _, err := NewBox(key); err == nil {
 			t.Errorf("%q was accepted", key)
 		}

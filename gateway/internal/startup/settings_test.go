@@ -16,7 +16,7 @@ func TestTheDefaults(t *testing.T) {
 	settings, err := read(map[string]string{"TOMATO_GATEWAY_TOKEN": "a token", "TOMATO_ENCRYPTION_KEY": "a key", "TOMATO_JOURNAL_TOKEN": "j"})
 	expected := Settings{
 		Address: "127.0.0.1:8090", ControlPlane: "http://127.0.0.1:8001", Token: "a token",
-		Redis: "redis://127.0.0.1:6380/0", TraceRedis: "redis://127.0.0.1:6380/1", TracesWaiting: 5000, EncryptionKey: "a key", StateFolder: ".state",
+		Redis: "redis://127.0.0.1:6380/0", TraceRedis: "redis://127.0.0.1:6380/1", TracesWaiting: 5000, EncryptionKeys: "a key", StateFolder: ".state",
 		Ingester: "http://127.0.0.1:8091", JournalToken: "j",
 		Limits:           api.Limits{Requests: 500, RequestsPerTeam: 300, BodyBytes: 268_435_456},
 		RequestsPerModel: 400, PauseBeforeStopping: 5 * time.Second, TestRoute: "default",
@@ -33,12 +33,12 @@ func TestEverythingCanBeChosen(t *testing.T) {
 		"GATEWAY_REQUESTS_PER_TEAM": "2", "GATEWAY_REQUESTS_PER_MODEL": "3", "GATEWAY_BODY_MEGABYTES": "4", "GATEWAY_PAUSE_BEFORE_STOPPING": "0s",
 		"TOMATO_EVAL_HOOKS": "1", "TOMATO_EVAL_ROUTE": "test", "GATEWAY_BEHIND_PROXY": "1",
 		"TOMATO_ENCRYPTION_KEY": "a key", "TOMATO_JOURNAL_TOKEN": "j", "REDIS_LIMITS_URL": "redis://y", "REDIS_QUEUE_URL": "redis://z", "GATEWAY_TRACES_WAITING": "7", "TOMATO_STATE_DIR": "/state",
-		"GATEWAY_COPIES": "4", "GATEWAY_INGESTER": "http://i", "TOMATO_EVAL_ALLOWANCE_INR": "3",
+		"GATEWAY_COPIES": "4", "TOMATO_ALLOW_PRIVATE_URLS": "1", "GATEWAY_INGESTER": "http://i", "TOMATO_EVAL_ALLOWANCE_INR": "3",
 	})
 	expected := Settings{
-		Address: ":1", ControlPlane: "http://x", Token: "a token", Redis: "redis://y", TraceRedis: "redis://z", TracesWaiting: 7, EncryptionKey: "a key", StateFolder: "/state", Ingester: "http://i", JournalToken: "j",
+		Address: ":1", ControlPlane: "http://x", Token: "a token", Redis: "redis://y", TraceRedis: "redis://z", TracesWaiting: 7, EncryptionKeys: "a key", StateFolder: "/state", Ingester: "http://i", JournalToken: "j",
 		Limits: api.Limits{Requests: 1, RequestsPerTeam: 2, BodyBytes: 4 << 20}, RequestsPerModel: 3,
-		HasTestHooks: true, TestRoute: "test", IsBehindProxy: true, Gateways: 4, TestAllowance: 3_000_000,
+		AllowsPrivateURLs: true, HasTestHooks: true, TestRoute: "test", IsBehindProxy: true, Gateways: 4, TestAllowance: 3_000_000,
 	}
 	if err != nil || settings != expected {
 		t.Errorf("got %+v and %v", settings, err)
@@ -51,7 +51,7 @@ func TestWrongSettings(t *testing.T) {
 		{"GATEWAY_REQUESTS", "0"}, {"GATEWAY_REQUESTS", "many"}, {"GATEWAY_REQUESTS_PER_TEAM", "-1"},
 		{"GATEWAY_COPIES", "0"}, {"GATEWAY_TRACES_WAITING", "-1"}, {"TOMATO_EVAL_ALLOWANCE_INR", "-5"}, {"GATEWAY_REQUESTS_PER_MODEL", "1.5"}, {"GATEWAY_BODY_MEGABYTES", "x"},
 		{"GATEWAY_PAUSE_BEFORE_STOPPING", "5"}, {"GATEWAY_PAUSE_BEFORE_STOPPING", "-1s"},
-		{"TOMATO_EVAL_HOOKS", "no"}, {"GATEWAY_BEHIND_PROXY", "true"},
+		{"TOMATO_EVAL_HOOKS", "no"}, {"GATEWAY_BEHIND_PROXY", "true"}, {"TOMATO_ALLOW_PRIVATE_URLS", "yes"},
 	}
 	for _, testCase := range cases {
 		changes := map[string]string{"TOMATO_GATEWAY_TOKEN": "a token", "TOMATO_ENCRYPTION_KEY": "a key", "TOMATO_JOURNAL_TOKEN": "j"}

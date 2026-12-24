@@ -51,7 +51,11 @@ func withKey(t *testing.T, change func(key *config.KeyDocument, roles []config.R
 	key.Hash = goodKeyHash
 	change(key, document.Roles)
 	document.Keys = document.Keys[:1]
-	settings, err := config.Prepare(document, func(string) string { return "" }, func(_, _, _ string) providers.Provider { return nil })
+	document.Providers = document.Providers[:0] // no request is sent here
+	document.Models, document.Routes[0].Targets = nil, nil
+	document.Routes[1].Targets, document.Routes[2].Targets = nil, nil
+	noKeys := config.Credentials{}
+	settings, err := config.Prepare(document, noKeys, func(config.ProviderDocument, string) providers.Provider { return nil })
 	if err != nil {
 		t.Fatal(err)
 	}

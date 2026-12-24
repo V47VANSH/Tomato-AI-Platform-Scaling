@@ -11,11 +11,12 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 READ_VERSION = "SELECT version FROM control.settings_version"
 
-# A provider with an encrypted credential of its own waits for the stage that can hand such a credential over.
+# A custom model that nobody has approved is only for the Platform team, which prepares it.
 PROVIDERS = """
-SELECT name, base_url, credential_env, is_test
+SELECT name, base_url, credential_env, credential_ciphertext AS credential_sealed, is_test, is_custom,
+  CASE WHEN NOT is_approved THEN control.platform_team() END AS only_team_id
 FROM control.providers
-WHERE enabled AND credential_ciphertext IS NULL
+WHERE enabled
 ORDER BY name
 """
 
@@ -31,7 +32,7 @@ SELECT DISTINCT ON (models.id)
 FROM control.models
 JOIN control.providers ON providers.id = models.provider_id
 JOIN control.model_prices AS prices ON prices.model_id = models.id
-WHERE models.enabled AND providers.enabled AND providers.credential_ciphertext IS NULL
+WHERE models.enabled AND providers.enabled
 ORDER BY models.id, prices.effective_from DESC
 """
 

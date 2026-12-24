@@ -20,6 +20,7 @@ class Fault:
 TEAMS = "sql_0001/1_teams.sql"
 RULES = "sql_0001/4_row_rules.sql"
 AUDIT = "sql_0002/1_audit_log.sql"
+CUSTOM_MODELS = "sql_0011/1_custom_models.sql"
 POLICIES = "sql_0003/1_team_policies.sql"
 VERSION = "sql_0003/2_settings_version.sql"
 TOPICS = "sql_0005/1_topics_are_texts.sql"
@@ -535,12 +536,6 @@ FAULTS = [
         "CHECK (decided_by <> requested_by OR true)",
     ),
     Fault(
-        "somebody asks in the name of a colleague",
-        REQUESTS,
-        "WITH CHECK (team_id = (SELECT control.current_team()) AND requested_by = (SELECT control.current_person()));",
-        "WITH CHECK (team_id = (SELECT control.current_team()));",
-    ),
-    Fault(
         "a team may write into the columns of the decision",
         REQUESTS,
         "UPDATE (status, decided_at)",
@@ -569,5 +564,78 @@ FAULTS = [
         REQUESTS,
         "FOR SELECT TO control_app\n  USING (team_id = (SELECT control.current_team()));",
         "FOR SELECT TO control_app\n  USING (true);",
+    ),
+    Fault(
+        "somebody asks in the name of a colleague",
+        CUSTOM_MODELS,
+        "team_id = (SELECT control.current_team())\n  AND requested_by = (SELECT control.current_person())\n);",
+        "team_id = (SELECT control.current_team())\n);",
+    ),
+    # Custom models
+    Fault(
+        "somebody approves the model they prepared",
+        CUSTOM_MODELS,
+        "CHECK (approved_by <> prepared_by)",
+        "CHECK (approved_by <> prepared_by OR true)",
+    ),
+    Fault(
+        "a custom model is open to all teams at once",
+        CUSTOM_MODELS,
+        "GENERATED ALWAYS AS (NOT is_custom OR approved_by IS NOT NULL)",
+        "GENERATED ALWAYS AS (true)",
+    ),
+    Fault(
+        "nobody knows who prepared a custom model",
+        CUSTOM_MODELS,
+        "CHECK (is_custom = (prepared_by IS NOT NULL))",
+        "CHECK (true)",
+    ),
+    Fault(
+        "a built-in provider has somebody who approved it",
+        CUSTOM_MODELS,
+        "CHECK (is_custom OR approved_by IS NULL)",
+        "CHECK (true)",
+    ),
+    Fault(
+        "a team sees the model that is being prepared",
+        CUSTOM_MODELS,
+        "ELSE (SELECT control.current_team()) = control.platform_team() END",
+        "ELSE (SELECT control.current_team()) IS NOT NULL END",
+    ),
+    Fault(
+        "a team asks for an endpoint",
+        CUSTOM_MODELS,
+        "kind = 'budget_cap' AND team_id = (SELECT control.current_team())",
+        "team_id = (SELECT control.current_team())",
+    ),
+    Fault(
+        "the platform asks for a cap",
+        CUSTOM_MODELS,
+        "kind = 'endpoint' AND team_id = control.platform_team()",
+        "team_id = control.platform_team()",
+    ),
+    Fault(
+        "the platform asks in the name of a team",
+        CUSTOM_MODELS,
+        "kind = 'endpoint' AND team_id = control.platform_team()",
+        "kind = 'endpoint'",
+    ),
+    Fault(
+        "somebody of the platform asks in the name of a colleague",
+        CUSTOM_MODELS,
+        "team_id = control.platform_team() AND requested_by = (SELECT control.current_person())",
+        "team_id = control.platform_team()",
+    ),
+    Fault(
+        "somebody of the platform withdraws a colleague's request",
+        CUSTOM_MODELS,
+        "kind = 'endpoint' AND requested_by = (SELECT control.current_person()) AND status = 'withdrawn'",
+        "kind = 'endpoint' AND status = 'withdrawn'",
+    ),
+    Fault(
+        "the platform withdraws the request of a team",
+        CUSTOM_MODELS,
+        "kind = 'endpoint' AND requested_by = (SELECT control.current_person()) AND status = 'withdrawn'",
+        "requested_by = (SELECT control.current_person()) AND status = 'withdrawn'",
     ),
 ]

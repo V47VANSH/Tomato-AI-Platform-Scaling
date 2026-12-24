@@ -7,14 +7,14 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from control_plane.domain.change_requests import BiggerCap, Status
+from control_plane.domain.change_requests import BiggerCap, NewEndpoint, Proposal, Status
 
 
 class ChangeRequest(BaseModel):
     id: UUID
     team_id: UUID
     team: str
-    proposal: BiggerCap
+    proposal: Proposal
     note: str  # why they need it
     requested_by: UUID
     requester: str | None  # None: they are not in this team any more
@@ -23,6 +23,11 @@ class ChangeRequest(BaseModel):
     decider: str | None  # None: nobody yet, or somebody whom this team cannot see
     decided_at: datetime | None
     reason: str | None
+
+    @property
+    def log(self) -> UUID | None:
+        """The team whose audit log tells about it. None: the platform's own, because it concerns all teams."""
+        return None if isinstance(self.proposal, NewEndpoint) else self.team_id
 
 
 READ = """
@@ -77,7 +82,7 @@ async def read_request(connection: AsyncConnection, request_id: UUID) -> ChangeR
 
 
 async def add_request(
-    connection: AsyncConnection, team_id: UUID, requested_by: UUID, proposal: BiggerCap, note: str
+    connection: AsyncConnection, team_id: UUID, requested_by: UUID, proposal: BiggerCap | NewEndpoint, note: str
 ) -> UUID | None:
     """Return None if the same thing was asked for already and nobody has decided yet."""
     values = {

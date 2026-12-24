@@ -34,6 +34,29 @@ def fill(database: Database, catalog: Catalog) -> list[str]:
     return asyncio.run(fill_once())
 
 
+def test_a_custom_model_with_the_name_of_a_provider(server_port: int) -> None:
+    """The models of the catalog must not be asked for at somebody's own server."""
+    database = create_database(server_port, "catalog_and_custom")
+    migrate_forwards(database.migrator_address())
+    with database.transaction("control_platform") as platform:
+        platform.execute(
+            """INSERT INTO control.users (id, email, display_name)
+               VALUES ('01900000-0000-7000-8000-000000000001', 'asha@tomato.example', 'Asha')"""
+        )
+        platform.execute(
+            """INSERT INTO control.providers (name, kind, base_url, is_custom, prepared_by)
+               VALUES ('groq', 'openai_format', 'https://own.example', true, '01900000-0000-7000-8000-000000000001')"""
+        )
+    added = fill(database, read_real_catalog())
+    assert "gemini" in added
+    with database.transaction("control_platform") as platform:
+        rows = platform.execute(
+            "SELECT count(models.id) FROM control.providers LEFT JOIN control.models ON provider_id = providers.id"
+            " WHERE providers.name = 'groq'"
+        ).fetchall()
+    assert rows == [(0,)]
+
+
 def test_everything_is_added_once_and_recorded(database: Database) -> None:
     catalog = read_real_catalog()
     models = [model for provider in catalog.providers for model in provider.models]

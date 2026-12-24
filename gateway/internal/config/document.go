@@ -23,10 +23,13 @@ type Document struct {
 }
 
 type ProviderDocument struct {
-	Name          string  `json:"name"`
-	BaseURL       string  `json:"base_url"`
-	CredentialEnv *string `json:"credential_env"` // the name of a variable, never the key. nil: needs no key
-	IsTest        bool    `json:"is_test"`
+	Name             string  `json:"name"`
+	BaseURL          string  `json:"base_url"`
+	CredentialEnv    *string `json:"credential_env"`    // the name of a variable, never the key
+	CredentialSealed *string `json:"credential_sealed"` // the key itself, encrypted. Both nil: needs no key
+	IsTest           bool    `json:"is_test"`
+	IsCustom         bool    `json:"is_custom"`    // somebody typed in its address
+	OnlyTeamID       *string `json:"only_team_id"` // nil: every team may use it
 }
 
 type ModelDocument struct {

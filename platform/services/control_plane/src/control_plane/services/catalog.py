@@ -1,5 +1,6 @@
 """Fill a new installation with its first providers, models, prices and routes."""
 
+import logging
 from importlib.resources import files
 from uuid import UUID
 
@@ -8,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from control_plane.domain.catalog import Catalog, Model, Provider, Route, parse_catalog
 from control_plane.repositories import catalog as rows
 from control_plane.repositories.audit import Actor, record
+
+logger = logging.getLogger(__name__)
 
 ACTOR = Actor("service", "catalog")
 
@@ -40,6 +43,9 @@ async def add_provider(connection: AsyncConnection, catalog: Catalog, provider: 
     added = []
     if provider_id is None:
         provider_id = await rows.find_provider(connection, provider.name)
+        if provider_id is None:
+            logger.warning("a custom model has the name of a provider", extra={"provider": provider.name})
+            return []
     else:
         await record(connection, ACTOR, "provider.created", "providers", provider_id, values)
         added.append(provider.name)

@@ -15,7 +15,8 @@ Each has habits that would break a caller's program. The [recorded answers](test
 | `collect.go` | Puts the pieces together, for a caller who wants a whole answer |
 | `merge.go` | How `collect.go` joins fields that we do not know by name |
 | `refusal.go` | Reads an error, and decides whose fault it is |
-| `connection.go` | The network settings that all providers share |
+| `connection.go` | The network settings that all providers share, and those of custom models |
+| `addresses.go` | Where a custom model may be |
 
 ## Worth knowing
 
@@ -25,6 +26,8 @@ Each has habits that would break a caller's program. The [recorded answers](test
 - **A caller sees a provider's message only when the request itself was wrong.** Other messages can describe our account.
 - **Every provider is asked for a stream**, also for a whole answer ([decision](../../../docs/decisions/0029-whole-answers-from-streams-v1.md)). Only a stream shows early that a provider is alive.
 - **A failure says what happened, not what to do.** That is the job of `internal/resilience`.
+- **A custom model cannot lead us into our own network.** Its address is checked at the moment of connecting, after the name was looked up, and not only when somebody saved it. A name can point
+  somewhere else a second later ([decision](../../../docs/decisions/0011-custom-models-and-mcp-v1.md)).
 - **A streamed answer is read a few bytes past `[DONE]`.** Without that, Go opens a new connection for nearly every request.
 
 `pretend_connection_test.go` replaces the network in the unit tests. What needs a real one is in [tests/providers](../../tests/providers/network_test.go).

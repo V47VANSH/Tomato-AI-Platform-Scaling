@@ -16,6 +16,7 @@ class Model(BaseModel):
     name: str  # what callers send
     provider: str
     is_custom: bool
+    is_approved: bool  # False: a custom model that only the Platform team can try so far
     supports_tools: bool
     supports_json_schema: bool
     context_window: int
@@ -44,18 +45,19 @@ class Route(BaseModel):
 
 
 # DISTINCT ON keeps the first row of each model, and that is its newest price.
-# The models of the mock provider are only for test teams.
+# The models of the mock provider are only for test teams. The Platform team also sees what it is preparing.
 LIST_MODELS = """
 SELECT * FROM (
   SELECT DISTINCT ON (models.id)
-    models.id, models.alias AS name, providers.name AS provider, providers.is_custom, models.supports_tools,
-    models.supports_json_schema, models.context_window, models.quality_score::float AS quality,
+    models.id, models.alias AS name, providers.name AS provider, providers.is_custom, providers.is_approved,
+    models.supports_tools, models.supports_json_schema, models.context_window, models.quality_score::float AS quality,
     prices.input_micro_inr_per_mtok, prices.output_micro_inr_per_mtok, prices.source_url AS price_source,
     prices.effective_from AS price_since
   FROM control.models
   JOIN control.providers ON providers.id = models.provider_id
   JOIN control.model_prices AS prices ON prices.model_id = models.id AND prices.effective_from <= now()
   WHERE models.enabled AND providers.enabled AND providers.is_test = :of_mock_provider
+    AND (providers.is_approved OR cast(:team_id AS uuid) = control.platform_team())
   ORDER BY models.id, prices.effective_from DESC
 ) AS usable
 ORDER BY provider, name
@@ -129,7 +131,7 @@ async def list_models(connection: AsyncConnection, team_id: UUID | None) -> list
     of_mock_provider = False
     if team_id is not None:
         of_mock_provider = (await connection.execute(text(IS_TEST_TEAM), {"team_id": team_id})).scalar_one()
-    rows = await connection.execute(text(LIST_MODELS), {"of_mock_provider": of_mock_provider})
+    rows = await connection.execute(text(LIST_MODELS), {"of_mock_provider": of_mock_provider, "team_id": team_id})
     return [Model(**row) for row in rows.mappings()]
 
 

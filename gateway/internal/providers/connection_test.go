@@ -20,3 +20,13 @@ func TestTheConnectionSettings(t *testing.T) {
 		t.Errorf("%d free connections for one provider, %d together", transport.MaxIdleConnsPerHost, transport.MaxIdleConns)
 	}
 }
+
+func TestTheConnectionOfCustomModels(t *testing.T) {
+	usual, careful := NewClient().Transport.(*http.Transport), NewClientForCustomModels(false).Transport.(*http.Transport)
+	if usual.Proxy == nil || careful.Proxy != nil {
+		t.Error("a proxy would look up the name of a custom model itself, and we would not see its address")
+	}
+	if careful.MaxIdleConnsPerHost != usual.MaxIdleConnsPerHost || careful.TLSHandshakeTimeout != usual.TLSHandshakeTimeout {
+		t.Error("the other settings are not the same")
+	}
+}

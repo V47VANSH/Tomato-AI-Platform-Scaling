@@ -16,6 +16,7 @@ import (
 	"tomato-ai-platform/gateway/internal/limits"
 	"tomato-ai-platform/gateway/internal/pipeline"
 	"tomato-ai-platform/gateway/internal/providers"
+	"tomato-ai-platform/gateway/internal/sealed"
 	"tomato-ai-platform/gateway/internal/shared"
 	"tomato-ai-platform/gateway/internal/telemetry"
 )
@@ -30,12 +31,20 @@ const (
 
 // Run serves requests until ctx ends. Then it lets the open answers finish and returns.
 func Run(ctx context.Context, settings Settings, getenv func(string) string) error {
-	client := providers.NewClient()
-	connect := func(name, baseURL, key string) providers.Provider {
-		return providers.NewOpenAIFormat(name, baseURL, key, client, providers.DefaultTimeLimits)
+	box, err := sealed.NewBox(settings.EncryptionKeys)
+	if err != nil {
+		return fmt.Errorf("TOMATO_ENCRYPTION_KEY: %w", err)
+	}
+	client, careful := providers.NewClient(), providers.NewClientForCustomModels(settings.AllowsPrivateURLs)
+	connect := func(provider config.ProviderDocument, key string) providers.Provider {
+		chosen := client
+		if provider.IsCustom {
+			chosen = careful
+		}
+		return providers.NewOpenAIFormat(provider.Name, provider.BaseURL, key, chosen, providers.DefaultTimeLimits)
 	}
 	prepare := func(document config.Document) (*config.Settings, error) {
-		return config.Prepare(document, getenv, connect)
+		return config.Prepare(document, config.Credentials{Getenv: getenv, Box: box}, connect)
 	}
 	controlPlane := config.NewControlPlane(settings.ControlPlane, settings.Token, &http.Client{})
 	store := config.NewStore(controlPlane, prepare)
@@ -66,9 +75,7 @@ func Run(ctx context.Context, settings Settings, getenv func(string) string) err
 	go book.HandOver(ctx, journal.NewLedgerClient(settings.Ingester, settings.JournalToken))
 
 	requests := pipeline.New(pipeline.Parts{PlacesPerModel: settings.RequestsPerModel, Limiter: keeper, Book: book})
-	if err := connectOthers(ctx, settings, redis, store, requests); err != nil {
-		return err
-	}
+	connectOthers(ctx, settings, box, redis, store, requests)
 
 	server := api.NewServer(store, requests, traces, settings.Limits)
 	if settings.HasTestHooks {

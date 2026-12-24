@@ -45,8 +45,8 @@ type pretendProviders struct {
 	closed  int
 }
 
-func (all *pretendProviders) connect(name, _, _ string) providers.Provider {
-	return &pretendProvider{name: name, all: all}
+func (all *pretendProviders) connect(document config.ProviderDocument, _ string) providers.Provider {
+	return &pretendProvider{name: document.Name, all: all}
 }
 
 type pretendProvider struct {
@@ -249,7 +249,7 @@ func (world *world) says(model string, script ...behaviour) {
 // question asks for "model", as the team with this name.
 func (world *world) question(team, model string) Question {
 	world.t.Helper()
-	settings, err := config.Prepare(world.document, func(string) string { return "" }, world.providers.connect)
+	settings, err := config.Prepare(world.document, config.Credentials{}, world.providers.connect)
 	if err != nil {
 		world.t.Fatal(err)
 	}

@@ -2,9 +2,23 @@
   "v": 1,
   "version": "5f3c3d7e-0b52-4d2a-9a55-3f1b8a4b7c10",
   "providers": [
-    { "name": "groq", "base_url": "https://api.groq.com/openai/v1", "credential_env": "GROQ_API_KEY", "is_test": false },
-    { "name": "gemini", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai", "credential_env": "GEMINI_API_KEY", "is_test": false },
-    { "name": "mock-a", "base_url": "http://mock-provider:8900/v1", "credential_env": null, "is_test": true }
+    {
+      "name": "groq", "base_url": "https://api.groq.com/openai/v1", "credential_env": "GROQ_API_KEY", "credential_sealed": null,
+      "is_test": false, "is_custom": false, "only_team_id": null
+    },
+    {
+      "name": "gemini", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai", "credential_env": "GEMINI_API_KEY", "credential_sealed": null,
+      "is_test": false, "is_custom": false, "only_team_id": null
+    },
+    {
+      "name": "mock-a", "base_url": "http://mock-provider:8900/v1", "credential_env": null, "credential_sealed": null,
+      "is_test": true, "is_custom": false, "only_team_id": null
+    },
+    {
+      "name": "own-server", "base_url": "https://models.example/v1", "credential_env": null,
+      "credential_sealed": "5e318f8c.b/k5NjnAoKDDvBsjDTz/osM/kukl1YgofyN2S5CgDUv4keaqU+0OwT3SuD9X7YQ=",
+      "is_test": false, "is_custom": true, "only_team_id": "01900000-0000-7000-8000-000000000501"
+    }
   ],
   "models": [
     {
@@ -21,6 +35,11 @@
       "id": "01900000-0000-7000-8000-000000000103", "name": "mock-a-ok", "provider": "mock-a", "upstream_name": "mock-ok",
       "supports_tools": true, "supports_json_schema": true, "context_window": 32768, "price_id": "01900000-0000-7000-8000-000000000203",
       "input_price": 1000000, "output_price": 2000000, "quality": 0.5
+    },
+    {
+      "id": "01900000-0000-7000-8000-000000000104", "name": "own-server", "provider": "own-server", "upstream_name": "llama-of-our-own",
+      "supports_tools": false, "supports_json_schema": false, "context_window": 8192, "price_id": "01900000-0000-7000-8000-000000000204",
+      "input_price": 500000, "output_price": 500000, "quality": null
     }
   ],
   "routes": [

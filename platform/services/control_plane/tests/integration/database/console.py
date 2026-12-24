@@ -4,13 +4,17 @@ import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from ipaddress import ip_address
 from typing import Any
 
 import httpx2
 from control_plane.apps import Console, create_public_app
 from control_plane.clients.login_service import LoginService
 from control_plane.database.connection import connect
+from control_plane.domain.addresses import NetworkAddress
+from control_plane.domain.sealing import read_key
 from control_plane.services.accounts import Accounts
+from control_plane.services.custom_models import CustomModels
 from control_plane.services.login import Login
 from control_plane.settings import Settings
 from fastapi.testclient import TestClient
@@ -23,6 +27,19 @@ from .throwaway_server import Database
 PLATFORM = uuid.UUID("00000000-0000-7000-8000-000000000001")
 LOGIN_ADDRESS = "http://login.example"
 FIRST_ADMIN = "first.admin@tomato.example"
+
+# Where names lead, so that no test needs the internet.
+NAMES = {
+    "models.example": ["2606:4700::6812:7c0", "104.18.7.192"],
+    "other.example": ["104.18.7.193"],
+    "inside.example": ["10.0.0.5"],
+    "both.example": ["104.18.7.192", "10.0.0.5"],
+}
+
+
+async def look_up(host: str, port: int) -> list[NetworkAddress]:
+    del port
+    return [ip_address(text) for text in NAMES.get(host, [])]
 
 
 @dataclass
@@ -133,6 +150,9 @@ def run_console(database: Database, settings: Settings, *, sign_up_open: bool = 
         database=connections,
         login=Login(service, issuer=f"{LOGIN_ADDRESS}/auth/v1"),
         accounts=Accounts(connections, service, FIRST_ADMIN),
+        custom_models=CustomModels(
+            read_key(settings.encryption_key.get_secret_value()), look_up, allows_private=settings.allow_private_urls
+        ),
     )
     # "with" keeps one event loop for all requests. Connections to the database belong to the loop that opened them.
     with TestClient(create_public_app(console), raise_server_exceptions=False) as client:

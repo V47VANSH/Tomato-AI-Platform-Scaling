@@ -23,7 +23,8 @@ type Model struct {
 	Name         string // what callers send
 	UpstreamName string // what the provider calls it
 	PriceID      string
-	IsTest       bool // only test teams may use it
+	IsTest       bool   // only test teams may use it
+	OnlyTeam     string // the only team that may use it. Empty: all may
 	Provider     providers.Provider
 	Facts        routing.Candidate // what routing decides by
 }
@@ -128,7 +129,9 @@ func (key *Key) Allows(permission string) bool {
 	return key.permissions[permission]
 }
 
-// MayUse says whether a team may use a model at all. A real team never gets the answers of a pretend provider.
+// MayUse says whether a team may use a model at all. A real team never gets the answers of a pretend provider, and a custom
+// model that nobody has approved yet can only be tried by the team that prepares it.
 func (team *Team) MayUse(model *Model) bool {
-	return !model.IsTest || team.IsTest
+	isForAll := model.OnlyTeam == "" || model.OnlyTeam == team.ID
+	return isForAll && (!model.IsTest || team.IsTest)
 }

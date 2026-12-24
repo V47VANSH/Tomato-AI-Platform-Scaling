@@ -35,12 +35,17 @@ class Provider(BaseModel):
     is_test: bool
     enabled: bool
     credential: str | None  # the name of the variable that holds its key, "stored" for an encrypted one, or None
+    is_approved: bool  # False: a custom model that only the Platform team can try so far
+    prepared_by: UUID | None  # of a custom model. This person cannot approve it
+    preparer: str | None
+    waiting_request: UUID | None  # asks for its approval
     models: list[ModelOfProvider]
 
 
 LIST_PROVIDERS = """
 SELECT providers.id, providers.name, providers.base_url, providers.is_custom, providers.is_test, providers.enabled,
   CASE WHEN providers.credential_ciphertext IS NOT NULL THEN 'stored' ELSE providers.credential_env END AS credential,
+  providers.is_approved, providers.prepared_by, preparers.display_name AS preparer, requests.id AS waiting_request,
   coalesce((
     SELECT jsonb_agg(jsonb_build_object(
       'id', models.id, 'name', models.alias, 'upstream_name', models.upstream_name,
@@ -58,6 +63,9 @@ SELECT providers.id, providers.name, providers.base_url, providers.is_custom, pr
     FROM control.models WHERE models.provider_id = providers.id
   ), '[]') AS models
 FROM control.providers
+LEFT JOIN control.users AS preparers ON preparers.id = providers.prepared_by
+LEFT JOIN control.change_requests AS requests
+  ON requests.kind = 'endpoint' AND requests.subject = providers.id::text AND requests.status = 'waiting'
 ORDER BY providers.is_test, providers.is_custom, providers.name
 """
 

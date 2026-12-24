@@ -3,11 +3,12 @@
 from uuid import UUID
 
 from control_plane.domain.budgets import Period
-from control_plane.domain.change_requests import BiggerCap
+from control_plane.domain.change_requests import BiggerCap, NewEndpoint
 from control_plane.domain.problems import Conflict, Invalid, NeedsSecondPerson, NotAllowed, NotFound
 from control_plane.repositories import change_requests as rows
 from control_plane.repositories import policies
 from control_plane.repositories.change_requests import ChangeRequest
+from control_plane.services import custom_models
 from control_plane.services.visit import Visit
 
 
@@ -27,38 +28,58 @@ async def ask_for_bigger_cap(visit: Visit, period: Period, cap_micro_inr: int, n
 
 async def withdraw(visit: Visit, request_id: UUID) -> None:
     request = await rows.read_request(visit.connection, request_id)
-    if request is None or request.team_id != visit.team_id:
+    if request is None or request.log != visit.log:
         raise NotFound("There is no such request.")
     if request.requested_by != visit.person.id:
         raise NotAllowed("Only the person who asked can withdraw it.")
     if not await rows.withdraw(visit.connection, request_id):
         raise Conflict("It was decided already.")
-    await visit.record("request.withdrawn", "change_requests", request_id, before=request.proposal.model_dump())
+    before = request.proposal.model_dump(mode="json")
+    await visit.record("request.withdrawn", "change_requests", request_id, before=before)
+
+
+# A decision, what it changes and the entries in the audit log are saved together or not at all. There is a function for
+# each kind of request, because each needs another right.
 
 
 async def decide_on_cap(visit: Visit, request_id: UUID, *, is_approved: bool, reason: str | None) -> None:
-    """The decision, the new cap and both entries in the team's audit log are saved together or not at all."""
     request = await rows.read_request(visit.connection, request_id)
-    if request is None:
+    if request is None or not isinstance(request.proposal, BiggerCap):
         raise NotFound("There is no such request.")
+    await decide(visit, request, is_approved=is_approved, reason=reason)
+    if is_approved:
+        await raise_cap(visit, request.team_id, request.proposal)
+    await record_decision(visit, request, is_approved=is_approved, reason=reason)
+
+
+async def decide_on_endpoint(visit: Visit, request_id: UUID, *, is_approved: bool, reason: str | None) -> None:
+    request = await rows.read_request(visit.connection, request_id)
+    if request is None or not isinstance(request.proposal, NewEndpoint):
+        raise NotFound("There is no such request.")
+    await decide(visit, request, is_approved=is_approved, reason=reason)
+    await custom_models.open_or_close(visit, request.proposal.provider_id, is_approved=is_approved)
+    await record_decision(visit, request, is_approved=is_approved, reason=reason)
+
+
+async def decide(visit: Visit, request: ChangeRequest, *, is_approved: bool, reason: str | None) -> None:
     if request.requested_by == visit.person.id:
         raise NeedsSecondPerson("You asked for this yourself, so somebody else has to decide.")
     if not is_approved and not reason:
-        raise Invalid("Please write why, so that the team knows what to do.")
-    if not await rows.decide(visit.connection, request_id, visit.person.id, is_approved=is_approved, reason=reason):
+        raise Invalid("Please write why, so that they know what to do.")
+    if not await rows.decide(visit.connection, request.id, visit.person.id, is_approved=is_approved, reason=reason):
         raise Conflict("Somebody decided this already, or it was withdrawn.")
-    if is_approved:
-        await raise_cap(visit, request)
+
+
+async def record_decision(visit: Visit, request: ChangeRequest, *, is_approved: bool, reason: str | None) -> None:
     action = "request.approved" if is_approved else "request.refused"
-    after = {**request.proposal.model_dump(), "requested_by": request.requested_by, "reason": reason}
-    await visit.record(action, "change_requests", request_id, after=after, team=request.team_id)
+    after = {**request.proposal.model_dump(mode="json"), "requested_by": request.requested_by, "reason": reason}
+    await visit.record(action, "change_requests", request.id, after=after, team=request.log)
 
 
-async def raise_cap(visit: Visit, request: ChangeRequest) -> None:
-    wish = request.proposal
-    budget = await policies.read_budget(visit.connection, request.team_id, wish.period)
+async def raise_cap(visit: Visit, team_id: UUID, wish: BiggerCap) -> None:
+    budget = await policies.read_budget(visit.connection, team_id, wish.period)
     if budget.cap_micro_inr != wish.from_micro_inr:
         raise Conflict("The cap was changed after they asked, so this is not the step you see. Refuse it instead.")
-    await policies.set_cap(visit.connection, request.team_id, wish.period, wish.to_micro_inr)
+    await policies.set_cap(visit.connection, team_id, wish.period, wish.to_micro_inr)
     before, after = {"cap_micro_inr": wish.from_micro_inr}, {"cap_micro_inr": wish.to_micro_inr}
-    await visit.record("budget.cap_set", "budgets", wish.period, before=before, after=after, team=request.team_id)
+    await visit.record("budget.cap_set", "budgets", wish.period, before=before, after=after, team=team_id)

@@ -59,8 +59,11 @@ class Settings(BaseSettings):
     # Where gateways hear that settings have changed. Secret, because an address can hold a password.
     redis_url: SecretStr = Field(default=SecretStr("redis://127.0.0.1:6380/0"), validation_alias="REDIS_LIMITS_URL")
 
-    # Seals the copy of the settings in Redis. The gateway opens it with the same key.
+    # Seals the copy of the settings in Redis and the keys of custom models. The gateway opens both with the same key.
     encryption_key: SecretStr = Field(validation_alias="TOMATO_ENCRYPTION_KEY")
+
+    # Custom models on this computer and in its network, also without https. Only for development.
+    allow_private_urls: bool = Field(default=False, validation_alias="TOMATO_ALLOW_PRIVATE_URLS")
 
     # Who may sign in to the console (docs/decisions/0014). Without these nobody can, and everything else works.
     login_address: str = Field(default="", validation_alias="SUPABASE_URL")

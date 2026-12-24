@@ -16,16 +16,26 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["name", "base_url", "credential_env", "is_test"],
+        "required": ["name", "base_url", "credential_env", "credential_sealed", "is_test", "is_custom", "only_team_id"],
         "additionalProperties": false,
         "properties": {
           "name": { "$ref": "#/$defs/name", "description": "What the chaos header accepts" },
           "base_url": { "type": "string", "description": "Ends before /chat/completions" },
           "credential_env": {
             "type": ["string", "null"],
-            "description": "The environment variable of the gateway that holds the key, never the key. If that variable is empty, the provider is switched off. Null means that the provider needs no key"
+            "description": "The environment variable of the gateway that holds the key, never the key. If that variable is empty, the provider is switched off. Null in both this and the next field means that the provider needs no key"
           },
-          "is_test": { "type": "boolean", "description": "Only test teams may use it" }
+          "credential_sealed": {
+            "type": ["string", "null"],
+            "pattern": "^[0-9a-f]{8}\\.[A-Za-z0-9+/]+=*$",
+            "description": "The key of a custom model itself, encrypted by the control plane: the name of the key it was sealed with, a dot, and base64. It opens only together with base_url, so it cannot be sent to another address"
+          },
+          "is_test": { "type": "boolean", "description": "Only test teams may use it" },
+          "is_custom": { "type": "boolean", "description": "Somebody typed in its address, so a gateway refuses to connect if that is not on the public internet" },
+          "only_team_id": {
+            "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }],
+            "description": "The only team that may use it: the one that prepares a custom model, until a second person has approved it. Null: every team may"
+          }
         }
       }
     },

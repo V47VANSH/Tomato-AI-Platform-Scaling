@@ -137,7 +137,10 @@ def test_models_and_shared_routes(client: TestClient) -> None:
     snapshot = read(client)
 
     assert snapshot["providers"] == [
-        {"name": "groq", "base_url": "https://groq.example/v1", "credential_env": "GROQ_API_KEY", "is_test": False}
+        {
+            **{"name": "groq", "base_url": "https://groq.example/v1", "is_test": False, "is_custom": False},
+            **{"credential_env": "GROQ_API_KEY", "credential_sealed": None, "only_team_id": None},
+        }
     ]
     [model] = snapshot["models"]
     assert (model["name"], model["provider"], model["upstream_name"]) == ("large", "groq", "openai/large")
@@ -154,11 +157,6 @@ def test_models_and_shared_routes(client: TestClient) -> None:
         (
             "UPDATE control.providers SET enabled = false WHERE name = 'groq'",
             "UPDATE control.providers SET enabled = true WHERE name = 'groq'",
-            0,
-        ),
-        (
-            "UPDATE control.providers SET credential_env = NULL, credential_ciphertext = 'k1:x' WHERE name = 'groq'",
-            "UPDATE control.providers SET credential_env = 'GROQ_API_KEY', credential_ciphertext = NULL",
             0,
         ),
         (

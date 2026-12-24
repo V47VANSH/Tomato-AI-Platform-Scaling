@@ -19,8 +19,14 @@ type Settings struct {
 	Redis         string // its address
 	TraceRedis    string // where traces wait for the ingester. Small installations use the same server
 	TracesWaiting int    // how many of them at most
-	EncryptionKey string // opens and seals the copies of the settings
 	StateFolder   string // on our own disk
+
+	// EncryptionKeys seal and open the copies of the settings, and open the keys of custom models. Usually one. While it is
+	// replaced there are two, with a comma between them and the new one first.
+	EncryptionKeys string
+
+	// AllowsPrivateURLs lets a custom model be on this computer or in its network. Only for development.
+	AllowsPrivateURLs bool
 
 	Ingester     string // compares our journal with the ledger
 	JournalToken string // proves to it that we are a gateway
@@ -73,8 +79,10 @@ func ReadSettings(getenv func(name string) string) (Settings, error) {
 		Redis:         read.text("REDIS_LIMITS_URL", defaultRedis),
 		TraceRedis:    read.text("REDIS_QUEUE_URL", defaultTraceRedis),
 		TracesWaiting: read.number("GATEWAY_TRACES_WAITING", defaultTracesWaiting),
-		EncryptionKey: read.required("TOMATO_ENCRYPTION_KEY"),
 		StateFolder:   read.text("TOMATO_STATE_DIR", defaultStateFolder),
+
+		EncryptionKeys:    read.required("TOMATO_ENCRYPTION_KEY"),
+		AllowsPrivateURLs: read.switchedOn("TOMATO_ALLOW_PRIVATE_URLS"),
 
 		Ingester:     read.text("GATEWAY_INGESTER", defaultIngester),
 		JournalToken: read.required("TOMATO_JOURNAL_TOKEN"),

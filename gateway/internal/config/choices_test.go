@@ -13,7 +13,7 @@ func TestTheChoicesOfATeam(t *testing.T) {
 		t.Fatal(err)
 	}
 	for key, expected := range map[string]string{
-		realKey:    "[{default tomato} {gemini-small gemini} {groq-large groq} {support-chat tomato}]",
+		realKey:    "[{default tomato} {gemini-small gemini} {groq-large groq} {own-server own-server} {support-chat tomato}]",
 		personsKey: "[{default tomato} {gemini-small gemini} {groq-large groq} {mock-a-ok mock-a} {test tomato}]",
 	} {
 		if got := fmt.Sprint(settings.ChoicesFor(settings.FindKey(key).Team)); got != expected {
@@ -43,7 +43,8 @@ func TestTheProvidersBehindARoute(t *testing.T) {
 		}
 	}
 
-	withoutGroq, err := Prepare(document, func(name string) string { return map[string]string{"GEMINI_API_KEY": "a key"}[name] }, connect)
+	onlyGemini := func(name string) string { return map[string]string{"GEMINI_API_KEY": "a key"}[name] }
+	withoutGroq, err := Prepare(document, Credentials{Getenv: onlyGemini, Box: ourBox()}, connect)
 	if err != nil {
 		t.Fatal(err)
 	}
