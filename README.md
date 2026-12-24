@@ -7,9 +7,9 @@ Tomato has 40 product teams calling five LLM providers directly. The bill is unp
 outage took customer support down for three hours, nobody knows which prompt version is live, and customer
 phone numbers leak into logs. This platform puts one controlled door in front of every provider.
 
-> **Status: the gateway works.** One command starts two gateways, the control plane that gives them teams, keys and models,
-> and a mock LLM provider. Budgets, guardrails, traces and the console are next. This section will carry the live links
-> once they exist.
+> **Status: the gateway works, with budgets, guardrails and a complete record of what was used.** One command starts two
+> gateways, the control plane that gives them teams, keys and models, the ingester that stores usage and traces, and a mock
+> LLM provider. Login and console are next. This section will carry the live links once they exist.
 
 ## What is in it
 
@@ -27,12 +27,21 @@ phone numbers leak into logs. This platform puts one controlled door in front of
 
 | Streams at once | Delay we add, p95 | |
 |---|---|---|
-| **50, for a minute, through the proxy and two gateways** | **3.6 ms** | The goal is less than 50 ms |
-| 500, the same way | 43 ms | 11 and 17 ms in two earlier runs. The gateways use less than half of their CPU |
-| 2,000, the same way | 98 ms | More than two gateways accept. The rest is told at once to come back in a second, and no accepted answer broke |
+| **50, for a minute, through the proxy and two gateways** | **5.7 ms** | The goal is less than 50 ms |
+| 500, the same way | 45 ms | The gateways use less than half of their CPU |
+| 2,000, the same way | 226 ms | More than two gateways accept. Almost half are told at once to come back in a second, and no accepted answer broke |
 
-Everything above the fixed time of the mock provider counts as our delay. All ran on one PC, with every part limited to the cores planned for the launch. Method, limits and trade-offs: [load tests](tests/load/README.md).
+Every request was checked against limits and budgets, searched for personal data and recorded. Everything above the fixed time of the mock provider counts as our delay. All ran on one PC, with every part limited to the cores planned for the launch. Method, limits and trade-offs: [load tests](tests/load/README.md).
 All numbers, with commit and machine: [results](tests/load/results.md).
+
+## What is proven
+
+| Promise | How we know |
+|---|---|
+| A budget holds, also for 50 requests at once through two gateways | [Contract tests](tests/contract/README.md) |
+| No phone number, email, Aadhaar or PAN number reaches a provider, a trace or a log | The same: we read the list of everything the mock provider received |
+| Every answer is billed exactly once, whichever service stops, and even if Redis forgets everything | [Chaos tests](tests/chaos/README.md): the count of the callers is compared with the ledger |
+| The tests would notice a mistake | [Mutation tests](tests/mutation/README.md) break the code in hundreds of small ways |
 
 ## Where to read
 
@@ -100,6 +109,12 @@ from openai import OpenAI
 client = OpenAI(base_url="http://localhost:8090/v1", api_key="tmt_...")
 answer = client.chat.completions.create(model="auto", messages=[{"role": "user", "content": "Hello!"}])
 print(answer.choices[0].message.content)
+```
+
+See who used and spent how much today:
+
+```
+docker compose exec control-plane python -m control_plane.operate report
 ```
 
 Real answers need a free key of at least one provider in `.env`: Groq, Gemini or OpenRouter. The more of them, the more can fail without anybody noticing.
