@@ -39,7 +39,7 @@ HEADING = re.compile(r"^#+ (.+)$", re.MULTILINE)
 TABLE_ROW = re.compile(r"^\| `([a-z_]+)` \| `", re.MULTILINE)
 
 
-# database-v1.md  ->  name "database", version "1"
+# menu-v1.md  ->  name "menu", version "1"
 VERSIONED_NAME = re.compile(r"^(?P<name>.+)-v(?P<version>\d+)\.md$")
 
 # "lab/plan" matches; "gitlab/plan" does not

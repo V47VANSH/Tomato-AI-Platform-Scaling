@@ -1,7 +1,7 @@
 # database
 
 The tables of both databases, the rules that keep teams apart, and the database users. The design, with a picture of the tables:
-[database](../../../../../../docs/database-v1.md).
+[database](../../../../../../docs/database-v2.md).
 
 ```
 uv run --env-file ../.env python -m control_plane.database

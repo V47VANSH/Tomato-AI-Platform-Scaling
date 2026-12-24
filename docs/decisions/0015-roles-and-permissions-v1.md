@@ -54,7 +54,7 @@ it off. A customer's refund is different: the customer asks, and one Manager or 
 - Another team's record returns 404, so its existence is not revealed.
 - Every table that belongs to a team also uses Postgres row-level security, so a forgotten filter returns nothing. With no team set, nothing is returned.
 - Each service has its own database user, limited to its schemas. None can skip those rules.
-- The Platform team's view across teams uses a separate user that has no right to message text or documents. Users and rules: [database](../database-v1.md#keeping-teams-apart).
+- The Platform team's view across teams uses a separate user that has no right to message text or documents. Users and rules: [database](../database-v2.md#keeping-teams-apart).
 
 How a role is found and checked quickly is [0025](0025-fast-access-checks-v1.md).
 

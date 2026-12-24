@@ -1,7 +1,7 @@
 """Start a new version of a design document.
 
 Example:
-    python scripts/new_doc_version.py docs/database-v1.md --what "Added invoices" --why "Finance checks bills"
+    python scripts/new_doc_version.py docs/database-v2.md --what "Added invoices" --why "Finance checks bills"
 
 It does four things:
 1. copies the current version to docs/archive/
@@ -25,7 +25,7 @@ DOCS = REPOSITORY / "docs"
 ARCHIVE = DOCS / "archive"
 CHANGELOG = DOCS / "CHANGELOG.md"
 
-# database-v1.md  ->  name "database", version "1"
+# menu-v1.md  ->  name "menu", version "1"
 VERSIONED_NAME = re.compile(r"^(?P<name>.+)-v(?P<version>\d+)\.md$")
 
 # **Version:** 1
@@ -82,7 +82,7 @@ def list_text_files():
 
 
 def update_references(old_name, new_name):
-    # "database-v1.md" must not match the end of "0023-separate-telemetry-database-v1.md".
+    # "menu-v1.md" must not match the end of "0099-lunch-menu-v1.md".
     whole_name = re.compile(r"(?<![\w-])" + re.escape(old_name))
 
     for path in list_text_files():
@@ -106,13 +106,13 @@ def find_mistake(document):
     if DOCS not in document.parents or ARCHIVE in document.parents:
         return "Only current documents in docs/ get a new version"
     if VERSIONED_NAME.match(document.name) is None:
-        return "The file name must end with its version, such as database-v1.md"
+        return "The file name must end with its version, such as menu-v1.md"
     return None
 
 
 def main():
     parser = argparse.ArgumentParser(description="Start a new version of a design document.")
-    parser.add_argument("document", help="for example docs/database-v1.md")
+    parser.add_argument("document", help="for example docs/database-v2.md")
     parser.add_argument("--what", required=True, help="what changes in this version")
     parser.add_argument("--why", required=True, help="the reason for the change")
     options = parser.parse_args()

@@ -44,7 +44,7 @@ flowchart LR
   MCP --> CP
 ```
 
-Customers see only the support chat; employees see only the console. [Who uses what](product-v1.md) lists every user and the demo.
+Customers see only the support chat; employees see only the console. [Who uses what](../product-v1.md) lists every user and the demo.
 
 Telemetry is its own database. The other Postgres boxes are separate schemas in the main one.
 
@@ -52,7 +52,7 @@ Telemetry is its own database. The other Postgres boxes are separate schemas in 
 
 | Service | Language | Port | Single responsibility | If it stops |
 |---|---|---|---|---|
-| `proxy` | Caddy | 8090 | Share requests between the gateways, and leave out one that is not ready ([ADR 0034](decisions/0034-two-gateways-behind-a-proxy-v1.md)) | Nobody reaches the gateways. A large installation uses the cloud's load balancer instead |
+| `proxy` | Caddy | 8090 | Share requests between the gateways, and leave out one that is not ready ([ADR 0034](../decisions/0034-two-gateways-behind-a-proxy-v1.md)) | Nobody reaches the gateways. A large installation uses the cloud's load balancer instead |
 | `gateway` | Go | 8090, inside the network | Serve LLM requests | At least two copies run, so losing one only breaks its open streams |
 | `ingester` | Go | 8091 (health) | Move usage and traces from Redis to Postgres | Requests continue; the dashboard is late, then catches up |
 | `control-plane` | Python | 8000 | Own all settings and the console's API | Requests continue on the last settings; nothing can be edited |
@@ -120,12 +120,12 @@ What the hot path may touch, and what happens when it is unavailable:
 | Dependency | Time limit | If unavailable |
 |---|---|---|
 | Settings in memory | none | Always present after start-up. Only a key that is not in them asks the control plane, for 2 s at most |
-| Redis admission script | 100 ms | Degraded mode: keep serving with limits counted in memory and a small spending allowance ([ADR 0019](decisions/0019-redis-outage-v1.md)) |
+| Redis admission script | 100 ms | Degraded mode: keep serving with limits counted in memory and a small spending allowance ([ADR 0019](../decisions/0019-redis-outage-v1.md)) |
 | Embedder and cache lookup | 60 ms total | Treated as a miss |
 | Provider | 2 s to connect, 10 s to first token, 60 s for one attempt | Next candidate |
 | All attempts together | None begins later than 30 s after the request arrived | 503 with `Retry-After`. So nobody waits longer than 90 s |
 
-The gateway always asks the provider for a stream, also when the caller wants the whole answer: only a stream shows early that a provider is alive ([ADR 0029](decisions/0029-whole-answers-from-streams-v1.md)).
+The gateway always asks the provider for a stream, also when the caller wants the whole answer: only a stream shows early that a provider is alive ([ADR 0029](../decisions/0029-whole-answers-from-streams-v1.md)).
 
 These are cut-offs for a bad moment, not normal times. In normal running, everything we add together must stay under 50 ms for 95% of requests.
 
@@ -210,7 +210,7 @@ A route holds an ordered list of candidate models and one strategy.
 | Weighted | Random by weight, stable per session; used for A/B tests |
 
 A request can name a route, a model, or neither. A model that is named is asked first, and the team's default route follows if it fails
-([ADR 0032](decisions/0032-named-model-has-a-fallback-v1.md)). A name that nobody has, such as `auto`, means the default route.
+([ADR 0032](../decisions/0032-named-model-has-a-fallback-v1.md)). A name that nobody has, such as `auto`, means the default route.
 
 Candidates that cannot serve the request are removed first: no tool support when `tools` is present, too small a
 context window, or an open breaker.
@@ -220,7 +220,7 @@ context window, or an open breaker.
 | Connection error, 5xx | One retry on the same model after a random 100 to 300 ms, then the next candidate |
 | Any timeout | Next candidate immediately. The caller has waited enough, and the model would probably be slow again |
 | 429 | Next candidate immediately; that model rests for the provider's `Retry-After`, 5 minutes at most. It does not count as a failure |
-| Other 4xx | Next candidate only if the fault is ours, such as a bad provider key. The caller's own mistakes are returned as they are. The words count as well as the status: Gemini answers a wrong key with 400 ([ADR 0030](decisions/0030-judging-provider-failures-v1.md)) |
+| Other 4xx | Next candidate only if the fault is ours, such as a bad provider key. The caller's own mistakes are returned as they are. The words count as well as the status: Gemini answers a wrong key with 400 ([ADR 0030](../decisions/0030-judging-provider-failures-v1.md)) |
 | Failure after streaming started | A caller who wants the whole answer has seen nothing, so the next candidate is asked. Otherwise an error event ends the stream. Switching models mid-sentence would mix two answers |
 
 ```mermaid
@@ -234,17 +234,17 @@ stateDiagram-v2
 
 There is one breaker per provider model. When it opens in one gateway, that gateway tells the others through Redis, and they open theirs for the same time. The chaos header fails the named provider before any network call. Those
 failures count towards a separate breaker for the calling key, so a test can watch a breaker open without taking the
-provider away from other teams. See [ADR 0008](decisions/0008-circuit-breaker-and-chaos-v1.md).
+provider away from other teams. See [ADR 0008](../decisions/0008-circuit-breaker-and-chaos-v1.md).
 
 ### Budgets and limits
 
 One Redis script does both checks in one round trip, so two simultaneous requests cannot both take the last slot. The
 real cost replaces the estimate afterwards. Money is a whole number of micro-rupees (₹1 = 1,000,000), because one short
-request can cost less than one paisa. See [ADR 0006](decisions/0006-money-and-budgets-v1.md).
+request can cost less than one paisa. See [ADR 0006](../decisions/0006-money-and-budgets-v1.md).
 
 ### Overload and fairness
 
-- Each gateway accepts a fixed number of requests at once: 500 on 2 cores, [measured](../tests/load/README.md). Beyond that it answers 503 with `Retry-After` immediately,
+- Each gateway accepts a fixed number of requests at once: 500 on 2 cores, [measured](../../tests/load/README.md). Beyond that it answers 503 with `Retry-After` immediately,
   because a quick refusal is better than a timeout for everyone.
 - Each team may use at most a share of that number, so one team's runaway loop cannot starve the other 39.
 - Live requests go first. Evals and shadow traffic use only quota that live traffic leaves free.
@@ -263,7 +263,7 @@ The cache is off until a team turns it on; only teams made by the test hook star
 5. It has not expired.
 
 Never cached: agents, routes marked as personal such as refunds and orders, requests with tools or tool results, explicit temperature above 0.3, anything where PII was found, chaos
-requests, and answers that were cut off or failed. See [ADR 0009](decisions/0009-semantic-cache-safety-v1.md).
+requests, and answers that were cut off or failed. See [ADR 0009](../decisions/0009-semantic-cache-safety-v1.md).
 
 ### Guardrails
 
@@ -279,7 +279,7 @@ any other team, so its cost and latency numbers are the real ones.
 
 ### Settings refresh
 
-The gateway loads a full snapshot at start and keeps it in memory. **The database gives all settings one version**, which changes with every change to any of them ([ADR 0031](decisions/0031-one-settings-version-v1.md)).
+The gateway loads a full snapshot at start and keeps it in memory. **The database gives all settings one version**, which changes with every change to any of them ([ADR 0031](../decisions/0031-one-settings-version-v1.md)).
 A gateway only ever asks "is there something newer than what I have?", and does so
 
 - when Redis says so. The control plane looks at the version twice a second and sends a message
@@ -287,13 +287,13 @@ A gateway only ever asks "is there something newer than what I have?", and does 
 - when a caller brings a key it does not know, before that key is refused. So a key works in the same second it is created. If the question fails, the answer is 503 and never "wrong key"
 
 For a start while the control plane is down, there is a copy in Redis and one on each gateway's disk. Both are sealed, so that nobody can read them or add a key
-([ADR 0033](decisions/0033-copies-of-the-settings-v1.md)). See also [ADR 0012](decisions/0012-settings-refresh-v1.md).
+([ADR 0033](../decisions/0033-copies-of-the-settings-v1.md)). See also [ADR 0012](../decisions/0012-settings-refresh-v1.md).
 
 ### Custom models and MCP
 
 A custom model is stored as a provider with `is_custom` set, and uses the same adapter and pipeline as the built-in ones.
 MCP traffic goes through its own service, so a slow tool can never slow an LLM request.
-See [ADR 0011](decisions/0011-custom-models-and-mcp-v1.md).
+See [ADR 0011](../decisions/0011-custom-models-and-mcp-v1.md).
 
 ### Agents and knowledge
 
@@ -318,15 +318,15 @@ sequenceDiagram
   A-->>C: Refund made
 ```
 
-See [ADR 0017](decisions/0017-managed-knowledge-v1.md) and [ADR 0018](decisions/0018-agents-and-approvals-v1.md).
+See [ADR 0017](../decisions/0017-managed-knowledge-v1.md) and [ADR 0018](../decisions/0018-agents-and-approvals-v1.md).
 
 ## Console pages
 
-For employees only. The customer chat is not one of them ([ADR 0027](decisions/0027-customers-and-employees-v1.md)).
+For employees only. The customer chat is not one of them ([ADR 0027](../decisions/0027-customers-and-employees-v1.md)).
 
 | Group | Page | Purpose |
 |---|---|---|
-| Observe | Executive summary | Value, spend against budget, cost per resolved case, incidents ([metrics](operations-v1.md#metrics)) |
+| Observe | Executive summary | Value, spend against budget, cost per resolved case, incidents ([metrics](../operations-v1.md#metrics)) |
 | | Overview | p50, p95, p99, error rate, spend by team, hit rate |
 | | Traces | Search requests; open one to see every attempt |
 | | Provider health | Breaker states, recent failures, quota used |
@@ -362,9 +362,9 @@ knowledge they may use.
 | Admin | Also manage people, keys and roles |
 
 Custom roles can be made in the console. The built-in **Platform team** uses the same four roles and runs providers and all teams.
-It sets each team's budget cap. An employee cannot approve their own request, such as a bigger cap. Details: [ADR 0015](decisions/0015-roles-and-permissions-v1.md).
+It sets each team's budget cap. An employee cannot approve their own request, such as a bigger cap. Details: [ADR 0015](../decisions/0015-roles-and-permissions-v1.md).
 
-These callers are kept apart ([ADR 0024](decisions/0024-identities-and-audit-v1.md)):
+These callers are kept apart ([ADR 0024](../decisions/0024-identities-and-audit-v1.md)):
 
 | Caller | Proves identity with | Checked by |
 |---|---|---|
@@ -391,7 +391,7 @@ flowchart LR
 ```
 
 The whole check uses memory only, so it adds no waiting and works while the database is down. A revoked key or changed role takes effect
-within a second normally and ten at most. Details: [ADR 0025](decisions/0025-fast-access-checks-v1.md).
+within a second normally and ten at most. Details: [ADR 0025](../decisions/0025-fast-access-checks-v1.md).
 
 ## Records we keep
 
@@ -403,13 +403,13 @@ within a second normally and ten at most. Details: [ADR 0025](decisions/0025-fas
 | Service log | Why did our code fail? |
 
 The audit log can only be added to, and an entry is saved together with the change it describes. One id joins the records, and none ever holds a key or unredacted personal data. Details:
-[ADR 0026](decisions/0026-logging-and-tracking-v1.md).
+[ADR 0026](../decisions/0026-logging-and-tracking-v1.md).
 
 ## Security
 
 - API keys are stored as SHA-256 hashes and shown once. They are long random values, so a slow password hash adds nothing.
 - A key works only for the uses it was made for, such as LLM requests or spend reports.
-- Each service has its own database user, and the database itself keeps teams apart ([how](database-v1.md#keeping-teams-apart)).
+- Each service has its own database user, and the database itself keeps teams apart ([how](../database-v2.md#keeping-teams-apart)).
 - Provider and MCP credentials are encrypted with AES-GCM; the encryption key exists only in the environment.
 - Custom model and MCP addresses are checked against private and cloud-metadata network ranges when saved and when
   connecting. Local addresses need an explicit development flag.
@@ -417,13 +417,13 @@ The audit log can only be added to, and an entry is saved together with the chan
   plane checks every token and then looks up the user's roles in our own database.
 - Evaluators get an ordinary account with the Viewer role in the Platform team.
 - The test hooks can create teams without a login, as the contract requires. The gateway receives them and the control plane creates the team.
-  They are off by default, and limited while on ([ADR 0028](decisions/0028-test-hooks-v1.md)).
+  They are off by default, and limited while on ([ADR 0028](../decisions/0028-test-hooks-v1.md)).
 - The control plane's internal addresses are on a port that is never published. Each service has its own token and a list of what it may call.
 
 ## Scale and failure
 
 Targets, the capacity plan, behaviour in each outage and what breaks first at 10 times the traffic are in
-[operations](operations-v1.md).
+[operations](../operations-v1.md).
 
 ## Glossary
 

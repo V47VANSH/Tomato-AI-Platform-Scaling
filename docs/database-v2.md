@@ -1,6 +1,6 @@
 # Database design
 
-**Version:** 1
+**Version:** 2
 
 Two Postgres 17 databases: `tomato` for everything the business depends on, and `tomato_telemetry` for traces
 ([why](decisions/0023-separate-telemetry-database-v1.md)). They are divided into eight schemas, and pgvector is used in the first. A schema has exactly one service that
@@ -55,7 +55,7 @@ The application filters by team. The database checks again with row-level securi
 | `control_platform` | Control plane, after checking a Platform role | All teams' settings, spend, traces and audit entries. Can change teams, caps, memberships and shared settings. **Has no right to the tables with message text or documents** |
 | `control_snapshot` | Control plane, to prepare the gateway's settings and to find an unknown key | All teams, read only, `control` only |
 | `gateway` | Gateway | `cache` only, one team at a time |
-| `ingester` | Ingester | `billing` and `telemetry`, all teams, because one batch holds many teams. It accepts no calls from outside |
+| `ingester` | Ingester | `billing` and `telemetry`, all teams, because one batch holds many teams. It has no right to any table and only calls a few functions, such as the one that adds usage ([ADR 0038](decisions/0038-records-enter-through-functions-v1.md)). It accepts no calls from outside |
 | `eval_runner` | Eval runner | Prompts, data sets and its own runs, one team at a time |
 | `agent_runtime` | Agent runtime | `knowledge`, `agents` and `demo`. The first two one team at a time |
 
@@ -157,15 +157,16 @@ erDiagram
 | `mcp_grants` | `team_id`, `server_id` | No row means no access for the whole team. `role_tools` divides what is granted |
 | `change_requests` | `id`, `team_id`, `kind` (`release`, `budget_cap`, `tool`, `endpoint`), `proposal` jsonb, `requested_by`, `status`, `decided_by`, `decided_at`, `reason` | A `CHECK` refuses `decided_by` equal to `requested_by`, except for releases in teams that turned approval off |
 | `value_assumptions` | `team_id`, `human_cost_per_case_micro_inr`, `source`, `effective_from`, `entered_by` | The human figure behind "value" reports, with where it came from |
-| `settings_version` | `version` | Increases on every change, so the gateway can tell whether it is current |
+| `settings_version` | `only_row`, `version`, `changed_by` | A single row. Every change to any setting gives it a new random version, so the gateway can tell whether it is current ([ADR 0031](decisions/0031-one-settings-version-v1.md)) |
 
 ## `audit`
 
 | Table | Columns | Notes |
 |---|---|---|
 | `audit_log` | `id`, `team_id` null for platform-wide actions, `written_by`, `actor_kind`, `actor_id`, `on_behalf_of`, `request_id`, `action`, `entity`, `entity_id`, `before` jsonb, `after` jsonb, `outcome`, `source_ip`, `previous_hash`, `row_hash`, `created_at` | One chain of hashes per team, and one for platform-wide actions. Secrets and personal data are removed first |
+| `allowed_actions` | `service`, `kind` | Which kinds of action each database user may record, such as `key` for `key.created` |
 
-No service can write to this table directly. They call one function, `append`, inside the transaction that makes the change. The function
+No service can write to these tables directly. They call one function, `append`, inside the transaction that makes the change. The function
 fills in the time, the hashes and `written_by`, which is the database user that called, so a service cannot sign as another. It also refuses
 actions that are not on that service's list, and a team other than the one the transaction has set ([ADR 0026](decisions/0026-logging-and-tracking-v1.md)).
 
@@ -208,9 +209,9 @@ actions that are not on that service's list, and a team other than the one the t
 | Table | Columns | Notes |
 |---|---|---|
 | `traces` | `request_id`, `session_id`, `parent_request_id`, `team_id`, `api_key_id`, `actor_kind`, `actor_id`, `on_behalf_of`, `agent_id`, `application`, `environment`, `kind` (`live`, `shadow`, `eval`), `route`, `strategy`, `requested_model`, `served_provider`, `served_model`, `prompt_version_id`, `status_code`, `error_code`, `is_stream`, `cache_result`, `fallback_count`, `guardrail_actions` jsonb, token counts, `cost_micro_inr`, `overhead_ms`, `first_token_ms`, `total_ms`, `started_at` | Partitioned by day, kept 90 days. Indexes: `(team_id, started_at)`, `(session_id)`, `(request_id)` |
-| `trace_bodies` | `request_id`, `team_id`, `request_redacted` jsonb, `response_redacted` jsonb, `is_truncated`, `started_at` | Partitioned by day, kept 7 days |
+| `trace_bodies` | `request_id`, `team_id`, `request_redacted` jsonb, `response_redacted` jsonb, `started_at` | Partitioned by day, kept 7 days. A text that was cut says so itself, with `is_cut` in its JSON |
 | `traffic_minute` | `minute`, `team_id`, `route`, `served_model`, `requests`, `errors`, `cache_hits`, `fallbacks`, `latency_counts` bigint[] | Summary for the dashboard |
-| `trace_attempts` | `request_id`, `started_at`, `attempt_no`, `provider`, `model`, `outcome`, `status_code`, `breaker_state`, `is_chaos`, `latency_ms` | Every provider tried, which is how a fallback is shown |
+| `trace_attempts` | `request_id`, `started_at`, `attempt_no`, `team_id`, `provider`, `model`, `outcome`, `status_code`, `breaker_state`, `is_chaos`, `latency_ms` | Every provider tried, which is how a fallback is shown |
 | `feedback` | `request_id` PK, `score`, `comment`, `created_at` | Online quality for A/B tests |
 
 Usage and traces are separate because they need different guarantees. A trace may be dropped under extreme load. A usage
@@ -245,15 +246,21 @@ The unique `idempotency_key` means an agent that repeats itself cannot refund tw
 
 | Key | Type | Purpose | Lifetime |
 |---|---|---|---|
-| `rl:{team}:<key_id>` | sorted set | Requests in the last 60 s | 60 s |
-| `bud:{team}:<period>` | hash | Spent and reserved ₹ and tokens | Period plus 1 day |
-| `resv:{team}:<request_id>` | hash | One open reservation | Swept after 5 min if the gateway crashed |
-| `stream:usage` | stream | Usage to the ingester, never dropped | Removed after it is stored |
-| `stream:traces` | stream | Traces to the ingester, on the queue Redis | Capped by size; the oldest are dropped first and counted |
-| `settings:snapshot` | string | Latest settings, credentials encrypted | Until replaced |
-| `settings:changed`, `breaker:opened` | channel | Tell every gateway to refresh, or to avoid a failing model | none |
+| `tomato:rl:{team}:<key_id>` | sorted set | Requests in the last 60 s | 61 s |
+| `tomato:bud:{team}:<period>` | hash | Spent and reserved ₹ and tokens. The period is a day, a month or `total` | Period plus 1 day; `total` stays |
+| `tomato:bud:test-teams:<day>` | hash | What all teams made by the test hook spend together | Day plus 1 day |
+| `tomato:resv:{team}` | sorted set | The team's open reservations, by the time they end | None |
+| `tomato:resv:{team}:<request_id>` | hash | One open reservation | Swept after 5 min if the gateway crashed |
+| `tomato:resv:{team}:<request_id>:settled` | string | This request is settled, so a second time changes nothing | 1 hour |
+| `tomato:limits:ready` | string | The counters are right. It is missing after Redis has lost its data ([ADR 0039](decisions/0039-what-happens-after-lost-records-v1.md)) | Stays |
+| `tomato:limits:check` | string | A gateway writes it to see whether Redis is back | 1 min |
+| `tomato:stream:usage` | stream | Usage to the ingester, never dropped | Removed after it is stored |
+| `tomato:stream:traces` | stream | Traces to the ingester, on the queue Redis | At most 5,000; the oldest are dropped first and counted |
+| `tomato:stream:refused` | stream | Records that a database will never accept. Somebody has to look at them | The last 10,000 |
+| `tomato:settings` | string | Latest settings, encrypted as a whole | Until replaced |
+| `tomato:settings:changed`, `tomato:model:broken` | channel | Tell every gateway to refresh, or to avoid a failing model | None |
 
-A Redis script can only touch one shard, so splitting Redis would also mean one `stream:usage` per shard. With the single
-Redis we run, one stream is enough.
+A Redis script can only touch one shard, so splitting Redis would also mean one `tomato:stream:usage` and one `tomato:limits:ready` per shard. With
+the single Redis we run, one of each is enough.
 
-If Redis loses its data, the current period's spend is rebuilt from `usage_ledger` before requests are admitted.
+If Redis loses its data, the ingester fills the counters from `usage_ledger` before Redis counts again. Until then each gateway counts alone, within small limits.

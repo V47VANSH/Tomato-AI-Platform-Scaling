@@ -10,4 +10,4 @@ The chat talks to the agent runtime, with a customer pass.
 
 **Must not:** load console code in the chat, hold a control-plane credential in the browser, or be the only place a permission is checked.
 
-Pages: [architecture](../docs/architecture-v2.md#console-pages). Not implemented yet.
+Pages: [architecture](../docs/architecture-v3.md#console-pages). Not implemented yet.
