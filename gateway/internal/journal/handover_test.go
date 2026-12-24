@@ -5,10 +5,12 @@ import (
 	"encoding/json/jsontext"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -249,5 +251,43 @@ func TestTheClientOfTheLedger(t *testing.T) {
 	ingester.Close()
 	if _, err := ledger.Add(t.Context(), usage); err == nil {
 		t.Error("nobody was there, and it was accepted")
+	}
+}
+
+// A gateway hands over a file every five minutes, for months. In the load test its memory rose at the first of them, and
+// ten minutes are too short to see whether it comes back.
+func TestHandingOverLeavesNothingInMemory(t *testing.T) {
+	const (
+		requests   = 2000 // in each file
+		rounds     = 20
+		mostGrowth = 64 << 10 // less than two bytes for each request
+	)
+	ingester := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		_, _ = io.Copy(io.Discard, request.Body)
+		_, _ = io.WriteString(response, `{"new":1}`)
+	}))
+	defer ingester.Close()
+	var lines []string
+	for request := range requests {
+		id := fmt.Sprint("request ", request)
+		lines = append(lines, reserved(id, `{"cost":1}`), paid(id, `{"cost":2}`))
+	}
+	file, ledger := putFile(t, t.TempDir(), "1", 0, lines...), NewLedgerClient(ingester.URL, "token")
+
+	memoryAfter := func(times int) (bytes uint64) {
+		for range times {
+			if added, err := handOver(t.Context(), ledger, file, nil); err != nil || added != requests/records.MostAtOnce {
+				t.Fatalf("%d new, %v", added, err)
+			}
+		}
+		runtime.GC()
+		runtime.GC() // the second one also empties what Go keeps ready for the next use
+		var memory runtime.MemStats
+		runtime.ReadMemStats(&memory)
+		return memory.HeapAlloc
+	}
+	first := memoryAfter(3)
+	if last := memoryAfter(rounds); last > first+mostGrowth {
+		t.Errorf("%d KB became %d KB", first>>10, last>>10)
 	}
 }

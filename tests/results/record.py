@@ -36,6 +36,7 @@ CHECKS = {
         "Do the gateway and the mock provider do what they should, also when many requests come at once?",
         [
             *("docker", "run", "--rm", "-w", "/src/gateway"),
+            *("-e", "GOFLAGS"),  # as it is set outside: "-p=2" tests two packages at once, for a PC with little memory
             *("-v", f"{REPOSITORY.as_posix()}/gateway:/src/gateway:ro"),
             *("-v", f"{REPOSITORY.as_posix()}/contracts:/src/contracts:ro"),
             *("-v", "tomato-go-cache:/root/.cache", "-v", "tomato-go-modules:/go/pkg/mod"),

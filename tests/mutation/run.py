@@ -165,17 +165,28 @@ def run_module(python: str, copy: Path, *command: str) -> subprocess.CompletedPr
 
 def test_go(work: Path) -> list[str]:
     folders = sys.argv[2:] or GO_FOLDERS
+    subprocess.run(["go", "install", GREMLINS], env={**os.environ, "GOBIN": str(work)}, check=True)
+    tool = work / ("gremlins.exe" if os.name == "nt" else "gremlins")
     with ThreadPoolExecutor(COPIES_AT_ONCE) as pool:
-        results = pool.map(lambda folder: test_go_folder(work, folder), folders)
+        results = pool.map(lambda folder: test_go_folder(work, tool, folder), folders)
         return [survivor for survivors in results for survivor in survivors]
 
 
-def test_go_folder(work: Path, folder: str) -> list[str]:
+def test_go_folder(work: Path, tool: Path, folder: str) -> list[str]:
     copy = work / f"go-{folder}"
     copy_repository(copy)
-    command = ["go", "run", GREMLINS, "unleash", "--timeout-coefficient", "10"]
-    command += ["--workers", GO_WORKERS, f"./internal/{folder}"]
-    result = subprocess.run(command, cwd=copy / "gateway", capture_output=True, text=True, encoding="utf-8")
+    command = [str(tool), "unleash", "--timeout-coefficient", "10", "--workers", GO_WORKERS, f"./internal/{folder}"]
+    environment = {
+        **os.environ,
+        # Go keeps every broken version that it has compiled: 13 GB for all folders. So each gets a cache of its own.
+        "GOCACHE": str(copy / "build-cache"),
+        # Go's own folder first, as "go run" does it. A stray quotation mark in PATH hides all that comes after it.
+        "PATH": os.pathsep.join([str(Path(shutil.which("go") or "go").parent), os.environ["PATH"]]),
+    }
+    result = subprocess.run(
+        command, cwd=copy / "gateway", env=environment, capture_output=True, text=True, encoding="utf-8"
+    )
+    shutil.rmtree(copy, ignore_errors=True)
     lines = [line.strip() for line in result.stdout.splitlines()]
     totals = [line for line in lines if line.startswith("Killed:")]
     if not totals:

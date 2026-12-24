@@ -36,7 +36,8 @@ type desk struct {
 func newDesk(t *testing.T) *desk {
 	t.Helper()
 	server := miniredis.RunT(t)
-	client := redis.NewClient(&redis.Options{Addr: server.Addr()})
+	// -1: the library tries again at once. Its pauses would be most of the time of these tests.
+	client := redis.NewClient(&redis.Options{Addr: server.Addr(), MinRetryBackoff: -1, MaxRetryBackoff: -1, DialerRetryTimeout: time.Millisecond})
 	t.Cleanup(func() { _ = client.Close() })
 	desk := &desk{Limits: New(client, 1000*rupee), t: t, redis: server, client: client}
 	desk.now = func() time.Time { return desk.time }
