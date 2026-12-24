@@ -1,4 +1,4 @@
-"""The running service's connections to the main database."""
+"""The running service's connections to its two databases."""
 
 import asyncio
 import logging
@@ -26,28 +26,32 @@ class Database:
     team: AsyncEngine  # control_app: the pages of one team. The row rules limit it to one team at a time
     platform: AsyncEngine  # control_platform: all teams. Only after a check that the caller may do this
     snapshot: AsyncEngine  # control_snapshot: reads all settings, changes nothing
+    telemetry: AsyncEngine  # control_platform again, in the database with the traces of all teams
 
     async def close(self) -> None:
-        for engine in (self.team, self.platform, self.snapshot):
+        for engine in (self.team, self.platform, self.snapshot, self.telemetry):
             await engine.dispose()
 
 
 def connect(settings: Settings) -> Database:
+    main = (settings.database_host, settings.database_port, settings.database_name)
+    telemetry = (
+        settings.telemetry_database_host,
+        settings.telemetry_database_port,
+        settings.telemetry_database_name,
+    )
     return Database(
-        team=create_engine(settings, "control_app", settings.control_app_password),
-        platform=create_engine(settings, "control_platform", settings.control_platform_password),
-        snapshot=create_engine(settings, "control_snapshot", settings.control_snapshot_password),
+        team=create_engine(main, "control_app", settings.control_app_password),
+        platform=create_engine(main, "control_platform", settings.control_platform_password),
+        snapshot=create_engine(main, "control_snapshot", settings.control_snapshot_password),
+        telemetry=create_engine(telemetry, "control_platform", settings.control_platform_password),
     )
 
 
-def create_engine(settings: Settings, user: str, password: SecretStr) -> AsyncEngine:
+def create_engine(place: tuple[str, int, str], user: str, password: SecretStr) -> AsyncEngine:
+    host, port, name = place
     address = URL.create(
-        "postgresql+asyncpg",
-        username=user,
-        password=password.get_secret_value(),
-        host=settings.database_host,
-        port=settings.database_port,
-        database=settings.database_name,
+        "postgresql+asyncpg", username=user, password=password.get_secret_value(), host=host, port=port, database=name
     )
     return create_async_engine(
         address,
@@ -57,7 +61,10 @@ def create_engine(settings: Settings, user: str, password: SecretStr) -> AsyncEn
 
 
 async def is_database_ready(database: Database) -> bool:
-    """Can each of our users reach the database, log in, and find its tables? With no team set this reads no row."""
+    """Can each of our users reach the main database, log in, and find its tables? With no team set this reads no row.
+
+    The other database does not count: without it only reports are missing, and keys and budgets work.
+    """
     try:
         async with asyncio.timeout(READY_TIMEOUT_SECONDS):
             for engine in (database.team, database.platform, database.snapshot):

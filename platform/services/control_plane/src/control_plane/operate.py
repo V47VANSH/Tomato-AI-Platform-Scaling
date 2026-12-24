@@ -1,8 +1,9 @@
-"""Create teams and keys by hand, until the console can do it.
+"""Create teams and keys and see who used what, until the console can do it.
 
     docker compose exec control-plane python -m control_plane.operate create-team support "Customer support"
     docker compose exec control-plane python -m control_plane.operate create-key support --application support-chat
     docker compose exec control-plane python -m control_plane.operate revoke-key support tmt_Zk3v
+    docker compose exec control-plane python -m control_plane.operate report --from 2026-12-01
 
 The new key is printed once and cannot be shown again.
 """
@@ -10,14 +11,17 @@ The new key is printed once and cannot be shown again.
 import argparse
 import asyncio
 import sys
+from datetime import date, datetime
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from control_plane.database.connection import connect
+from control_plane.domain.usage_report import INDIA, as_table
 from control_plane.repositories.audit import Actor
 from control_plane.repositories.teams import find_team
 from control_plane.services.teams import KeyWish, create_application_key, create_team, revoke_key
+from control_plane.services.usage_report import report_usage
 from control_plane.settings import Settings
 
 ACTOR = Actor("service", "operator command")
@@ -49,6 +53,11 @@ def read_arguments(arguments: list[str]) -> argparse.Namespace:
     revoke = commands.add_parser("revoke-key")
     revoke.add_argument("slug")
     revoke.add_argument("prefix", help="the first eight characters of the key")
+
+    today = datetime.now(INDIA).date()
+    report = commands.add_parser("report", help="usage, spend, waiting times and errors of all teams")
+    report.add_argument("--from", dest="first", type=date.fromisoformat, default=today, help="a day. Default: today")
+    report.add_argument("--to", dest="last", type=date.fromisoformat, default=today, help="this day counts too")
     return parser.parse_args(arguments)
 
 
@@ -56,6 +65,8 @@ async def run(wish: argparse.Namespace) -> str:
     """Do one thing in one transaction. A LookupError says why it could not be done."""
     database = connect(Settings())
     try:
+        if wish.command == "report":
+            return as_table(await report_usage(database, wish.first, wish.last))
         async with database.platform.begin() as connection:
             if wish.command == "create-team":
                 return await add_team(connection, wish)

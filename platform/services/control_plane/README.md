@@ -19,7 +19,8 @@ Owns all settings: teams, people, keys, models, routes. So far it has its tables
 | `src/control_plane/domain/catalog.py`, `services/catalog.py`, `repositories/catalog.py` | Read these files, turn dollars into rupees, and add what does not exist yet |
 | `src/control_plane/domain/keys.py`, `services/teams.py`, `repositories/teams.py` | How a key is made; creating teams, giving and revoking keys |
 | `src/control_plane/domain/eval_team.py`, `services/eval_teams.py`, `repositories/eval_teams.py`, `api/eval_hook.py` | The evaluators' test hook: a team without a login, and the limits that fence it in |
-| `src/control_plane/operate.py` | The same from the terminal, until the console can do it |
+| `src/control_plane/domain/usage_report.py`, `services/usage_report.py`, `repositories/usage_report.py` | Who used, spent and waited how much. Money from the ledger, times and errors from the traces |
+| `src/control_plane/operate.py` | Teams, keys and the report from the terminal, until the console can do it |
 | `src/control_plane/repositories/audit.py` | Adds to the audit log, in the same transaction as the change |
 | [`src/control_plane/database/`](src/control_plane/database/README.md) | The tables, the rules that keep teams apart, and the database users |
 
@@ -42,6 +43,7 @@ the tables.
 docker compose exec control-plane python -m control_plane.operate create-team support "Customer support"
 docker compose exec control-plane python -m control_plane.operate create-key support --application support-chat
 docker compose exec control-plane python -m control_plane.operate revoke-key support tmt_Zk3v
+docker compose exec control-plane python -m control_plane.operate report --from 2026-12-01
 ```
 
 A key is printed once and stored only as a hash. A revoked key never works again.
@@ -54,6 +56,7 @@ A key is printed once and stored only as a hash. A revoked key never works again
 | `CONTROL_PLANE_PORT`, `CONTROL_PLANE_INTERNAL_PORT` | `8000`, `8001` |
 | `CONTROL_PLANE_LOG_LEVEL` | `INFO` |
 | `CONTROL_PLANE_DATABASE_HOST`, `_PORT`, `_NAME` | The database of `compose.yaml`: `127.0.0.1`, `5433`, `tomato` |
+| `CONTROL_PLANE_TELEMETRY_DATABASE_HOST`, `_PORT`, `_NAME` | The database with the traces: `127.0.0.1`, `5433`, `tomato_telemetry`. If it is away, only reports are missing |
 | `CONTROL_APP_DB_PASSWORD`, `CONTROL_PLATFORM_DB_PASSWORD`, `CONTROL_SNAPSHOT_DB_PASSWORD` | None. They must be set |
 | `TOMATO_GATEWAY_TOKEN` | None. It must be set, and the gateway needs the same one |
 | `TOMATO_ENCRYPTION_KEY` | None. It must be set, 32 bytes in base64, and the gateway needs the same one |

@@ -52,6 +52,7 @@ PYTHON_TARGETS = {
     f"{CONTROL_PLANE}/settings.py": "services/control_plane/tests/unit",
     f"{CONTROL_PLANE}/domain/catalog.py": "services/control_plane/tests/unit/test_catalog.py",
     f"{CONTROL_PLANE}/domain/eval_team.py": "services/control_plane/tests/unit/test_eval_team.py",
+    f"{CONTROL_PLANE}/domain/usage_report.py": "services/control_plane/tests/unit/test_usage_report.py",
     f"{CONTROL_PLANE}/domain/keys.py": "services/control_plane/tests/unit/test_keys.py",
     f"{CONTROL_PLANE}/domain/sealing.py": "services/control_plane/tests/unit/test_sealing.py",
     f"{CONTROL_PLANE}/services/announcer.py": "services/control_plane/tests/unit/test_announcer.py",

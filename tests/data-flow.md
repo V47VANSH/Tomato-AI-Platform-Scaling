@@ -433,6 +433,15 @@ Tests are in `gateway/internal/ingester/`, with a pretend Redis and a pretend da
 | Its day: today, a week, 90 days, older | What is prepared, saved and dropped | traces: `days_are_prepared_and_old_ones_dropped`, `days_are_prepared_whatever_plan_postgres_chooses`, `old_traces_after_a_long_outage` |
 | The text of question and answer | Its own team, and not the platform | traces: `the_platform_sees_all_traces_and_no_text`, `a_team_sees_only_its_own_traces` |
 
+## The report on usage
+
+`rules` is `test_usage_report.py` in `tests/unit/` of the control plane, `report` the one in `tests/integration/database/`.
+
+| Set | Used | Test |
+|---|---|---|
+| The two days: a moment before the first, its beginning, the end of the last, a moment after | Which records count | rules: `both_days_count_and_begin_in_india`; report: `both_days_count_and_no_other` |
+| A team: with spend and traces, with only one of the two; none at all | Its line, the order, the sum | rules: `the_most_expensive_team_comes_first_and_the_sum_last`, `a_team_that_was_only_refused_is_shown`, `nothing_at_all`; report: `the_ledger_and_the_traces_come_together` |
+
 ## The journal
 
 Tests are in `gateway/internal/journal/journal_test.go`, with real files and a pretend clock.

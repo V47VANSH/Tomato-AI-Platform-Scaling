@@ -209,6 +209,16 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | The gateways' token for the journal is not the one for the control plane | Otherwise the ingester would know a token that can create teams | `.env.example` |
 | Records from the journal go to the ledger and not into the counters | They come five minutes late and are nearly always doubles. Only the ledger can tell | `internal/journal/handover.go` |
 
+## Reports
+
+| Choice | Why | Where |
+|---|---|---|
+| Money comes from the ledger, waiting times and errors from the traces | Traces may be dropped. A bill made of them would be too low | `services/usage_report.py` |
+| A report never reads single requests, only the two summaries | A month is as quick as a day | `repositories/usage_report.py` |
+| Its days are those of India | So are the budgets, and the two must agree | `domain/usage_report.py` |
+| So far it is a command and not an address | Nobody could call the address yet. The console gets it, with its check of who may see which team | `control_plane/operate.py` |
+| The control plane is ready without the database of the traces | Keys, budgets and settings do not need it | `database/connection.py` |
+
 ## Tests and tools
 
 | Choice | Why | Where |

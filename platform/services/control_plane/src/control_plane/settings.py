@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     database_port: int = 5433
     database_name: str = "tomato"
 
+    # The database with the traces. A slow report there cannot disturb the main one.
+    telemetry_database_host: str = "127.0.0.1"
+    telemetry_database_port: int = 5433
+    telemetry_database_name: str = "tomato_telemetry"
+
     # Without a default, so a missing password stops the start and not the first request. SecretStr prints as stars.
     # The names have no prefix, because the command that creates the database users reads the same variables.
     control_app_password: SecretStr = Field(validation_alias="CONTROL_APP_DB_PASSWORD", min_length=1)
