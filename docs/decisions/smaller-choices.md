@@ -52,6 +52,19 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | A gateway gets 105 seconds to stop | Docker cuts after 10 by itself, and an answer may take 90 | `compose.yaml` |
 | The caller's address is the last entry of `X-Forwarded-For`, and only behind our own proxy | Only our proxy writes the last entry. The rest can be invented | `internal/api/test_hooks.go` |
 
+## Guardrails
+
+| Choice | Why | Where |
+|---|---|---|
+| Slow patterns run only where a text has eight digits in one row | All patterns on all text took 4.3 ms for 10 KB, now 0.2 ms | `internal/guardrails/search.go` |
+| Our own small table for unusual digits and spaces, not the library `x/text` | It has no way back to the original text, and we must replace exactly what was written | `internal/guardrails/plain.go` |
+| The same value gets the same placeholder. Another way to write it gets another one | The caller must get back exactly what they wrote | `internal/guardrails/placeholders.go` |
+| A number in the arguments of a tool call becomes a text | `[PHONE_1]` without quotes is no JSON, and the provider would refuse the request | `internal/guardrails/request.go` |
+| Pictures, speech and Google's `thought_signature` are not searched | Changing one letter destroys them | `internal/guardrails/request.go` |
+| The first twelve digits of a card number are hidden as Aadhaar | An exception for cards would have let "1234 5678 9012 2024" through | `internal/guardrails/aadhaar.go` |
+| Three years in a row stay, unless the check digit or a word speaks for Aadhaar | A model cannot compare years that it does not see | `internal/guardrails/aadhaar.go` |
+| A caller who writes `[PHONE_1]` themselves gets their own phone number there | It is their own data, and avoiding it would cost a third search | `internal/guardrails/placeholders.go` |
+
 ## Settings that reach the gateway
 
 | Choice | Why | Where |

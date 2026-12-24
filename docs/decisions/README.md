@@ -61,5 +61,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0033](0033-copies-of-the-settings-v1.md) | How new settings and broken models reach every gateway | Accepted |
 | [0034](0034-two-gateways-behind-a-proxy-v1.md) | Two gateways behind Caddy, on every computer | Accepted |
 | [0035](0035-a-gateway-accepts-what-stays-fast-v1.md) | A gateway accepts only as many requests as stay fast | Accepted |
+| [0036](0036-how-personal-data-is-found-v1.md) | Find personal data with rules inside the gateway | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

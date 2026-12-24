@@ -66,6 +66,23 @@ The most important value: a mistake shows one team another team's data.
 | A number that only looks similar | A log line | redaction: `ordinary_text_is_left_alone` |
 | Any text at all | A log line | `test_redaction_properties.py`: rules checked with invented values |
 
+## Personal data in a request
+
+Tests are in `gateway/internal/guardrails/`.
+
+| Set | Used | Test |
+|---|---|---|
+| Phone, email, Aadhaar, PAN: every way to write them, also with Hindi or wide digits and invisible signs | Finding it | `PersonalDataIsFound` |
+| A number that only looks similar, in 26 ways | It stays | `OrdinaryNumbersStay`, `WhichSignsMayTouchANumber` |
+| A check digit: right, and every single wrong digit | Aadhaar without a word near it | `TheCheckDigit` |
+| A word: near, too far, before, behind, inside another word | Ten or twelve digits that could be anything | `AWordCountsOnlyNearTheNumber`, `PersonalDataIsFound`, `OrdinaryNumbersStay` |
+| In every place of a request: text, part, unknown field, name of a field, tool, schema, arguments | What the provider gets | `PersonalDataIsHiddenEverywhereInARequest` |
+| Recognised in one place only | All other places | `AValueThatIsKnownOnceIsHiddenEverywhere` |
+| In a picture, in speech, in a signature | They stay whole | `WhatMustNotBeTouched` |
+| By the model, in an answer cut at every two places | What the caller gets | `APlaceholderMayBeCutAnywhere`, `TextsThatGrowTogetherAreKeptApart` |
+| By the model, unfinished at the end; the stream breaks | Nothing is lost, an error stays an error | `NothingHeldBackIsLost`, `ABrokenStreamStaysBroken` |
+| By the model, a placeholder that is not ours | It stays | `RestoringLeavesWhatIsNotOurs` |
+
 ## The trace id
 
 | Set | Used | Test |
