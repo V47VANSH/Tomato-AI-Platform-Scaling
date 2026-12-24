@@ -1,0 +1,120 @@
+"""A console to test with: our real API and database, and the pretend login service. Nothing needs a network."""
+
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+
+import httpx2
+from control_plane.apps import Console, create_public_app
+from control_plane.clients.login_service import LoginService
+from control_plane.database.connection import connect
+from control_plane.services.accounts import Accounts
+from control_plane.services.login import Login
+from control_plane.settings import Settings
+from fastapi.testclient import TestClient
+from mock_login.accounts import Account
+from mock_login.app import create_mock_login
+from mock_login.settings import Settings as LoginSettings
+
+from .throwaway_server import Database
+
+PLATFORM = uuid.UUID("00000000-0000-7000-8000-000000000001")
+LOGIN_ADDRESS = "http://login.example"
+FIRST_ADMIN = "first.admin@tomato.example"
+
+
+@dataclass
+class Person:
+    """Somebody who is signed in."""
+
+    id: uuid.UUID
+    email: str
+    headers: dict[str, str]
+
+
+class ConsoleForTests:
+    def __init__(self, client: TestClient, login: TestClient, database: Database) -> None:
+        self.client = client
+        self.login = login  # the pretend login service
+        self.database = database
+
+    def add_person(self, name: str = "asha", team: uuid.UUID | None = None, role: str | uuid.UUID = "Viewer") -> Person:
+        """Somebody with an account in both places. role: a default one by its name, or a custom one by its id."""
+        email = f"{name}-{uuid.uuid4().hex[:8]}@tomato.example"
+        person = self.sign_in_directly(email)
+        with self.database.transaction("control_platform") as platform:
+            platform.execute("INSERT INTO control.users VALUES (%s, %s, %s)", [person.id, email, name.title()])
+        if team is not None:
+            self.add_member(team, person, role)
+        return person
+
+    def add_member(self, team: uuid.UUID, person: Person, role: str | uuid.UUID) -> None:
+        with self.database.transaction("control_platform") as platform:
+            if isinstance(role, str):
+                row = platform.execute(
+                    "SELECT id FROM control.roles WHERE is_default AND name = %s AND team_id IS NOT DISTINCT FROM %s",
+                    [role, team if team == PLATFORM else None],
+                ).fetchone()
+                assert row is not None
+                role = row[0]
+            platform.execute("INSERT INTO control.team_members VALUES (%s, %s, %s)", [team, person.id, role])
+
+    def make_role(self, team: uuid.UUID, *permissions: str) -> uuid.UUID:
+        """A custom role with exactly these rights."""
+        with self.database.transaction("control_platform") as platform:
+            row = platform.execute(
+                "INSERT INTO control.roles (team_id, name) VALUES (%s, %s) RETURNING id", [team, uuid.uuid4().hex]
+            ).fetchone()
+            assert row is not None
+            for permission in permissions:
+                platform.execute("INSERT INTO control.role_permissions VALUES (%s, %s, %s)", [row[0], team, permission])
+        role: uuid.UUID = row[0]
+        return role
+
+    def sign_in_directly(self, email: str) -> Person:
+        """Without a password, because most tests are not about that."""
+        account: Account = self.login.app.state.accounts.add(email, uuid.uuid4().hex)  # type: ignore[attr-defined]
+        token = self.login.app.state.tokens.make(account)  # type: ignore[attr-defined]
+        return Person(account.id, email, {"Authorization": f"Bearer {token}"})
+
+    def sign_in(self, email: str, password: str) -> httpx2.Response:
+        """As the console does it."""
+        return self.login.post(
+            "/auth/v1/token?grant_type=password",
+            json={"email": email, "password": password},
+            headers={"apikey": "pretend-publishable"},
+        )
+
+    def sign_in_with(self, email: str, password: str) -> Person:
+        answer = self.sign_in(email, password)
+        assert answer.status_code == 200, answer.text
+        session = answer.json()
+        headers = {"Authorization": f"Bearer {session['access_token']}"}
+        return Person(uuid.UUID(session["user"]["id"]), email, headers)
+
+    def read_log(self, team: uuid.UUID | None) -> list[tuple[str, str]]:
+        """Who did what, from the audit log of one team, or of the platform."""
+        with self.database.transaction("control_platform") as platform:
+            rows = platform.execute(
+                "SELECT actor_id, action FROM audit.audit_log WHERE team_id IS NOT DISTINCT FROM %s ORDER BY id", [team]
+            ).fetchall()
+        return [(str(row[0]), str(row[1])) for row in rows]
+
+
+@contextmanager
+def run_console(database: Database, settings: Settings, *, sign_up_open: bool = False) -> Iterator[ConsoleForTests]:
+    mock_login = create_mock_login(LoginSettings(SUPABASE_URL=LOGIN_ADDRESS, sign_up_open=sign_up_open))
+    http = httpx2.AsyncClient(transport=httpx2.ASGITransport(app=mock_login), base_url=LOGIN_ADDRESS)
+    service = LoginService(http, "pretend-secret")
+    connections = connect(settings)
+    console = Console(
+        database=connections,
+        login=Login(service, issuer=f"{LOGIN_ADDRESS}/auth/v1"),
+        accounts=Accounts(connections, service, FIRST_ADMIN),
+    )
+    # "with" keeps one event loop for all requests. Connections to the database belong to the loop that opened them.
+    with TestClient(create_public_app(console), raise_server_exceptions=False) as client:
+        yield ConsoleForTests(client, TestClient(mock_login), database)
+        assert client.portal is not None
+        client.portal.call(connections.close)

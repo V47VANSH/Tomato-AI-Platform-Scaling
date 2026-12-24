@@ -123,6 +123,26 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | A team finds a person of another team by the exact email address, and learns only an id | It has to add colleagues without being able to list them | `sql_0007` |
 | A test takes back every migration alone, not only all of them together | After a bad release only the newest one goes back | `test_migrations.py` |
 
+## Login
+
+| Choice | Why | Where |
+|---|---|---|
+| PyJWT checks the tokens, and only two kinds of signature are allowed | A signature is nothing to write oneself. With "any kind", a caller could choose one without a signature | `domain/login_token.py` |
+| The public keys of the login service are kept for ten minutes and read again at most every ten seconds | A withdrawn key must end here too. A token that names an invented key must not make us ask each time | `services/login.py` |
+| "Cannot be checked right now" is 503 and never 401 | A 401 sends people to the login page, which would send them back | `services/login.py` |
+| The role of a person is never read from the token, but from our database at every request | A token lives an hour. A lost role must count at the next click | `api/person_access.py` |
+| Each address of the console names the permission it needs. One without stops the start | A forgotten check opens an address to everybody, and nobody would notice | `api/person_access.py` |
+| One request is one transaction, saved before the answer leaves | A "done" that was not saved is worse than an error | `api/person_access.py` |
+| A team that is not yours gives 404, the same as one that does not exist | Otherwise ids could be tried out | `api/person_access.py` |
+| The platform's people look into a team with an empty list of rights, and only where an address allows it | To run the platform gives no right to change a team | `api/person_access.py` |
+| An admin tells a new colleague a temporary password. No mail is sent | Supabase's own mail sends a few messages an hour, and its links would need a public address of the console | `services/accounts.py` |
+| Until it is changed, a temporary password opens only the page that changes it | The admin knows it as well | `api/person_access.py` |
+| Nobody replaces the password of somebody who may do more on the platform | Whoever sets a password can sign in with it | `services/accounts.py` |
+| The first admin gets in only while the Platform team has none, and only if public sign-up is off | Otherwise a stranger could make an account with that address and own everything | `services/accounts.py` |
+| `httpx2` asks the login service | FastAPI's own tests use it, so it adds no library | `clients/login_service.py` |
+| A pretend login service, started only by its own settings file | Tests need no network and no account, and whoever clones the repository can try the console. Its password is public, so it is not part of the settings for test hooks, which a real deployment may use | `services/mock_login`, `tests/pretend-login.env` |
+| The mistakes planted in the door are written by hand | Each needs a test with a real database, so a tool that tries hundreds would take an hour | `tests/mutation/console_faults.py` |
+
 ## Test hooks
 
 | Choice | Why | Where |

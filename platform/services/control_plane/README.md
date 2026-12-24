@@ -1,6 +1,6 @@
 # control_plane
 
-Owns all settings: teams, people, keys, models, routes. So far it has its tables, and it gives the gateways their settings.
+Owns all settings: teams, people, keys, models, routes. It gives the gateways their settings, and the console its data.
 
 ## Files, in reading order
 
@@ -19,6 +19,11 @@ Owns all settings: teams, people, keys, models, routes. So far it has its tables
 | `src/control_plane/domain/catalog.py`, `services/catalog.py`, `repositories/catalog.py` | Read these files, turn dollars into rupees, and add what does not exist yet |
 | `src/control_plane/domain/keys.py`, `services/teams.py`, `repositories/teams.py` | How a key is made; creating teams, giving and revoking keys |
 | `src/control_plane/domain/permissions.py`, `domain/access.py`, `domain/problems.py` | **May this person do this in this team?** The names of all permissions, the one place that decides, and the reasons for a refusal |
+| `src/control_plane/api/person_access.py`, `repositories/people.py` | **The door of the console's API.** Every address names here what it needs. Opens the transaction in which the database knows who is asking |
+| `src/control_plane/services/login.py`, `domain/login_token.py` | Who is asking? Reads the login token, and keeps the public keys that check it |
+| `src/control_plane/clients/login_service.py` | What we ask Supabase Auth: its keys, new accounts, new passwords |
+| `src/control_plane/services/accounts.py`, `domain/people.py`, `api/me.py`, `api/accounts.py` | The first admin, accounts with a temporary password, disabled ones |
+| `src/control_plane/api/problems.py` | Turns a refusal into an answer with a sentence for people and a word for programs |
 | `src/control_plane/domain/eval_team.py`, `services/eval_teams.py`, `repositories/eval_teams.py`, `api/eval_hook.py` | The evaluators' test hook: a team without a login, and the limits that fence it in |
 | `src/control_plane/domain/usage_report.py`, `services/usage_report.py`, `repositories/usage_report.py` | Who used, spent and waited how much. Money from the ledger, times and errors from the traces |
 | `src/control_plane/operate.py` | Teams, keys and the report from the terminal, until the console can do it |
@@ -32,7 +37,7 @@ The code is in layers: `api` (HTTP) → `services` (one piece of work each) → 
 
 | Port | For | Addresses |
 |---|---|---|
-| 8000 | The console | `/health` |
+| 8000 | The console | `/health`, and everything under `/api`, each address with its own rule |
 | 8001 | Our own services and monitoring. **Never published** ([why](../../../docs/decisions/0028-test-hooks-v1.md)) | `/health`, `/ready`, `/metrics`, `/internal/settings` and `/internal/eval/team` (only the gateway) |
 
 `/health` says that the process runs. `/ready` says that it can do its work: each of its three database users can log in and finds
@@ -62,6 +67,8 @@ A key is printed once and stored only as a hash. A revoked key never works again
 | `TOMATO_GATEWAY_TOKEN` | None. It must be set, and the gateway needs the same one |
 | `TOMATO_ENCRYPTION_KEY` | None. It must be set, 32 bytes in base64, and the gateway needs the same one |
 | `REDIS_LIMITS_URL` | The Redis of `compose.yaml`: `redis://127.0.0.1:6380/0` |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Empty: nobody can sign in, and everything else works. The secret key can manage every account, so only this service has it |
+| `TOMATO_FIRST_ADMIN_EMAIL` | Empty. Whoever signs in with this address becomes the first admin, while there is none |
 | `TOMATO_EVAL_HOOKS`, `TOMATO_EVAL_ROUTE` | `0`: no test hook. The shared route of its teams: `default`. The gateway needs the same two |
 | `CONTROL_PLANE_EVAL_TEAMS_PER_MINUTE`, `_PER_DAY`, `_PER_DAY_IN_TOTAL` | `60` and `300` from one address, `1000` in total |
 | `CONTROL_PLANE_EVAL_DEFAULT_RPM`, `CONTROL_PLANE_EVAL_DEFAULT_BUDGET_INR` | `600`, `100`: what a test team gets if its creator asked for nothing |

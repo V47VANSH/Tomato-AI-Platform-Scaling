@@ -5,6 +5,7 @@ why they do not use the databases of compose.yaml.
 """
 
 import base64
+import os
 import re
 import subprocess
 import time
@@ -13,10 +14,12 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from unittest.mock import patch
 
 import psycopg
 import pytest
 from control_plane.database.users import MAIN, MIGRATOR, SERVICES, Layout, password_variable, prepare_server
+from control_plane.settings import Settings
 from redis import Redis
 from redis.backoff import ConstantBackoff
 from redis.retry import Retry
@@ -61,6 +64,12 @@ def describe_environment(database: Database) -> dict[str, str]:
         "TOMATO_GATEWAY_TOKEN": GATEWAY_TOKEN,
         "TOMATO_ENCRYPTION_KEY": ENCRYPTION_KEY,
     }
+
+
+def make_settings(database: Database) -> Settings:
+    """The same, without touching the environment of the tests."""
+    with patch.dict(os.environ, describe_environment(database)):
+        return Settings()
 
 
 def set_identity(connection: psycopg.Connection, team: uuid.UUID | None, person: uuid.UUID | None = None) -> None:

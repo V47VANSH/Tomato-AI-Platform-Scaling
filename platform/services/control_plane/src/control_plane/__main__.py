@@ -3,20 +3,24 @@
 import asyncio
 import os
 
+import httpx2
 import uvicorn
 from fastapi import FastAPI
 from tomato_common.logs import configure_logs
 from tomato_common.redaction import Redactor, find_secrets
 
 from control_plane.api.service_access import ServiceAccess
-from control_plane.apps import create_internal_app, create_public_app
+from control_plane.apps import Console, create_internal_app, create_public_app
+from control_plane.clients.login_service import LoginService, connect_login_service
 from control_plane.database.connection import Database, connect
 from control_plane.domain.eval_team import EvalLimits
 from control_plane.domain.sealing import read_key
 from control_plane.repositories.settings_in_redis import SettingsInRedis, connect_redis
+from control_plane.services.accounts import Accounts
 from control_plane.services.announcer import Announcer
 from control_plane.services.eval_teams import EvalTeams
 from control_plane.services.gateway_settings import GatewaySettings
+from control_plane.services.login import Login
 from control_plane.settings import Settings
 
 
@@ -37,7 +41,9 @@ async def serve(settings: Settings) -> None:
     gateway_settings = GatewaySettings(database.snapshot)
     sealed_copy = SettingsInRedis(redis, read_key(settings.encryption_key.get_secret_value()))
     access = ServiceAccess({"gateway": settings.gateway_token.get_secret_value()})
-    public = create_server(create_public_app(), settings.host, settings.port)
+    login_connection = connect_login_service(settings.login_address)
+    console = create_console(settings, database, login_connection)
+    public = create_server(create_public_app(console), settings.host, settings.port)
     internal = create_server(
         create_internal_app(database, access, gateway_settings, create_eval_teams(settings, database)),
         settings.host,
@@ -48,8 +54,19 @@ async def serve(settings: Settings) -> None:
         await asyncio.gather(public.serve(), internal.serve())
     finally:
         announcing.cancel()
+        await login_connection.aclose()
         await redis.aclose()
         await database.close()
+
+
+def create_console(settings: Settings, database: Database, http: httpx2.AsyncClient) -> Console:
+    """Without the address of a login service nobody can sign in. The rest of the control plane works all the same."""
+    service = LoginService(http, settings.login_secret_key.get_secret_value()) if settings.login_address else None
+    return Console(
+        database=database,
+        login=Login(service, issuer=f"{settings.login_address}/auth/v1"),
+        accounts=Accounts(database, service, settings.first_admin_email),
+    )
 
 
 def create_eval_teams(settings: Settings, database: Database) -> EvalTeams | None:

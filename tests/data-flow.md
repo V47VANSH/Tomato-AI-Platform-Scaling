@@ -52,6 +52,34 @@ The most important value: a mistake shows one team another team's data.
 | A role that is only called Admin; the shared Admin in the Platform team | Whether they count as one | rights: `an_admin_role_of_their_own_does_not_count`, `only_its_own_admin_role_counts_in_the_platform_team` |
 | Never, or the team is disabled | Whether people can leave | rights: `a_team_that_never_had_an_admin_is_left_alone`, `a_disabled_team_needs_no_admin` |
 
+## A login token
+
+`login` is `test_login.py`, `door` is `test_person_access.py`, `accounts` is `test_accounts.py`.
+
+| Set | Used | Test |
+|---|---|---|
+| By the login service, with either kind of key | Who is asking | login: `a_good_token_says_who_it_is`, `a_key_of_the_other_kind_works_too` |
+| By somebody else: other maker, audience, key, kind of signature; none; ended; from the future; changed; nonsense | The same | login: `a_token_with_one_wrong_claim_is_refused` and the seven tests after it |
+| Its end and beginning, five seconds off | The same | login: `clocks_may_differ_a_little` |
+| Its key: known, new, withdrawn, invented fifty times, with the login service away | Whether we ask the login service | login: "When the login service is asked for its keys", seven tests |
+| Of a person: a member, with the right and without, of another team, of the Platform team, of both | The door of a team | door: "In a team", "The Platform team" |
+| The role, changed or taken away after the login | The next click | door: `a_role_that_changes_counts_at_the_next_click` |
+| The team in the address: disabled, of somebody else, invented | The door | door: `a_disabled_team_is_gone`, `another_team_looks_like_one_that_does_not_exist` |
+| An address without a rule | The start of the service | `test_apps.py`: `an_address_that_forgot_its_rule_stops_the_start` |
+| A change: saved, impossible, broken off while saving | The answer | door: `what_was_not_saved_is_never_called_done` |
+
+## An account
+
+`service` is `test_login_service.py`.
+
+| Set | Used | Test |
+|---|---|---|
+| By the first sign-in: the named address, another one; with an admin already there, or a disabled one; with sign-up open | Whether the Platform team gets its first admin | accounts: the first five tests |
+| By an admin: new, there already, only at the login service, with a mistake in each field | The login service and our table | accounts: `an_address_can_have_only_one_account`, `an_account_that_exists_only_at_the_login_service_is_taken_over`, `a_wish_with_a_mistake_names_the_field`; service: `an_account_that_is_there_already_is_taken_over` |
+| The temporary password | The first click, and nowhere else | accounts: `a_new_account_must_change_its_password_first`, `the_log_says_who_and_never_the_password` |
+| Disabled, by themselves, as the only admin, by somebody who may do less | The next click | accounts: "Forgotten passwords and disabled accounts" |
+| Every wrong answer of the login service, or none | What the person and our log are told | service: `any_other_answer_means_that_it_does_not_work`, `a_broken_connection_means_the_same` |
+
 ## An audit entry
 
 | Set | Used | Test |

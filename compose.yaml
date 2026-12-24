@@ -194,6 +194,10 @@ services:
       REDIS_LIMITS_URL: redis://redis:6379/0
       TOMATO_EVAL_HOOKS: ${TOMATO_EVAL_HOOKS:-0}
       TOMATO_EVAL_ROUTE: ${TOMATO_EVAL_ROUTE:-default}
+      # Who may sign in to the console. Without these nobody can, and everything else works.
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:-}
+      TOMATO_FIRST_ADMIN_EMAIL: ${TOMATO_FIRST_ADMIN_EMAIL:-}
     ports:
       - "127.0.0.1:8000:8000" # 8001 is internal and never published
     depends_on:
@@ -227,6 +231,33 @@ services:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8900/health"]
       interval: 5s
       timeout: 3s
+      retries: 12
+
+  # A pretend Supabase, for tests and for a first look without an account there. Starts only with tests/pretend-login.env,
+  # because everybody can read its password. Never part of a deployment.
+  mock-login:
+    <<: *our-service
+    image: tomato/mock-login
+    profiles: [pretend-login]
+    build:
+      context: platform
+      args:
+        SERVICE: mock-login
+    command: ["python", "-m", "mock_login"]
+    mem_limit: 256m
+    environment:
+      MOCK_LOGIN_HOST: 0.0.0.0
+      MOCK_LOGIN_FIRST_PASSWORD: ${MOCK_LOGIN_FIRST_PASSWORD:-}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:-}
+      TOMATO_FIRST_ADMIN_EMAIL: ${TOMATO_FIRST_ADMIN_EMAIL:-}
+    ports:
+      - "127.0.0.1:8901:8901"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8901/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
       retries: 12
 
 volumes:

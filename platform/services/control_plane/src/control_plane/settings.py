@@ -62,6 +62,16 @@ class Settings(BaseSettings):
     # Seals the copy of the settings in Redis. The gateway opens it with the same key.
     encryption_key: SecretStr = Field(validation_alias="TOMATO_ENCRYPTION_KEY")
 
+    # Who may sign in to the console (docs/decisions/0014). Without these nobody can, and everything else works.
+    login_address: str = Field(default="", validation_alias="SUPABASE_URL")
+    login_secret_key: SecretStr = Field(default=SecretStr(""), validation_alias="SUPABASE_SECRET_KEY")
+    first_admin_email: str = Field(default="", validation_alias="TOMATO_FIRST_ADMIN_EMAIL")
+
+    @field_validator("login_address")
+    @classmethod
+    def without_a_slash_at_the_end(cls, value: str) -> str:
+        return value.rstrip("/")  # it is also part of the name of who made a token, and that must fit exactly
+
     @field_validator("encryption_key")
     @classmethod
     def check_encryption_key(cls, value: SecretStr) -> SecretStr:

@@ -6,8 +6,9 @@ import pytest
 from control_plane.database import migrate, users
 from control_plane.database.migrate import migrate_forwards
 
+from .console import ConsoleForTests, run_console
 from .teams import Team, create_team
-from .throwaway_server import Database, create_database, run_redis, run_server
+from .throwaway_server import Database, create_database, make_settings, run_redis, run_server
 
 
 @pytest.fixture(scope="session")
@@ -46,3 +47,10 @@ def team_a(database: Database) -> Team:
 @pytest.fixture
 def team_b(database: Database) -> Team:
     return create_team(database)
+
+
+@pytest.fixture(scope="session")
+def console(database: Database, telemetry: Database) -> Iterator[ConsoleForTests]:
+    """The console's API. All tests share it, as they share the database."""
+    with run_console(database, make_settings(database)) as console:
+        yield console

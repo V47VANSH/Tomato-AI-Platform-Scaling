@@ -25,6 +25,7 @@ Run it in `platform/`. It does only what is missing, so it is safe to run again.
 | `migrations/versions/sql_0005/` | Only texts may be blocked topics |
 | `migrations/versions/sql_0006/` | The usage ledger, its summary by hour, and the only function that adds to them |
 | `migrations/versions/sql_0007/` | The last admin of a team stays, a revoked key stays revoked, and other rules about rights |
+| `migrations/versions/sql_0008/` | Whether somebody still has the temporary password from an admin |
 | `migrations/telemetry/sql_0001/` | The other database: traces, the texts of questions and answers, and the summary for the dashboard |
 | `migrations/env.py` | Alembic, the tool that remembers which migrations have run, starts here |
 

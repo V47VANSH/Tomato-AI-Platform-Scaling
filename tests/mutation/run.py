@@ -3,6 +3,7 @@
 Run:  python tests/mutation/run.py go         or only some folders: go chat providers
       python tests/mutation/run.py python     or only some files: python settings service_access
       python tests/mutation/run.py sql        needs Docker. Or only some files: sql 0007 snapshot
+      python tests/mutation/run.py console    who gets into the console, and what is saved. Needs Docker as well
       python tests/mutation/run.py lua        the scripts that run inside Redis
 
 A break that no test notices "survives" and is listed. It ends with 1 if there is one that ACCEPTED does not explain.
@@ -20,6 +21,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import console_faults
 import lua_faults
 from sql_faults import FAULTS, Fault
 
@@ -56,6 +58,10 @@ PYTHON_TARGETS = {
     f"{CONTROL_PLANE}/domain/access.py": "services/control_plane/tests/unit/test_access.py",
     f"{CONTROL_PLANE}/domain/keys.py": "services/control_plane/tests/unit/test_keys.py",
     f"{CONTROL_PLANE}/domain/sealing.py": "services/control_plane/tests/unit/test_sealing.py",
+    f"{CONTROL_PLANE}/domain/login_token.py": "services/control_plane/tests/unit/test_login.py",
+    f"{CONTROL_PLANE}/domain/people.py": "services/control_plane/tests/unit/test_login.py",
+    f"{CONTROL_PLANE}/clients/login_service.py": "services/control_plane/tests/unit/test_login_service.py",
+    f"{CONTROL_PLANE}/services/login.py": "services/control_plane/tests/unit/test_login.py",
     f"{CONTROL_PLANE}/services/announcer.py": "services/control_plane/tests/unit/test_announcer.py",
     f"{CONTROL_PLANE}/api/service_access.py": "services/control_plane/tests/unit/test_service_access.py",
 }
@@ -71,6 +77,20 @@ ACCEPTED = {
     "eval_team.py:63 ReplaceComparisonOperator_Eq_LtE: "
     'return f"{address}/{32 if ip_address(address).version <= 4 else 64}"': "there is no IP version below 4",
     "settings.py:66 RemoveDecorator: ": "pydantic makes a class method of a validator by itself",
+    "login_token.py:14 NumberReplacer: "
+    "SECONDS_OF_DIFFERENCE = 11  # our clock and theirs are never exactly the same": "one second more or less",
+    "login_token.py:14 NumberReplacer: "
+    "SECONDS_OF_DIFFERENCE = 9  # our clock and theirs are never exactly the same": "the same",
+    "people.py:11 ReplaceBinaryOperator_Sub_BitXor: "
+    'LETTERS = "".join(sorted(set(string.ascii_letters) ^ set("lIoO")))': "all four are letters, so they go out too",
+    "login.py:57 ReplaceComparisonOperator_Lt_NotEq: if self._read_at != self._asked_at:": (
+        "we never read without asking, so it is never later"
+    ),
+    "login.py:57 ReplaceComparisonOperator_Lt_IsNot: if self._read_at is not self._asked_at:": "the same",
+    "login_service.py:62 ReplaceComparisonOperator_Eq_GtE: if answer.status_code >= 422:": (
+        "every other error was refused one line earlier"
+    ),
+    "login_service.py:38 ReplaceComparisonOperator_NotEq_Lt: if answer.status_code < 422:": "the same",
     "announcer.py:36 NumberReplacer: self._announced_at = 1.0": "the first look always announces",
     "announcer.py:36 NumberReplacer: self._announced_at = -1.0": "the same",
     "usage_report.py:52 ReplaceUnaryOperator_USub_Invert: "
@@ -122,6 +142,7 @@ def copy_repository(target: Path) -> None:
 def use_copy(target: Path) -> dict[str, str]:
     """An environment in which Python takes our code from the copy and not from the repository."""
     sources = [target / "platform/packages/common/src", target / "platform/services/control_plane/src"]
+    sources.append(target / "platform/services/mock_login/src")
     return {
         **os.environ,
         "PYTHONPATH": os.pathsep.join(str(source) for source in sources),
@@ -258,37 +279,60 @@ def describe(file: str, operator: str, line: int, outcome: str, diff: str | None
     return f"{Path(file).name}:{line} {operator.removeprefix('core/')}: {' / '.join(added)}"
 
 
-# SQL: our own list of mistakes.
+# SQL and the console: our own lists of mistakes. Each is tried on a real database, in a container of its own.
+
+DATABASE_TESTS = "services/control_plane/tests/integration/database"
+SQL_TESTS = (
+    "team_isolation",
+    "rights",
+    "audit_log",
+    "settings_version",
+    "snapshot",
+    "eval_hook",
+    "migrations",
+    *RECORDS,
+)
+# Which tests must protect a file of the console. The files that are not here are used by every address.
+EVERY_ADDRESS = ("person_access", "accounts")
+CONSOLE_TESTS: dict[str, tuple[str, ...]] = {}
 
 
 def test_sql(work: Path) -> list[str]:
+    tests = [f"{DATABASE_TESTS}/test_{name}.py" for name in SQL_TESTS]
+    folder = f"{CONTROL_PLANE}/database/migrations/versions"
+    return test_faults(work, "SQL", folder, [(fault, tests) for fault in FAULTS])
+
+
+def test_console(work: Path) -> list[str]:
+    unit = "services/control_plane/tests/integration/test_apps.py"
+    pairs = []
+    for fault in console_faults.FAULTS:
+        names = CONSOLE_TESTS.get(fault.file, EVERY_ADDRESS)
+        pairs.append((fault, [unit, *(f"{DATABASE_TESTS}/test_{name}.py" for name in names)]))
+    return test_faults(work, "console", CONTROL_PLANE, pairs)
+
+
+def test_faults(work: Path, kind: str, folder: str, pairs: list[tuple[Fault, list[str]]]) -> list[str]:
+    """folder: where the file names of the faults begin. Each fault comes with the tests that must notice it."""
     python = install_python(work)
     chosen = sys.argv[2:]
-    faults = [fault for fault in FAULTS if not chosen or any(part in fault.file for part in chosen)]
+    pairs = [pair for pair in pairs if not chosen or any(part in pair[0].file for part in chosen)]
     with ThreadPoolExecutor(COPIES_AT_ONCE) as pool:
-        results = pool.map(lambda pair: test_sql_fault(python, work, *pair), enumerate(faults))
+        results = pool.map(lambda one: test_fault(python, work / str(one[0]), folder, *one[1]), enumerate(pairs))
         survivors = [name for name in results if name]
-    print(f"SQL: {len(faults)} breaks, {len(survivors)} not noticed")
+    print(f"{kind}: {len(pairs)} breaks, {len(survivors)} not noticed")
     return survivors
 
 
-def test_sql_fault(python: str, work: Path, number: int, fault: Fault) -> str | None:
+def test_fault(python: str, copy: Path, folder: str, fault: Fault, tests: list[str]) -> str | None:
     """Return the name of the fault if no test noticed it."""
-    copy = work / f"sql{number}"
     copy_repository(copy)
-    file = copy / "platform" / CONTROL_PLANE / "database/migrations/versions" / fault.file
+    file = copy / "platform" / folder / fault.file
     text = file.read_text(encoding="utf-8")
     if text.count(fault.right) != 1:
         raise SystemExit(f"{fault.name}: {fault.file} no longer contains the text that should be broken")
     file.write_text(text.replace(fault.right, fault.wrong), encoding="utf-8")
 
-    tests = [
-        f"services/control_plane/tests/integration/database/test_{name}.py"
-        for name in (
-            *("team_isolation", "rights", "audit_log", "settings_version", "snapshot", "eval_hook", "migrations"),
-            *RECORDS,
-        )
-    ]
     for _ in range(ATTEMPTS):
         result = run_module(python, copy, "pytest", "-x", "-q", "-p", "no:cacheprovider", "--tb=line", *tests)
         if result.returncode == 0:
@@ -333,7 +377,7 @@ def run_go_tests(copy: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(command, cwd=copy / "gateway", capture_output=True, text=True, encoding="utf-8")
 
 
-KINDS = {"go": test_go, "python": test_python, "sql": test_sql, "lua": test_lua}
+KINDS = {"go": test_go, "python": test_python, "sql": test_sql, "console": test_console, "lua": test_lua}
 
 
 def main() -> int:

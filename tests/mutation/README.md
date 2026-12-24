@@ -6,15 +6,17 @@ Coverage only says that a line ran. These break the code on purpose, one small c
 python tests/mutation/run.py go
 python tests/mutation/run.py python
 python tests/mutation/run.py sql          # or only the mistakes in some files: sql 0007 snapshot
+python tests/mutation/run.py console      # who gets into the console, and what is saved
 python tests/mutation/run.py lua
 ```
 
-Everything happens in a temporary copy. On a PC with 16 GB, Go takes 18 minutes, Python 4, SQL 13 and Lua 3. SQL needs Docker.
+Everything happens in a temporary copy. On a PC with 16 GB, Go takes 18 minutes, Python 4, SQL 13 and Lua 3. SQL and the console need Docker.
 
 | File | Job |
 |---|---|
 | `run.py` | Breaks, tests and reports. `ACCEPTED` lists the breaks that change nothing anybody could notice, each with its reason |
 | `sql_faults.py` | Mistakes in the row rules and the audit log, written by hand, because no tool knows SQL rules |
+| `console_faults.py` | The same for the code behind the console: who gets in, with which rights, and what is saved |
 | `lua_faults.py` | The same for the two scripts in Redis that count requests and money |
 
 The newest results: [summary](../results/summary.md).

@@ -2,9 +2,9 @@ import base64
 
 import pytest
 from control_plane.__main__ import create_server
-from control_plane.apps import create_public_app
 from control_plane.database.connection import connect
 from control_plane.settings import Settings
+from fastapi import FastAPI
 
 
 def test_each_engine_uses_the_settings_and_its_own_limited_user(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -33,7 +33,7 @@ def test_each_engine_uses_the_settings_and_its_own_limited_user(monkeypatch: pyt
 
 
 def test_the_server_says_nothing_about_itself_and_keeps_our_logs() -> None:
-    config = create_server(create_public_app(), "127.0.0.1", 8000).config
+    config = create_server(FastAPI(), "127.0.0.1", 8000).config
 
     assert (config.host, config.port) == ("127.0.0.1", 8000)
     assert (config.log_config, config.access_log, config.server_header) == (None, False, False)

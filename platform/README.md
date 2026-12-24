@@ -7,13 +7,14 @@ One `uv` workspace. Each service is its own package; shared database models live
 | `control_plane` | Settings, console API, migrations. Creates the team when the gateway passes on a [test hook](../docs/decisions/0028-test-hooks-v1.md) |
 | `eval_runner` | Runs prompt and model comparisons through the gateway |
 | `embedder` | Text to vector, on the CPU |
+| `mock_login` | A pretend Supabase for tests. Never part of a deployment |
 | `agent_runtime` | Runs saved agents, indexes and searches knowledge. Holds the refund agent and its mock orders |
 
 **Rule:** no package here calls an LLM provider directly. Everything goes through the gateway with a team key.
 
 Layers inside each package: [architecture](../docs/architecture-v3.md#python-and-console-structure).
 
-**Built so far:** [common](packages/common/README.md) and the frame and tables of the [control plane](services/control_plane/README.md). Read them in that order.
+**Built so far:** [common](packages/common/README.md) the [control plane](services/control_plane/README.md), and the pretend [login service](services/mock_login/README.md). Read them in that order.
 
 ## Rules for the code here
 

@@ -68,7 +68,7 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | 8092, 8093 | Each gateway alone, for tests only |
 | 8000, 8100, 8200, 8300 | Control plane, MCP gateway, agent runtime, embedder |
 | 8001 | Control plane, internal: for our own services and monitoring, never published |
-| 8900, 3000 | Mock provider, console |
+| 8900, 8901, 3000 | Mock provider, pretend login service, console |
 
 ## Commands
 
@@ -76,6 +76,7 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 |---|---|
 | `docker compose up -d --wait` | **Starts everything:** the databases, their tables, and every service built so far |
 | `docker compose up -d --wait --build` | The same after a change to the code |
+| `docker compose --env-file .env --env-file tests/pretend-login.env up -d --wait` | Everything with a [pretend login service](platform/services/mock_login/README.md), so that the console can be tried without an account at Supabase |
 | `docker compose logs -f control-plane` | Follows the log of one service |
 | `python scripts/check_databases.py` | Checks that they have the designed layout |
 | `uv run --env-file ../.env python -m control_plane.database` in `platform/` | Creates the tables and database users, or brings them up to date. The first command does this as well |
@@ -86,7 +87,7 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | [Contract tests](tests/contract/README.md#run-them) | Call the running gateways with the official OpenAI SDK |
 | [Chaos tests](tests/chaos/README.md#run-them) | Stop one service after the other while callers keep asking. About 15 minutes |
 | [Privacy tests](tests/privacy/README.md#run-them) | Send personal data through the platform and search everything it has kept |
-| `python tests/mutation/run.py go`, or `python`, `sql`, `lua` | [Breaks the code on purpose](tests/mutation/README.md) to see whether the tests notice |
+| `python tests/mutation/run.py go`, or `python`, `sql`, `console`, `lua` | [Breaks the code on purpose](tests/mutation/README.md) to see whether the tests notice |
 | `python tests/load/run.py` | [Measures](tests/load/README.md) how much each part can do. About 30 minutes |
 | `python tests/results/record.py` | Runs all other tests and [keeps their complete output](tests/results/README.md). At the end of each stage |
 | `python scripts/record_provider_answers.py` | Records missing [answers of real providers](gateway/internal/providers/testdata/README.md). Uses their free quota |
