@@ -44,6 +44,7 @@ The test levels answer different questions. A lower level never replaces a highe
 | Integration | Do our services work together? | Real Postgres and Redis, mock provider | `platform/*/*/tests/integration`, `gateway/tests` |
 | Mutation | Would our tests notice a mistake? | A copy of the code, broken on purpose | `tests/mutation` |
 | Contract | Would the evaluators' tests pass? | A running deployment and the official OpenAI SDK | `tests/contract` |
+| Topics | How well are blocked topics found: by words, or by a small model? | A measurement, run by hand | [`tests/topics`](topics/README.md) |
 | Chaos | Does it survive failure? | Mock provider told to fail, services stopped | `tests/chaos` |
 | Load | Is it fast enough? | k6 and a mock provider with fixed delay | `tests/load` |
 | Permissions | Can anyone reach what is not theirs? | Generated from the list of roles and actions | `platform/services/*/tests` |

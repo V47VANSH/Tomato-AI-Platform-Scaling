@@ -10,6 +10,7 @@ import (
 )
 
 // FindBlockedTopic returns the first of a team's blocked topics that a user of the request names, or "" if there is none.
+// For common topics, such as politics, related words count as well: "election".
 //
 // Only what users say counts. A team's own instruction "do not talk about politics" must not block every request.
 func FindBlockedTopic(request chat.Request, topics []string) string {
@@ -21,9 +22,17 @@ func FindBlockedTopic(request chat.Request, topics []string) string {
 			continue
 		}
 		words := splitWords(strings.Join(readTexts(message), "\n"))
+		isUsed := map[string]bool{}
+		for _, word := range words {
+			isUsed[word] = true
+		}
 		for _, topic := range topics {
-			if containsWords(words, splitWords(topic)) {
-				return topic
+			for _, wanted := range phrasesOf(topic) {
+				// A topic of signs only, such as "!!!", has no words and would block everything.
+				// The question about the first word is quick, and for nearly all of them its answer is no.
+				if len(wanted) > 0 && isUsed[wanted[0]] && containsWords(words, wanted) {
+					return topic
+				}
 			}
 		}
 	}
@@ -71,9 +80,6 @@ func withoutPlural(word string) string {
 
 // containsWords says whether the wanted words stand in the text next to each other and in this order.
 func containsWords(text, wanted []string) bool {
-	if len(wanted) == 0 {
-		return false // a topic of signs only, such as "!!!", would otherwise block everything
-	}
 	for start := 0; start+len(wanted) <= len(text); start++ {
 		if slices.Equal(text[start:start+len(wanted)], wanted) {
 			return true

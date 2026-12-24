@@ -23,6 +23,7 @@ Checks what goes to a provider and what comes back.
 | File | Job |
 |---|---|
 | `topics.go` | Does a user bring up a topic that the team has blocked? |
+| `related_words.go` | "Election" belongs to politics: lists for 13 common topics |
 | `format.go` | Does an answer follow the JSON schema that the caller sent? |
 | `work_limit.go`, `pattern_limit.go` | How much work and memory a schema may cost |
 
@@ -34,4 +35,4 @@ Checks what goes to a provider and what comes back.
 - **A placeholder can be cut in two by a stream.** The end of a piece waits if it could be the beginning of one of our placeholders, and only then.
 - **`Hidden` must never be logged.** Its `Counts` may.
 
-Why rules and not a model: [ADR 0036](../../../docs/decisions/0036-how-personal-data-is-found-v1.md). Why words first: [ADR 0037](../../../docs/decisions/0037-how-blocked-topics-are-found-v1.md).
+Why rules and not a model: [ADR 0036](../../../docs/decisions/0036-how-personal-data-is-found-v1.md). Why words first: [ADR 0037](../../../docs/decisions/0037-how-blocked-topics-are-found-v1.md). Why lists of related words and no model: [ADR 0040](../../../docs/decisions/0040-related-words-for-common-topics-v1.md).

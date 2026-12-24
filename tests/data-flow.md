@@ -88,6 +88,7 @@ Tests are in `gateway/internal/guardrails/`.
 | Set | Used | Test |
 |---|---|---|
 | By a team: one word, two words, in Hindi, only signs, none | A message of a user | `topics_test.go`: `BlockedTopics`, `ATeamWithoutTopicsBlocksNothing` |
+| A common topic under each of its names, one we have no list for, one in capitals | Its related words; 82 questions about eight topics, 70 harmless ones | `related_words_test.go`: all three |
 | In a message by each of the five roles | Only the user's counts | `OnlyUsersCanBringUpATopic` |
 
 ## A JSON schema of a caller

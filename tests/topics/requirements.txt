@@ -1,0 +1,2 @@
+# What tests/topics/measure.py needs, in exact versions.
+fastembed==0.10.0

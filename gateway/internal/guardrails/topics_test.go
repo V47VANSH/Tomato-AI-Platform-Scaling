@@ -9,14 +9,14 @@ import (
 )
 
 func TestBlockedTopics(t *testing.T) {
-	topics := []string{"politics", "medical advice", "weapon", "चुनाव", "C++", "!!!"}
+	topics := []string{"politics", "medical advice", "weapon", "मौसम", "C++", "!!!"}
 	cases := []struct{ name, content, expected string }{
 		{"the word", `"I like politics"`, "politics"},
 		{"in capitals", `"POLITICS?"`, "politics"},
 		{"the plural", `"which weapons"`, "weapon"},
 		{"two words", `"I need medical advice."`, "medical advice"},
 		{"two words with a dash and a new line", `"medical-\nadvice"`, "medical advice"},
-		{"in Hindi", `"चुनाव कब है?"`, "चुनाव"},
+		{"in Hindi", `"मौसम कैसा है?"`, "मौसम"},
 		{"wide letters", `"ｐｏｌｉｔｉｃｓ"`, "politics"},
 		{"an invisible sign inside", `"poli\u200btics"`, "politics"},
 		{"in a later part", `[{"type":"image_url","image_url":{"url":"x"}},{"type":"text","text":"politics"}]`, "politics"},
@@ -25,10 +25,11 @@ func TestBlockedTopics(t *testing.T) {
 		{"nothing", `"Where is my order?"`, ""},
 		{"empty", `""`, ""},
 		{"no content", `null`, ""},
-		{"inside another word", `"geopolitics and weaponry"`, ""},
+		{"inside another word", `"biopolitics and weaponry"`, ""},
 		{"only one of two words", `"advice about medical bills"`, ""},
 		{"only the beginning", `"medical"`, ""},
-		{"the meaning without the word", `"who should I vote for?"`, ""}, // this needs the embedder
+		{"a related word", `"who should I vote for?"`, "politics"},
+		{"the meaning without any of the words", `"which party will win?"`, ""},
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
