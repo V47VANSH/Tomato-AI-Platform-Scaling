@@ -17,6 +17,7 @@ class Seen:
     """What all callers together saw."""
 
     answers: int = 0
+    tokens: int = 0  # as the callers were told
     failures: list[tuple[float, str]] = field(default_factory=list)  # when, and what
     lock: threading.Lock = field(default_factory=threading.Lock)
 
@@ -24,14 +25,20 @@ class Seen:
         return sum(when > moment for when, _ in self.failures)
 
 
-def ask(client: OpenAI) -> None:
-    """Ask one streamed question. Fails if the answer does not arrive to its end."""
-    stream = client.chat.completions.create(
-        model="auto", messages=[{"role": "user", "content": "Where is my order?"}], stream=True
+def ask(client: OpenAI) -> int:
+    """Ask one streamed question, and return its tokens. Fails if the answer does not arrive to its end."""
+    chunks = list(
+        client.chat.completions.create(
+            model="auto",
+            messages=[{"role": "user", "content": "Where is my order?"}],
+            stream=True,
+            stream_options={"include_usage": True},
+        )
     )
-    endings = [choice.finish_reason for chunk in stream for choice in chunk.choices if choice.finish_reason]
-    if endings != ["stop"]:
+    endings = [choice.finish_reason for chunk in chunks for choice in chunk.choices if choice.finish_reason]
+    if endings != ["stop"] or chunks[-1].usage is None:
         raise OpenAIError(f"the answer has no end: {endings}")
+    return chunks[-1].usage.total_tokens
 
 
 def create_client(key: str) -> OpenAI:
@@ -46,7 +53,7 @@ def callers_who_keep_asking(key: str) -> Iterator[Seen]:
         with create_client(key) as client:
             while not stop.is_set():
                 try:
-                    ask(client)
+                    tokens = ask(client)
                 except OpenAIError as error:
                     with seen.lock:
                         seen.failures.append((time.monotonic(), repr(error)))
@@ -54,6 +61,7 @@ def callers_who_keep_asking(key: str) -> Iterator[Seen]:
                 else:
                     with seen.lock:
                         seen.answers += 1
+                        seen.tokens += tokens
 
     threads = [threading.Thread(target=keep_asking) for _ in range(CALLERS)]
     for thread in threads:

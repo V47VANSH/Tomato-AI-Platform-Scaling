@@ -56,7 +56,7 @@ def test_a_gateway_that_dies_breaks_only_its_open_answers(key: str) -> None:
     assert seen.answers > 100
 
 
-@pytest.mark.parametrize("service", ["control-plane", "postgres", "redis"])
+@pytest.mark.parametrize("service", ["control-plane", "postgres", "redis", "ingester"])
 def test_without_this_service_nobody_notices(key: str, service: str) -> None:
     with callers_who_keep_asking(key) as seen:
         compose("stop", service)
@@ -93,7 +93,8 @@ def test_all_providers_are_away_and_come_back(client: OpenAI) -> None:
     deadline = time.monotonic() + 45  # a breaker may have opened, and waits 30 seconds
     while True:
         try:
-            return ask(client)
+            ask(client)
+            break
         except APIStatusError:
             assert time.monotonic() < deadline
             time.sleep(1)

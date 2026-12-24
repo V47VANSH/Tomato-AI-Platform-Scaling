@@ -1,7 +1,7 @@
 # Load tests: how much, and what runs out first
 
 ```
-python tests/load/run.py                  everything, about 15 minutes
+python tests/load/run.py                  everything, about 30 minutes
 python tests/load/run.py audit            only the tests with this word in their name
 ```
 

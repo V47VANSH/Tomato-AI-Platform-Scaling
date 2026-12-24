@@ -1,6 +1,6 @@
 """Find out how much one copy of each part can do, and what runs out first.
 
-Run:  python tests/load/run.py                      everything, about 15 minutes
+Run:  python tests/load/run.py                      everything, about 30 minutes
       python tests/load/run.py mock-stream audit    only the tests whose name contains one of these words
 
 It starts a separate copy of the platform with fixed limits, sends more and more load to one part at a time, and removes
@@ -39,7 +39,7 @@ COMPOSE = [
 # Cores each service may use. The same numbers as in compose.yaml here.
 CORES = {
     **{"gateway-alone": 2, "gateway-1": 2, "gateway-2": 2, "proxy": 2},
-    **{"mock-provider": 4, "control-plane": 0.5, "postgres": 2},
+    **{"mock-provider": 4, "control-plane": 0.5, "postgres": 2, "redis": 1, "ingester": 1},
 }
 CHAT = "/v1/chat/completions"
 GATEWAY_TOKEN = "local-dev-only-gateway"  # the public one of .env.example
@@ -53,6 +53,7 @@ class LoadTest:
     target: str  # an address, or a file in database/
     callers: list[int]
     user: str = ""  # for the database: who logs in
+    database: str = "tomato"
     known_wait_ms: float = 0  # what the answer takes on purpose. Everything above it is delay
     model: str = "auto"
     stream: bool = True
@@ -105,6 +106,15 @@ TESTS = [
         [50],
         known_wait_ms=MOCK_WAIT_MS,
         seconds=60,
+    ),
+    LoadTest(
+        "ten-minutes",
+        "Does the memory of any part grow while the load stays the same?",
+        "gateway-1",
+        "http://proxy:8090" + CHAT,
+        [50],
+        known_wait_ms=MOCK_WAIT_MS,
+        seconds=600,
     ),
     LoadTest(
         "settings",
@@ -168,6 +178,23 @@ TESTS = [
         [1, 8, 32, 80],
         "control_app",
     ),
+    LoadTest(
+        "add-usage",
+        "Deliveries of 500 usage records to the ledger, from several ingesters at once",
+        "postgres",
+        "add_usage.sql",
+        [1, 2, 4],
+        "ingester",
+    ),
+    LoadTest(
+        "add-traces",
+        "Deliveries of 100 traces to their database",
+        "postgres",
+        "add_traces.sql",
+        [1, 2, 4],
+        "ingester",
+        "tomato_telemetry",
+    ),
 ]
 
 
@@ -205,7 +232,8 @@ def start_platform() -> None:
 
 def create_team() -> str:
     """Return the key of a test team, made as the evaluators make one."""
-    ask = ["wget", "-q", "-O", "-", "--post-data", "{}", "http://127.0.0.1:8090/api/eval/team"]
+    wishes = '{"rpm": 1000000, "budget_inr": 1000000}'  # we measure the hardware, and not the limits of a team
+    ask = ["wget", "-q", "-O", "-", "--post-data", wishes, "http://127.0.0.1:8090/api/eval/team"]
     return str(json.loads(run([*COMPOSE, "exec", "-T", "gateway-1", *ask]))["api_key"])
 
 
@@ -254,7 +282,8 @@ def send_transactions(test: LoadTest, callers: int) -> Sent:
     """The same for the database, with pgbench. It logs the time of every single transaction, and we read them all."""
     pgbench = (
         f"pgbench -n -h postgres -U {test.user} -c {callers} -j {min(callers, 8)} -T {test.seconds}"
-        f" -f /load/database/{test.target} --log --log-prefix=/tmp/times tomato >/tmp/summary && cat /tmp/times.*"
+        f" -f /load/database/{test.target} --log --log-prefix=/tmp/times {test.database} >/tmp/summary"
+        " && cat /tmp/times.*"
     )
     image = run([*COMPOSE, "config", "--images", "postgres"]).split()[0]
     output = run([*prepare_generator("-e", "PGPASSWORD=local-dev-only"), image, "sh", "-c", pgbench])
@@ -323,7 +352,7 @@ def describe_run(commit: str) -> str:
     memory = int(run(["docker", "info", "--format", "{{.MemTotal}}"])) / 1024**3
     return (
         f"Commit `{commit}` on {platform.system()} {platform.release()}, {os.cpu_count()} logical cores, Docker with"
-        f" {memory:.1f} GB. Each step lasted {SECONDS} seconds, and the one of `one-minute` a minute. Limits: "
+        f" {memory:.1f} GB. Each step lasted {SECONDS} seconds, `one-minute` a minute and `ten-minutes` ten. Limits: "
         + ", ".join(f"{service} {cores} cores" for service, cores in CORES.items())
         + "."
     )

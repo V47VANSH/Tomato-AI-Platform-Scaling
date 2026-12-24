@@ -52,7 +52,7 @@ CHECKS = {
     "contract": Check(
         "Does OpenAI's own library work through the proxy and both gateways?",
         [*UV, "tests/contract/requirements.txt", "pytest", "tests/contract"]
-        + ["--tool-model", "mock-a-tool-call", *PYTEST_OPTIONS],
+        + ["--tool-model", "mock-a-tool-call", "--mock", "http://127.0.0.1:8900", *PYTEST_OPTIONS],
         r" PASSED ",
     ),
     "chaos": Check(

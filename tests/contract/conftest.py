@@ -13,6 +13,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     """Add our own options to the pytest command. The defaults fit the gateways of compose.yaml."""
     parser.addoption("--address", default="http://127.0.0.1:8090", help="the service to test, without /v1")
     parser.addoption("--model", default="auto", help="the model for plain and streamed answers")
+    parser.addoption("--mock", default="", help="the mock provider behind the gateways, if there is one")
     parser.addoption("--tool-model", default="auto", help="the model for tool calls")
 
 

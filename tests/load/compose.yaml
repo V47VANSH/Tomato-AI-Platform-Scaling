@@ -10,6 +10,8 @@ services:
     mem_limit: 2g
   redis:
     ports: !reset []
+    cpus: 1
+    mem_limit: 512m
   control-plane:
     ports: !reset []
     cpus: 0.5
@@ -18,6 +20,9 @@ services:
     ports: !reset []
     cpus: 4 # more than it gets elsewhere, so that it is not full before the gateway
     mem_limit: 1g
+  ingester:
+    cpus: 1
+    mem_limit: 512m
   gateway-1: &gateway
     ports: !reset []
     cpus: 2

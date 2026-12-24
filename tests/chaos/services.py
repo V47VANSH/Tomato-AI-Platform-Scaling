@@ -55,8 +55,14 @@ def start_everything() -> None:
     time.sleep(6)
 
 
+def query(database: str, statement: str) -> str:
+    """Ask Postgres as its administrator. One line for each row, with | between the columns."""
+    return compose("exec", "-T", "postgres", "psql", "-U", "tomato", "-d", database, "-tAc", statement).strip()
+
+
 def create_test_team() -> str:
-    """Return the key of a new team, made the way the evaluators do it."""
-    request = urllib.request.Request(DOOR + "/api/eval/team", data=b"{}", method="POST")  # noqa: S310
+    """Return the key of a new team, made the way the evaluators do it. Our callers never reach its limits."""
+    wishes = b'{"rpm": 1000000, "budget_inr": 100000}'
+    request = urllib.request.Request(DOOR + "/api/eval/team", data=wishes, method="POST")  # noqa: S310
     with urllib.request.urlopen(request, timeout=15) as answer:  # noqa: S310
         return str(json.load(answer)["api_key"])
