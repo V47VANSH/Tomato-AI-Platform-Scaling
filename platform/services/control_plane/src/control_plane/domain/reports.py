@@ -6,7 +6,7 @@ from datetime import datetime, time, timedelta
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from control_plane.domain.usage_report import INDIA
 
@@ -44,6 +44,8 @@ def choose_window(span: Span, now: datetime) -> Window:
 class Traffic(BaseModel):
     """From the traces."""
 
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)  # "no value" is written as null
+
     requests: int = 0
     errors: int = 0  # ours and the providers', not a caller's mistakes
     cache_hits: int = 0
@@ -72,7 +74,7 @@ class ModelLine(Numbers):
     model: str | None  # None: nobody answered, or the request was refused
 
 
-class TeamLine(Numbers):
+class TeamNumbers(Numbers):
     team_id: UUID
     team: str
 
@@ -84,7 +86,7 @@ class Overview(BaseModel):
     total: Numbers
     points: list[Point]  # one for each step, also for those in which nothing happened
     models: list[ModelLine]
-    teams: list[TeamLine]  # empty on the page of a single team
+    teams: list[TeamNumbers]  # empty on the page of a single team
 
 
 @dataclass
@@ -109,7 +111,7 @@ def put_together(window: Window, traffic: Sums[Traffic] | None, use: Sums[Use], 
         for name in seen.by_model.keys() | use.by_model.keys()
     ]
     teams = [
-        TeamLine(team_id=team, team=names[team], **both(seen.by_team.get(team), use.by_team.get(team)))
+        TeamNumbers(team_id=team, team=names[team], **both(seen.by_team.get(team), use.by_team.get(team)))
         for team in (seen.by_team.keys() | use.by_team.keys()) & names.keys()
     ]
     return Overview(

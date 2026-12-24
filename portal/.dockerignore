@@ -1,0 +1,10 @@
+# Made by each computer for itself, and files that do not change the console.
+node_modules
+.next
+next-env.d.ts
+*.tsbuildinfo
+e2e
+playwright-report
+test-results
+Dockerfile
+.dockerignore

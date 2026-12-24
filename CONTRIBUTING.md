@@ -90,6 +90,7 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | `python tests/mutation/run.py go`, or `python`, `sql`, `console`, `lua` | [Breaks the code on purpose](tests/mutation/README.md) to see whether the tests notice |
 | `python tests/load/run.py` | [Measures](tests/load/README.md) how much each part can do. About 30 minutes |
 | `python tests/results/record.py` | Runs all other tests and [keeps their complete output](tests/results/README.md). At the end of each stage |
+| `npm run check`, `npm test` and `npm run test:browser` in `portal/` | Checks and tests of the console. More: [portal](portal/README.md#commands) |
 | `python scripts/record_provider_answers.py` | Records missing [answers of real providers](gateway/internal/providers/testdata/README.md). Uses their free quota |
 | `docker compose down` | Stops everything and keeps the data |
 | `docker compose down -v` | Stops them and **deletes the local data** |

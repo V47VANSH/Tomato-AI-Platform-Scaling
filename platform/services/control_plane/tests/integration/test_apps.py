@@ -7,6 +7,7 @@ from control_plane.api.service_access import ServiceAccess
 from control_plane.apps import create_internal_app, create_public_app
 from control_plane.clients.login_service import connect_login_service
 from control_plane.database.connection import Database, connect
+from control_plane.describe_api import FILE, describe
 from control_plane.domain.passes import PassKeys
 from control_plane.services.gateway_settings import GatewaySettings
 from control_plane.settings import Settings
@@ -92,3 +93,7 @@ def test_the_check_sees_every_address_of_the_console(public: TestClient) -> None
     }
     assert len(described) > 40
     assert {(address.method, address.path) for address in list_addresses(app)} == described
+
+
+def test_the_console_knows_the_api_as_it_is() -> None:
+    assert FILE.read_text(encoding="utf-8") == describe(), "please run: uv run python -m control_plane.describe_api"

@@ -78,6 +78,29 @@ jobs:
       - name: Integration tests pass, on a real Postgres
         run: uv run pytest -m integration
 
+  console:
+    name: Console
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: portal
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: portal/package-lock.json
+      - name: Install exactly what package-lock.json says
+        run: npm ci
+      - name: Format, likely mistakes, types, and the client fits the API
+        run: npm run check
+      - name: Unit tests pass
+        run: npm test
+      - name: It can be built
+        run: npm run build
+
   everything:
     name: One command starts everything
     runs-on: ubuntu-latest
@@ -85,10 +108,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: portal/package-lock.json
       - name: Use the example settings
         run: cp .env.example .env
       - name: Start everything
-        run: docker compose --env-file .env --env-file tests/test-hooks.env up --detach --wait
+        run: >
+          docker compose --env-file .env --env-file tests/test-hooks.env --env-file tests/pretend-login.env
+          up --detach --wait
       - name: The databases have the designed layout
         run: python3 scripts/check_databases.py
       - name: The official OpenAI SDK works against the mock provider
@@ -101,6 +131,15 @@ jobs:
         run: >
           uv run --no-project --python 3.13 --with-requirements tests/contract/requirements.txt pytest
           tests/contract --tool-model mock-a-tool-call --mock http://127.0.0.1:8900
+      - name: Install what the browser tests need
+        working-directory: portal
+        run: npm ci
+      - name: Install the browser
+        working-directory: portal
+        run: npx playwright install --with-deps chromium
+      - name: The console works in a real browser
+        working-directory: portal
+        run: npm run test:browser
       - name: Nothing personal is kept on a disk or in a log
         run: uv run --no-project --python 3.13 --with-requirements tests/privacy/requirements.txt pytest tests/privacy
       - name: Callers get answers while services stop

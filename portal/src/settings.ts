@@ -1,0 +1,35 @@
+import "server-only";
+
+/**
+ * Where the other parts are. Only the server side of the console knows it, and it is read when it is needed and not
+ * during the build: the same image runs everywhere.
+ */
+export const settings = {
+  get controlPlane() {
+    return readAddress("CONTROL_PLANE_URL");
+  },
+  get gateway() {
+    return readAddress("GATEWAY_URL");
+  },
+  get loginService() {
+    return readAddress("SUPABASE_URL");
+  },
+  /** False on a computer where nobody has set one up yet, such as right after cloning the repository. */
+  get hasLoginService() {
+    return !!process.env.SUPABASE_URL;
+  },
+  /** Supabase's public key. It says which project we mean, and allows nothing by itself. */
+  get loginKey() {
+    return read("SUPABASE_PUBLISHABLE_KEY");
+  },
+};
+
+function readAddress(name: string): string {
+  return read(name).replace(/\/$/, ""); // "http://control-plane:8000/" and the same without its end mean one thing
+}
+
+function read(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is not set. The file .env.example says what it is.`);
+  return value;
+}

@@ -18,7 +18,7 @@ Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 Credential = Secret[Annotated[str, StringConstraints(max_length=4000, pattern=r"^[!-~]*$")]]
 
 
-class ModelForm(BaseModel):
+class CustomModelForm(BaseModel):
     name: Slug
     base_url: Text
     upstream_name: Text
@@ -49,12 +49,12 @@ def create_router(access: PersonAccess, models: CustomModels) -> APIRouter:
     may_prepare = access.on_platform(Permission.PLATFORM_MODELS_PREPARE)
 
     @router.post("", status_code=201)
-    async def prepare_model(visit: Annotated[Visit, may_prepare], form: ModelForm) -> Created:
+    async def prepare_model(visit: Annotated[Visit, may_prepare], form: CustomModelForm) -> Created:
         """Only the Platform team can use it, until a second person has approved it."""
         return Created(id=await models.prepare(visit, form.read(), form.read_credential()))
 
     @router.put("/{provider_id}", status_code=204)
-    async def change_model(visit: Annotated[Visit, may_prepare], provider_id: UUID, form: ModelForm) -> None:
+    async def change_model(visit: Annotated[Visit, may_prepare], provider_id: UUID, form: CustomModelForm) -> None:
         await models.change(visit, provider_id, form.read(), form.read_credential())
 
     @router.put("/{provider_id}/credential", status_code=204)

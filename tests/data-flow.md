@@ -609,3 +609,18 @@ and `test_hooks_test.go`.
 | The switch: on, off, off in one of the two services | The address exists, or looks like any other that does not | rules: `the_hook_exists_only_when_it_is_switched_on`; hook: `switched_off_there_is_no_such_address`; gateway: `SwitchedOffHooksLookLikeNothing`, `WhatTheEvaluatorIsToldAboutARefusal` |
 | Each answer of the control plane, or none | What the evaluator is told | gateway: `WhatTheEvaluatorIsToldAboutARefusal`, `NoTestTeamWithoutAControlPlane`, `ASilentControlPlaneIsGivenUpAfterTenSeconds` |
 | The names in the list | The chaos header, one after the other | whole gateway: `AnEvaluatorsVisit` |
+
+## A session of the console
+
+`door` is `portal/src/proxy.test.ts`, `browser` is `portal/e2e/sign-in.spec.ts`. The others are beside their file in `portal/src/session`.
+
+| Set | Used | Test |
+|---|---|---|
+| Email and password: right, one of them wrong, an account that does not exist | By the login service | `login-service.test.ts`; browser: `somebody_signs_in`, `a_wrong_password` |
+| Where somebody wanted to go: a page of ours, another website in 6 ways, nothing | After signing in | `doors.test.ts`; browser: `the_page_cannot_be_used` |
+| The cookie: whole, none, nine kinds of nonsense | At every page | `cookie.test.ts`, door: `a_cookie_that_is_no_session` |
+| Its end: 61, 59 and 0 seconds away | Whether it is renewed | `renewal.test.ts`, door: `a_session_that_is_ending`, `asks_for_five_things` |
+| The login service: refuses, asks for patience, is away, answers nonsense | What a person sees | `login-service.test.ts`, door: `somebody_ended`, `while_the_login_service_is_away` |
+| A copy of the cookie after signing out | Whether it can be renewed | browser: `after_signing_out` |
+| A temporary password, a disabled account, an account without a team, another team | The first page | browser: four tests of these names |
+| A refusal of the control plane: each kind, no answer at all, an answer that is not ours | What a page or a form says | `control-plane/answers.test.ts` |

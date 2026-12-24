@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -17,6 +17,8 @@ Only = Literal["errors", "refused", "fallbacks", "cache_hits"]
 
 class TraceLine(BaseModel):
     """One line of the list."""
+
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)  # "no value" is written as null
 
     request_id: UUID
     started_at: datetime

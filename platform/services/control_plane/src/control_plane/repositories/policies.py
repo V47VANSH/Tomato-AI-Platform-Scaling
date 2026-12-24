@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -11,6 +11,8 @@ from control_plane.domain.guardrails import Guardrails
 
 
 class Budget(BaseModel):
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)  # "no value" is written as null
+
     period: Period
     limit_micro_inr: int | None = None  # None: no limit in rupees
     limit_tokens: int | None = None

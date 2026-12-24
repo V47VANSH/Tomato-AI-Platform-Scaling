@@ -368,3 +368,21 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | An image that two services use has one builder: `gateway-1` for the gateways, `prepare-database` for the control plane | When both built it at the same moment, Docker could stop with "already exists". That happened in 1 of 6 builds, and in none of 20 since | `compose.yaml` |
 | Docker never looks for our own images on the internet (`pull_policy: never`) | They exist only where they were built. A new computer asked Docker Hub for `tomato/gateway` before building it, and whoever owns that name there could have sent it any program | `compose.yaml` |
 | Complete output of the test runs is kept in the repository | Anybody can check what a claim rests on, also after CI has deleted its logs | [results](../../tests/results/README.md) |
+
+## The console
+
+| Choice | Why | Where |
+|---|---|---|
+| Three calls to Supabase of our own, not its library | The library is made for browsers that hold the token themselves, and ours must never see it. Signing in, renewing and signing out are 60 lines | `portal/src/session` |
+| Renewed a minute before the end, once for all parts of a page | A page asks for several things at once, and a session can be renewed only once | `renewal.ts` |
+| If the login service is away, the old session is still tried | It may be good for another minute, and nobody is wrong | `proxy.ts` |
+| The console asks again who somebody is at every page | A role that was taken away counts at the next click | `frame.ts` |
+| The sign-in form works without scripts, all others need them | Without its script, a form would write the password into the address | `sign-in/form.tsx` |
+| Only scripts with the number of this one answer run | A script that somebody smuggles into a page does nothing | `safety-headers.ts` |
+| Styles in the page are allowed | Bars need their width. A style cannot load anything from elsewhere, because pictures and fonts have their own rule | `safety-headers.ts` |
+| The description of the API is a file in `contracts/`, and a test compares it with the code | The console's client is made from it. A changed field breaks its build, and not a page that somebody is using | `describe_api.py` |
+| No library for windows, menus and forms | The browser has them: `dialog`, `popover`, `select`. They work with a keyboard and a screen reader, and load nothing | `portal/src/components` |
+| The menu does not load pages in advance | Every page would ask the control plane for ten others | `menu.tsx` |
+| TypeScript 5.9 and not 7 | The checks for likely mistakes and the maker of the client do not work with 7 yet | `portal/package.json` |
+| Browser tests make their own people and teams, and remove them | They can run at the same time, and in the database that somebody works with. The teams stay as teams of a test, because their audit logs cannot be deleted | `portal/e2e/prepare.ts` |
+| `npm run dev` listens on this computer only | By itself it is open to everybody in the same network | `portal/package.json` |

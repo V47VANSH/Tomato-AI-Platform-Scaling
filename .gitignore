@@ -36,6 +36,9 @@ node_modules/
 .next/
 .vercel/
 *.tsbuildinfo
+next-env.d.ts
+/portal/playwright-report/
+/portal/test-results/
 
 # Editors and OS
 .idea/
