@@ -1,6 +1,7 @@
 package config
 
 import (
+	"crypto/ed25519"
 	"time"
 
 	"tomato-ai-platform/gateway/internal/providers"
@@ -15,7 +16,12 @@ type Settings struct {
 	models       map[string]*Model
 	sharedRoutes map[string]*Route
 	keys         map[string]*Key // by the SHA-256 of the key
+	members      map[membership]*Key
+	passKeys     map[string]*PassKey
 }
+
+// membership is a person in a team. The same person can be in several, with another role in each.
+type membership struct{ team, person string }
 
 // Model is one model of one provider.
 type Model struct {
@@ -83,9 +89,11 @@ const (
 	RefusePersonalData PersonalDataMode = "block"
 )
 
-// Key is what we know about an API key. The key itself is nowhere, only its hash.
+// Key is what we know about an API key. The key itself is nowhere, only its hash. It also stands for a person who comes
+// with a pass from the console and has no key.
 type Key struct {
-	ID          string
+	ID          *string // nil: a pass from the console
+	CountsAs    string  // under this name its requests are counted: the id, or the team and the person of a pass
 	Team        *Team
 	OwnerKind   string
 	ActorID     string // the person, or the key itself if a program uses it
@@ -97,12 +105,30 @@ type Key struct {
 	permissions map[string]bool
 }
 
-// OwnedByPerson is the OwnerKind of an employee's own key.
+// OwnedByPerson is the OwnerKind of an employee's own key, and of a pass.
 const OwnedByPerson = "person"
+
+// PassKey checks who signed a pass.
+type PassKey struct{ public ed25519.PublicKey }
+
+// HasSigned says whether the owner of the other half has signed exactly this content.
+func (key *PassKey) HasSigned(content, signature []byte) bool {
+	return ed25519.Verify(key.public, content, signature)
+}
 
 // FindKey returns nil if there is no such key.
 func (settings *Settings) FindKey(hash string) *Key {
 	return settings.keys[hash]
+}
+
+// FindMember returns what this person may do in this team, or nil if they are not in it.
+func (settings *Settings) FindMember(team, person string) *Key {
+	return settings.members[membership{team, person}]
+}
+
+// FindPassKey returns nil if there is no such key.
+func (settings *Settings) FindPassKey(id string) *PassKey {
+	return settings.passKeys[id]
 }
 
 // FindModel returns nil if there is no such model.

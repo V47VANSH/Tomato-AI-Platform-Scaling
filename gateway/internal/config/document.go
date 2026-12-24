@@ -20,6 +20,8 @@ type Document struct {
 	Roles     []RoleDocument     `json:"roles"`
 	Teams     []TeamDocument     `json:"teams"`
 	Keys      []KeyDocument      `json:"keys"`
+	Members   []MemberDocument   `json:"members"`
+	PassKeys  []PassKeyDocument  `json:"pass_keys"`
 }
 
 type ProviderDocument struct {
@@ -93,6 +95,21 @@ type KeyDocument struct {
 	Uses        []string   `json:"uses"`
 	RPMLimit    *int       `json:"rpm_limit"` // requests per minute. nil: no limit
 	ExpiresAt   *time.Time `json:"expires_at"`
+}
+
+// MemberDocument is a person in a team. They need no API key if they come with a pass from the console.
+type MemberDocument struct {
+	TeamID   string `json:"team_id"`
+	PersonID string `json:"person_id"`
+	RoleID   string `json:"role_id"`
+	RPMLimit *int   `json:"rpm_limit"` // as for a key
+}
+
+// PassKeyDocument checks who signed a pass. Everybody may know it: signing needs the other half, which only the control
+// plane has.
+type PassKeyDocument struct {
+	ID        string `json:"id"`
+	PublicKey []byte `json:"public_key"` // in base64
 }
 
 const knownFormat = 1

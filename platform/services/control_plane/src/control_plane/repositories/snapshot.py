@@ -9,6 +9,8 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from control_plane.domain.keys import PER_MINUTE_OF_A_PERSON
+
 READ_VERSION = "SELECT version FROM control.settings_version"
 
 # A custom model that nobody has approved is only for the Platform team, which prepares it.
@@ -98,6 +100,17 @@ WHERE keys.revoked_at IS NULL
 ORDER BY keys.id
 """  # noqa: S608  both parts are written in this file
 
+# Who may ask with a pass from the console, and with which role now.
+MEMBERS = f"""
+WITH usable_teams AS ({TEAMS})
+SELECT members.team_id, members.user_id AS person_id, members.role_id, {PER_MINUTE_OF_A_PERSON} AS rpm_limit
+FROM control.team_members AS members
+JOIN usable_teams ON usable_teams.id = members.team_id
+JOIN control.users AS people ON people.id = members.user_id
+WHERE people.disabled_at IS NULL
+ORDER BY members.team_id, members.user_id
+"""  # noqa: S608  both parts are written in our own files
+
 LISTS = {
     "providers": PROVIDERS,
     "models": USABLE_MODELS,
@@ -105,6 +118,7 @@ LISTS = {
     "roles": ROLES,
     "teams": TEAMS,
     "keys": KEYS,
+    "members": MEMBERS,
 }
 
 

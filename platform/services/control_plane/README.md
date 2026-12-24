@@ -25,6 +25,7 @@ Owns all settings: teams, people, keys, models, routes. It gives the gateways th
 | `src/control_plane/services/accounts.py`, `domain/people.py`, `api/me.py`, `api/accounts.py` | The first admin, accounts with a temporary password, disabled ones |
 | `src/control_plane/services/visit.py` | One request of a signed-in person: who, with which rights, in which transaction, and into which audit log |
 | `src/control_plane/api/team_access.py`, `api/teams.py`, `api/members.py`, `api/keys.py`, `api/policies.py`, `api/routes.py` | **The addresses of one team**, each with its rule. The work is in `services/` under the same names, the SQL in `repositories/` |
+| `src/control_plane/domain/passes.py`, `api/passes.py` | **A pass**: with it somebody in the console asks the gateway for five minutes, without an API key |
 | `src/control_plane/api/change_requests.py`, `services/change_requests.py` | **What nobody may do alone.** Somebody asks for a bigger cap or a custom model, somebody else on the Platform team decides |
 | `src/control_plane/api/custom_models.py`, `services/custom_models.py`, `repositories/custom_models.py` | **Custom models**: prepare one, try it, and ask a second person to open it for all teams |
 | `src/control_plane/domain/addresses.py`, `clients/names.py` | Where a custom model may be. The gateway has the same rule in `internal/providers/addresses.go` |
@@ -75,6 +76,7 @@ A key is printed once and stored only as a hash. A revoked key never works again
 | `CONTROL_APP_DB_PASSWORD`, `CONTROL_PLATFORM_DB_PASSWORD`, `CONTROL_SNAPSHOT_DB_PASSWORD` | None. They must be set |
 | `TOMATO_GATEWAY_TOKEN` | None. It must be set, and the gateway needs the same one |
 | `TOMATO_ENCRYPTION_KEY` | None. It must be set, 32 bytes in base64, and the gateway needs the same one. Two with a comma: the first encrypts |
+| `TOMATO_PASS_SIGNING_KEY` | Empty: no playground. 32 bytes in base64. Two with a comma: the first signs. Gateways get only the public halves |
 | `TOMATO_ALLOW_PRIVATE_URLS` | `0`. With `1`, custom models may be on this computer and in its network. Development only |
 | `REDIS_LIMITS_URL` | The Redis of `compose.yaml`: `redis://127.0.0.1:6380/0` |
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Empty: nobody can sign in, and everything else works. The secret key can manage every account, so only this service has it |

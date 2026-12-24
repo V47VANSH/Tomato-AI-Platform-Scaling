@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"tomato-ai-platform/gateway/internal/chat"
+	"tomato-ai-platform/gateway/internal/config"
 	"tomato-ai-platform/gateway/internal/limits"
 	"tomato-ai-platform/gateway/internal/providers"
 	"tomato-ai-platform/gateway/internal/records"
@@ -28,14 +29,14 @@ func TestTheTraceOfAFallback(t *testing.T) {
 		}
 		answer.Finish(t.Context())
 
-		trace, ok, session := answer.Trace(), 200, "conversation"
+		trace, ok, session, keyID := answer.Trace(), 200, "conversation", "key of team"
 		if question, response := string(trace.Request), string(trace.Response); question != `{"messages":[{"role":"user","content":"Where is my order?"}]}` || response != `{"content":"It is on its way."}` {
 			t.Errorf("the texts are %s and %s", question, response)
 		}
 		trace.Request, trace.Response = nil, nil
 		provider, model := "p-b", "b"
 		expected := records.Trace{
-			Format: 1, RequestID: "request", SessionID: &session, TeamID: "team", KeyID: "key of team", ActorKind: "person", ActorID: "asha",
+			Format: 1, RequestID: "request", SessionID: &session, TeamID: "team", KeyID: &keyID, ActorKind: "person", ActorID: "asha",
 			Application: "support-chat", Environment: "production", Kind: "live", Route: "default", Strategy: "cheapest", RequestedModel: "auto",
 			ServedProvider: &provider, ServedModel: &model, CacheResult: "bypass", FallbackCount: 1,
 			Attempts: []records.Attempt{
@@ -46,6 +47,28 @@ func TestTheTraceOfAFallback(t *testing.T) {
 		}
 		if !reflect.DeepEqual(trace, expected) {
 			t.Errorf("got\n%+v, expected\n%+v", trace, expected)
+		}
+	})
+}
+
+// Somebody asks from the console, with a pass and without a key.
+func TestTheTraceAndTheBillOfAPerson(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		world := newWorld(t)
+		world.expensive()
+		world.document.Members = []config.MemberDocument{{TeamID: "team", PersonID: "asha", RoleID: world.document.Roles[0].ID}}
+		question := world.question("team", "auto")
+		question.Caller.Key = question.Caller.Settings.FindMember("team", "asha")
+		answer, problem := world.ask(question)
+		if problem != nil {
+			t.Fatal(problem)
+		}
+		answer.Finish(t.Context())
+		if trace := answer.Trace(); trace.KeyID != nil || trace.ActorKind != "person" || trace.ActorID != "asha" || trace.Application != "playground" {
+			t.Errorf("the trace says %+v", trace)
+		}
+		if record := world.onlyRecord(); record.KeyID != nil || record.TeamID != "team" || record.Cost == 0 {
+			t.Errorf("the bill says %+v", record)
 		}
 	})
 }

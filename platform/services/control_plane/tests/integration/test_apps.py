@@ -7,6 +7,7 @@ from control_plane.api.service_access import ServiceAccess
 from control_plane.apps import create_internal_app, create_public_app
 from control_plane.clients.login_service import connect_login_service
 from control_plane.database.connection import Database, connect
+from control_plane.domain.passes import PassKeys
 from control_plane.services.gateway_settings import GatewaySettings
 from control_plane.settings import Settings
 from fastapi import APIRouter, FastAPI
@@ -33,7 +34,7 @@ def internal(database: Database) -> TestClient:
 @pytest.fixture
 def public(database: Database) -> TestClient:
     """As it is without the address of a login service."""
-    console = create_console(Settings(), database, connect_login_service(""))
+    console = create_console(Settings(), database, connect_login_service(""), PassKeys(""))
     return TestClient(create_public_app(console), raise_server_exceptions=False)
 
 

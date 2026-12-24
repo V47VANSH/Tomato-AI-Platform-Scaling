@@ -19,6 +19,7 @@ from control_plane.api import (
     keys,
     me,
     members,
+    passes,
     platform_models,
     platform_shared,
     platform_teams,
@@ -33,6 +34,7 @@ from control_plane.api.problems import add_problem_answers
 from control_plane.api.service_access import ServiceAccess
 from control_plane.api.team_access import TeamRules
 from control_plane.database.connection import Database, is_database_ready
+from control_plane.domain.passes import PassKeys
 from control_plane.services.accounts import Accounts
 from control_plane.services.custom_models import CustomModels
 from control_plane.services.eval_teams import EvalTeams
@@ -48,6 +50,7 @@ class Console:
     login: Login
     accounts: Accounts
     custom_models: CustomModels
+    pass_keys: PassKeys
 
 
 def create_public_app(console: Console) -> FastAPI:
@@ -63,6 +66,7 @@ def create_public_app(console: Console) -> FastAPI:
         teams.create_router(rules),
         members.create_router(rules, access),
         keys.create_router(rules),
+        passes.create_router(rules, console.pass_keys),
         policies.create_router(rules),
         routes.create_router(rules),
         change_requests.create_router(rules, access),

@@ -236,6 +236,14 @@ func TestTheLimitsRefuse(t *testing.T) {
 	}
 }
 
+func TestARefusalForAPerson(t *testing.T) {
+	perMinute := 60
+	problem := explainRefusal(&limits.Refusal{Reason: limits.TooManyRequests}, &config.Key{PerMinute: &perMinute})
+	if problem.Message != "You may send 60 requests a minute." {
+		t.Errorf("somebody without a key hears %q", problem.Message)
+	}
+}
+
 func TestWithoutLimitsNobodyIsAnswered(t *testing.T) {
 	world := newWorld(t)
 	world.limiter.isDown = true

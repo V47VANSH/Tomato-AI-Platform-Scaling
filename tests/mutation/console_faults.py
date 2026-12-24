@@ -33,6 +33,8 @@ CUSTOM = "services/custom_models.py"
 CUSTOM_ROWS = "repositories/custom_models.py"
 CUSTOM_PAGES = "api/custom_models.py"
 SNAPSHOT = "repositories/snapshot.py"
+PASSES = "api/passes.py"
+GATEWAY_SETTINGS = "services/gateway_settings.py"
 LOG_ROWS = "repositories/audit_log.py"
 WATCH = "services/audit_watch.py"
 SUMS = "repositories/reports.py"
@@ -840,5 +842,30 @@ FAULTS = [
         ROUTE_ROWS,
         "    AND (providers.is_approved OR cast(:team_id AS uuid) = control.platform_team())\n",
         "    AND (true OR cast(:team_id AS uuid) IS NULL)\n",
+    ),
+    # Passes for the playground
+    Fault(
+        "whoever may look can spend the team's money",
+        PASSES,
+        "rules.may(Permission.DEVELOPMENT_KEYS_CREATE)",
+        "rules.may_look",
+    ),
+    Fault(
+        "somebody who left keeps the playground",
+        SNAPSHOT,
+        "WHERE people.disabled_at IS NULL\nORDER BY members.team_id",
+        "ORDER BY members.team_id",
+    ),
+    Fault(
+        "the people of a disabled team are still told to the gateways, which refuse all settings then",
+        SNAPSHOT,
+        "FROM control.team_members AS members\nJOIN usable_teams ON usable_teams.id = members.team_id",
+        "FROM control.team_members AS members",
+    ),
+    Fault(
+        "gateways do not notice another signing key",
+        GATEWAY_SETTINGS,
+        "return uuid5(version, ",
+        "return version or uuid5(version, ",
     ),
 ]

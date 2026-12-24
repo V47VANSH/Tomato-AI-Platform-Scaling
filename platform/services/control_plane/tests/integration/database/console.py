@@ -12,6 +12,7 @@ from control_plane.apps import Console, create_public_app
 from control_plane.clients.login_service import LoginService
 from control_plane.database.connection import connect
 from control_plane.domain.addresses import NetworkAddress
+from control_plane.domain.passes import PassKeys
 from control_plane.domain.sealing import read_key
 from control_plane.services.accounts import Accounts
 from control_plane.services.custom_models import CustomModels
@@ -153,6 +154,7 @@ def run_console(database: Database, settings: Settings, *, sign_up_open: bool = 
         custom_models=CustomModels(
             read_key(settings.encryption_key.get_secret_value()), look_up, allows_private=settings.allow_private_urls
         ),
+        pass_keys=PassKeys(settings.pass_signing_key.get_secret_value()),
     )
     # "with" keeps one event loop for all requests. Connections to the database belong to the loop that opened them.
     with TestClient(create_public_app(console), raise_server_exceptions=False) as client:

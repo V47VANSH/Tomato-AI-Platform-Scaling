@@ -2,9 +2,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tomato.example/contracts/settings.v1",
   "title": "Settings snapshot v1",
-  "description": "Everything the gateway needs to know about providers, models, routes, teams and keys. The control plane prepares it, and each gateway holds the newest one in memory. What must not be used is left out: switched-off providers and models, disabled teams, revoked and expired keys.",
+  "description": "Everything the gateway needs to know about providers, models, routes, teams, keys and people. The control plane prepares it, and each gateway holds the newest one in memory. What must not be used is left out: switched-off providers and models, disabled teams and people, revoked and expired keys.",
   "type": "object",
-  "required": ["v", "version", "providers", "models", "routes", "roles", "teams", "keys"],
+  "required": ["v", "version", "providers", "models", "routes", "roles", "teams", "keys", "members", "pass_keys"],
   "additionalProperties": false,
   "properties": {
     "v": { "const": 1 },
@@ -150,6 +150,34 @@
           "uses": { "type": "array", "items": { "enum": ["models", "tools", "agents", "customer_passes", "reports"] } },
           "rpm_limit": { "type": ["integer", "null"], "minimum": 1, "description": "Requests in any 60 seconds. Null means no limit" },
           "expires_at": { "type": ["string", "null"], "format": "date-time" }
+        }
+      }
+    },
+    "members": {
+      "type": "array",
+      "description": "Who may ask with a pass from the console, which holds only the person and the team",
+      "items": {
+        "type": "object",
+        "required": ["team_id", "person_id", "role_id", "rpm_limit"],
+        "additionalProperties": false,
+        "properties": {
+          "team_id": { "$ref": "#/$defs/id" },
+          "person_id": { "$ref": "#/$defs/id" },
+          "role_id": { "$ref": "#/$defs/id", "description": "The role that this person has in this team now" },
+          "rpm_limit": { "type": ["integer", "null"], "minimum": 1, "description": "As for a key" }
+        }
+      }
+    },
+    "pass_keys": {
+      "type": "array",
+      "description": "They check who signed a pass. Two while a signing key is replaced. Empty: no pass is accepted",
+      "items": {
+        "type": "object",
+        "required": ["id", "public_key"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[0-9a-f]{8}$", "description": "Every pass names the key that signed it" },
+          "public_key": { "type": "string", "pattern": "^[A-Za-z0-9+/]{43}=$", "description": "Ed25519, 32 bytes in base64" }
         }
       }
     }

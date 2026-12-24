@@ -58,7 +58,7 @@ func (desk *desk) wait(duration time.Duration) {
 
 func pointer[Value any](value Value) *Value { return &value }
 
-func keyOf(team *config.Team) *config.Key { return &config.Key{ID: "key", Team: team} }
+func keyOf(team *config.Team) *config.Key { return &config.Key{CountsAs: "key", Team: team} }
 
 func teamWith(budgets ...config.Budget) *config.Team {
 	return &config.Team{ID: "team", Budgets: budgets}
@@ -159,8 +159,8 @@ func TestALimitThatWasLowered(t *testing.T) {
 func TestKeysHaveTheirOwnMinute(t *testing.T) {
 	desk := newDesk(t)
 	team := teamWith()
-	first := &config.Key{ID: "first", Team: team, PerMinute: pointer(1)}
-	second := &config.Key{ID: "second", Team: team, PerMinute: pointer(1)}
+	first := &config.Key{CountsAs: "first", Team: team, PerMinute: pointer(1)}
+	second := &config.Key{CountsAs: "second", Team: team, PerMinute: pointer(1)}
 	desk.mustAdmit(first, Amount{})
 	desk.mustAdmit(second, Amount{})
 

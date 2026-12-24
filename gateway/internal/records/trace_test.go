@@ -8,9 +8,9 @@ import (
 
 func TestATraceFollowsTheContract(t *testing.T) {
 	const id = "01890a5d-ac96-774b-bcce-b302099a8057"
-	text, status, firstToken := "x", 200, 1.5
+	text, key, status, firstToken := "x", id, 200, 1.5
 	full := Trace{
-		Format: TraceFormat, RequestID: id, SessionID: &text, TeamID: id, KeyID: id, ActorKind: "person", ActorID: id, Application: "x",
+		Format: TraceFormat, RequestID: id, SessionID: &text, TeamID: id, KeyID: &key, ActorKind: "person", ActorID: id, Application: "x",
 		Environment: "production", Kind: "live", Route: "default", Strategy: "direct", RequestedModel: "x", ServedProvider: &text, ServedModel: &text,
 		StatusCode: 200, ErrorCode: &text, IsStream: true, CacheResult: "bypass", FallbackCount: 1,
 		Attempts:   []Attempt{{Number: 1, Provider: "x", Model: "x", Outcome: "caller_left", StatusCode: &status, Breaker: "half_open", LatencyMs: 1}},
@@ -18,7 +18,7 @@ func TestATraceFollowsTheContract(t *testing.T) {
 		OverheadMs: 0.5, FirstTokenMs: &firstToken, TotalMs: 2, Request: []byte(`{}`), Response: []byte(`{}`), StartedAt: time.Now(),
 	}
 	sparse := Trace{
-		Format: TraceFormat, RequestID: id, TeamID: id, KeyID: id, ActorKind: "application", ActorID: id, Environment: "staging", Kind: "live",
+		Format: TraceFormat, RequestID: id, TeamID: id, ActorKind: "application", ActorID: id, Environment: "staging", Kind: "live",
 		Strategy: "cheapest", CacheResult: "bypass", Attempts: []Attempt{}, Guardrails: []Finding{}, Request: []byte(`{}`), StartedAt: time.Now().UTC(),
 	}
 	expectContract(t, "trace.v1.schema.json", map[string]any{"with everything": full, "with the least": sparse})

@@ -30,3 +30,19 @@ func TestTheConnectionOfCustomModels(t *testing.T) {
 		t.Error("the other settings are not the same")
 	}
 }
+
+// The tests with real connections are in tests/providers.
+func TestWhereTheConnectionOfACustomModelLeads(t *testing.T) {
+	for target, expected := range map[string]error{
+		"104.18.7.192:443": nil, "[2606:4700::6812:7c0]:443": nil,
+		"127.0.0.1:443": errNotPublic, "[::1]:443": errNotPublic, "169.254.169.254:80": errNotPublic,
+		"models.example:443": errNotPublic, "": errNotPublic, // Go always gives us a number. If not, we do not trust it
+	} {
+		if got := checkTarget(target, false); got != expected {
+			t.Errorf("%q: %v", target, got)
+		}
+	}
+	if err := checkTarget("127.0.0.1:443", true); err != nil {
+		t.Errorf("with the switch for development: %v", err)
+	}
+}

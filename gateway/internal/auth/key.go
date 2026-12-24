@@ -1,4 +1,5 @@
-// Package auth decides who is calling and whether they may.
+// Package auth decides who is calling and whether they may. This file is about API keys, pass.go about people who come
+// from the console.
 package auth
 
 import (
@@ -17,8 +18,8 @@ import (
 const (
 	useForModels = "models"
 
-	// callWithOwnKey is what a role needs so that a person's own key works. It is the same permission as for making such a
-	// key, so a key stops when its owner could no longer make one.
+	// callWithOwnKey is what a role needs so that a person's own key works, or their pass from the console. It is the same
+	// permission as for making such a key, so a key stops when its owner could no longer make one.
 	callWithOwnKey = "development_keys.create"
 
 	tryAgainSoon = time.Second
@@ -27,9 +28,11 @@ const (
 // keyForm is how every key looks:  tmt_Zk3vQ8dK1mP0aXw7Lr5tYc2uBn9eHs4gJi6oVf-_qEA  (tmt_ and 32 random bytes in base64)
 var keyForm = regexp.MustCompile(`^tmt_[A-Za-z0-9_-]{43}$`)
 
-// Keys is where keys are looked up. *config.Store is one.
-type Keys interface {
+// Known is where we look up who is calling. *config.Store is one.
+type Known interface {
 	FindKey(ctx context.Context, hash string) (*config.Key, *config.Settings, error)
+	FindMember(ctx context.Context, team, person string) (*config.Key, *config.Settings, error)
+	FindPassKey(ctx context.Context, id string) (*config.PassKey, error)
 }
 
 // Caller is who sent a request, and the settings that hold for the whole of this request.
@@ -39,29 +42,51 @@ type Caller struct {
 }
 
 // Check finds the caller of a request by its header "Authorization", and refuses who may not ask a model.
-func Check(ctx context.Context, keys Keys, authorization string, now time.Time) (Caller, *chat.Error) {
-	text, isKey := readKey(authorization)
-	if !isKey {
+func Check(ctx context.Context, known Known, authorization string, now time.Time) (Caller, *chat.Error) {
+	caller, problem := findCaller(ctx, known, readBearer(authorization), now)
+	if problem == nil {
+		problem = mayAskModels(caller.Key)
+	}
+	if problem != nil {
+		return Caller{}, problem
+	}
+	return caller, nil
+}
+
+func findCaller(ctx context.Context, known Known, text string, now time.Time) (Caller, *chat.Error) {
+	switch {
+	case keyForm.MatchString(text):
+		return checkKey(ctx, known, text, now)
+	case passForm.MatchString(text):
+		return checkPass(ctx, known, text, now)
+	default:
 		return Caller{}, chat.InvalidKey() // without asking anybody, so that nonsense costs us nothing
 	}
-	key, settings, err := keys.FindKey(ctx, hashKey(text))
+}
+
+func checkKey(ctx context.Context, known Known, text string, now time.Time) (Caller, *chat.Error) {
+	key, settings, err := known.FindKey(ctx, hashKey(text))
 	if err != nil {
-		slog.Warn("a key could not be checked", "error", err)
-		return Caller{}, chat.Unavailable("The API key could not be checked right now. It may be correct. Please try again.", tryAgainSoon)
+		return Caller{}, cannotCheck(err)
 	}
 	if key == nil || isExpired(key, now) {
 		return Caller{}, chat.InvalidKey()
 	}
-	if problem := mayAskModels(key); problem != nil {
-		return Caller{}, problem
-	}
 	return Caller{Key: key, Settings: settings}, nil
 }
 
-// readKey takes the key out of "Bearer tmt_…". The word before it may be written in any case, as HTTP says.
-func readKey(authorization string) (key string, isKey bool) {
-	scheme, key, _ := strings.Cut(authorization, " ")
-	return key, strings.EqualFold(scheme, "Bearer") && keyForm.MatchString(key)
+func cannotCheck(err error) *chat.Error {
+	slog.Warn("a key could not be checked", "error", err)
+	return chat.Unavailable("The API key could not be checked right now. It may be correct. Please try again.", tryAgainSoon)
+}
+
+// readBearer returns what follows the word "Bearer", which may be written in any case, as HTTP says.
+func readBearer(authorization string) string {
+	scheme, text, _ := strings.Cut(authorization, " ")
+	if !strings.EqualFold(scheme, "Bearer") {
+		return ""
+	}
+	return text
 }
 
 // hashKey is one-way. Whoever reads our settings learns no key. A slow hash, as for passwords, is not needed: nobody can
@@ -81,7 +106,7 @@ func mayAskModels(key *config.Key) *chat.Error {
 		return chat.PermissionDenied("This API key was not made for LLM requests.")
 	}
 	if key.OwnerKind == config.OwnedByPerson && !key.Allows(callWithOwnKey) {
-		return chat.PermissionDenied("Your role in this team does not allow LLM requests with a key of your own.")
+		return chat.PermissionDenied("Your role in this team does not allow LLM requests of your own.")
 	}
 	return nil
 }

@@ -19,7 +19,11 @@ const microRupeesPerRupee = 1_000_000
 func explainRefusal(refusal *limits.Refusal, key *config.Key) *chat.Error {
 	switch {
 	case refusal.Reason == limits.TooManyRequests:
-		return chat.TooManyRequests(fmt.Sprintf("This API key may send %d requests a minute.", *key.PerMinute), refusal.RetryAfter)
+		who := "This API key"
+		if key.ID == nil {
+			who = "You" // came with a pass from the console
+		}
+		return chat.TooManyRequests(fmt.Sprintf("%s may send %d requests a minute.", who, *key.PerMinute), refusal.RetryAfter)
 	case refusal.IsShared:
 		return chat.BudgetExceeded("All test teams together have used up what they may spend today. The budget of your own team is not the reason.", refusal.RetryAfter)
 	}

@@ -95,6 +95,32 @@ func TestAKeyMadeAMomentAgoIsFound(t *testing.T) {
 	}
 }
 
+func TestSomebodyWhoJoinedAMomentAgoIsFound(t *testing.T) {
+	store, source := newExampleStore(t)
+	if err := store.Refresh(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	newer := readExample(t)
+	newer.Version = "newer"
+	newer.Members[1].PersonID = "new"
+	newer.PassKeys = append(newer.PassKeys, PassKeyDocument{ID: "new", PublicKey: newer.PassKeys[0].PublicKey})
+	source.change(func() { source.document = newer })
+
+	if key, err := store.FindPassKey(t.Context(), "81ebc23c"); key == nil || err != nil || source.questions() != 1 {
+		t.Errorf("a key we know: got %v and %v after %d questions", key, err, source.questions())
+	}
+	if key, err := store.FindPassKey(t.Context(), "new"); key == nil || err != nil {
+		t.Errorf("a signing key that is new: got %v and %v", key, err)
+	}
+	member, settings, err := store.FindMember(t.Context(), testTeam, "new")
+	if err != nil || member == nil || settings.Version != "newer" || source.questions() != 2 {
+		t.Errorf("got %v, %v, %v after %d questions", member, settings, err, source.questions())
+	}
+	if stranger, settings, err := store.FindMember(t.Context(), testTeam, "nobody"); stranger != nil || settings == nil || err != nil {
+		t.Errorf("got %v, %v, %v", stranger, settings, err)
+	}
+}
+
 func TestAKeyThatDoesNotExistIsNotAnError(t *testing.T) {
 	store, _ := newExampleStore(t)
 	key, settings, err := store.FindKey(t.Context(), "invented")

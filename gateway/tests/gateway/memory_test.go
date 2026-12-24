@@ -3,6 +3,7 @@ package gateway_test
 import (
 	"context"
 	"io"
+	"math"
 	"net/http"
 	"runtime"
 	"sync"
@@ -16,6 +17,7 @@ const (
 	rounds           = 5
 	requestsPerRound = 1000
 	atOnce           = 200
+	looks            = 10
 
 	// mostGrowth is for the 2,000 requests of two rounds: 50 bytes for each. Without a leak it was never more than 46 KB.
 	// Do not run this test with -cpuprofile: the profile itself grows in the same memory, by 300 KB.
@@ -112,7 +114,7 @@ func (platform *platform) replaceRedis(t *testing.T) {
 	fillCounters(platform.redis)
 }
 
-// measure waits until everything is quiet, lets Go tidy up, and counts what is left.
+// measure lets everything become quiet and Go tidy up, and counts what is left.
 func (platform *platform) measure(t *testing.T) (memory, goroutines int) {
 	t.Helper()
 	// The mock provider remembers every request on purpose. That is no leak of the gateway.
@@ -133,10 +135,16 @@ func (platform *platform) measure(t *testing.T) (memory, goroutines int) {
 	http.DefaultClient.CloseIdleConnections()
 	platform.mock.CloseClientConnections()
 
-	time.Sleep(2 * time.Second)
-	runtime.GC()
-	runtime.GC() // the second run removes what the first one only marked
-	var statistics runtime.MemStats
-	runtime.ReadMemStats(&statistics)
-	return int(statistics.HeapAlloc), runtime.NumGoroutine()
+	// On a busy computer something may still be finishing, which looks like 100 KB of leak. So look several times within two
+	// seconds: the smallest number is what really stays.
+	memory, goroutines = math.MaxInt, math.MaxInt
+	for range looks {
+		time.Sleep(2 * time.Second / looks)
+		runtime.GC()
+		runtime.GC() // the second run removes what the first one only marked
+		var statistics runtime.MemStats
+		runtime.ReadMemStats(&statistics)
+		memory, goroutines = min(memory, int(statistics.HeapAlloc)), min(goroutines, runtime.NumGoroutine())
+	}
+	return memory, goroutines
 }

@@ -25,7 +25,7 @@ var (
 // outage is what one gateway counts by itself while Redis is away.
 type outage struct {
 	began    time.Time
-	accepted map[string][]time.Time // the requests of the last minute, by API key
+	accepted map[string][]time.Time // the requests of the last minute, by Key.CountsAs
 	used     map[string]Amount      // spent and reserved together, by the counter's name
 	reserved map[string]Amount      // by request
 }
@@ -64,11 +64,11 @@ func (keeper *Keeper) admitAlone(key *config.Key, request string, estimate Amoun
 
 	if key.PerMinute != nil {
 		share := max(*key.PerMinute/keeper.gateways, 1)
-		accepted := lastMinute(outage.accepted[key.ID], now)
+		accepted := lastMinute(outage.accepted[key.CountsAs], now)
 		if len(accepted) >= share {
 			return nil, &Refusal{Reason: TooManyRequests, RetryAfter: accepted[len(accepted)-share].Add(minute).Sub(now)}, nil
 		}
-		outage.accepted[key.ID] = append(accepted, now)
+		outage.accepted[key.CountsAs] = append(accepted, now)
 		left := share - len(accepted) - 1
 		admission.PlacesLeft = &left
 	}

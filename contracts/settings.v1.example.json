@@ -88,5 +88,16 @@
       "owner_kind": "person", "actor_id": "01900000-0000-7000-8000-000000000701",
       "application": "trying things", "environment": "development", "uses": ["models"], "rpm_limit": null, "expires_at": "2099-01-01T00:00:00Z"
     }
-  ]
+  ],
+  "members": [
+    {
+      "team_id": "01900000-0000-7000-8000-000000000501", "person_id": "01900000-0000-7000-8000-000000000701",
+      "role_id": "01900000-0000-7000-8000-000000000401", "rpm_limit": 60
+    },
+    {
+      "team_id": "01900000-0000-7000-8000-000000000502", "person_id": "01900000-0000-7000-8000-000000000701",
+      "role_id": "01900000-0000-7000-8000-000000000402", "rpm_limit": 60
+    }
+  ],
+  "pass_keys": [{ "id": "81ebc23c", "public_key": "GSBMjDuoW6BZzRiskBe9AqGNpdEMaPt3mjS+Q+8Gd5E=" }]
 }

@@ -1,6 +1,7 @@
 package config
 
 import (
+	"crypto/ed25519"
 	"slices"
 	"strings"
 	"testing"
@@ -79,7 +80,7 @@ func TestATeamsOwnRouteHidesASharedOneWithTheSameName(t *testing.T) {
 }
 
 func TestWhatAKeyMayDo(t *testing.T) {
-	settings := prepareExample(t)
+	document, settings := readExample(t), prepareExample(t)
 	application, person := settings.FindKey(realKey), settings.FindKey(personsKey)
 
 	if application.Team.ID != realTeam || application.Team.IsTest || application.ExpiresAt != nil {
@@ -88,10 +89,10 @@ func TestWhatAKeyMayDo(t *testing.T) {
 	if person.Team.ID != testTeam || !person.Team.IsTest || person.ExpiresAt == nil || person.OwnerKind != OwnedByPerson {
 		t.Errorf("the person's key is %+v of %+v", person, person.Team)
 	}
-	if application.ActorID != application.ID || application.Application != "support-chat" || application.Environment != "production" {
+	if *application.ID != document.Keys[0].ID || application.CountsAs != *application.ID || application.ActorID != *application.ID || application.Application != "support-chat" || application.Environment != "production" {
 		t.Errorf("a trace would say %+v", application)
 	}
-	if person.ActorID == person.ID || person.Environment != "development" {
+	if person.ActorID == *person.ID || person.Environment != "development" {
 		t.Errorf("a trace would say %+v", person)
 	}
 	if !application.MayBeUsedFor("models") || application.MayBeUsedFor("reports") {
@@ -101,6 +102,47 @@ func TestWhatAKeyMayDo(t *testing.T) {
 		t.Error("the permissions are wrong")
 	}
 	if settings.FindKey("") != nil {
+		t.Error("an unknown key was found")
+	}
+}
+
+// The same person is in both teams of the example, with another role in each.
+func TestWhatAPersonWithAPassMayDo(t *testing.T) {
+	const asha = "01900000-0000-7000-8000-000000000701"
+	settings := prepareExample(t)
+	real, test := settings.FindMember(realTeam, asha), settings.FindMember(testTeam, asha)
+	if real.ID != nil || real.Team.ID != realTeam || real.OwnerKind != OwnedByPerson || real.ActorID != asha || real.ExpiresAt != nil {
+		t.Errorf("got %+v of %+v", real, real.Team)
+	}
+	if real.Application != "playground" || real.Environment != "development" || *real.PerMinute != 60 {
+		t.Errorf("a trace would say %+v", real)
+	}
+	if !real.MayBeUsedFor("models") || real.MayBeUsedFor("tools") {
+		t.Error("the uses are wrong")
+	}
+	if real.Allows("development_keys.create") || !test.Allows("development_keys.create") {
+		t.Error("the permissions are wrong")
+	}
+	if real.CountsAs == test.CountsAs {
+		t.Error("requests for one team count for the other one")
+	}
+	if settings.FindMember(realTeam, "somebody else") != nil || settings.FindMember(asha, realTeam) != nil {
+		t.Error("a stranger was found")
+	}
+}
+
+func TestWhoSignsPasses(t *testing.T) {
+	settings := prepareExample(t)
+	owner := ed25519.NewKeyFromSeed([]byte(strings.Repeat("p", ed25519.SeedSize)))
+	content := []byte("anything")
+	key := settings.FindPassKey("81ebc23c")
+	if key == nil || !key.HasSigned(content, ed25519.Sign(owner, content)) {
+		t.Fatal("the key of the example does not fit")
+	}
+	if key.HasSigned([]byte("something else"), ed25519.Sign(owner, content)) || key.HasSigned(content, nil) {
+		t.Error("it accepts everything")
+	}
+	if settings.FindPassKey("") != nil {
 		t.Error("an unknown key was found")
 	}
 }
@@ -249,6 +291,9 @@ func TestSettingsThatDoNotFitTogetherAreRefused(t *testing.T) {
 		{"no mode for personal data, as in an old copy", func(document *Document) { document.Teams[0].PIIMode = "" }, `unknown mode ""`},
 		{"unknown period", func(document *Document) { document.Teams[0].Budgets[1].Period = "year" }, `unknown period "year"`},
 		{"key with an unknown role", func(document *Document) { document.Keys[0].RoleID = stranger }, "unknown role " + stranger},
+		{"member of an unknown team", func(document *Document) { document.Members[0].TeamID = stranger }, "unknown team " + stranger},
+		{"member with an unknown role", func(document *Document) { document.Members[0].RoleID = stranger }, "unknown role " + stranger},
+		{"half a pass key", func(document *Document) { document.PassKeys[0].PublicKey = document.PassKeys[0].PublicKey[:16] }, "81ebc23c has 16 bytes"},
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {

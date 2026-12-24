@@ -31,15 +31,18 @@ func NewClientForCustomModels(allowsPrivate bool) *http.Client {
 	dialer := &net.Dialer{Timeout: longestConnect}
 	// Go calls Control when it has looked up the name and is about to connect. So we check the address that is really used.
 	// Looking the name up ourselves before would not be enough: the second answer can be another one.
-	dialer.Control = func(_, target string, _ syscall.RawConn) error {
-		address, err := netip.ParseAddrPort(target)
-		if err != nil || !mayConnect(address.Addr(), allowsPrivate) {
-			return errNotPublic
-		}
-		return nil
-	}
+	dialer.Control = func(_, target string, _ syscall.RawConn) error { return checkTarget(target, allowsPrivate) }
 	// No proxy: it would look up the name itself, and we would only see the address of the proxy.
 	return newClient(dialer, nil)
+}
+
+// checkTarget gets an address with its port, such as 104.18.7.192:443. Go has looked up the name already.
+func checkTarget(target string, allowsPrivate bool) error {
+	address, err := netip.ParseAddrPort(target)
+	if err != nil || !mayConnect(address.Addr(), allowsPrivate) {
+		return errNotPublic
+	}
+	return nil
 }
 
 func newClient(dialer *net.Dialer, proxy func(*http.Request) (*url.URL, error)) *http.Client {

@@ -38,7 +38,11 @@ func (server *Server) answerChat(exchange *exchange) {
 		return
 	}
 	exchange.note("team_id", caller.Key.Team.ID)
-	exchange.note("key_id", caller.Key.ID)
+	if caller.Key.ID != nil {
+		exchange.note("key_id", *caller.Key.ID)
+	} else {
+		exchange.note("person_id", caller.Key.ActorID) // came with a pass from the console
+	}
 
 	giveShareBack, isTaken := server.shares.Take(caller.Key.Team.ID)
 	if !isTaken {

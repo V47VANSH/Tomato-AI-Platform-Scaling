@@ -63,20 +63,37 @@ func (store *Store) Use(document Document) error {
 }
 
 // FindKey returns the key and the settings it was found in, or a nil key if it does not exist.
-//
-// A key we do not know may have been made a moment ago. So we first ask the source whether there are newer settings. If it
-// cannot be asked, that is an error: we never call a key wrong that we could not check.
 func (store *Store) FindKey(ctx context.Context, hash string) (*Key, *Settings, error) {
+	return find(ctx, store, func(settings *Settings) *Key { return settings.FindKey(hash) })
+}
+
+// FindMember returns what a person may do in a team, or nil if they are not in it.
+func (store *Store) FindMember(ctx context.Context, team, person string) (*Key, *Settings, error) {
+	return find(ctx, store, func(settings *Settings) *Key { return settings.FindMember(team, person) })
+}
+
+// FindPassKey returns the key that checks a pass, or nil if it does not exist.
+func (store *Store) FindPassKey(ctx context.Context, id string) (*PassKey, error) {
+	key, _, err := find(ctx, store, func(settings *Settings) *PassKey { return settings.FindPassKey(id) })
+	return key, err
+}
+
+// find returns what "look" finds, and the settings it was found in. The [T any] is a type that each caller chooses, like a
+// TypeVar in Python.
+//
+// What we do not know may have been made a moment ago. So we first ask the source whether there are newer settings. If it
+// cannot be asked, that is an error: we never call a key wrong that we could not check.
+func find[T any](ctx context.Context, store *Store, look func(*Settings) *T) (*T, *Settings, error) {
 	if settings := store.Current(); settings != nil {
-		if key := settings.FindKey(hash); key != nil {
-			return key, settings, nil
+		if found := look(settings); found != nil {
+			return found, settings, nil
 		}
 	}
 	if err := store.Refresh(ctx); err != nil {
 		return nil, nil, err
 	}
 	settings := store.Current()
-	return settings.FindKey(hash), settings, nil
+	return look(settings), settings, nil
 }
 
 // Refresh asks the source for newer settings and waits for the result.

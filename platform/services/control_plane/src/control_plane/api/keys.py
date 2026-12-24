@@ -9,10 +9,11 @@ from pydantic import BaseModel, Field
 
 from control_plane.api.forms import Name, PerMinute, Slug
 from control_plane.api.team_access import TeamRules
+from control_plane.domain.keys import PER_MINUTE_OF_A_PERSON
 from control_plane.domain.permissions import Permission
 from control_plane.repositories import keys as rows
 from control_plane.services import keys
-from control_plane.services.keys import OWN_KEYS_PER_MINUTE, KeyWish
+from control_plane.services.keys import KeyWish
 from control_plane.services.members import find_role_to_give
 from control_plane.services.visit import Visit
 
@@ -89,7 +90,7 @@ def create_router(rules: TeamRules) -> APIRouter:
             role_id=None,
             owner_id=visit.person.id,
             name=form.name,
-            rpm_limit=OWN_KEYS_PER_MINUTE,
+            rpm_limit=PER_MINUTE_OF_A_PERSON,
             expires_at=in_days(form.days),
         )
         return await make(visit, wish)

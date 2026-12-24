@@ -16,7 +16,7 @@ import (
 
 // Settings is where the newest settings are. *config.Store is one.
 type Settings interface {
-	auth.Keys
+	auth.Known
 	Current() *config.Settings
 }
 

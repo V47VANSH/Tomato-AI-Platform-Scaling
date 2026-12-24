@@ -339,7 +339,7 @@ func TestChaos(t *testing.T) {
 		}
 		other := world.question("team", "auto")
 		stranger := *other.Caller.Key
-		stranger.ID = "another key"
+		stranger.CountsAs = "another key"
 		other.Caller.Key, other.FailingProvider = &stranger, "p-a"
 		if answer, _ := world.ask(other); results(answer) != "a:chaos b:answered" {
 			t.Errorf("another key: %q", results(answer))

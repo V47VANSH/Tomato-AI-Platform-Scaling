@@ -21,23 +21,36 @@ const (
 
 var noon = time.Date(2030, 1, 1, 12, 0, 0, 0, time.UTC)
 
-// pretendKeys holds settings with one key, and notes what it was asked for.
-type pretendKeys struct {
+// pretendKnown holds settings, and notes what it was asked for.
+type pretendKnown struct {
 	settings *config.Settings
 	err      error
 	asked    []string
 }
 
-func (keys *pretendKeys) FindKey(_ context.Context, hash string) (*config.Key, *config.Settings, error) {
-	keys.asked = append(keys.asked, hash)
-	if keys.err != nil {
-		return nil, nil, keys.err
+func (known *pretendKnown) FindKey(_ context.Context, hash string) (*config.Key, *config.Settings, error) {
+	known.asked = append(known.asked, hash)
+	if known.err != nil {
+		return nil, nil, known.err
 	}
-	return keys.settings.FindKey(hash), keys.settings, nil
+	return known.settings.FindKey(hash), known.settings, nil
 }
 
-// withKey makes settings whose only key is the good one, after a change.
-func withKey(t *testing.T, change func(key *config.KeyDocument, roles []config.RoleDocument)) *pretendKeys {
+func (known *pretendKnown) FindMember(_ context.Context, team, person string) (*config.Key, *config.Settings, error) {
+	known.asked = append(known.asked, team+" "+person)
+	if known.err != nil {
+		return nil, nil, known.err
+	}
+	return known.settings.FindMember(team, person), known.settings, nil
+}
+
+func (known *pretendKnown) FindPassKey(_ context.Context, id string) (*config.PassKey, error) {
+	known.asked = append(known.asked, id)
+	return known.settings.FindPassKey(id), nil
+}
+
+// withKey makes settings whose only key is the good one, after a change. Its people and pass keys are those of the example.
+func withKey(t *testing.T, change func(key *config.KeyDocument, roles []config.RoleDocument)) *pretendKnown {
 	t.Helper()
 	text, err := os.ReadFile("../../../contracts/settings.v1.example.json")
 	if err != nil {
@@ -59,7 +72,7 @@ func withKey(t *testing.T, change func(key *config.KeyDocument, roles []config.R
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &pretendKeys{settings: settings}
+	return &pretendKnown{settings: settings}
 }
 
 func unchanged(*config.KeyDocument, []config.RoleDocument) {}
@@ -103,7 +116,7 @@ func TestAKeyThatDoesNotExist(t *testing.T) {
 
 // Telling a good customer that the key is wrong sends people searching for a mistake they did not make.
 func TestAKeyThatCannotBeCheckedIsNotCalledWrong(t *testing.T) {
-	_, problem := Check(t.Context(), &pretendKeys{err: errors.New("no connection")}, "Bearer "+goodKey, noon)
+	_, problem := Check(t.Context(), &pretendKnown{err: errors.New("no connection")}, "Bearer "+goodKey, noon)
 	if problem == nil || problem.Status != http.StatusServiceUnavailable || problem.RetryAfter != time.Second {
 		t.Errorf("got %+v", problem)
 	}
@@ -131,7 +144,7 @@ func TestWhoMayAskModels(t *testing.T) {
 		{"an agent, for models and tools", "agent", []string{"tools", "models"}, nil, ""},
 		{"a service, for tools only", "service", []string{"tools"}, []string{callWithOwnKey}, "not made for"},
 		{"a developer", "person", []string{"models"}, []string{callWithOwnKey}, ""},
-		{"a former developer", "person", []string{"models"}, []string{"usage.read"}, "Your role"},
+		{"a former developer", "person", []string{"models"}, []string{"usage.read"}, "Your role in this team does not allow"},
 		{"a report key", "person", []string{"reports"}, []string{callWithOwnKey}, "not made for"},
 	}
 	for _, testCase := range cases {

@@ -63,6 +63,7 @@ def describe_environment(database: Database) -> dict[str, str]:
         "CONTROL_SNAPSHOT_DB_PASSWORD": PASSWORD,
         "TOMATO_GATEWAY_TOKEN": GATEWAY_TOKEN,
         "TOMATO_ENCRYPTION_KEY": ENCRYPTION_KEY,
+        "TOMATO_PASS_SIGNING_KEY": ENCRYPTION_KEY,  # the same invented 32 bytes
     }
 
 

@@ -45,6 +45,12 @@ func InvalidKey() *Error {
 		Message: `The API key is missing, wrong, expired or revoked. Send it as "Authorization: Bearer <key>".`}
 }
 
+// InvalidPass is the same for a pass from the console, which nobody has typed in.
+func InvalidPass() *Error {
+	return &Error{Status: http.StatusUnauthorized, Code: CodeInvalidKey,
+		Message: "This pass from the console is wrong or has ended. The console gives you a new one."}
+}
+
 // PermissionDenied is a good key that may not do this.
 func PermissionDenied(message string) *Error {
 	return &Error{Status: http.StatusForbidden, Code: CodePermissionDenied, Message: message}

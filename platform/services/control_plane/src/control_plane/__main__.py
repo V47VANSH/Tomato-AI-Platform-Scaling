@@ -15,6 +15,7 @@ from control_plane.clients.login_service import LoginService, connect_login_serv
 from control_plane.clients.names import look_up
 from control_plane.database.connection import Database, connect
 from control_plane.domain.eval_team import EvalLimits
+from control_plane.domain.passes import PassKeys
 from control_plane.domain.sealing import read_key
 from control_plane.repositories.settings_in_redis import SettingsInRedis, connect_redis
 from control_plane.services.accounts import Accounts
@@ -41,11 +42,12 @@ async def serve(settings: Settings) -> None:
     """Run both apps in one process until it is told to stop, and two small tasks beside them."""
     database = connect(settings)
     redis = connect_redis(settings.redis_url.get_secret_value())
-    gateway_settings = GatewaySettings(database.snapshot)
+    pass_keys = PassKeys(settings.pass_signing_key.get_secret_value())
+    gateway_settings = GatewaySettings(database.snapshot, pass_keys.describe())
     sealed_copy = SettingsInRedis(redis, read_key(settings.encryption_key.get_secret_value()))
     access = ServiceAccess({"gateway": settings.gateway_token.get_secret_value()})
     login_connection = connect_login_service(settings.login_address)
-    console = create_console(settings, database, login_connection)
+    console = create_console(settings, database, login_connection, pass_keys)
     public = create_server(create_public_app(console), settings.host, settings.port)
     internal = create_server(
         create_internal_app(database, access, gateway_settings, create_eval_teams(settings, database)),
@@ -64,7 +66,7 @@ async def serve(settings: Settings) -> None:
         await database.close()
 
 
-def create_console(settings: Settings, database: Database, http: httpx2.AsyncClient) -> Console:
+def create_console(settings: Settings, database: Database, http: httpx2.AsyncClient, pass_keys: PassKeys) -> Console:
     """Without the address of a login service nobody can sign in. The rest of the control plane works all the same."""
     service = LoginService(http, settings.login_secret_key.get_secret_value()) if settings.login_address else None
     return Console(
@@ -74,6 +76,7 @@ def create_console(settings: Settings, database: Database, http: httpx2.AsyncCli
         custom_models=CustomModels(
             read_key(settings.encryption_key.get_secret_value()), look_up, allows_private=settings.allow_private_urls
         ),
+        pass_keys=pass_keys,
     )
 
 

@@ -2,8 +2,11 @@ package gateway_test
 
 import (
 	"context"
+	"crypto/ed25519"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"slices"
@@ -143,6 +146,38 @@ func TestANewKeyWorksAtOnce(t *testing.T) {
 	if got := status(newKey("second")); got != http.StatusOK {
 		t.Errorf("a known key without the control plane: %d", got)
 	}
+}
+
+// Somebody opens the playground of the console, and has no key.
+func TestAPersonWithAPass(t *testing.T) {
+	platform := startPlatform(t, manyPlaces, "a/mock-ok")
+	signer := ed25519.NewKeyFromSeed([]byte(strings.Repeat("p", ed25519.SeedSize)))
+	encode := base64.RawURLEncoding.EncodeToString
+	content := encode([]byte(`{"alg":"EdDSA","typ":"tomato-pass+jwt","kid":"signer"}`)) + "." +
+		encode(fmt.Appendf(nil, `{"sub":"asha","team":"team","exp":%d}`, time.Now().Add(5*time.Minute).Unix()))
+	pass := content + "." + encode(ed25519.Sign(signer, []byte(content)))
+	expect := func(when string, expected int) {
+		t.Helper()
+		if got := platform.status(pass); got != expected {
+			t.Errorf("%s: got %d", when, got)
+		}
+	}
+
+	expect("before anybody knows the signer", http.StatusUnauthorized)
+	platform.change(func(document *config.Document) {
+		document.PassKeys = []config.PassKeyDocument{{ID: "signer", PublicKey: signer.Public().(ed25519.PublicKey)}}
+	})
+	expect("somebody who is not in the team", http.StatusForbidden)
+	platform.change(func(document *config.Document) {
+		document.Roles = append(document.Roles, config.RoleDocument{ID: "developer", Permissions: []string{"development_keys.create"}})
+		document.Members = []config.MemberDocument{{TeamID: "team", PersonID: "asha", RoleID: "developer"}}
+	})
+	expect("a developer", http.StatusOK)
+
+	platform.waitForListeners(1)
+	platform.change(func(document *config.Document) { document.Members[0].RoleID = "role" })
+	platform.redis.Publish("tomato:settings:changed", "a version")
+	eventually(t, "somebody who lost the role is refused", func() bool { return platform.status(pass) == http.StatusForbidden })
 }
 
 func TestACallerWhoLeavesFreesTheirPlace(t *testing.T) {

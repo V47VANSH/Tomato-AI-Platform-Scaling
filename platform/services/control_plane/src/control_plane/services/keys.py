@@ -14,9 +14,6 @@ from control_plane.repositories.audit import Actor, record
 from control_plane.repositories.keys import WorkingKey
 from control_plane.services.visit import Visit
 
-# A person's own key is for trying things out. An application gets one with the limit it needs.
-OWN_KEYS_PER_MINUTE = 60
-
 
 @dataclass(frozen=True)
 class KeyWish:

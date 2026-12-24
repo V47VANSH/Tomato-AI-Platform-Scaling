@@ -109,7 +109,7 @@ func (bill *bill) settle(ctx context.Context) {
 func (bill *bill) record(model *config.Model, usage chat.Usage, isEstimated bool) []byte {
 	key := bill.question.Caller.Key
 	record, err := json.Marshal(records.Usage{
-		Format: records.UsageFormat, RequestID: bill.question.ID, TeamID: key.Team.ID, KeyID: &key.ID,
+		Format: records.UsageFormat, RequestID: bill.question.ID, TeamID: key.Team.ID, KeyID: key.ID,
 		ModelID: model.ID, PriceID: model.PriceID, InputTokens: usage.PromptTokens, OutputTokens: usage.CompletionTokens,
 		Cost: amountOf(model, usage).MicroRupees, IsEstimated: isEstimated, OccurredAt: bill.admission.At.UTC(),
 	})

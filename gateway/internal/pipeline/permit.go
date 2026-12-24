@@ -41,7 +41,7 @@ func (pipeline *Pipeline) enter(question Question, model *config.Model) *permit 
 // a test cannot take a provider away from the other teams.
 func (pipeline *Pipeline) breakerFor(question Question, model *config.Model) *resilience.Breaker {
 	if question.wantsToFail(model) {
-		return pipeline.chaosBreakers.Get(question.Caller.Key.ID+" "+model.Name, time.Now())
+		return pipeline.chaosBreakers.Get(question.Caller.Key.CountsAs+" "+model.Name, time.Now())
 	}
 	return pipeline.breakers.Get(model.Name, time.Now())
 }

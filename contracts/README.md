@@ -6,6 +6,7 @@ Formats that more than one service, or the outside world, depends on. A change s
 |---|---|
 | [gateway.openapi.yaml](gateway.openapi.yaml) | The public gateway API, the evaluators' test hooks, headers and error codes |
 | [settings.v1.schema.json](settings.v1.schema.json) | The settings snapshot, from the control plane to every gateway. The [example](settings.v1.example.json) is used by the tests of both |
+| [pass.v1.example.json](pass.v1.example.json) | A pass, with which somebody in the console asks the gateway without an API key. One language makes exactly this one, the other accepts it |
 | [custom-model-addresses.json](custom-model-addresses.json) | Examples of where a custom model may be and where not. The control plane and the gateway are tested with the same list |
 | [events/usage.v1.schema.json](events/usage.v1.schema.json) | The usage record, from the gateway to the ingester. Must never be lost |
 | [events/trace.v1.schema.json](events/trace.v1.schema.json) | The trace record, from the gateway to the ingester. May be dropped under extreme load |

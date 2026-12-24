@@ -3,7 +3,9 @@ package api
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"io"
 	"log/slog"
@@ -99,10 +101,21 @@ func (world *world) FetchSettings(context.Context, string) (*config.Document, er
 			{ID: "route", Name: "default", Strategy: "cheapest", Targets: []config.TargetDocument{{Model: "model-one"}, {Model: "model-two"}}},
 			{ID: "by weight", Name: "shared-by-weight", Strategy: "weighted", Targets: []config.TargetDocument{{Model: "model-one", Weight: 1}, {Model: "model-two", Weight: 1}}},
 		},
-		Roles: []config.RoleDocument{{ID: "role"}},
-		Teams: []config.TeamDocument{{ID: "the-team", DefaultRouteID: "route", PIIMode: "redact", Budgets: world.team.Budgets, BlockedTopics: world.team.BlockedTopics}},
-		Keys:  []config.KeyDocument{{ID: "the-key", Hash: hex.EncodeToString(digest[:]), TeamID: "the-team", RoleID: "role", Uses: []string{"models"}, RPMLimit: world.perMinute}},
+		Roles:    []config.RoleDocument{{ID: "role", Permissions: []string{"development_keys.create"}}},
+		Teams:    []config.TeamDocument{{ID: "the-team", DefaultRouteID: "route", PIIMode: "redact", Budgets: world.team.Budgets, BlockedTopics: world.team.BlockedTopics}},
+		Keys:     []config.KeyDocument{{ID: "the-key", Hash: hex.EncodeToString(digest[:]), TeamID: "the-team", RoleID: "role", Uses: []string{"models"}, RPMLimit: world.perMinute}},
+		Members:  []config.MemberDocument{{TeamID: "the-team", PersonID: "asha", RoleID: "role"}},
+		PassKeys: []config.PassKeyDocument{{ID: "signer", PublicKey: signer.Public().(ed25519.PublicKey)}},
 	}, nil
+}
+
+var signer = ed25519.NewKeyFromSeed([]byte(strings.Repeat("p", ed25519.SeedSize)))
+
+// passOfAsha makes what the control plane gives to somebody who opens the playground.
+func passOfAsha() string {
+	encode := base64.RawURLEncoding.EncodeToString
+	content := encode([]byte(`{"alg":"EdDSA","typ":"tomato-pass+jwt","kid":"signer"}`)) + "." + encode([]byte(`{"sub":"asha","team":"the-team","exp":4102444800}`))
+	return content + "." + encode(ed25519.Sign(signer, []byte(content)))
 }
 
 func newWorld(t *testing.T) *world {

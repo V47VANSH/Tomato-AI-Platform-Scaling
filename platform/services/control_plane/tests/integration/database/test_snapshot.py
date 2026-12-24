@@ -1,5 +1,7 @@
 """What a gateway is told. Too much, and a revoked key works. Too little, and a team is locked out."""
 
+import asyncio
+import base64
 import json
 import uuid
 from collections.abc import Iterator
@@ -13,13 +15,23 @@ from control_plane.api.service_access import ServiceAccess
 from control_plane.apps import create_internal_app
 from control_plane.database.connection import connect
 from control_plane.database.migrate import migrate_forwards
+from control_plane.domain.passes import PassKeys
 from control_plane.services.gateway_settings import GatewaySettings
 from control_plane.settings import Settings
 from fastapi.testclient import TestClient
 
 from .teams import Team, insert, insert_key
-from .throwaway_server import GATEWAY_TOKEN, REPOSITORY, Database, create_database, describe_environment
+from .throwaway_server import (
+    ENCRYPTION_KEY,
+    GATEWAY_TOKEN,
+    REPOSITORY,
+    Database,
+    create_database,
+    describe_environment,
+    make_settings,
+)
 
+PASS_KEYS = PassKeys(ENCRYPTION_KEY).describe()
 TOKEN = {"Authorization": f"Bearer {GATEWAY_TOKEN}"}
 IN_AN_HOUR = datetime.now(UTC) + timedelta(hours=1)
 AN_HOUR_AGO = datetime.now(UTC) - timedelta(hours=1)
@@ -63,7 +75,7 @@ def client(database: Database, monkeypatch: pytest.MonkeyPatch) -> Iterator[Test
         monkeypatch.setenv(name, value)
     connections = connect(Settings())
     access = ServiceAccess({"gateway": GATEWAY_TOKEN, "agents": "another"})
-    app = create_internal_app(connections, access, GatewaySettings(connections.snapshot))
+    app = create_internal_app(connections, access, GatewaySettings(connections.snapshot, PASS_KEYS))
     with TestClient(app) as client:
         yield client
 
@@ -120,6 +132,28 @@ def test_only_newer_settings_are_sent(client: TestClient, database: Database, te
     assert newer.status_code == 200
     assert newer.json()["version"] != first.json()["version"]
     assert newer.headers["ETag"] == f'"{newer.json()["version"]}"'
+
+
+def test_other_pass_keys_are_newer_settings(database: Database) -> None:
+    """The database knows nothing of them. Gateways must notice all the same when we start with another signing key."""
+
+    async def read_versions() -> list[uuid.UUID]:
+        connections = connect(make_settings(database))
+        both = [*PASS_KEYS, *PassKeys(base64.b64encode(b"n" * 32).decode()).describe()]
+        found = []
+        for keys in (PASS_KEYS, both, both[::-1], (), PASS_KEYS):
+            settings = GatewaySettings(connections.snapshot, keys)
+            newest = await settings.get_newest()
+            assert newest.version == await settings.read_version()
+            assert json.loads(newest.document)["pass_keys"] == list(keys)
+            assert json.loads(newest.document)["version"] == str(newest.version)
+            found.append(newest.version)
+        await connections.close()
+        return found
+
+    *versions, again = asyncio.run(read_versions())
+    assert len(set(versions)) == 4
+    assert again == versions[0]
 
 
 @pytest.mark.parametrize(("header", "status"), [({}, 401), ({"Authorization": "Bearer another"}, 403)])
@@ -397,6 +431,33 @@ def test_a_persons_key_follows_the_person(client: TestClient, database: Database
     change(database, "UPDATE control.users SET disabled_at = NULL WHERE id = %s", team_a.person)
     change(database, "DELETE FROM control.team_members WHERE team_id = %s", team_a.id)
     assert find_role() is None
+
+
+def test_who_may_come_with_a_pass(client: TestClient, database: Database, team_a: Team, team_b: Team) -> None:
+    """With the role of this moment. Without it, a colleague who left would keep the playground."""
+
+    def find_member(team: Team) -> list[dict[str, Any]]:
+        return [one for one in read(client)["members"] if (one["person_id"], one["team_id"]) == (person, str(team.id))]
+
+    person = str(team_a.person)
+    expected = {"team_id": str(team_a.id), "person_id": person, "role_id": str(team_a.role), "rpm_limit": 60}
+    assert (find_member(team_a), find_member(team_b)) == ([expected], [])
+
+    with database.transaction("control_app", team_a.id) as app:
+        role = insert(app, "INSERT INTO control.roles (team_id, name) VALUES (%s, 'New') RETURNING id", team_a.id)
+        app.execute("UPDATE control.team_members SET role_id = %s WHERE user_id = %s", [role, team_a.person])
+    assert find_member(team_a) == [expected | {"role_id": str(role)}]
+
+    change(database, "UPDATE control.users SET disabled_at = now() WHERE id = %s", team_a.person)
+    assert find_member(team_a) == []
+    change(database, "UPDATE control.users SET disabled_at = NULL WHERE id = %s", team_a.person)
+    change(database, "UPDATE control.teams SET status = 'disabled' WHERE id = %s", team_a.id)
+    assert find_member(team_a) == []
+    change(database, "UPDATE control.teams SET status = 'active' WHERE id = %s", team_a.id)
+    assert len(find_member(team_a)) == 1
+    with database.transaction("control_app", team_a.id) as app:
+        app.execute("DELETE FROM control.team_members WHERE user_id = %s", [team_a.person])
+    assert find_member(team_a) == []
 
 
 def test_without_a_default_route_nothing_half_finished_is_sent(

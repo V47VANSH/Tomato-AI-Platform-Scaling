@@ -15,13 +15,13 @@ type Trace struct {
 	RequestID string  `json:"request_id"`
 	SessionID *string `json:"session_id,omitzero"`
 
-	TeamID      string `json:"team_id"`
-	KeyID       string `json:"api_key_id"`
-	ActorKind   string `json:"actor_kind"` // person, application, agent or service
-	ActorID     string `json:"actor_id"`
-	Application string `json:"application"`
-	Environment string `json:"environment"`
-	Kind        string `json:"kind"`
+	TeamID      string  `json:"team_id"`
+	KeyID       *string `json:"api_key_id"` // nil: a pass from the console was used
+	ActorKind   string  `json:"actor_kind"` // person, application, agent or service
+	ActorID     string  `json:"actor_id"`
+	Application string  `json:"application"`
+	Environment string  `json:"environment"`
+	Kind        string  `json:"kind"`
 
 	Route          string  `json:"route"`
 	Strategy       string  `json:"strategy"`

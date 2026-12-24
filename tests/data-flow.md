@@ -69,6 +69,21 @@ The most important value: a mistake shows one team another team's data.
 | Every address through which the platform looks into a team | What it sees, beside a second team with the same kind of data | `test_every_address.py`: `the_platform_sees_of_a_team_what_the_team_sees` |
 | A change: saved, impossible, broken off while saving | The answer | door: `what_was_not_saved_is_never_called_done` |
 
+## A pass for the playground
+
+`issue` is `test_console_passes.py`, `rules` is `test_passes.py`, `snapshot` is `test_snapshot.py`. In Go: `pass_test.go`, `prepare_test.go`, `store_test.go`, and one test with a whole gateway.
+
+| Set | Used | Test |
+|---|---|---|
+| By the control plane: the person, the team, the end | The gateway | rules: `the_example_of_the_contract`; Go: `APassOfTheControlPlane`. Both use the same example |
+| Who asks for one: each role, somebody of another team, of the platform | Whether they get it | issue: `who_gets_one`, `nobody_gets_one_for_a_team_they_are_not_in` |
+| Its age: the first and the last moment, one later | The same request | Go: `APassOfTheControlPlane` |
+| Forged in 15 ways: another signer, another team, a login token, "needs no signature" | The same | Go: `PassesThatNobodyShouldBelieve` |
+| The role of the person: changed, removed; the person or team disabled | The next request | snapshot: `who_may_come_with_a_pass`; Go: `WhatAPassDoesNotSay`, `APersonWithAPass` |
+| The signing key: none, one, two, others in another order, wrong ones | The gateways' settings; the start | rules: "A wrong key"; snapshot: `other_pass_keys_are_newer_settings` |
+| A signer or a person whom the gateway does not know yet | It asks for newer settings first | Go: `SomebodyWhoJoinedAMomentAgoIsFound`, `APassThatCannotBeCheckedIsNotCalledWrong` |
+| No key: in the trace, the bill, the log, the count for each minute | What each says instead | Go: `TheTraceAndTheBillOfAPerson`, `TheLogLineOfAPersonWithAPass`, `WhatAPersonWithAPassMayDo` |
+
 ## An account
 
 `service` is `test_login_service.py`.

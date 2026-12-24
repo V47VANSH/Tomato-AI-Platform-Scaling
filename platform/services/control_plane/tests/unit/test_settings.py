@@ -27,6 +27,21 @@ def test_by_default_only_this_computer_can_reach_it() -> None:
     assert (settings.host, settings.port, settings.internal_port) == ("127.0.0.1", 8000, 8001)
 
 
+def test_what_opens_a_door_is_off_until_somebody_switches_it_on() -> None:
+    settings = Settings()
+
+    assert (settings.allow_private_urls, settings.eval_hooks) == (False, False)
+    assert (settings.login_address, settings.first_admin_email) == ("", "")
+    assert (settings.login_secret_key.get_secret_value(), settings.pass_signing_key.get_secret_value()) == ("", "")
+
+
+def test_the_login_address_as_people_copy_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    """It is also part of the name of who made a token, and that must fit exactly."""
+    monkeypatch.setenv("SUPABASE_URL", "https://login.example/")
+
+    assert Settings().login_address == "https://login.example"
+
+
 def test_the_default_databases_are_those_of_compose_yaml() -> None:
     settings = Settings()
 
@@ -93,8 +108,19 @@ def test_it_does_not_start_with_a_wrong_encryption_key(monkeypatch: pytest.Monke
     assert given == "" or given not in str(error.value)
 
 
+def test_it_does_not_start_with_a_wrong_key_for_passes(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("TOMATO_PASS_SIGNING_KEY", "not base64!")
+
+    with pytest.raises(ValidationError, match="TOMATO_PASS_SIGNING_KEY") as error:
+        Settings()
+
+    assert "not base64!" not in str(error.value)
+
+
 def test_a_secret_is_not_printed_by_mistake(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("REDIS_LIMITS_URL", "redis://:value-of-a-password@redis:6379/0")
+    monkeypatch.setenv("SUPABASE_SECRET_KEY", "value-of-the-login-key")
+    monkeypatch.setenv("TOMATO_PASS_SIGNING_KEY", KEY)
 
     printed = repr(Settings())
 

@@ -61,6 +61,7 @@ PYTHON_TARGETS = {
     f"{CONTROL_PLANE}/domain/reports.py": "services/control_plane/tests/unit/test_reports.py",
     f"{CONTROL_PLANE}/domain/addresses.py": "services/control_plane/tests/unit/test_addresses.py",
     f"{CONTROL_PLANE}/domain/keys.py": "services/control_plane/tests/unit/test_keys.py",
+    f"{CONTROL_PLANE}/domain/passes.py": "services/control_plane/tests/unit/test_passes.py",
     f"{CONTROL_PLANE}/domain/sealing.py": "services/control_plane/tests/unit/test_sealing.py",
     f"{CONTROL_PLANE}/domain/login_token.py": "services/control_plane/tests/unit/test_login.py",
     f"{CONTROL_PLANE}/domain/people.py": "services/control_plane/tests/unit/test_login.py",
@@ -80,7 +81,6 @@ ACCEPTED = {
     ),
     "eval_team.py:63 ReplaceComparisonOperator_Eq_LtE: "
     'return f"{address}/{32 if ip_address(address).version <= 4 else 64}"': "there is no IP version below 4",
-    "settings.py:66 RemoveDecorator: ": "pydantic makes a class method of a validator by itself",
     "login_token.py:14 NumberReplacer: "
     "SECONDS_OF_DIFFERENCE = 11  # our clock and theirs are never exactly the same": "one second more or less",
     "login_token.py:14 NumberReplacer: "
@@ -109,7 +109,7 @@ ACCEPTED = {
     '"  ".join([team.ljust(widest_team), '
     "*(cell.rjust(width) for cell, width in zip(numbers, widths, strict=False))])": ("the same"),
     "LIVED CONDITIONALS_BOUNDARY stream.go openAIStream.brokenOff": "one byte more or less of 4 MB for an error",
-    "LIVED CONDITIONALS_BOUNDARY sealed.go Box.Open": "without its 16 last bytes it is refused anyway",
+    "LIVED CONDITIONALS_BOUNDARY sealed.go key.open": "without its 16 last bytes it is refused anyway",
     "LIVED INCREMENT_DECREMENT breaker.go Breaker.changeTo": "a round only has to differ from the one before",
     "LIVED CONDITIONALS_BOUNDARY strategy.go weighted.Order": "dividing by a weight of 0 gives infinity as well",
     "LIVED CONDITIONALS_BOUNDARY plain.go usualSign": "the sign 128 is no digit, space, dash or letter",
@@ -126,6 +126,7 @@ ACCEPTED = {
 ONLY_FOR_READERS = re.compile(
     r"ReplaceTrueWithFalse: @dataclass\(frozen=False\)"  # nobody changes such a value
     r"|ReplaceBinaryOperator_Mul_Div: (async )?def "  # the names of the last arguments must be written out, and we do
+    r"|RemoveDecorator: without @classmethod$"  # pydantic makes a class method of a validator by itself
 )
 
 # On a PC that is also used for other work, set both variables to 1. It takes longer and leaves memory for the rest.
@@ -251,7 +252,7 @@ def describe_go(line: str) -> str:
 
 # Python: the tool tries one break after the other. So each file's breaks are dealt out to several copies.
 
-BREAKS_IN_A_PART = 30
+BREAKS_IN_A_PART = 10
 
 
 def test_python(work: Path) -> list[str]:
@@ -323,8 +324,9 @@ def run_cosmic_ray(python: str, copy: Path, *command: str) -> None:
 
 def describe(file: str, operator: str, line: int, outcome: str, diff: str | None) -> str:
     """tracing.py:34 AddNot: if not (match and ...)"""
-    added = [text[1:].strip() for text in (diff or "").splitlines() if text.startswith("+") and text[:3] != "+++"]
-    return f"{Path(file).name}:{line} {operator.removeprefix('core/')}: {' / '.join(added)}"
+    lines = [text for text in (diff or "").splitlines() if text[:3] not in ("+++", "---")]
+    added, removed = (" / ".join(text[1:].strip() for text in lines if text.startswith(sign)) for sign in "+-")
+    return f"{Path(file).name}:{line} {operator.removeprefix('core/')}: {added or f'without {removed}'}"
 
 
 # SQL and the console: our own lists of mistakes. Each is tried on a real database, in a container of its own.
@@ -366,6 +368,8 @@ CONSOLE_TESTS: dict[str, tuple[str, ...]] = {
     "services/custom_models.py": ("custom_models",),
     "repositories/custom_models.py": ("custom_models",),
     "api/custom_models.py": ("custom_models",),
+    "api/passes.py": ("console_passes",),
+    "services/gateway_settings.py": ("snapshot",),
     "repositories/snapshot.py": ("snapshot", "custom_models"),
     "repositories/audit_log.py": ("audit_pages", "every_address"),
     "services/audit_watch.py": ("audit_pages",),

@@ -103,7 +103,7 @@ func (limits *Limits) Admit(ctx context.Context, key *config.Key, request string
 	defer cancel()
 
 	admission := limits.newAdmission(key, request, limits.now())
-	keys := append([]string{"tomato:rl:{" + admission.team + "}:" + key.ID, admission.openReservations(), admission.reservation(), Ready}, admission.counterKeys()...)
+	keys := append([]string{"tomato:rl:{" + admission.team + "}:" + key.CountsAs, admission.openReservations(), admission.reservation(), Ready}, admission.counterKeys()...)
 	values := []any{request, numberOrNothing(key.PerMinute), estimate.MicroRupees, estimate.Tokens, reservationLasts.Milliseconds()}
 	for _, counter := range admission.counters {
 		values = append(values, numberOrNothing(counter.limit.MicroRupees), numberOrNothing(counter.limit.Tokens), counter.forgetAfter())

@@ -6,6 +6,10 @@ from dataclasses import dataclass, field
 
 START = "tmt_"  # lets people, our logs and secret scanners recognise a key
 
+# How often a person may ask, with a key of their own or in the playground. It is for trying things out. An application
+# gets a key with the limit it needs.
+PER_MINUTE_OF_A_PERSON = 60
+
 
 @dataclass
 class NewKey:

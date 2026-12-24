@@ -143,6 +143,18 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | A pretend login service, started only by its own settings file | Tests need no network and no account, and whoever clones the repository can try the console. Its password is public, so it is not part of the settings for test hooks, which a real deployment may use | `services/mock_login`, `tests/pretend-login.env` |
 | The mistakes planted in the door are written by hand | Each needs a test with a real database, so a tool that tries hundreds would take an hour | `tests/mutation/console_faults.py` |
 
+## The pass for the playground
+
+| Choice | Why | Where |
+|---|---|---|
+| A signed token of a kind of our own (`tomato-pass+jwt`), and only one kind of signature | Nobody can use a login token as a pass, or let a pass say how it wants to be checked | `domain/passes.py`, `internal/auth/pass.go` |
+| Gateways get the public halves of the signing keys with their settings | Nothing has to be given to a gateway by hand, and no gateway can make a pass | `services/gateway_settings.py` |
+| The settings have a new version when the signing keys change | The database does not know these keys, so gateways would not notice | `services/gateway_settings.py` |
+| Whoever may have a key of their own may use the playground, with the same 60 requests a minute | It is the same thing without a key: a person tries something, and the team pays | `api/passes.py` |
+| The people of the platform get no pass for a team that they are not in | Whoever plays, spends the money of that team | `api/passes.py` |
+| A new pass leaves no entry in the audit log | It changes nothing, and each request with it has a trace that names the person | `api/passes.py` |
+| Requests with a pass are counted for the person in this team | Without a key there is nothing else to count by | `Key.CountsAs` in `internal/config` |
+
 ## Settings of a team in the console
 
 | Choice | Why | Where |
@@ -330,6 +342,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Tests of an exact moment, such as "after one hour", use a clock that stands still (`synctest`) | The clock of Windows moves in larger steps than that of Linux. Two planted mistakes were noticed on one and not on the other | `keeper_test.go`, `queue_test.go` |
 | The tests of the guardrails end themselves at 500 MB, and this guard is a package of its own | Go starts imported packages first. One planted mistake filled 6 GB in seconds while the lists of words were prepared, before any test had begun | `gateway/internal/memoryguard` |
 | It compares the smaller of the last two rounds with the second one | One buffer more or less is no leak. A leak makes every later round bigger | `tests/gateway/memory_test.go` |
+| It looks ten times in the two seconds after each round, and the smallest number counts | On a busy computer something may still be finishing. That once looked like a leak of 114 KB, and over 15 rounds there was none | `tests/gateway/memory_test.go` |
 | A mock provider, although real ones exist | Real ones do not fail on command, and their free quota is small | `internal/mockprovider` |
 | The mock has its own copy of OpenAI's shapes | A shared mistake would be invisible | `internal/mockprovider` |
 | The mock's list of requests has no upper limit | A list that forgets could "prove" something false | `internal/mockprovider/request_log.go` |

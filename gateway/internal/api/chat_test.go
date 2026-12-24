@@ -230,6 +230,20 @@ func TestTheLogLine(t *testing.T) {
 	}
 }
 
+func TestTheLogLineOfAPersonWithAPass(t *testing.T) {
+	log, pass := readLog(t), passOfAsha()
+	if response := newWorld(t).ask(question, "Authorization", "Bearer "+pass); response.Code != http.StatusOK {
+		t.Fatalf("got %d %s", response.Code, response.Body)
+	}
+	line := log.String()
+	if !strings.Contains(line, `"team_id":"the-team","person_id":"asha"`) || strings.Contains(line, "key_id") {
+		t.Errorf("the line does not say who asked:\n%s", line)
+	}
+	if signature := pass[strings.LastIndex(pass, "."):]; strings.Contains(line, signature) {
+		t.Error("the pass is in the log")
+	}
+}
+
 func TestTheReasonOfABreakIsLogged(t *testing.T) {
 	log := readLog(t)
 	world := newWorld(t)

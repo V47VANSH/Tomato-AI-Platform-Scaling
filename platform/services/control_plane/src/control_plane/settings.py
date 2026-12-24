@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from control_plane.domain.passes import PassKeys
 from control_plane.domain.sealing import read_key
 
 
@@ -62,6 +63,9 @@ class Settings(BaseSettings):
     # Seals the copy of the settings in Redis and the keys of custom models. The gateway opens both with the same key.
     encryption_key: SecretStr = Field(validation_alias="TOMATO_ENCRYPTION_KEY")
 
+    # Signs the passes for the playground. Without it nobody gets one.
+    pass_signing_key: SecretStr = Field(default=SecretStr(""), validation_alias="TOMATO_PASS_SIGNING_KEY")
+
     # Custom models on this computer and in its network, also without https. Only for development.
     allow_private_urls: bool = Field(default=False, validation_alias="TOMATO_ALLOW_PRIVATE_URLS")
 
@@ -79,4 +83,10 @@ class Settings(BaseSettings):
     @classmethod
     def check_encryption_key(cls, value: SecretStr) -> SecretStr:
         read_key(value.get_secret_value())  # a wrong one stops the start, and not the first change of a setting
+        return value
+
+    @field_validator("pass_signing_key")
+    @classmethod
+    def check_pass_signing_key(cls, value: SecretStr) -> SecretStr:
+        PassKeys(value.get_secret_value())
         return value

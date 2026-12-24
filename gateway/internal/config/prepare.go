@@ -1,6 +1,7 @@
 package config
 
 import (
+	"crypto/ed25519"
 	"fmt"
 
 	"tomato-ai-platform/gateway/internal/providers"
@@ -21,10 +22,13 @@ func Prepare(document Document, credentials Credentials, connect Connect) (*Sett
 			models:       map[string]*Model{},
 			sharedRoutes: map[string]*Route{},
 			keys:         map[string]*Key{},
+			members:      map[membership]*Key{},
+			passKeys:     map[string]*PassKey{},
 		},
 		switchedOff: map[string]bool{},
 		routes:      map[string]*Route{},
 		teams:       map[string]*Team{},
+		permissions: map[string]map[string]bool{},
 	}
 
 	// Each step uses what the steps before it have prepared.
@@ -32,7 +36,10 @@ func Prepare(document Document, credentials Credentials, connect Connect) (*Sett
 	work.addTeams(document.Teams)
 	work.addRoutes(document.Routes)
 	work.connectDefaultRoutes(document.Teams)
-	work.addKeys(document.Keys, document.Roles)
+	work.addRoles(document.Roles)
+	work.addKeys(document.Keys)
+	work.addMembers(document.Members)
+	work.addPassKeys(document.PassKeys)
 	if work.problem != nil {
 		return nil, fmt.Errorf("settings %s do not fit together: %w", document.Version, work.problem)
 	}
@@ -45,7 +52,8 @@ type preparation struct {
 	switchedOff map[string]bool // models of providers whose key we do not have
 	routes      map[string]*Route
 	teams       map[string]*Team
-	problem     error // the first one
+	permissions map[string]map[string]bool // of each role
+	problem     error                      // the first one
 }
 
 // refuse notes a problem. The steps go on after it, because the result is thrown away anyway.
@@ -162,25 +170,54 @@ func (work *preparation) connectDefaultRoutes(teams []TeamDocument) {
 	}
 }
 
-func (work *preparation) addKeys(keys []KeyDocument, roles []RoleDocument) {
-	permissionsOfRole := map[string]map[string]bool{}
+func (work *preparation) addRoles(roles []RoleDocument) {
 	for _, role := range roles {
-		permissionsOfRole[role.ID] = asSet(role.Permissions)
+		work.permissions[role.ID] = asSet(role.Permissions)
 	}
+}
+
+func (work *preparation) addKeys(keys []KeyDocument) {
 	for _, key := range keys {
 		team := work.teams[key.TeamID]
 		if team == nil {
 			work.refuse("key %s belongs to the unknown team %s", key.ID, key.TeamID)
 		}
-		permissions, exists := permissionsOfRole[key.RoleID]
+		permissions, exists := work.permissions[key.RoleID]
 		if !exists {
 			work.refuse("key %s has the unknown role %s", key.ID, key.RoleID)
 		}
 		work.settings.keys[key.Hash] = &Key{
-			ID: key.ID, Team: team, OwnerKind: key.OwnerKind, ActorID: key.ActorID, Application: key.Application, Environment: key.Environment,
-			ExpiresAt: key.ExpiresAt, PerMinute: key.RPMLimit,
+			ID: &key.ID, CountsAs: key.ID, Team: team, OwnerKind: key.OwnerKind, ActorID: key.ActorID,
+			Application: key.Application, Environment: key.Environment, ExpiresAt: key.ExpiresAt, PerMinute: key.RPMLimit,
 			uses: asSet(key.Uses), permissions: permissions,
 		}
+	}
+}
+
+func (work *preparation) addMembers(members []MemberDocument) {
+	for _, member := range members {
+		team := work.teams[member.TeamID]
+		if team == nil {
+			work.refuse("somebody is in the unknown team %s", member.TeamID)
+		}
+		permissions, exists := work.permissions[member.RoleID]
+		if !exists {
+			work.refuse("somebody in team %s has the unknown role %s", member.TeamID, member.RoleID)
+		}
+		work.settings.members[membership{member.TeamID, member.PersonID}] = &Key{
+			CountsAs: member.TeamID + "/" + member.PersonID, Team: team, OwnerKind: OwnedByPerson, ActorID: member.PersonID,
+			Application: "playground", Environment: "development", PerMinute: member.RPMLimit,
+			uses: map[string]bool{"models": true}, permissions: permissions,
+		}
+	}
+}
+
+func (work *preparation) addPassKeys(keys []PassKeyDocument) {
+	for _, key := range keys {
+		if len(key.PublicKey) != ed25519.PublicKeySize {
+			work.refuse("the pass key %s has %d bytes", key.ID, len(key.PublicKey)) // Go would panic at the first pass
+		}
+		work.settings.passKeys[key.ID] = &PassKey{public: key.PublicKey}
 	}
 }
 
