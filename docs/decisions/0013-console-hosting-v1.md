@@ -9,7 +9,7 @@ Evaluators need a frontend link. The console can change budgets and keys, so its
 
 ## Decision
 
-The console runs on Vercel. The browser talks to the console's server side, and only that side calls the control plane, passing on the signed-in user's token. Login is [0014](0014-supabase-login-v1.md); what a user may do is [0015](0015-roles-and-permissions-v1.md).
+The console runs on Vercel. The browser talks to the console's server side, and only that side calls the control plane, passing on the signed-in user's token. Login is [0014](0014-supabase-login-v2.md); what a user may do is [0015](0015-roles-and-permissions-v1.md).
 
 ## Alternatives considered
 

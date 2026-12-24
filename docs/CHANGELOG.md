@@ -6,6 +6,7 @@ record explains itself, so it needs no row here; a new version of one does.
 
 | Date | Document | Version | What changed | Why |
 |---|---|---|---|---|
+| 25 December 2026 | `0014-supabase-login` | 2 | The Supabase project is in Sydney, not in Mumbai, and what follows from it | Supabase offered only Asia-Pacific and chose the place itself. A region cannot be changed later, and for login the distance does little harm |
 | 25 December 2026 | `database` | 2 | The names in Redis, two tables of traces, the version of the settings, the list of allowed audit actions, and that the ingester only calls functions | The tables and names that were built differ from the first design in these points. Whoever looks into the databases must find what is written here |
 | 25 December 2026 | `architecture` | 3 | Asking Redis again when it is only late, the folders that usage and traces needed, the second task of the ingester, and the privacy tests. The interface `Guard` is gone | Building stage 3 changed or completed these points, and the document must not contradict the code |
 | 24 December 2026 | `architecture` | 2 | The gateway as it was built: time limits, retries, named models, the provider interface, folders, the proxy, and how settings travel | Building stage 2 changed or completed these points. Each has a decision record, 0029 to 0034, and the document must not contradict them |
