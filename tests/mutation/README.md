@@ -19,6 +19,7 @@ The newest results: [summary](../results/summary.md).
 
 **A test that fails for another reason has noticed nothing.** Too many tests at once used up the memory of a PC, and later its free network ports. Tests that could not even connect then looked like
 breaks that were noticed. So the Go tool gets few workers, and `run.py` does not count a test that had no connection: it waits two minutes and repeats it.
+When you work on the same PC meanwhile, set `MUTATION_COPIES` and `MUTATION_WORKERS` to 1.
 
 **An example of why this matters.** The file that measures how long a request took had 100% coverage. Still, a plus instead of a minus was not noticed, so every latency on
 the dashboard could have been wrong.

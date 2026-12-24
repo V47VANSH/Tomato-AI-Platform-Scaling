@@ -287,6 +287,12 @@ Unit tests are in `gateway/internal/api/`; `whole` is `gateway/tests/gateway/`, 
 | The sign to stop | `/ready`, the open answers, late requests | `HealthyAndReady`; whole: `StoppingLosesNoAnswer` |
 | Each setting from the environment: missing, right, wrong | The start | `gateway/internal/startup/settings_test.go`; whole: `TheProgramDoesNotStart` |
 
+## The memory and goroutines of a gateway
+
+| Set | Used | Test |
+|---|---|---|
+| By a request that ends well, whole and streamed; that breaks off; whose caller leaves; whose key is unknown | The next months | `memory_test.go`: `RequestsLeaveNothingBehind`, five rounds of 1,000. Both planted leaks were noticed: a kept text, and a goroutine that never ends |
+
 ## A test team
 
 Anybody can ask for one, so the limits matter more than the wish. `rules` is `test_eval_team.py`; `hook` is `test_eval_hook.py`, beside `isolation`; the gateway's tests are `test_teams_test.go`

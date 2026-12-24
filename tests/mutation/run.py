@@ -28,7 +28,7 @@ COSMIC_RAY = "cosmic-ray==8.9.0"
 # Folders of Go code that must be protected by the tests beside it.
 GO_FOLDERS = [
     *("mockprovider", "chat", "providers", "resilience", "routing"),
-    *("config", "auth", "overload", "pipeline", "api", "startup", "sealed", "shared"),
+    *("config", "auth", "overload", "pipeline", "api", "startup", "sealed", "shared", "guardrails"),
 ]
 
 # Files that only connect parts and start them. The tests of a whole gateway cover them, and those are too slow to
@@ -69,13 +69,16 @@ ACCEPTED = {
     "LIVED CONDITIONALS_BOUNDARY sealed.go Box.Open": "without its 16 last bytes it is refused anyway",
     "LIVED INCREMENT_DECREMENT breaker.go Breaker.changeTo": "a round only has to differ from the one before",
     "LIVED CONDITIONALS_BOUNDARY strategy.go weighted.Order": "dividing by a weight of 0 gives infinity as well",
+    "LIVED CONDITIONALS_BOUNDARY plain.go usualSign": "the sign 128 is no digit, space, dash or letter",
+    "LIVED CONDITIONALS_BOUNDARY plain.go isASCII": "no text begins a sign with the byte 128",
     "LIVED CONDITIONALS_BOUNDARY strategy.go fastest.Order": "nobody ever draws exactly 0.05",
 }
 
-COPIES_AT_ONCE = 4
+# On a PC that is also used for other work, set both variables to 1. It takes longer and leaves memory for the rest.
+COPIES_AT_ONCE = int(os.environ.get("MUTATION_COPIES", "4"))
 # Workers of the Go tool in each copy. By itself it takes one for each core. Four copies then needed more memory than a
 # PC with 16 GB has, and tests that could not start looked like breaks that were noticed.
-GO_WORKERS = "4"
+GO_WORKERS = os.environ.get("MUTATION_WORKERS", "4")
 
 # A test that could not reach the database has not noticed anything. This happens on Windows: every connection uses up a
 # local port for two minutes, and after thousands of short ones there is none left.

@@ -43,6 +43,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 |---|---|---|
 | A full gateway says no at once, and has no waiting line | A line turns too much work into timeouts for everyone | [0035](0035-a-gateway-accepts-what-stays-fast-v1.md) |
 | ~~1,000 requests per gateway, 400 per team and model~~ Replaced by 500, 300 and 400 | The first numbers were guesses until the load tests measured them | [0035](0035-a-gateway-accepts-what-stays-fast-v1.md) |
+| Whatever is remembered between requests has a fixed size or is forgotten when unused, and a test sends 5,000 requests of five kinds to prove it | A gateway runs for months. 100 bytes left by each request would be 1 GB after ten million | `tests/gateway/memory_test.go` |
 | All request bodies together may take 256 MB | 1,000 requests of 10 MB would need 10 GB, and a gateway has 1 | `internal/startup/settings.go` |
 | An unknown address gets 404 with the code `invalid_request` | The fixed contract has no code of its own for it | `internal/api` |
 | An unknown key gets 503 while the control plane is away, not 401 | People would search for a mistake they did not make | `internal/auth` |
