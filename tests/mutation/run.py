@@ -2,7 +2,7 @@
 
 Run:  python tests/mutation/run.py go         or only some folders: go chat providers
       python tests/mutation/run.py python     or only some files: python settings service_access
-      python tests/mutation/run.py sql        needs Docker
+      python tests/mutation/run.py sql        needs Docker. Or only some files: sql 0007 snapshot
       python tests/mutation/run.py lua        the scripts that run inside Redis
 
 A break that no test notices "survives" and is listed. It ends with 1 if there is one that ACCEPTED does not explain.
@@ -53,6 +53,7 @@ PYTHON_TARGETS = {
     f"{CONTROL_PLANE}/domain/catalog.py": "services/control_plane/tests/unit/test_catalog.py",
     f"{CONTROL_PLANE}/domain/eval_team.py": "services/control_plane/tests/unit/test_eval_team.py",
     f"{CONTROL_PLANE}/domain/usage_report.py": "services/control_plane/tests/unit/test_usage_report.py",
+    f"{CONTROL_PLANE}/domain/access.py": "services/control_plane/tests/unit/test_access.py",
     f"{CONTROL_PLANE}/domain/keys.py": "services/control_plane/tests/unit/test_keys.py",
     f"{CONTROL_PLANE}/domain/sealing.py": "services/control_plane/tests/unit/test_sealing.py",
     f"{CONTROL_PLANE}/services/announcer.py": "services/control_plane/tests/unit/test_announcer.py",
@@ -262,10 +263,12 @@ def describe(file: str, operator: str, line: int, outcome: str, diff: str | None
 
 def test_sql(work: Path) -> list[str]:
     python = install_python(work)
+    chosen = sys.argv[2:]
+    faults = [fault for fault in FAULTS if not chosen or any(part in fault.file for part in chosen)]
     with ThreadPoolExecutor(COPIES_AT_ONCE) as pool:
-        results = pool.map(lambda pair: test_sql_fault(python, work, *pair), enumerate(FAULTS))
+        results = pool.map(lambda pair: test_sql_fault(python, work, *pair), enumerate(faults))
         survivors = [name for name in results if name]
-    print(f"SQL: {len(FAULTS)} breaks, {len(survivors)} not noticed")
+    print(f"SQL: {len(faults)} breaks, {len(survivors)} not noticed")
     return survivors
 
 
@@ -281,7 +284,10 @@ def test_sql_fault(python: str, work: Path, number: int, fault: Fault) -> str | 
 
     tests = [
         f"services/control_plane/tests/integration/database/test_{name}.py"
-        for name in ("team_isolation", "audit_log", "settings_version", "snapshot", "eval_hook", "migrations", *RECORDS)
+        for name in (
+            *("team_isolation", "rights", "audit_log", "settings_version", "snapshot", "eval_hook", "migrations"),
+            *RECORDS,
+        )
     ]
     for _ in range(ATTEMPTS):
         result = run_module(python, copy, "pytest", "-x", "-q", "-p", "no:cacheprovider", "--tb=line", *tests)

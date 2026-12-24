@@ -89,7 +89,7 @@ def change(database: Database, statement: str, *values: object) -> None:
 
 
 def test_a_snapshot_follows_the_contract(client: TestClient, database: Database, team_a: Team) -> None:
-    with database.transaction("control_app", team_a.id) as app:
+    with database.transaction("control_app", team_a.id, team_a.person) as app:
         insert_key(
             app,
             team_a.id,
@@ -380,7 +380,7 @@ def test_keys_that_have_ended_are_left_out(
 
 
 def test_a_persons_key_follows_the_person(client: TestClient, database: Database, team_a: Team) -> None:
-    with database.transaction("control_app", team_a.id) as app:
+    with database.transaction("control_app", team_a.id, team_a.person) as app:
         key = insert_key(app, team_a.id, owner_kind="person", owner_user_id=team_a.person, expires_at=IN_AN_HOUR)
         other_role = insert(app, "INSERT INTO control.roles (team_id, name) VALUES (%s, 'O') RETURNING id", team_a.id)
 

@@ -24,12 +24,13 @@ Run it in `platform/`. It does only what is missing, so it is safe to run again.
 | `migrations/versions/sql_0004/` | An index that counts the uses of the test hook |
 | `migrations/versions/sql_0005/` | Only texts may be blocked topics |
 | `migrations/versions/sql_0006/` | The usage ledger, its summary by hour, and the only function that adds to them |
+| `migrations/versions/sql_0007/` | The last admin of a team stays, a revoked key stays revoked, and other rules about rights |
 | `migrations/telemetry/sql_0001/` | The other database: traces, the texts of questions and answers, and the summary for the dashboard |
 | `migrations/env.py` | Alembic, the tool that remembers which migrations have run, starts here |
 
 ## Add a migration
 
-1. Add `migrations/versions/0007_<name>.py`, a copy of `0006_usage.py` with new numbers, and the folder `sql_0007/`. For the database with the traces the same in
+1. Add `migrations/versions/<number>_<name>.py`, a copy of the newest one with new numbers, and the folder `sql_<number>/`. For the database with the traces the same in
    `migrations/telemetry/`.
 2. Write `1_<name>.sql`, and `undo.sql` that takes all of it back.
 3. A new table needs `ENABLE ROW LEVEL SECURITY`, its rules, and rights for the users that need it. The tests fail without the first.

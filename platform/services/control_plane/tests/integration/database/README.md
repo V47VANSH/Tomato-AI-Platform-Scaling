@@ -6,6 +6,7 @@ not touched.
 | File | Proves that |
 |---|---|
 | `test_team_isolation.py` | A team sees and changes only its own, even when our code forgets to filter |
+| `test_rights.py` | A team keeps an admin, a revoked key stays revoked, and nobody changes the default roles |
 | `test_audit_log.py` | The audit log can only grow, and every later change shows |
 | `test_settings_version.py` | Every change to a setting gives a new version, and a team cannot pass its cap |
 | `test_snapshot.py` | A gateway is told exactly what it may use: no revoked key, no disabled team, nothing half finished |

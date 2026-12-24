@@ -35,6 +35,22 @@ The most important value: a mistake shows one team another team's data.
 | By a team, in its own role | Its own members and keys | every test with a team; `teams.py` does it with the team's own rights |
 | By a team, in another team's or a shared role | | isolation: `a_team_cannot` |
 | A `platform.` permission, outside the Platform team | | isolation: `platform_permissions_exist_only_in_the_platform_team`, with and without a team |
+| In code, as a name | The same name in the database | rights: `code_and_database_know_the_same_permissions` |
+| Of a person: exactly this one, others, none | May they do it? | `test_access.py` |
+| Of a person | What they give to a role, a person or a key | `test_access.py`: `what_a_person_lacks_cannot_be_given_and_is_named` |
+| By the platform's own user, in a default role | | rights: `nobody_changes_the_default_roles`, `nobody_adds_to_the_default_roles` |
+
+## The admins of a team
+
+`rights` is `test_rights.py`, beside `isolation`.
+
+| Set | Used | Test |
+|---|---|---|
+| The last one leaves, gets another role, or everybody leaves at once | Whether a team keeps an admin | rights: `the_last_admin_stays`, four ways |
+| Their account is disabled: one, two together, one after the other | The same | rights: `an_account_that_was_disabled_is_no_admin`, `two_admins_cannot_be_disabled_together` |
+| Two remove each other at the same moment | The same | rights: `two_admins_who_remove_each_other` |
+| A role that is only called Admin; the shared Admin in the Platform team | Whether they count as one | rights: `an_admin_role_of_their_own_does_not_count`, `only_its_own_admin_role_counts_in_the_platform_team` |
+| Never, or the team is disabled | Whether people can leave | rights: `a_team_that_never_had_an_admin_is_left_alone`, `a_disabled_team_needs_no_admin` |
 
 ## An audit entry
 
@@ -280,6 +296,8 @@ Tests are in `gateway/internal/auth/`; `operate` is `test_operate.py`, beside `i
 | By us, new | The form that the gateway checks; the hash we store | `test_keys.py` |
 | By us, new | The terminal once, and never a log, the audit log or `repr` | operate: `a_team_gets_a_key_and_loses_it`; `test_keys.py` |
 | Revoked: once, twice, by the wrong team | Whether it works, and since when it does not | operate: `a_team_gets_a_key_and_loses_it`, `revoking_is_limited_to_the_named_team` |
+| Revoked, then changed by the database user of a service | Whether it can come back | `test_rights.py`: `a_revoked_key_never_works_again` |
+| Made in the name of oneself, of somebody else, of nobody | The person whose role it has | `test_rights.py`: `nobody_makes_a_key_in_the_name_of_somebody_else` |
 | In the header, in twelve wrong forms | A 401, without asking the control plane | `WhatDoesNotLookLikeAKeyIsRefusedWithoutAQuestion` |
 | In the header; the control plane cannot be asked | A 503, never a 401 | `AKeyThatCannotBeCheckedIsNotCalledWrong` |
 | Its end: a billionth of a second before, and at it | Whether it works | `AKeyEndsAtItsTime` |

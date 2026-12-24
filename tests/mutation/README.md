@@ -5,7 +5,7 @@ Coverage only says that a line ran. These break the code on purpose, one small c
 ```
 python tests/mutation/run.py go
 python tests/mutation/run.py python
-python tests/mutation/run.py sql
+python tests/mutation/run.py sql          # or only the mistakes in some files: sql 0007 snapshot
 python tests/mutation/run.py lua
 ```
 

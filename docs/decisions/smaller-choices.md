@@ -111,6 +111,18 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Log lines are cleaned by name, by value and by shape, and so is Python's own report of a failed log call | Two leaks were found by a test that searches everything written, not only our own lines | `packages/common` |
 | Metrics use the pattern of an address, never the real one | Otherwise every team becomes a new series | `packages/common` |
 
+## Rights
+
+| Choice | Why | Where |
+|---|---|---|
+| The database itself refuses to lose a team's last admin | Two admins who remove each other at the same moment each still see the other one. Only a lock in the database notices it | `sql_0007` |
+| Who has a disabled account is no admin | They cannot sign in, so nobody could manage the team | `sql_0007` |
+| A team without an admin, made by an operator or a test hook, can be changed freely | The rule is that a team cannot lose its last one, not that it must have one | `sql_0007` |
+| "Nobody gives away a right they do not have" also holds for giving a role to a person or a key | Otherwise somebody who may only manage members could make themselves an admin | `domain/access.py` |
+| A revoked key stays revoked, a person makes keys only for themselves, and the default roles stay: the database keeps these three too | One forgotten condition in our code would be enough to break them | `sql_0007` |
+| A team finds a person of another team by the exact email address, and learns only an id | It has to add colleagues without being able to list them | `sql_0007` |
+| A test takes back every migration alone, not only all of them together | After a bad release only the newest one goes back | `test_migrations.py` |
+
 ## Test hooks
 
 | Choice | Why | Where |

@@ -18,6 +18,7 @@ Owns all settings: teams, people, keys, models, routes. So far it has its tables
 | `src/control_plane/catalog/real.toml` | **The providers, models, prices and routes of a new installation**, each price with its source. `test.toml` holds the pretend ones |
 | `src/control_plane/domain/catalog.py`, `services/catalog.py`, `repositories/catalog.py` | Read these files, turn dollars into rupees, and add what does not exist yet |
 | `src/control_plane/domain/keys.py`, `services/teams.py`, `repositories/teams.py` | How a key is made; creating teams, giving and revoking keys |
+| `src/control_plane/domain/permissions.py`, `domain/access.py`, `domain/problems.py` | **May this person do this in this team?** The names of all permissions, the one place that decides, and the reasons for a refusal |
 | `src/control_plane/domain/eval_team.py`, `services/eval_teams.py`, `repositories/eval_teams.py`, `api/eval_hook.py` | The evaluators' test hook: a team without a login, and the limits that fence it in |
 | `src/control_plane/domain/usage_report.py`, `services/usage_report.py`, `repositories/usage_report.py` | Who used, spent and waited how much. Money from the ledger, times and errors from the traces |
 | `src/control_plane/operate.py` | Teams, keys and the report from the terminal, until the console can do it |

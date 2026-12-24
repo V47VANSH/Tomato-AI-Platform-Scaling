@@ -2,8 +2,10 @@
 
 import psycopg
 import pytest
+from alembic import command
 from control_plane.database import migrate, users
-from control_plane.database.migrate import History, migrate_back_to_nothing, migrate_forwards
+from control_plane.database.migrate import History, create_config, migrate_back_to_nothing, migrate_forwards
+from control_plane.database.sql_files import VERSIONS
 from control_plane.database.users import FUNCTION_OWNER, MIGRATOR, SERVICES, Layout, prepare_server
 
 from .throwaway_server import Database, create_database
@@ -63,6 +65,21 @@ def test_forwards_backwards_and_forwards_again(server_port: int, name: str, layo
     assert len(full) > len(empty)
     assert emptied == empty
     assert describe(database) == full
+
+
+def test_each_migration_can_be_taken_back_alone(server_port: int) -> None:
+    """After a bad release only the newest one goes back. The round trip above would not see what it leaves behind."""
+    database = create_database(server_port, "one_by_one")
+    config = create_config(database.migrator_address())
+    states = [describe(database)]
+    for _ in range(len(list(VERSIONS.glob("0*.py")))):
+        command.upgrade(config, "+1")
+        states.append(describe(database))
+
+    while len(states) > 1:
+        states.pop()
+        command.downgrade(config, "-1")
+        assert describe(database) == states[-1], f"migration {len(states)} leaves something behind"
 
 
 def test_running_the_preparation_again_changes_nothing(database: Database) -> None:

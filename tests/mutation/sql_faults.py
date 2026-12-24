@@ -24,6 +24,8 @@ POLICIES = "sql_0003/1_team_policies.sql"
 VERSION = "sql_0003/2_settings_version.sql"
 TOPICS = "sql_0005/1_topics_are_texts.sql"
 USAGE = "sql_0006/1_usage.sql"
+ADMINS = "sql_0007/1_the_last_admin.sql"
+LOCKS = "sql_0007/2_second_locks.sql"
 DAYS = "../telemetry/sql_0001/2_days.sql"
 TRACES = "../telemetry/sql_0001/3_adding.sql"
 TRACE_RULES = "../telemetry/sql_0001/4_row_rules.sql"
@@ -95,6 +97,82 @@ FAULTS = [
         "sql_0002/undo.sql",
         "REVOKE USAGE ON SCHEMA audit FROM control_app, control_platform, agent_runtime;\n",
         "",
+    ),
+    # Rights: the last admin, keys and default roles
+    Fault(
+        "two admins can remove each other at the same moment",
+        ADMINS,
+        "  PERFORM pg_advisory_xact_lock(hashtextextended('the admins of ' || p_team::text, 0));\n",
+        "",
+    ),
+    Fault(
+        "a disabled account still counts as an admin",
+        ADMINS,
+        "WHERE members.team_id = p_team AND users.disabled_at IS NULL AND",
+        "WHERE members.team_id = p_team AND",
+    ),
+    Fault(
+        "the shared admin role counts in the Platform team",
+        ADMINS,
+        "      AND team_id IS NOT DISTINCT FROM (CASE WHEN p_team = control.platform_team() THEN p_team END)\n",
+        "",
+    ),
+    Fault("only leaving is watched", ADMINS, "AFTER DELETE OR UPDATE OF role_id ON", "AFTER DELETE ON"),
+    Fault("only a new role is watched", ADMINS, "AFTER DELETE OR UPDATE OF role_id ON", "AFTER UPDATE OF role_id ON"),
+    Fault(
+        "a disabled team cannot let its admins go",
+        ADMINS,
+        "EXISTS (SELECT FROM control.teams WHERE id = p_team AND status = 'active') AND NOT EXISTS",
+        "NOT EXISTS",
+    ),
+    Fault(
+        "a team without an admin cannot change at all",
+        ADMINS,
+        "  IF control.is_admin_role(OLD.role_id, OLD.team_id) THEN\n",
+        "  IF true THEN\n",
+    ),
+    Fault(
+        "a revoked key can be made valid again",
+        LOCKS,
+        "  USING (revoked_at IS NULL) WITH CHECK (true);",
+        "  USING (true);",
+    ),
+    Fault(
+        "one more way to be allowed instead of a second lock",
+        LOCKS,
+        "CREATE POLICY only_in_your_own_name ON control.api_keys AS RESTRICTIVE",
+        "CREATE POLICY only_in_your_own_name ON control.api_keys AS PERMISSIVE",
+    ),
+    Fault(
+        "the platform changes the default roles",
+        LOCKS,
+        "USING (NOT is_default AND (team_id",
+        "USING ((team_id",
+    ),
+    Fault(
+        "the platform gives a default role more permissions",
+        LOCKS,
+        "AND NOT roles.is_default AND (roles.team_id",
+        "AND (roles.team_id",
+    ),
+    Fault(
+        "the platform slips a permission without a team into a team's role",
+        LOCKS,
+        "    WHERE roles.id = role_id AND roles.team_id IS NOT DISTINCT FROM role_permissions.team_id\n"
+        "      AND NOT roles.is_default AND (roles.team_id IS NULL OR roles.team_id = control.platform_team())",
+        "    WHERE roles.id = role_id AND NOT roles.is_default",
+    ),
+    Fault(
+        "an account that was disabled can be added to a team",
+        LOCKS,
+        "WHERE email = lower(p_email) AND disabled_at IS NULL",
+        "WHERE email = lower(p_email)",
+    ),
+    Fault(
+        "an address in capital letters is not found",
+        LOCKS,
+        "email = lower(p_email)",
+        "email = p_email",
     ),
     # The audit log
     Fault(

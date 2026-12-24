@@ -1,0 +1,29 @@
+"""May this person do this in this team? Nothing else in the control plane decides that."""
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from uuid import UUID
+
+from control_plane.domain.permissions import Permission
+from control_plane.domain.problems import NotAllowed
+
+
+@dataclass(frozen=True)
+class Access:
+    """What a person may do in one team at this moment. Read again for every request, so a lost role counts at once."""
+
+    team_id: UUID
+    permissions: frozenset[str]  # of the one role that the person has there
+
+    def allows(self, permission: Permission) -> bool:
+        return permission in self.permissions
+
+    def check(self, permission: Permission) -> None:
+        if not self.allows(permission):
+            raise NotAllowed(f'Your role in this team does not include "{permission}".')
+
+    def check_may_give(self, permissions: Iterable[str]) -> None:
+        """Nobody gives away a right that they do not have: not by putting it into a role, a person's role or a key."""
+        missing = sorted(set(permissions) - self.permissions)
+        if missing:
+            raise NotAllowed(f"You can only give rights that you have yourself. Missing: {', '.join(missing)}.")
