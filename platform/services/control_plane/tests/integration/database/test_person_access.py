@@ -5,12 +5,13 @@ from collections.abc import Iterator
 from typing import Annotated
 
 import pytest
-from control_plane.api.person_access import PersonAccess, Visit
+from control_plane.api.person_access import PersonAccess
 from control_plane.api.problems import add_problem_answers
 from control_plane.clients.login_service import LoginService
 from control_plane.database.connection import connect
 from control_plane.domain.permissions import Permission
 from control_plane.services.login import Login
+from control_plane.services.visit import Visit
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import ASGITransport, AsyncClient

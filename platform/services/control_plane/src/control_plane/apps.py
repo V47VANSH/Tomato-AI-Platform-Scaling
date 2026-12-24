@@ -3,16 +3,31 @@
 They are separate apps on separate ports, so an internal address can never be reached through the public one by mistake.
 """
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from tomato_common.web import add_metrics_page, create_app
 
-from control_plane.api import accounts, eval_hook, me, settings_for_gateways
+from control_plane.api import (
+    accounts,
+    eval_hook,
+    keys,
+    me,
+    members,
+    platform_models,
+    platform_shared,
+    platform_teams,
+    policies,
+    routes,
+    settings_for_gateways,
+    teams,
+)
 from control_plane.api.person_access import PersonAccess, check_every_address_has_a_rule
 from control_plane.api.problems import add_problem_answers
 from control_plane.api.service_access import ServiceAccess
+from control_plane.api.team_access import TeamRules
 from control_plane.database.connection import Database, is_database_ready
 from control_plane.services.accounts import Accounts
 from control_plane.services.eval_teams import EvalTeams
@@ -32,12 +47,32 @@ class Console:
 def create_public_app(console: Console) -> FastAPI:
     """The console's API. Every address under /api names who may use it, or this fails."""
     app = create_app("Tomato control plane")
+    app.middleware("http")(forbid_copies)
     add_problem_answers(app)
     access = PersonAccess(console.database, console.login)
-    app.include_router(me.create_router(access, console.accounts))
-    app.include_router(accounts.create_router(access, console.accounts))
+    rules = TeamRules(access)
+    for router in (
+        me.create_router(access, console.accounts),
+        accounts.create_router(access, console.accounts),
+        teams.create_router(rules),
+        members.create_router(rules, access),
+        keys.create_router(rules),
+        policies.create_router(rules),
+        routes.create_router(rules),
+        platform_teams.create_router(access),
+        platform_shared.create_router(access),
+        platform_models.create_router(access),
+    ):
+        app.include_router(router)
     check_every_address_has_a_rule(app)
     return app
+
+
+async def forbid_copies(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+    """Every answer depends on who is asking, and one of them holds a new key. No program in between may keep any."""
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 def create_internal_app(

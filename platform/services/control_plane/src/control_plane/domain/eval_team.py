@@ -5,9 +5,9 @@ from decimal import Decimal
 from ipaddress import ip_address
 from typing import Annotated
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field
 
-Topic = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+from control_plane.domain.guardrails import Topics
 
 
 class EvalTeamWish(BaseModel):
@@ -15,7 +15,7 @@ class EvalTeamWish(BaseModel):
 
     rpm: Annotated[int, Field(ge=1, le=1_000_000)] | None = None
     budget_inr: Annotated[Decimal, Field(ge=0, le=1_000_000_000)] | None = None  # 0 is a real budget: spend nothing
-    blocked_topics: Annotated[list[Topic], Field(max_length=20)] | None = None
+    blocked_topics: Topics | None = None
 
 
 @dataclass

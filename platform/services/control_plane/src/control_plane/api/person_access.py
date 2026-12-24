@@ -21,26 +21,9 @@ from control_plane.domain.people import SignedIn
 from control_plane.domain.permissions import Permission
 from control_plane.domain.problems import NoAccount, NotFound, PasswordChangeNeeded
 from control_plane.repositories import people as rows
-from control_plane.repositories.audit import Actor
 from control_plane.repositories.people import PLATFORM_TEAM
 from control_plane.services.login import Login
-
-
-@dataclass(frozen=True)
-class Visit:
-    """One request of a signed-in person in one team. Everything it does is one transaction."""
-
-    connection: AsyncConnection
-    person: SignedIn
-    access: Access
-
-    @property
-    def team_id(self) -> UUID:
-        return self.access.team_id
-
-    @property
-    def actor(self) -> Actor:
-        return Actor("person", str(self.person.id))
+from control_plane.services.visit import Visit
 
 
 class Rule:
@@ -81,13 +64,13 @@ class TeamRule(Rule):
         async with self._open(self._database.team, person, team_id) as connection:
             own = await read_access(connection, person, team_id)
             if own and (self.permission is None or own.allows(self.permission)):
-                yield Visit(connection, person, own)
+                yield Visit(connection, person, own, log=team_id)
                 return
         if self.platform is not None:
             async with self._open(self._database.platform, person, team_id) as connection:
                 platform = await read_access(connection, person, PLATFORM_TEAM)
                 if platform and platform.allows(self.platform) and await rows.is_team(connection, team_id):
-                    yield Visit(connection, person, Access(team_id, frozenset()))  # they only look
+                    yield Visit(connection, person, Access(team_id, frozenset()), log=team_id)  # they only look
                     return
         if own is None:
             raise NotFound("There is no such team, or you do not belong to it.")
@@ -107,7 +90,7 @@ class PlatformRule(Rule):
             if access is None:
                 raise NotFound("This page is only for the Platform team.")
             access.check(self.permission)
-            yield Visit(connection, person, access)
+            yield Visit(connection, person, access, log=None)
 
 
 async def read_access(connection: AsyncConnection, person: SignedIn, team_id: UUID) -> Access | None:

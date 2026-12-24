@@ -1,5 +1,6 @@
 """Add to the audit log. Always in the same transaction as the change it describes."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal
 from uuid import UUID
@@ -32,11 +33,11 @@ async def record(
     actor: Actor,
     action: str,
     entity: str,
-    entity_id: UUID,
-    after: dict[str, object],
+    entity_id: UUID | str,
+    after: Mapping[str, object] | None,
     team: UUID | None = None,
     caller_address: str | None = None,
-    before: dict[str, object] | None = None,
+    before: Mapping[str, object] | None = None,
 ) -> None:
     """after: what the row looks like now. Never put a key or its hash into it. team: whose log it belongs to.
 
@@ -50,7 +51,7 @@ async def record(
         "entity": entity,
         "entity_id": str(entity_id),
         "before": None if before is None else to_json(before).decode(),
-        "after": to_json(after).decode(),
+        "after": None if after is None else to_json(after).decode(),
         "request_id": current_trace_id.get(),
         "caller_address": caller_address,
     }

@@ -66,6 +66,7 @@ The most important value: a mistake shows one team another team's data.
 | The role, changed or taken away after the login | The next click | door: `a_role_that_changes_counts_at_the_next_click` |
 | The team in the address: disabled, of somebody else, invented | The door | door: `a_disabled_team_is_gone`, `another_team_looks_like_one_that_does_not_exist` |
 | An address without a rule | The start of the service | `test_apps.py`: `an_address_that_forgot_its_rule_stops_the_start` |
+| Every address through which the platform looks into a team | What it sees, beside a second team with the same kind of data | `test_every_address.py`: `the_platform_sees_of_a_team_what_the_team_sees` |
 | A change: saved, impossible, broken off while saving | The answer | door: `what_was_not_saved_is_never_called_done` |
 
 ## An account
@@ -79,6 +80,28 @@ The most important value: a mistake shows one team another team's data.
 | The temporary password | The first click, and nowhere else | accounts: `a_new_account_must_change_its_password_first`, `the_log_says_who_and_never_the_password` |
 | Disabled, by themselves, as the only admin, by somebody who may do less | The next click | accounts: "Forgotten passwords and disabled accounts" |
 | Every wrong answer of the login service, or none | What the person and our log are told | service: `any_other_answer_means_that_it_does_not_work`, `a_broken_connection_means_the_same` |
+
+## A change in the console
+
+Each goes through the API as a signed-in person: into the table, into the audit log with "before" and "after", and out again through the list. `members` is `test_members_and_roles.py`, `keys` is `test_console_keys.py`,
+`policies` is `test_policies.py`, `routes` is `test_console_routes.py`, `platform` is `test_platform_teams.py`.
+
+| Set | Used | Test |
+|---|---|---|
+| A person: new, already there, without an account, removed | The list; their next click | members: "People" |
+| The role of a person or key: own, shared, of another team, invented, of the Platform team | The same | members: `a_role_of_another_team_does_not_exist`, `in_the_platform_team_only_its_own_roles_are_given`; keys: `a_key_never_gets_more_than_its_maker_has` |
+| Rights that the giver lacks: in a role, by giving it, by changing or removing who has more | Whether it is allowed | members: `nobody_gives_or_takes_more_than_they_have`, `a_role_never_gets_more_than_its_maker_has` |
+| A role in use: by a person, a key, a revoked key | Whether it can go | members: `a_role_that_a_key_has_or_had_stays` |
+| A new key | The answer once; its hash in the table; no list, no log, no copy in between | keys: `a_new_key_is_shown_once_and_kept_as_a_hash`, `no_answer_of_the_console_may_be_kept` |
+| An own key: made, revoked by its owner, a colleague, an admin; its owner leaves | Whether it works | keys: "A person's own key" |
+| A budget: 0, only tokens, at the cap, one above it, none; removed with and without a cap | The gateway's next settings | policies: "Budgets"; rights: `a_team_removes_its_budget_but_never_its_cap` |
+| What was spent: today, this month in India, the month before, by another team | The three lines of the page | policies: `what_is_spent_comes_from_the_ledger` |
+| A cap: first, higher, lower, below the budget, without a budget | The budget | platform: `a_cap_can_be_set_and_lowered_and_not_raised` |
+| Topics: twice in other letters, too many, too long, a number | The gateway's next settings | policies: "Guardrails" |
+| The models of a route: working, switched off, of the mock provider, twice, none | The same | routes: `a_route_that_would_not_work`, `the_models_that_a_team_can_use` |
+| The default route: own, shared, of another team, removed while it is used | What a request without a name gets | routes: `the_default_route`, `routes_of_others_cannot_be_used`; platform: `the_route_that_everybody_falls_back_to_stays` |
+| A team: disabled and back; the Platform team | Its people and keys | platform: "Teams" |
+| An admin from the platform | What the team's admins see | platform: `the_teams_admins_are_told_about_an_admin_from_the_platform` |
 
 ## An audit entry
 

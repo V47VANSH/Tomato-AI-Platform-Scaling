@@ -53,3 +53,48 @@ class Permission(StrEnum):
     @property
     def is_platform(self) -> bool:
         return self.startswith(PLATFORM)
+
+    @property
+    def meaning(self) -> str:
+        return MEANINGS[self]
+
+
+# What the console shows beside each box when somebody makes a role.
+MEANINGS = {
+    Permission.USAGE_READ: "See usage, cost and traces, without the text of messages",
+    Permission.TOOLS_USE: "Use the tools given to the role",
+    Permission.KNOWLEDGE_USE: "Use the knowledge given to the role",
+    Permission.REPORT_KEYS_CREATE: "Make a personal key for spend reports, read only",
+    Permission.DEVELOPMENT_KEYS_CREATE: "Make a personal key for development, and use the playground",
+    Permission.MESSAGES_READ: "Read the text of messages in traces, without personal data",
+    Permission.PROMPTS_EDIT: "Build and test prompts",
+    Permission.AGENTS_EDIT: "Build and test agents",
+    Permission.KNOWLEDGE_EDIT: "Upload and change knowledge",
+    Permission.EVALS_RUN: "Run evaluations",
+    Permission.RELEASES_PUBLISH: "Release to production",
+    Permission.RELEASES_APPROVE: "Approve releases",
+    Permission.TOOL_CALLS_APPROVE: "Approve tool calls",
+    Permission.REFUNDS_APPROVE: "Approve customers' refunds",
+    Permission.GUARDRAILS_EDIT: "Change guardrails",
+    Permission.CACHE_EDIT: "Change the cache",
+    Permission.ROUTES_EDIT: "Change routes",
+    Permission.BUDGETS_EDIT: "Set budgets, up to the cap",
+    Permission.MEMBERS_MANAGE: "Add and remove people, and choose their role",
+    Permission.APPLICATION_KEYS_MANAGE: "Make and revoke keys of applications",
+    Permission.ROLES_MANAGE: "Make and change custom roles",
+    Permission.ROLE_ACCESS_MANAGE: "Choose which tools and knowledge each role gets",
+    Permission.PLATFORM_SETTINGS_READ: "Read the settings of all teams",
+    Permission.PLATFORM_USAGE_READ: "See usage, cost and traces of all teams, never the text of messages",
+    Permission.PLATFORM_ROUTES_PREPARE: "Change the routes that all teams share",
+    Permission.PLATFORM_MODELS_PREPARE: "Prepare custom models",
+    Permission.PLATFORM_MCP_SERVERS_PREPARE: "Prepare MCP servers",
+    Permission.PLATFORM_BUDGET_CAPS_APPROVE: "Approve bigger budget caps",
+    Permission.PLATFORM_TOOLS_APPROVE: "Approve new and changed tools",
+    Permission.PLATFORM_ENDPOINTS_APPROVE: "Approve custom endpoints",
+    Permission.PLATFORM_PROVIDERS_MANAGE: "Switch providers and models on and off",
+    Permission.PLATFORM_PRICES_MANAGE: "Change prices",
+    Permission.PLATFORM_TEAMS_MANAGE: "Create, rename and disable teams, and make roles for all teams",
+    Permission.PLATFORM_BUDGET_CAPS_MANAGE: "Set budget caps",
+    Permission.PLATFORM_PEOPLE_MANAGE: "Create and disable accounts",
+    Permission.PLATFORM_TEAM_ADMINS_ASSIGN: "Give a team an admin",
+}

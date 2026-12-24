@@ -4,6 +4,7 @@ import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from typing import Any
 
 import httpx2
 from control_plane.apps import Console, create_public_app
@@ -50,25 +51,35 @@ class ConsoleForTests:
         return person
 
     def add_member(self, team: uuid.UUID, person: Person, role: str | uuid.UUID) -> None:
+        role_id = self.find_role(team, role) if isinstance(role, str) else role
         with self.database.transaction("control_platform") as platform:
-            if isinstance(role, str):
-                row = platform.execute(
-                    "SELECT id FROM control.roles WHERE is_default AND name = %s AND team_id IS NOT DISTINCT FROM %s",
-                    [role, team if team == PLATFORM else None],
-                ).fetchone()
-                assert row is not None
-                role = row[0]
-            platform.execute("INSERT INTO control.team_members VALUES (%s, %s, %s)", [team, person.id, role])
+            platform.execute("INSERT INTO control.team_members VALUES (%s, %s, %s)", [team, person.id, role_id])
 
     def make_role(self, team: uuid.UUID, *permissions: str) -> uuid.UUID:
         """A custom role with exactly these rights."""
-        with self.database.transaction("control_platform") as platform:
-            row = platform.execute(
+        with self.database.transaction("control_app", team) as app:
+            row = app.execute(
                 "INSERT INTO control.roles (team_id, name) VALUES (%s, %s) RETURNING id", [team, uuid.uuid4().hex]
             ).fetchone()
             assert row is not None
             for permission in permissions:
-                platform.execute("INSERT INTO control.role_permissions VALUES (%s, %s, %s)", [row[0], team, permission])
+                app.execute("INSERT INTO control.role_permissions VALUES (%s, %s, %s)", [row[0], team, permission])
+        role: uuid.UUID = row[0]
+        return role
+
+    def ask(self, person: Person, method: str, address: str, body: object = None) -> tuple[int, Any]:
+        """The status, and what the answer says."""
+        answer = self.client.request(method, address, json=body, headers=person.headers)
+        return answer.status_code, answer.json() if answer.content else None
+
+    def find_role(self, team: uuid.UUID, name: str) -> uuid.UUID:
+        """A default role as this team would give it."""
+        with self.database.transaction("control_platform") as platform:
+            row = platform.execute(
+                "SELECT id FROM control.roles WHERE is_default AND name = %s AND team_id IS NOT DISTINCT FROM %s",
+                [name, team if team == PLATFORM else None],
+            ).fetchone()
+        assert row is not None
         role: uuid.UUID = row[0]
         return role
 
@@ -92,6 +103,16 @@ class ConsoleForTests:
         session = answer.json()
         headers = {"Authorization": f"Bearer {session['access_token']}"}
         return Person(uuid.UUID(session["user"]["id"]), email, headers)
+
+    def read_changes(self, team: uuid.UUID | None, kind: str) -> list[tuple[str, Any, Any]]:
+        """Action, before and after, of one kind of change in the audit log, the oldest first."""
+        with self.database.transaction("control_platform") as platform:
+            rows = platform.execute(
+                """SELECT action, before, after FROM audit.audit_log
+                   WHERE team_id IS NOT DISTINCT FROM %s AND action LIKE %s ORDER BY id""",
+                [team, f"{kind}.%"],
+            ).fetchall()
+        return [(str(row[0]), row[1], row[2]) for row in rows]
 
     def read_log(self, team: uuid.UUID | None) -> list[tuple[str, str]]:
         """Who did what, from the audit log of one team, or of the platform."""

@@ -1,0 +1,100 @@
+"""Routes. owner: the team that a route belongs to, or None for a route that all teams share."""
+
+from dataclasses import dataclass
+from uuid import UUID
+
+from control_plane.domain.problems import Conflict, Invalid, NotFound
+from control_plane.repositories import routes as rows
+from control_plane.repositories.routes import Route, Strategy
+from control_plane.services.visit import Visit
+
+# The route of every team that has chosen none (repositories/snapshot.py). Without it those teams could ask nothing.
+FALLBACK = "default"
+
+
+@dataclass(frozen=True)
+class RouteWish:
+    name: str
+    strategy: Strategy
+    targets: list[tuple[UUID, int]]  # model and weight, the first choice first
+
+
+async def create_route(visit: Visit, owner: UUID | None, wish: RouteWish) -> UUID:
+    models = await check_wish(visit, owner, wish)
+    route_id = await rows.add_route(visit.connection, owner, wish.name, wish.strategy)
+    await rows.replace_targets(visit.connection, owner, route_id, wish.targets)
+    await visit.record("route.created", "routes", route_id, after=describe_wish(wish, models))
+    return route_id
+
+
+async def change_route(visit: Visit, owner: UUID | None, route_id: UUID, wish: RouteWish) -> None:
+    old = await find_route(visit, owner, route_id)
+    if owner is None and old.name == FALLBACK and wish.name != FALLBACK:
+        raise Conflict(f'Teams without a route of their own use "{FALLBACK}", so its name must stay.')
+    models = await check_wish(visit, owner, wish, except_for=route_id)
+    await rows.change_route(visit.connection, route_id, wish.name, wish.strategy)
+    await rows.replace_targets(visit.connection, owner, route_id, wish.targets)
+    after = describe_wish(wish, models)
+    await visit.record("route.changed", "routes", route_id, before=describe(old), after=after)
+
+
+async def remove_route(visit: Visit, owner: UUID | None, route_id: UUID) -> None:
+    route = await find_route(visit, owner, route_id)
+    if owner is None and route.name == FALLBACK:
+        raise Conflict(f'Teams without a route of their own use "{FALLBACK}", so it must stay.')
+    if teams := await rows.count_defaults(visit.connection, route_id):
+        whose = "your team" if owner is not None else f"{teams} teams"
+        raise Conflict(f"This is the default route of {whose}. Choose another one first.")
+    await rows.remove_route(visit.connection, route_id)
+    await visit.record("route.removed", "routes", route_id, before=describe(route))
+
+
+async def choose_default(visit: Visit, route_id: UUID | None) -> None:
+    """None: go back to the one that all teams share."""
+    routes = await rows.list_routes(visit.connection, visit.team_id)
+    old = next((route.name for route in routes if route.is_default), None)
+    new = next((route.name for route in routes if route.id == route_id), None)
+    if route_id is not None and new is None:
+        raise NotFound("There is no such route in this team.")
+    await rows.set_default_route(visit.connection, visit.team_id, route_id)
+    before, after = {"default_route": old}, {"default_route": new}
+    await visit.record("route.default_chosen", "teams", visit.team_id, before=before, after=after)
+
+
+async def find_route(visit: Visit, owner: UUID | None, route_id: UUID) -> Route:
+    if await rows.lock_route(visit.connection, owner, route_id):
+        if owner is None:
+            routes = await rows.list_shared_routes(visit.connection)
+        else:
+            routes = await rows.list_routes(visit.connection, owner)
+        return next(route for route in routes if route.id == route_id)
+    raise NotFound("There is no such route here.")
+
+
+async def check_wish(
+    visit: Visit, owner: UUID | None, wish: RouteWish, except_for: UUID | None = None
+) -> dict[UUID, str]:
+    """Return the names of all models that this owner can use."""
+    if await rows.is_name_taken(visit.connection, owner, wish.name, except_for):
+        raise Conflict(f'There is a route with the name "{wish.name}" already.')
+    if await rows.is_model(visit.connection, wish.name):
+        raise Conflict(f'"{wish.name}" is the name of a model. Callers could not say which of the two they mean.')
+    models = {model.id: model.name for model in await rows.list_models(visit.connection, owner)}
+    chosen = [model for model, _ in wish.targets]
+    if len(set(chosen)) < len(chosen):
+        raise Invalid("Each model can be in a route only once.")
+    if not set(chosen) <= set(models):
+        raise Invalid("One of these models does not exist or is switched off.")
+    if wish.strategy == "weighted" and not any(weight for _, weight in wish.targets):
+        raise Invalid("At least one model needs a weight above 0.")
+    return models
+
+
+def describe_wish(wish: RouteWish, models: dict[UUID, str]) -> dict[str, object]:
+    targets = [{"model": models[model], "weight": weight} for model, weight in wish.targets]
+    return {"name": wish.name, "strategy": wish.strategy, "targets": targets}
+
+
+def describe(route: Route) -> dict[str, object]:
+    targets = [{"model": target.model, "weight": target.weight} for target in route.targets]
+    return {"name": route.name, "strategy": route.strategy, "targets": targets}

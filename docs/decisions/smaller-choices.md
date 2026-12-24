@@ -143,6 +143,25 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | A pretend login service, started only by its own settings file | Tests need no network and no account, and whoever clones the repository can try the console. Its password is public, so it is not part of the settings for test hooks, which a real deployment may use | `services/mock_login`, `tests/pretend-login.env` |
 | The mistakes planted in the door are written by hand | Each needs a test with a real database, so a tool that tries hundreds would take an hour | `tests/mutation/console_faults.py` |
 
+## Settings of a team in the console
+
+| Choice | Why | Where |
+|---|---|---|
+| Nobody changes or removes a person, role or key that may do more than they do | Otherwise somebody who only manages members could remove the admins | `domain/access.py` |
+| A person finds colleagues to add only by the exact email address | A team does not learn who works in other teams | `services/members.py` |
+| A role that a key has or had cannot be deleted, only emptied | The key's history names it | `services/roles.py` |
+| In the Platform team, the shared default roles are not offered | They look the same there, and could do nothing for the platform | `repositories/roles.py` |
+| A person's own key allows 60 requests a minute, 90 days at most, and only models | It is for trying things out. An application gets a key of its own with the limit it needs | `api/keys.py` |
+| The Platform team can set a first cap or a lower one alone. For a bigger one somebody asks and somebody else approves, also if a platform admin wants it | One stolen or careless account must not be able to spend without limit | `services/platform_teams.py` |
+| When a cap is lowered, a budget above it comes down with it | "The cap cannot be lowered because the budget is higher" would leave the platform waiting for the team | `repositories/policies.py` |
+| A budget with a cap cannot be removed. The database refuses it too | The cap is in the same row | `sql_0009` |
+| A route cannot have the name of a model | A caller names either in the same field, and could not say which one they mean | `services/routes.py` |
+| The shared route "default" can be changed, but not removed or renamed | Every team that has chosen none uses it | `services/routes.py` |
+| Real teams do not see the models and routes of the mock provider | The gateway would refuse them anyway, so a team would only wonder why | `repositories/routes.py` |
+| A new price begins at once and leaves the old one | Old costs can still be explained | `services/models.py` |
+| Everything the platform does to a team stands in that team's audit log, and an admin from the platform is shown at the top of the team's pages for 30 days | It cannot be prevented ([0015](0015-roles-and-permissions-v1.md)), so the team has to learn of it | `services/platform_teams.py`, `api/teams.py` |
+| No answer of the console's API may be stored by a program in between | Each depends on who is asking, and one of them holds a new key | `apps.py` |
+
 ## Test hooks
 
 | Choice | Why | Where |

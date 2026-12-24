@@ -1,0 +1,204 @@
+"""Routes, through the console's API."""
+
+import uuid
+
+import pytest
+
+from .console import PLATFORM, ConsoleForTests, Person
+from .teams import Team, insert
+from .throwaway_server import Database
+
+# Shared by all tests here, because models cannot be deleted.
+MODELS = ("rt-first", "rt-second", "rt-off", "rt-pretend")
+
+
+@pytest.fixture(scope="module")
+def models(database: Database) -> dict[str, str]:
+    """Two that work, one that is switched off, and one of a test provider."""
+    ids = {}
+    with database.transaction("control_platform") as platform:
+        providers = {
+            is_test: insert(
+                platform,
+                """INSERT INTO control.providers (name, kind, base_url, is_test)
+                   VALUES (%s, 'openai_format', 'https://x.example', %s) RETURNING id""",
+                f"rt-{is_test}".lower(),
+                is_test,
+            )
+            for is_test in (False, True)
+        }
+        for name in MODELS:
+            ids[name] = insert(
+                platform,
+                """INSERT INTO control.models (provider_id, alias, upstream_name, context_window, enabled)
+                   VALUES (%s, %s, %s, 1000, %s) RETURNING id""",
+                *(providers[name == "rt-pretend"], name, name, name != "rt-off"),
+            )
+            for price, since in ((1, "2026-01-01"), (2, "2026-02-01"), (3, "2126-01-01")):
+                platform.execute(
+                    "INSERT INTO control.model_prices VALUES (default, %s, %s, 9, 90, 'https://price.example', %s)",
+                    [ids[name], price, since],
+                )
+        platform.execute(
+            """INSERT INTO control.routes (name, strategy) VALUES ('default', 'fastest'), ('spare', 'cheapest')
+               ON CONFLICT DO NOTHING"""
+        )
+        test_route = insert(
+            platform, "INSERT INTO control.routes (name, strategy) VALUES ('rt-test', 'cheapest') RETURNING id"
+        )
+        platform.execute(
+            "INSERT INTO control.route_targets VALUES (%s, NULL, %s, 1, 1)", [test_route, ids["rt-pretend"]]
+        )
+    return {name: str(model) for name, model in ids.items()}
+
+
+@pytest.fixture
+def manager(console: ConsoleForTests, team_a: Team, models: dict[str, str]) -> Person:
+    return console.add_person("mina", team_a.id, "Manager")
+
+
+def form(models: dict[str, str], *names: str, **changes: object) -> dict[str, object]:
+    targets = [{"model_id": models[name]} for name in names]
+    return {"name": "support", "strategy": "cheapest", "targets": targets, **changes}
+
+
+def names_of_routes(console: ConsoleForTests, person: Person, team: uuid.UUID) -> dict[str, bool]:
+    """Name -> is it the default?"""
+    status, routes = console.ask(person, "GET", f"/api/teams/{team}/routes")
+    assert status == 200
+    return {route["name"]: route["is_default"] for route in routes}
+
+
+def test_the_models_that_a_team_can_use(
+    console: ConsoleForTests, database: Database, team_a: Team, manager: Person
+) -> None:
+    status, found = console.ask(manager, "GET", f"/api/teams/{team_a.id}/models")
+    ours = [model for model in found if model["name"] in MODELS]
+    assert (status, [model["name"] for model in ours]) == (200, ["rt-first", "rt-second"])
+    assert ours[0]["input_micro_inr_per_mtok"] == 2  # the newest one that has begun
+    assert ours[0]["provider"] == "rt-false"
+
+    with database.connect("postgres") as administrator:
+        administrator.execute("UPDATE control.teams SET is_eval = true WHERE id = %s", [team_a.id])
+    found = console.ask(manager, "GET", f"/api/teams/{team_a.id}/models")[1]
+    assert [model["name"] for model in found if model["name"] in MODELS] == ["rt-pretend"]
+
+
+def test_making_changing_and_removing_a_route(
+    console: ConsoleForTests, team_a: Team, manager: Person, models: dict[str, str]
+) -> None:
+    base = f"/api/teams/{team_a.id}/routes"
+    status, made = console.ask(manager, "POST", base, form(models, "rt-second", "rt-first"))
+    assert status == 201
+    address = f"{base}/{made['id']}"
+    route = next(one for one in console.ask(manager, "GET", base)[1] if one["id"] == made["id"])
+    assert (route["is_shared"], route["is_default"], route["strategy"]) == (False, False, "cheapest")
+    assert [(one["model"], one["weight"], one["is_usable"]) for one in route["targets"]] == [
+        ("rt-second", 1, True),
+        ("rt-first", 1, True),
+    ]
+
+    targets = [{"model_id": models["rt-first"], "weight": 90}, {"model_id": models["rt-second"], "weight": 0}]
+    assert console.ask(manager, "PUT", address, form(models, strategy="weighted", targets=targets))[0] == 204
+    route = next(one for one in console.ask(manager, "GET", base)[1] if one["id"] == made["id"])
+    assert [(one["model"], one["weight"]) for one in route["targets"]] == [("rt-first", 90), ("rt-second", 0)]
+
+    assert console.ask(manager, "DELETE", address)[0] == 204
+    assert console.ask(manager, "DELETE", address)[0] == 404
+    first = {"name": "support", "strategy": "cheapest"} | {
+        "targets": [{"model": "rt-second", "weight": 1}, {"model": "rt-first", "weight": 1}]
+    }
+    second = {"name": "support", "strategy": "weighted"} | {
+        "targets": [{"model": "rt-first", "weight": 90}, {"model": "rt-second", "weight": 0}]
+    }
+    assert console.read_changes(team_a.id, "route") == [
+        ("route.created", None, first),
+        ("route.changed", first, second),
+        ("route.removed", second, None),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("names", "changes", "status"),
+    [
+        (["rt-off"], {}, 422),
+        (["rt-pretend"], {}, 422),
+        (["rt-first", "rt-first"], {}, 422),
+        ([], {}, 422),
+        (["rt-first"], {"strategy": "luck"}, 422),
+        (["rt-first"], {"name": "Support"}, 422),
+        (["rt-first"], {"name": "chat"}, 409),  # the team has one
+        (["rt-first"], {"name": "rt-second"}, 409),  # a model
+    ],
+)
+def test_a_route_that_would_not_work(
+    console: ConsoleForTests,
+    team_a: Team,
+    manager: Person,
+    models: dict[str, str],
+    names: list[str],
+    changes: dict[str, object],
+    status: int,
+) -> None:
+    answer = console.ask(manager, "POST", f"/api/teams/{team_a.id}/routes", form(models, *names, **changes))
+    assert answer[0] == status
+    assert "support" not in names_of_routes(console, manager, team_a.id)
+
+
+def test_a_weighted_route_needs_a_weight(
+    console: ConsoleForTests, team_a: Team, manager: Person, models: dict[str, str]
+) -> None:
+    base = f"/api/teams/{team_a.id}/routes"
+    targets = [{"model_id": models["rt-first"], "weight": 0}]
+    status, refusal = console.ask(manager, "POST", base, form(models, strategy="weighted", targets=targets))
+    assert (status, "weight above 0" in refusal["detail"]) == (422, True)
+    for weight in (-1, 101):
+        targets = [{"model_id": models["rt-first"], "weight": weight}]
+        assert console.ask(manager, "POST", base, form(models, strategy="weighted", targets=targets))[0] == 422
+
+
+def test_the_default_route(console: ConsoleForTests, team_a: Team, manager: Person) -> None:
+    address = f"/api/teams/{team_a.id}/default-route"
+    assert names_of_routes(console, manager, team_a.id)["default"] is True
+    assert console.ask(manager, "PUT", address, {"route_id": str(team_a.route)})[0] == 204
+    routes = names_of_routes(console, manager, team_a.id)
+    assert [name for name, is_default in routes.items() if is_default] == ["chat"]
+    status, refusal = console.ask(manager, "DELETE", f"/api/teams/{team_a.id}/routes/{team_a.route}")
+    assert (status, "default route of your team" in refusal["detail"]) == (409, True)
+
+    assert console.ask(manager, "PUT", address, {"route_id": None})[0] == 204
+    assert names_of_routes(console, manager, team_a.id)["default"] is True
+    assert console.ask(manager, "DELETE", f"/api/teams/{team_a.id}/routes/{team_a.route}")[0] == 204
+    assert [change[1:] for change in console.read_changes(team_a.id, "route")][:2] == [
+        ({"default_route": "default"}, {"default_route": "chat"}),
+        ({"default_route": "chat"}, {"default_route": None}),
+    ]
+
+
+def test_routes_of_others_cannot_be_used(
+    console: ConsoleForTests, database: Database, team_a: Team, team_b: Team, manager: Person, models: dict[str, str]
+) -> None:
+    with database.transaction("control_platform") as platform:
+        rows = platform.execute("SELECT name, id FROM control.routes WHERE team_id IS NULL").fetchall()
+    shared = dict(rows)
+    default = f"/api/teams/{team_a.id}/default-route"
+    assert console.ask(manager, "PUT", default, {"route_id": str(shared["spare"])})[0] == 204
+    for route in (team_b.route, shared["rt-test"], uuid.uuid4()):  # "rt-test" has only pretend models
+        assert console.ask(manager, "PUT", default, {"route_id": str(route)})[0] == 404
+    for route in (team_b.route, shared["spare"]):
+        address = f"/api/teams/{team_a.id}/routes/{route}"
+        assert console.ask(manager, "PUT", address, form(models, "rt-first"))[0] == 404
+        assert console.ask(manager, "DELETE", address)[0] == 404
+    assert "rt-test" not in names_of_routes(console, manager, team_a.id)
+
+
+def test_who_may_not_change_routes(
+    console: ConsoleForTests, team_a: Team, manager: Person, models: dict[str, str]
+) -> None:
+    base = f"/api/teams/{team_a.id}/routes"
+    developer = console.add_person("dev", team_a.id, "Developer")
+    boss = console.add_person("boss", PLATFORM, "Admin")
+    for person, status in ((developer, 403), (boss, 404)):
+        assert console.ask(person, "GET", base)[0] == 200
+        assert console.ask(person, "POST", base, form(models, "rt-first"))[0] == status
+        assert console.ask(person, "PUT", f"/api/teams/{team_a.id}/default-route", {"route_id": None})[0] == status

@@ -294,7 +294,23 @@ SQL_TESTS = (
 )
 # Which tests must protect a file of the console. The files that are not here are used by every address.
 EVERY_ADDRESS = ("person_access", "accounts")
-CONSOLE_TESTS: dict[str, tuple[str, ...]] = {}
+CONSOLE_TESTS: dict[str, tuple[str, ...]] = {
+    "services/members.py": ("members_and_roles",),
+    "services/roles.py": ("members_and_roles", "platform_teams"),
+    "repositories/members.py": ("members_and_roles", "every_address"),
+    "repositories/roles.py": ("members_and_roles", "every_address"),
+    "services/keys.py": ("console_keys",),
+    "repositories/keys.py": ("console_keys", "every_address"),
+    "api/keys.py": ("console_keys",),
+    "services/policies.py": ("policies",),
+    "repositories/policies.py": ("policies", "platform_teams", "every_address"),
+    "services/routes.py": ("console_routes", "platform_teams"),
+    "repositories/routes.py": ("console_routes", "every_address"),
+    "services/platform_teams.py": ("platform_teams",),
+    "repositories/teams.py": ("platform_teams",),
+    "services/models.py": ("platform_teams",),
+    "api/teams.py": ("platform_teams",),
+}
 
 
 def test_sql(work: Path) -> list[str]:
@@ -338,7 +354,9 @@ def test_fault(python: str, copy: Path, folder: str, fault: Fault, tests: list[s
         if result.returncode == 0:
             return fault.name
         failed = [line for line in result.stdout.splitlines() if line.startswith("FAILED")]
-        if failed and not NO_CONNECTION.search(result.stdout):
+        if not NO_CONNECTION.search(result.stdout):
+            if not failed:
+                break  # the tests could not even begin, and waiting does not change that
             test = failed[0].split("::")[-1].split(" - ")[0]
             print(f"noticed: {fault.name}  <-  {test}", flush=True)
             return None

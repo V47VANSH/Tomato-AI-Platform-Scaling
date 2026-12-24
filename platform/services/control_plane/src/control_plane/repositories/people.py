@@ -168,6 +168,11 @@ async def add_account(
     await connection.execute(text(ADD_ACCOUNT), values)
 
 
+async def can_sign_in(connection: AsyncConnection, person_id: UUID) -> bool:
+    query = text("SELECT EXISTS (SELECT FROM control.users WHERE id = :id AND disabled_at IS NULL)")
+    return bool((await connection.execute(query, {"id": person_id})).scalar_one())
+
+
 async def set_password_needed(connection: AsyncConnection, person_id: UUID, *, is_needed: bool) -> None:
     await connection.execute(text(CHANGE_PASSWORD_NEEDED), {"id": person_id, "is_needed": is_needed})
 

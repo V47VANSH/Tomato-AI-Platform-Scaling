@@ -19,8 +19,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from control_plane.database.connection import connect
 from control_plane.domain.usage_report import INDIA, as_table
 from control_plane.repositories.audit import Actor
+from control_plane.repositories.roles import find_shared_role
 from control_plane.repositories.teams import find_team
-from control_plane.services.teams import KeyWish, create_application_key, create_team, revoke_key
+from control_plane.services.keys import KeyWish, create_key, revoke_by_prefix
+from control_plane.services.teams import create_team
 from control_plane.services.usage_report import report_usage
 from control_plane.settings import Settings
 
@@ -74,11 +76,12 @@ async def run(wish: argparse.Namespace) -> str:
             if team_id is None:
                 raise LookupError(f"There is no team {wish.slug}")
             if wish.command == "create-key":
-                key = await create_application_key(
-                    connection, ACTOR, team_id, KeyWish(wish.application, wish.environment)
+                role_id = await find_shared_role(connection, "Viewer")  # asking models needs only the use "models"
+                _, key = await create_key(
+                    connection, ACTOR, team_id, KeyWish(wish.application, wish.environment, role_id)
                 )
                 return key.secret
-            if not await revoke_key(connection, ACTOR, team_id, wish.prefix):
+            if not await revoke_by_prefix(connection, ACTOR, team_id, wish.prefix):
                 raise LookupError(f"{wish.slug} has no working key that begins with {wish.prefix}")
             return "revoked"
     finally:

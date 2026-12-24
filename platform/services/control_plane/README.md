@@ -17,12 +17,15 @@ Owns all settings: teams, people, keys, models, routes. It gives the gateways th
 | `src/control_plane/repositories/settings_in_redis.py`, `domain/sealing.py` | The copy in Redis, encrypted so that nobody can read or change it |
 | `src/control_plane/catalog/real.toml` | **The providers, models, prices and routes of a new installation**, each price with its source. `test.toml` holds the pretend ones |
 | `src/control_plane/domain/catalog.py`, `services/catalog.py`, `repositories/catalog.py` | Read these files, turn dollars into rupees, and add what does not exist yet |
-| `src/control_plane/domain/keys.py`, `services/teams.py`, `repositories/teams.py` | How a key is made; creating teams, giving and revoking keys |
+| `src/control_plane/domain/keys.py`, `services/keys.py`, `services/teams.py`, `repositories/teams.py` | How a key is made; creating teams, giving and revoking keys |
 | `src/control_plane/domain/permissions.py`, `domain/access.py`, `domain/problems.py` | **May this person do this in this team?** The names of all permissions, the one place that decides, and the reasons for a refusal |
 | `src/control_plane/api/person_access.py`, `repositories/people.py` | **The door of the console's API.** Every address names here what it needs. Opens the transaction in which the database knows who is asking |
 | `src/control_plane/services/login.py`, `domain/login_token.py` | Who is asking? Reads the login token, and keeps the public keys that check it |
 | `src/control_plane/clients/login_service.py` | What we ask Supabase Auth: its keys, new accounts, new passwords |
 | `src/control_plane/services/accounts.py`, `domain/people.py`, `api/me.py`, `api/accounts.py` | The first admin, accounts with a temporary password, disabled ones |
+| `src/control_plane/services/visit.py` | One request of a signed-in person: who, with which rights, in which transaction, and into which audit log |
+| `src/control_plane/api/team_access.py`, `api/teams.py`, `api/members.py`, `api/keys.py`, `api/policies.py`, `api/routes.py` | **The addresses of one team**, each with its rule. The work is in `services/` under the same names, the SQL in `repositories/` |
+| `src/control_plane/api/platform_teams.py`, `api/platform_shared.py`, `api/platform_models.py` | The addresses of the Platform team: all teams and their caps, roles and routes for all teams, providers, models and prices |
 | `src/control_plane/api/problems.py` | Turns a refusal into an answer with a sentence for people and a word for programs |
 | `src/control_plane/domain/eval_team.py`, `services/eval_teams.py`, `repositories/eval_teams.py`, `api/eval_hook.py` | The evaluators' test hook: a team without a login, and the limits that fence it in |
 | `src/control_plane/domain/usage_report.py`, `services/usage_report.py`, `repositories/usage_report.py` | Who used, spent and waited how much. Money from the ledger, times and errors from the traces |

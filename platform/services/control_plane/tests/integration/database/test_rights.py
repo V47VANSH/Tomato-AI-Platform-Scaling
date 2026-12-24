@@ -310,3 +310,21 @@ def test_a_team_finds_a_person_by_the_address_and_learns_only_the_id(
     disable(database, team_b.person)
     with database.transaction("control_app", team_a.id) as app:
         assert app.execute("SELECT control.find_person(%s)", [address]).fetchone() == (None,)
+
+
+# A cap
+
+
+def test_a_team_removes_its_budget_but_never_its_cap(database: Database, team_a: Team) -> None:
+    """Without the row, there would be no cap either."""
+
+    def remove() -> int:
+        with database.transaction("control_app", team_a.id) as app:
+            return app.execute("DELETE FROM control.budgets WHERE period = 'month'").rowcount
+
+    with database.transaction("control_platform") as platform:
+        platform.execute("UPDATE control.budgets SET ceiling_micro_inr = 5000000 WHERE team_id = %s", [team_a.id])
+    assert remove() == 0
+    with database.transaction("control_platform") as platform:
+        platform.execute("UPDATE control.budgets SET ceiling_micro_inr = NULL WHERE team_id = %s", [team_a.id])
+    assert remove() == 1

@@ -4,15 +4,14 @@ import logging
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncConnection
 
 from control_plane.clients.login_service import LoginService
 from control_plane.database.connection import Database
-from control_plane.domain.access import Access
 from control_plane.domain.people import Me, SignedIn, make_temporary_password
 from control_plane.domain.problems import Conflict, NoAccount, NotAllowed, NotFound, Unavailable
 from control_plane.repositories import people as rows
 from control_plane.repositories.audit import Actor, record
+from control_plane.services.visit import Visit
 
 logger = logging.getLogger(__name__)
 
@@ -82,11 +81,12 @@ class Accounts:
         async with self._database.platform.begin() as connection:
             await rows.set_password_needed(connection, who.id, is_needed=False)
             actor = Actor("person", str(who.id))
-            await record(connection, actor, "user.password_changed", "users", who.id, {})
+            await record(connection, actor, "user.password_changed", "users", who.id, None)
 
     # For whoever manages accounts. The caller has checked that they may.
 
-    async def create(self, connection: AsyncConnection, actor: Actor, email: str, name: str) -> NewPassword:
+    async def create(self, visit: Visit, email: str, name: str) -> NewPassword:
+        connection = visit.connection
         # Two admins may do this at the same moment, and the second one would replace the first one's password.
         await rows.wait_for_turn(connection, f"account {email}")
         if await rows.find_account(connection, email) is not None:
@@ -94,41 +94,39 @@ class Accounts:
         password = make_temporary_password()
         person_id = await self._login_service.add_account(email, password)
         await rows.add_account(connection, person_id, email, name, must_change_password=True)
-        await record(connection, actor, "user.created", "users", person_id, {"name": name})
+        await visit.record("user.created", "users", person_id, after={"name": name})
         return NewPassword(person_id=person_id, email=email, temporary_password=password)
 
-    async def give_new_password(
-        self, connection: AsyncConnection, actor: Actor, access: Access, person_id: UUID
-    ) -> NewPassword:
+    async def give_new_password(self, visit: Visit, person_id: UUID) -> NewPassword:
         """For somebody who forgot it. Ends all their sessions."""
-        email = await self._check_may_manage(connection, access, person_id)
+        email = await self._check_may_manage(visit, person_id)
         password = make_temporary_password()
-        await rows.set_password_needed(connection, person_id, is_needed=True)
-        await record(connection, actor, "user.password_replaced", "users", person_id, {})
+        await rows.set_password_needed(visit.connection, person_id, is_needed=True)
+        await visit.record("user.password_replaced", "users", person_id)
         await self._login_service.set_password(person_id, password)  # last, so that nothing is left to fail
         return NewPassword(person_id=person_id, email=email, temporary_password=password)
 
-    async def disable(self, connection: AsyncConnection, actor: Actor, access: Access, person_id: UUID) -> None:
+    async def disable(self, visit: Visit, person_id: UUID) -> None:
         """Counts from their next click on, and their own API keys stop within a second."""
-        if actor.id == str(person_id):
+        if person_id == visit.person.id:
             raise Conflict("You cannot disable your own account.")
-        await self._check_may_manage(connection, access, person_id)
-        if teams := await rows.list_teams_with_no_other_admin(connection, person_id):
+        await self._check_may_manage(visit, person_id)
+        if teams := await rows.list_teams_with_no_other_admin(visit.connection, person_id):
             raise Conflict(f"This person is the only admin of {', '.join(teams)}. Give somebody else that role first.")
-        if await rows.set_disabled(connection, person_id, is_disabled=True):
-            await record(connection, actor, "user.disabled", "users", person_id, {"disabled": True})
+        if await rows.set_disabled(visit.connection, person_id, is_disabled=True):
+            await visit.record("user.disabled", "users", person_id)
 
-    async def enable(self, connection: AsyncConnection, actor: Actor, access: Access, person_id: UUID) -> None:
-        await self._check_may_manage(connection, access, person_id)
-        if await rows.set_disabled(connection, person_id, is_disabled=False):
-            await record(connection, actor, "user.enabled", "users", person_id, {"disabled": False})
+    async def enable(self, visit: Visit, person_id: UUID) -> None:
+        await self._check_may_manage(visit, person_id)
+        if await rows.set_disabled(visit.connection, person_id, is_disabled=False):
+            await visit.record("user.enabled", "users", person_id)
 
-    async def _check_may_manage(self, connection: AsyncConnection, access: Access, person_id: UUID) -> str:
+    async def _check_may_manage(self, visit: Visit, person_id: UUID) -> str:
         """Whoever sets a password can sign in with it. So nobody may do that to somebody who may do more."""
-        email = await rows.read_email(connection, person_id)
+        email = await rows.read_email(visit.connection, person_id)
         if email is None:
             raise NotFound("There is no such account.")
-        theirs = await rows.read_standing(connection, person_id, rows.PLATFORM_TEAM)
-        if theirs and set(theirs.permissions or []) - access.permissions:
+        theirs = await rows.read_standing(visit.connection, person_id, rows.PLATFORM_TEAM)
+        if theirs and set(theirs.permissions or []) - visit.access.permissions:
             raise NotAllowed("This person may do more on the platform than you, so you cannot manage their account.")
         return email

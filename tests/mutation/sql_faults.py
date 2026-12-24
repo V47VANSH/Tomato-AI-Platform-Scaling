@@ -26,6 +26,7 @@ TOPICS = "sql_0005/1_topics_are_texts.sql"
 USAGE = "sql_0006/1_usage.sql"
 ADMINS = "sql_0007/1_the_last_admin.sql"
 LOCKS = "sql_0007/2_second_locks.sql"
+CAPS = "sql_0009/1_removing_a_budget.sql"
 DAYS = "../telemetry/sql_0001/2_days.sql"
 TRACES = "../telemetry/sql_0001/3_adding.sql"
 TRACE_RULES = "../telemetry/sql_0001/4_row_rules.sql"
@@ -479,5 +480,11 @@ FAULTS = [
         TRACE_RULES,
         "REVOKE ALL ON ALL FUNCTIONS IN SCHEMA telemetry FROM PUBLIC;\n",
         "",
+    ),
+    Fault(
+        "a team removes its cap together with its budget",
+        CAPS,
+        "USING (ceiling_micro_inr IS NULL);",
+        "USING (true);",
     ),
 ]

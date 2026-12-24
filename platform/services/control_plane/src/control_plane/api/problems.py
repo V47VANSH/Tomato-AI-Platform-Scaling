@@ -19,6 +19,8 @@ STATUS = {
     problems.NotAllowed: 403,
     problems.NotFound: 404,
     problems.Conflict: 409,
+    problems.OverTheCap: 409,
+    problems.NeedsSecondPerson: 409,
     problems.Invalid: 422,
     problems.Unavailable: 503,
 }

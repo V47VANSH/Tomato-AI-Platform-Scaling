@@ -43,6 +43,18 @@ class Conflict(Problem):
     code = "conflict"
 
 
+class OverTheCap(Conflict):
+    """More than the Platform team allows this team. A bigger cap can be asked for."""
+
+    code = "over_the_cap"
+
+
+class NeedsSecondPerson(Conflict):
+    """Nobody can do this alone, whatever their role."""
+
+    code = "needs_a_second_person"
+
+
 class Invalid(Problem):
     """What they sent has the right form, but makes no sense."""
 

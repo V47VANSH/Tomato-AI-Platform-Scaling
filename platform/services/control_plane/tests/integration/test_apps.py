@@ -89,5 +89,5 @@ def test_the_check_sees_every_address_of_the_console(public: TestClient) -> None
         for method in methods
         if path.startswith("/api/")
     }
-    assert len(described) >= 7
+    assert len(described) > 40
     assert {(address.method, address.path) for address in list_addresses(app)} == described

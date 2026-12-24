@@ -11,6 +11,21 @@ PROBLEMS = "api/problems.py"
 PEOPLE = "repositories/people.py"
 ACCOUNTS = "services/accounts.py"
 AUDIT = "repositories/audit.py"
+MEMBERS = "services/members.py"
+MEMBER_ROWS = "repositories/members.py"
+ROLES = "services/roles.py"
+ROLE_ROWS = "repositories/roles.py"
+KEYS = "services/keys.py"
+KEY_ROWS = "repositories/keys.py"
+KEY_FORMS = "api/keys.py"
+POLICIES = "services/policies.py"
+POLICY_ROWS = "repositories/policies.py"
+ROUTES = "services/routes.py"
+ROUTE_ROWS = "repositories/routes.py"
+TEAMS = "services/platform_teams.py"
+TEAM_ROWS = "repositories/teams.py"
+FRAME = "api/teams.py"
+MODELS = "services/models.py"
 
 FAULTS = [
     # The door
@@ -43,8 +58,8 @@ FAULTS = [
     Fault(
         "a visitor from the platform brings the rights of the Platform team",
         DOOR,
-        "yield Visit(connection, person, Access(team_id, frozenset()))",
-        "yield Visit(connection, person, Access(team_id, platform.permissions))",
+        "yield Visit(connection, person, Access(team_id, frozenset()), log=team_id)",
+        "yield Visit(connection, person, Access(team_id, platform.permissions), log=team_id)",
     ),
     Fault(
         "a team's request uses the database user that sees all teams",
@@ -105,7 +120,7 @@ FAULTS = [
     Fault(
         "the last admin is refused only by the database, without the name of the team",
         ACCOUNTS,
-        "if teams := await rows.list_teams_with_no_other_admin(connection, person_id):",
+        "if teams := await rows.list_teams_with_no_other_admin(visit.connection, person_id):",
         "if teams := []:",
     ),
     Fault(
@@ -156,13 +171,13 @@ FAULTS = [
     Fault(
         "whoever may do less replaces an admin's password",
         ACCOUNTS,
-        "if theirs and set(theirs.permissions or []) - access.permissions:",
+        "if theirs and set(theirs.permissions or []) - visit.access.permissions:",
         "if False:",
     ),
     Fault(
         "an admin disables their own account",
         ACCOUNTS,
-        "if actor.id == str(person_id):",
+        "if person_id == visit.person.id:",
         "if False:",
     ),
     Fault(
@@ -174,8 +189,8 @@ FAULTS = [
     Fault(
         "a replaced password stays the one that the admin knows",
         ACCOUNTS,
-        "await rows.set_password_needed(connection, person_id, is_needed=True)",
-        "await rows.set_password_needed(connection, person_id, is_needed=False)",
+        "await rows.set_password_needed(visit.connection, person_id, is_needed=True)",
+        "await rows.set_password_needed(visit.connection, person_id, is_needed=False)",
     ),
     Fault(
         "an account that exists already gets a new password",
@@ -188,5 +203,282 @@ FAULTS = [
         AUDIT,
         '"request_id": current_trace_id.get(),',
         '"request_id": None,',
+    ),
+    # People and roles of a team
+    Fault(
+        "somebody gives a role that allows more than they may do",
+        MEMBERS,
+        "    visit.access.check_may_give(role.permissions)\n",
+        "",
+    ),
+    Fault(
+        "somebody changes the role of a person who may do more",
+        MEMBERS,
+        """    old = await find_role_of(visit, person_id)
+    visit.access.check_may_change(old.permissions)
+""",
+        """    old = await find_role_of(visit, person_id)
+""",
+    ),
+    Fault(
+        "somebody removes a person who may do more",
+        MEMBERS,
+        """    role = await find_role_of(visit, person_id)
+    visit.access.check_may_change(role.permissions)
+""",
+        """    role = await find_role_of(visit, person_id)
+""",
+    ),
+    Fault(
+        "the shared roles can be given in the Platform team",
+        ROLE_ROWS,
+        "(roles.team_id IS NULL AND :team_id <> control.platform_team())",
+        "(roles.team_id IS NULL AND :team_id IS NOT NULL)",
+    ),
+    Fault(
+        "a new role gets rights that its maker does not have",
+        ROLES,
+        """    check_fits(owner, permissions)
+    visit.access.check_may_give(permissions)
+    await check_name(visit, owner, name)
+""",
+        """    check_fits(owner, permissions)
+    await check_name(visit, owner, name)
+""",
+    ),
+    Fault(
+        "a changed role gets rights that nobody here has",
+        ROLES,
+        """    visit.access.check_may_change(had)
+    visit.access.check_may_give(permissions)
+""",
+        """    visit.access.check_may_change(had)
+""",
+    ),
+    Fault(
+        "somebody takes rights away that they do not have",
+        ROLES,
+        """    visit.access.check_may_change(had)
+    visit.access.check_may_give(permissions)
+""",
+        """    visit.access.check_may_give(permissions)
+""",
+    ),
+    Fault(
+        "somebody removes a role that may do more",
+        ROLES,
+        "    visit.access.check_may_change(role.permissions)\n",
+        "",
+    ),
+    Fault(
+        "a role for all teams may run the platform",
+        ROLES,
+        "if owner is None and any(permission.is_platform for permission in permissions):",
+        "if False:",
+    ),
+    Fault(
+        "a team's role may be called like a default one",
+        ROLE_ROWS,
+        "    AND ({BELONGS_TO} OR is_default)",
+        "    AND {BELONGS_TO}",
+    ),
+    Fault(
+        "a changed role keeps the rights that were taken away",
+        ROLES,
+        "await rows.remove_permissions(visit.connection, role_id, had - permissions)",
+        "await rows.remove_permissions(visit.connection, role_id, permissions - had - permissions)",
+    ),
+    # Keys
+    Fault(
+        "a key gets a role that allows more than its maker may do",
+        KEY_FORMS,
+        "role = await find_role_to_give(visit, form.role_id)",
+        "role = await read_role(visit.connection, form.role_id)",
+    ),
+    Fault(
+        "a person revokes the key of a colleague",
+        KEYS,
+        "if only_own and key.owner_id != visit.person.id:",
+        "if False:",
+    ),
+    Fault(
+        "the audit log keeps the hash of a key",
+        KEYS,
+        """        "prefix": key.prefix,
+    }""",
+        """        "prefix": key.secret,
+    }""",
+    ),
+    Fault(
+        "the list says that a key works although its owner has left",
+        KEY_ROWS,
+        "(members.user_id IS NOT NULL AND owners.disabled_at IS NULL)",
+        "(owners.disabled_at IS NULL)",
+    ),
+    Fault(
+        "a person's own key has no small limit",
+        KEY_FORMS,
+        "            rpm_limit=OWN_KEYS_PER_MINUTE,\n",
+        "",
+    ),
+    # Budgets and guardrails
+    Fault(
+        "a budget goes past its cap",
+        POLICIES,
+        "if cap is not None and (micro_inr is None or micro_inr > cap):",
+        "if cap is not None and micro_inr is None:",
+    ),
+    Fault(
+        "a budget with a cap may be exactly one below it",
+        POLICIES,
+        "micro_inr > cap):",
+        "micro_inr >= cap):",
+    ),
+    Fault(
+        "a budget only in tokens escapes the cap in rupees",
+        POLICIES,
+        "(micro_inr is None or micro_inr > cap)",
+        "(micro_inr is not None and micro_inr > cap)",
+    ),
+    Fault(
+        "the days of the budgets are not those of India",
+        POLICY_ROWS,
+        "('month', date_trunc('month', now(), 'Asia/Kolkata'))",
+        "('month', date_trunc('month', now(), 'America/Los_Angeles'))",
+    ),
+    Fault(
+        "what other teams spent counts as well",
+        POLICY_ROWS,
+        "LEFT JOIN billing.usage_hour AS usage ON usage.team_id = :team_id AND usage.hour >= begins.at",
+        "LEFT JOIN billing.usage_hour AS usage ON usage.hour >= begins.at",
+    ),
+    Fault(
+        "the platform raises a cap alone",
+        TEAMS,
+        "if old.cap_micro_inr is not None and cap_micro_inr > old.cap_micro_inr:",
+        "if False:",
+    ),
+    Fault(
+        "a lower cap leaves the budget above it",
+        POLICY_ROWS,
+        "SET limit_micro_inr = least(budgets.limit_micro_inr, excluded.ceiling_micro_inr),\n  ceiling",
+        "SET ceiling",
+    ),
+    # The Platform team looks into a team. Its database user sees all teams, so only our filter keeps them apart
+    Fault(
+        "the platform sees the keys of all teams together",
+        KEY_ROWS,
+        "WHERE keys.team_id = :team_id\nORDER BY",
+        "WHERE keys.team_id = :team_id OR true\nORDER BY",
+    ),
+    Fault(
+        "the platform sees the people of all teams together",
+        MEMBER_ROWS,
+        "WHERE members.team_id = :team_id\nORDER BY",
+        "WHERE members.team_id = :team_id OR true\nORDER BY",
+    ),
+    Fault(
+        "the platform sees the routes of all teams together",
+        ROUTE_ROWS,
+        "WHERE routes.team_id = :team_id OR routes.team_id IS NULL GROUP BY",
+        "WHERE routes.team_id = :team_id OR true GROUP BY",
+    ),
+    Fault(
+        "the platform sees the roles of all teams together",
+        ROLE_ROWS,
+        'FITS_THE_TEAM = "(roles.team_id = :team_id OR',
+        'FITS_THE_TEAM = "(roles.team_id = :team_id OR true OR',
+    ),
+    # Routes
+    Fault(
+        "a real team puts the mock provider into its route",
+        ROUTE_ROWS,
+        "providers.is_test = :of_mock_provider",
+        "(providers.is_test = :of_mock_provider OR true)",
+    ),
+    Fault(
+        "a real team chooses the route of the mock provider",
+        ROUTE_ROWS,
+        "WHERE NOT found.is_shared OR found.is_test = teams.is_eval OR found.id = teams.default_route_id",
+        "WHERE true",
+    ),
+    Fault(
+        "a model that is switched off can be put into a route",
+        ROUTE_ROWS,
+        "WHERE models.enabled AND providers.enabled AND",
+        "WHERE providers.enabled AND",
+    ),
+    Fault(
+        "a price of next year is shown as today's",
+        ROUTE_ROWS,
+        "ON prices.model_id = models.id AND prices.effective_from <= now()",
+        "ON prices.model_id = models.id",
+    ),
+    Fault(
+        "a team changes a route that all teams share",
+        ROUTES,
+        "if await rows.lock_route(visit.connection, owner, route_id):",
+        "if True:",
+    ),
+    Fault(
+        "a route is called like a model",
+        ROUTES,
+        "if await rows.is_model(visit.connection, wish.name):",
+        "if False:",
+    ),
+    Fault(
+        "the route that everybody falls back to can be removed",
+        ROUTES,
+        "if owner is None and route.name == FALLBACK:",
+        "if False:",
+    ),
+    Fault(
+        "the route that everybody falls back to gets another name",
+        ROUTES,
+        "if owner is None and old.name == FALLBACK and wish.name != FALLBACK:",
+        "if False:",
+    ),
+    Fault(
+        "a team takes any route as its default",
+        ROUTES,
+        "if route_id is not None and new is None:",
+        "if False:",
+    ),
+    # The Platform team
+    Fault(
+        "a helper of the platform makes themselves its admin",
+        TEAMS,
+        "if team_id == people.PLATFORM_TEAM:\n        visit.access.check_may_give(admin.permissions)\n",
+        "if False:\n        pass\n",
+    ),
+    Fault(
+        "the Platform team disables itself",
+        TEAMS,
+        "if is_disabled and team_id == people.PLATFORM_TEAM:",
+        "if False:",
+    ),
+    Fault(
+        "nobody is told about an admin from the platform",
+        FRAME,
+        "is_told = visit.access.allows(Permission.MEMBERS_MANAGE)",
+        "is_told = False",
+    ),
+    Fault(
+        "an account that is disabled becomes an admin",
+        TEAMS,
+        "if not await people.can_sign_in(visit.connection, person_id):",
+        "if False:",
+    ),
+    Fault(
+        "test teams hide the real ones",
+        TEAM_ROWS,
+        "WHERE teams.is_eval = :are_test_teams",
+        "WHERE (teams.is_eval = :are_test_teams OR true)",
+    ),
+    Fault(
+        "nobody can say what a model was before",
+        MODELS,
+        "before=old.model_dump(), after=after)",
+        "after=after)",
     ),
 ]
