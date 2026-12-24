@@ -624,3 +624,16 @@ and `test_hooks_test.go`.
 | A copy of the cookie after signing out | Whether it can be renewed | browser: `after_signing_out` |
 | A temporary password, a disabled account, an account without a team, another team | The first page | browser: four tests of these names |
 | A refusal of the control plane: each kind, no answer at all, an answer that is not ours | What a page or a form says | `control-plane/answers.test.ts` |
+
+## What the console shows of requests
+
+`browser` is `portal/e2e/observe.spec.ts`. It sends real requests through the gateways to the pretend provider.
+
+| Set | Used | Test |
+|---|---|---|
+| Amounts of money: none, zero, less than a paisa, up to crores; typed in six ways, and ten kinds of nonsense | On every page and in every form | `words/numbers.test.ts` |
+| Counts, times, shares, moments: the smallest, the largest, on both sides of each change of unit | The same | `words/numbers.test.ts`, `words/times.test.ts` |
+| Values of a chart: zero, gaps, one alone, 77 heights from a thousandth to a billion | Its axis, lines and dots | `components/charts/scale.test.ts`; browser: `the_numbers_of_a_chart` |
+| Four requests: good, as a stream, with a failing first model, refused by a guardrail | Overview, the list with a filter, one request, its attempts | browser: `a_team_sees_its_requests` |
+| The text of a request: with the right, without, from the Platform team, from another team | Who reads it | browser: `who_may_see_what_of_a_request` |
+| Messages as a caller can send them: text, parts, tools, seven kinds of nonsense | The page of a request | `words/messages.test.ts` |

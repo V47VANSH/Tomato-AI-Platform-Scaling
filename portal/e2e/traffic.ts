@@ -1,0 +1,55 @@
+/** Requests through the real gateways, answered by the pretend provider. They cost nothing and need no network. */
+
+import { expect } from "@playwright/test";
+
+import { run } from "./database";
+import { must, type Person, type Team } from "./platform";
+
+const GATEWAY = process.env.GATEWAY_URL ?? "http://localhost:8090";
+
+/** Only teams of a test may ask the pretend provider. Then its models are the only ones that this team asks. */
+export function useThePretendProvider(team: Team): void {
+  run(`
+    UPDATE control.teams SET is_eval = true, default_route_id = (
+      SELECT id FROM control.routes WHERE team_id IS NULL AND name = 'test'
+    ) WHERE id = '${team.id}';
+  `);
+}
+
+export async function makeKey(owner: Person, team: Team, application = "refund-agent"): Promise<string> {
+  const params = { path: { team_id: team.id } };
+  const roles = must(await owner.api.GET("/api/teams/{team_id}/roles", { params }));
+  const role_id = roles.find((role) => role.name === "Developer")!.id;
+  const body = { name: `Key of ${application}`, application, environment: "staging" as const, role_id, uses: [] };
+  const uses = ["models" as const];
+  return must(await owner.api.POST("/api/teams/{team_id}/keys", { params, body: { ...body, uses } })).secret;
+}
+
+type Wish = { question?: string; model?: string; headers?: Record<string, string>; isStream?: boolean };
+
+/** One question. A new key and a new team are known to the gateways within a second. */
+export async function ask(
+  key: string,
+  { question = "Where is my order?", model = "auto", headers, isStream }: Wish = {},
+) {
+  let answer: Response | undefined;
+  await expect(async () => {
+    answer = await fetch(`${GATEWAY}/v1/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...headers },
+      body: JSON.stringify({ model, stream: isStream, messages: [{ role: "user", content: question }] }),
+    });
+    expect([401, 503]).not.toContain(answer.status);
+  }).toPass({ timeout: 10_000 });
+  await answer!.text();
+  return { status: answer!.status, id: answer!.headers.get("x-request-id")! };
+}
+
+/** The ingester writes a trace about a second after the answer. */
+export async function waitForTrace(person: Person, team: Team, id: string): Promise<void> {
+  const params = { path: { team_id: team.id, request_id: id } };
+  await expect(async () => {
+    const { response } = await person.api.GET("/api/teams/{team_id}/requests/{request_id}", { params });
+    expect(response.status).toBe(200);
+  }).toPass({ timeout: 15_000 });
+}

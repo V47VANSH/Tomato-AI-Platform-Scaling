@@ -8,7 +8,7 @@ type Column = string | { name: string; isNumber?: boolean; isHidden?: boolean };
  */
 export function Table({ label, columns, children }: { label: string; columns: Column[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={label}>
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Table: ${label}`}>
       <table className="w-full border-collapse text-left">
         <thead>
           <tr className="border-line text-muted border-b text-xs">
@@ -18,7 +18,7 @@ export function Table({ label, columns, children }: { label: string; columns: Co
                 <th
                   key={name}
                   scope="col"
-                  className={`px-4 py-2.5 font-medium whitespace-nowrap first:pl-5 last:pr-5 ${isNumber ? "text-right" : ""}`}
+                  className={`px-3 py-2.5 font-medium whitespace-nowrap first:pl-5 last:pr-5 ${isNumber ? "text-right" : ""}`}
                 >
                   {isHidden ? <span className="sr-only">{name}</span> : name}
                 </th>
@@ -40,5 +40,5 @@ type CellParts = { children: ReactNode; isNumber?: boolean; isWide?: boolean };
 
 export function Cell({ children, isNumber, isWide }: CellParts) {
   const look = isNumber ? "text-right tabular-nums whitespace-nowrap" : isWide ? "" : "whitespace-nowrap";
-  return <td className={`px-4 py-3 align-middle first:pl-5 last:pr-5 ${look}`}>{children}</td>;
+  return <td className={`px-3 py-3 align-middle first:pl-5 last:pr-5 ${look}`}>{children}</td>;
 }

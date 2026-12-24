@@ -386,3 +386,11 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | TypeScript 5.9 and not 7 | The checks for likely mistakes and the maker of the client do not work with 7 yet | `portal/package.json` |
 | Browser tests make their own people and teams, and remove them | They can run at the same time, and in the database that somebody works with. The teams stay as teams of a test, because their audit logs cannot be deleted | `portal/e2e/prepare.ts` |
 | `npm run dev` listens on this computer only | By itself it is open to everybody in the same network | `portal/package.json` |
+| Our own charts, 200 lines, and no library | Four charts of two kinds. Each can be read with a mouse, with the arrow keys and as a table, which few libraries offer | `components/charts/time-chart.tsx` |
+| Colours of charts are checked by a program, for both backgrounds | Nobody can see with their own eyes what somebody with another colour vision sees | `globals.css` |
+| p50, p95 and p99 are three steps of one colour | They are one thing in an order, not three things | `globals.css` |
+| All times are India's | Days and months of the budgets begin there at midnight. Two people who talk about the same request see the same time | `words/times.ts` |
+| Money that somebody types never becomes a fraction in the computer | 1073741824.10 would come out a tenth of a millionth wrong, and a budget must be what was typed | `words/numbers.ts` |
+| A little is never shown as nothing: `<0.01%`, and nearly all never as all | One failed request in a million is not "0%" | `words/numbers.ts` |
+| The messages of a request are loaded only when somebody asks for them | Reading them is written into the audit log. Whoever looks at the delay has not read them | `traces/[request]/conversation.tsx` |
+| A search is written in the address | It can be sent to a colleague, and the Back button works | `traces/filters.tsx` |

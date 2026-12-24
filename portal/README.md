@@ -34,8 +34,10 @@ Read [proxy.ts](src/proxy.ts) first, then `src/app/teams/[team]/layout.tsx` and 
 | [src/control-plane/](src/control-plane) | `client.ts` the typed client, `answers.ts` what a refusal means for a page or a form, `frame.ts` who is signed in and what they may do, `schema.d.ts` made by a program |
 | [src/app/](src/app) | The pages. The folder is the address. `actions.ts` beside a page holds its changes; they run on the server side |
 | [src/components/](src/components) | What several pages use. `frame/` is the menu around every page |
+| [src/components/charts/](src/components/charts) | `time-chart.tsx` the one kind of chart we need, `scale.ts` its sums |
+| [src/words/](src/words) | How numbers, times and results are written, what each number means, and the part of an address after the "?" |
 | [src/settings.ts](src/settings.ts) | Where the other services are |
-| [e2e/](e2e) | Tests in a real browser: `platform.ts` makes the people and teams of a test, `test.ts` signs them in, `prepare.ts` runs before the first and after the last |
+| [e2e/](e2e) | Tests in a real browser: `platform.ts` makes the people and teams of a test, `traffic.ts` their requests, `test.ts` signs them in, `prepare.ts` runs before the first and after the last |
 
 ## Commands
 
@@ -49,7 +51,7 @@ In this folder, after `npm ci`:
 | `npm run test:browser` | Tests in a real browser. They need the platform with the pretend login, and once `npx playwright install chromium` |
 | `npm run generate` | Makes the client again after a change of the API. First write its description: `uv run python -m control_plane.describe_api` in `platform/` |
 
-`npm run dev` needs four settings: `CONTROL_PLANE_URL=http://localhost:8000`, `GATEWAY_URL=http://localhost:8090`, `SUPABASE_URL=http://localhost:8901` and `SUPABASE_PUBLISHABLE_KEY=pretend-publishable`.
+`npm run dev` needs four settings, and `NEXT_TELEMETRY_DISABLED=1` keeps Next.js from reporting to its makers: `CONTROL_PLANE_URL=http://localhost:8000`, `GATEWAY_URL=http://localhost:8090`, `SUPABASE_URL=http://localhost:8901` and `SUPABASE_PUBLISHABLE_KEY=pretend-publishable`.
 
 ## Known limits
 

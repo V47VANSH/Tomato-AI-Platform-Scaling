@@ -3,8 +3,7 @@
  * taken away again, because this can be the database that somebody works with.
  */
 
-import { execFileSync } from "node:child_process";
-
+import { run } from "./database";
 import { apiOf, FIRST_ADMIN, signIn, TEST_DOMAIN, TEST_SLUG } from "./platform";
 
 export default async function prepare(): Promise<() => void> {
@@ -40,9 +39,4 @@ function tidyUp(): void {
     UPDATE control.teams SET is_eval = true, status = 'disabled' WHERE slug LIKE '${TEST_SLUG}%';
     COMMIT;
   `);
-}
-
-function run(sql: string): void {
-  const psql = ["compose", "exec", "-T", "postgres", "psql", "-U", "tomato", "-d", "tomato", "-qv", "ON_ERROR_STOP=1"];
-  execFileSync("docker", psql, { input: sql, stdio: ["pipe", "ignore", "inherit"], cwd: ".." });
 }

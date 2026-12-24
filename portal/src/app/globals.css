@@ -26,6 +26,16 @@
   --bad-soft: light-dark(#fdecee, #3a1a1e);
   --info: light-dark(#1d5a9c, #93c4f5);
   --info-soft: light-dark(#e8f1fb, #152638);
+
+  /*
+   * In charts. Amounts have one colour. Three steps of one hue are for things with an order: p50, p95, p99. Checked for
+   * people who see colours differently, and against both backgrounds.
+   */
+  --chart: light-dark(#257de0, #338ced);
+  --chart-low: light-dark(#84b9f3, #1757ac);
+  --chart-middle: light-dark(#257de0, #338ced);
+  --chart-high: light-dark(#0e3d7e, #9dc8f7);
+  --chart-bad: light-dark(#dc3c3d, #eb6263);
 }
 
 :root[data-theme="light"] {
