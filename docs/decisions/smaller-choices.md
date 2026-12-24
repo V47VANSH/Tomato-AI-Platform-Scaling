@@ -251,6 +251,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Go tidies its memory as often as it does by itself (`GOGC` is not set) | Four times less often gave no more answers a second with 500 and 1,000 streams, and took twice the memory | `compose.yaml` |
 | The mock forgets its requests before each load step | Every step starts from the same state. Before, the memory of one step contained the requests of all earlier ones | `tests/load/run.py` |
 | Chaos tests stop real services while 20 callers keep asking | The table of outages in the operations document would otherwise be only a promise | `tests/chaos` |
+| The privacy tests read the files of Postgres and Redis, and ask no database | Both also write a journal of every change. A phone number could be there although no table shows it | `tests/privacy` |
 | `tests/test-hooks.env` is added on top of `.env` for tests | Nobody has to change their own settings, or remember to change them back | `tests/test-hooks.env` |
 | CI names foreign actions by exact commit | A version can be moved to other code | `.github/workflows` |
 | `.gitleaksignore` lists false alarms one by one, each with its reason | A rule for a whole folder could hide a real secret | `.gitleaksignore` |

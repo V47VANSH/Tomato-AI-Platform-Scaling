@@ -7,6 +7,7 @@
 | `summary.md` | One line for each kind of test. Written by the program |
 | `go.txt`, `python.txt` | Unit and integration tests, with the name of every test |
 | `contract.txt`, `chaos.txt` | The whole platform, seen by a caller, also while services are stopped |
+| `privacy.txt` | The search for personal data on every disk and in every log |
 | `mutation-go.txt`, `mutation-python.txt`, `mutation-sql.txt`, `mutation-lua.txt` | Mistakes made on purpose, and whether a test noticed them |
 | `record.py` | Runs them and writes these files |
 

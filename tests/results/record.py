@@ -3,8 +3,8 @@
 Run:  python tests/results/record.py                 everything, about 55 minutes
       python tests/results/record.py go contract     only these
 
-Each run writes one text file, and summary.md is made new from all of them. The contract and chaos tests need the
-running platform (tests/chaos/README.md). Load tests keep their own results in tests/load/runs.
+Each run writes one text file, and summary.md is made new from all of them. The contract, chaos and privacy tests
+need the running platform (tests/chaos/README.md). Load tests keep their own results in tests/load/runs.
 """
 
 import os
@@ -59,6 +59,11 @@ CHECKS = {
     "chaos": Check(
         "Do callers still get answers while one service after the other is stopped?",
         [*UV, "tests/chaos/requirements.txt", "pytest", "tests/chaos", *PYTEST_OPTIONS],
+        r" PASSED ",
+    ),
+    "privacy": Check(
+        "Is a customer's personal data anywhere in the platform after their request?",
+        [*UV, "tests/privacy/requirements.txt", "pytest", "tests/privacy", *PYTEST_OPTIONS],
         r" PASSED ",
     ),
     "mutation-go": Check(

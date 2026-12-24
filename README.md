@@ -39,7 +39,7 @@ All numbers, with commit and machine: [results](tests/load/results.md).
 | Promise | How we know |
 |---|---|
 | A budget holds, also for 50 requests at once through two gateways | [Contract tests](tests/contract/README.md) |
-| No phone number, email, Aadhaar or PAN number reaches a provider, a trace or a log | The same: we read the list of everything the mock provider received. For traces and logs, the Go tests of the [gateway](gateway/README.md): `TracesArriveWithoutPersonalData`, `WhatTheLogSaysAboutGuardrails` |
+| No phone number, email, Aadhaar or PAN number reaches a provider, a trace or a log | [Privacy tests](tests/privacy/README.md) search what the mock provider received, every file on every disk, and all logs |
 | Every answer is billed exactly once, whichever service stops, and even if Redis forgets everything | [Chaos tests](tests/chaos/README.md): the count of the callers is compared with the ledger |
 | The tests would notice a mistake | [Mutation tests](tests/mutation/README.md) break the code in more than 1,700 small ways |
 
