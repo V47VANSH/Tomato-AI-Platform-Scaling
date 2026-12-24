@@ -19,6 +19,7 @@ func TestTheDefaults(t *testing.T) {
 		Redis: "redis://127.0.0.1:6380/0", EncryptionKey: "a key", StateFolder: ".state",
 		Limits:           api.Limits{Requests: 500, RequestsPerTeam: 300, BodyBytes: 268_435_456},
 		RequestsPerModel: 400, PauseBeforeStopping: 5 * time.Second, TestRoute: "default",
+		Gateways: 2, TestAllowance: 1_000_000_000,
 	}
 	if err != nil || settings != expected {
 		t.Errorf("got %+v and %v", settings, err)
@@ -31,11 +32,12 @@ func TestEverythingCanBeChosen(t *testing.T) {
 		"GATEWAY_REQUESTS_PER_TEAM": "2", "GATEWAY_REQUESTS_PER_MODEL": "3", "GATEWAY_BODY_MEGABYTES": "4", "GATEWAY_PAUSE_BEFORE_STOPPING": "0s",
 		"TOMATO_EVAL_HOOKS": "1", "TOMATO_EVAL_ROUTE": "test", "GATEWAY_BEHIND_PROXY": "1",
 		"TOMATO_ENCRYPTION_KEY": "a key", "REDIS_LIMITS_URL": "redis://y", "TOMATO_STATE_DIR": "/state",
+		"GATEWAY_COPIES": "4", "TOMATO_EVAL_ALLOWANCE_INR": "3",
 	})
 	expected := Settings{
 		Address: ":1", ControlPlane: "http://x", Token: "a token", Redis: "redis://y", EncryptionKey: "a key", StateFolder: "/state",
 		Limits: api.Limits{Requests: 1, RequestsPerTeam: 2, BodyBytes: 4 << 20}, RequestsPerModel: 3,
-		HasTestHooks: true, TestRoute: "test", IsBehindProxy: true,
+		HasTestHooks: true, TestRoute: "test", IsBehindProxy: true, Gateways: 4, TestAllowance: 3_000_000,
 	}
 	if err != nil || settings != expected {
 		t.Errorf("got %+v and %v", settings, err)
@@ -46,7 +48,7 @@ func TestWrongSettings(t *testing.T) {
 	cases := []struct{ name, value string }{
 		{"TOMATO_GATEWAY_TOKEN", ""}, {"TOMATO_ENCRYPTION_KEY", ""},
 		{"GATEWAY_REQUESTS", "0"}, {"GATEWAY_REQUESTS", "many"}, {"GATEWAY_REQUESTS_PER_TEAM", "-1"},
-		{"GATEWAY_REQUESTS_PER_MODEL", "1.5"}, {"GATEWAY_BODY_MEGABYTES", "x"},
+		{"GATEWAY_COPIES", "0"}, {"TOMATO_EVAL_ALLOWANCE_INR", "-5"}, {"GATEWAY_REQUESTS_PER_MODEL", "1.5"}, {"GATEWAY_BODY_MEGABYTES", "x"},
 		{"GATEWAY_PAUSE_BEFORE_STOPPING", "5"}, {"GATEWAY_PAUSE_BEFORE_STOPPING", "-1s"},
 		{"TOMATO_EVAL_HOOKS", "no"}, {"GATEWAY_BEHIND_PROXY", "true"},
 	}

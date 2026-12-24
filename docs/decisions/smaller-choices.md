@@ -135,6 +135,41 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Redis gets 100 ms to answer | It usually needs about one. A caller should not wait for a broken one | `limits/limits.go` |
 | Mistakes in the Redis scripts are written by hand for the mutation test | The tool for Go does not read Lua | `tests/mutation/lua_faults.py` |
 
+## The bill of a request
+
+| Choice | Why | Where |
+|---|---|---|
+| What was used is settled after the last byte has left | The caller does not wait for our accounting | `internal/api/chat.go` |
+| A provider that sends no token count, or breaks off, is counted by us: four bytes are one token, rounded up. The record says that it is an estimate | Zero would be a gift for whoever hangs up before the end, where the count stands | `internal/pipeline/meter.go` |
+| The caller's `usage` shows the same numbers as the ledger, also when we counted | Otherwise no team could check its bill | `internal/pipeline/meter.go` |
+| A failed attempt that the caller has seen nothing of costs the team nothing | They did not get it. The few tokens are ours to pay | `internal/pipeline/pipeline.go` |
+| A repair is paid by the team, and `usage` contains it | Two calls were really made, and a team can switch repairs off | `internal/pipeline/repair.go` |
+| The reservation is the price of the first model, with 500 tokens for the answer if the caller sets no limit | The first one answers nearly always. If another does, the difference is settled | `internal/pipeline/bill.go` |
+| The journal gets its line before the provider is asked | If we crash in between, the ledger still learns of the request | `internal/pipeline/bill.go` |
+| Every answer carries the two headers with the limit, not only a refusal | A program can slow down before it is refused | `internal/api/chat.go` |
+
+## Guardrails inside a request
+
+| Choice | Why | Where |
+|---|---|---|
+| Topics are looked for before personal data is hidden, and both before the limits | A refused request should cost nothing, and a topic is found best in the original text | `internal/pipeline/inspect.go` |
+| An answer is repaired once, by the model that gave it | It knows its own words, and another model has its own mistakes. A second repair rarely helps and doubles the wait | `internal/pipeline/repair.go` |
+| The model is told what was wrong with placeholders in place of values, also with values that it made up itself | A repair is one more message that leaves the house | `internal/pipeline/repair.go` |
+| A stream with a JSON schema is sent when it is whole | It can only be checked then, and words that have left cannot be repaired | `internal/pipeline/replayed_stream.go` |
+| An answer that calls a tool is not held against the schema | The schema describes the final answer | `internal/pipeline/repair.go` |
+| The refusal of personal data names the kinds and never the values | The message is logged and shown on screens | `internal/pipeline/inspect.go` |
+
+## When Redis is away
+
+| Choice | Why | Where |
+|---|---|---|
+| The rate limit during an outage is divided by a number from the settings (`GATEWAY_COPIES`) | The gateways count themselves only through Redis, which is away | `internal/limits/outage.go` |
+| Whether Redis is back is asked by writing something | A Redis whose memory is full still answers a "ping", but takes nothing. The outage would end and begin every second | `internal/limits/limits.go` |
+| It is asked once a second, by one task and not by requests | Otherwise every request would wait 100 ms to learn the same | `internal/limits/keeper.go` |
+| Usage waits in memory for Redis, 20,000 records at most. All of it is in the journal too | About 10 MB. Without a border, a long outage would use up the memory | `internal/limits/keeper.go` |
+| The outage ends only when Redis has taken everything that waited | Before that, budgets there would be too low | `internal/limits/keeper.go` |
+| All test teams together may spend ₹1,000 a day, which can be changed | Anybody can make such a team while the hooks are on, so the sum must have a border | `internal/startup/settings.go` |
+
 ## The journal
 
 | Choice | Why | Where |
@@ -149,6 +184,8 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 
 | Choice | Why | Where |
 |---|---|---|
+| The memory test uses four connections to Redis, and puts a new pretend Redis in place of the old one before it measures | Each connection has 64 KB of buffers, and the pretend one keeps the name of every key it ever had. Both looked like a leak of ours, and could have hidden one | `tests/gateway/memory_test.go` |
+| It compares the smaller of the last two rounds with the second one | One buffer more or less is no leak. A leak makes every later round bigger | `tests/gateway/memory_test.go` |
 | A mock provider, although real ones exist | Real ones do not fail on command, and their free quota is small | `internal/mockprovider` |
 | The mock has its own copy of OpenAI's shapes | A shared mistake would be invisible | `internal/mockprovider` |
 | The mock's list of requests has no upper limit | A list that forgets could "prove" something false | `internal/mockprovider/request_log.go` |

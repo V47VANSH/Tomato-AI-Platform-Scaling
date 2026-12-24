@@ -1,27 +1,38 @@
 # pipeline
 
-Takes a checked request through its steps. This is where the rules of [routing](../routing/README.md) and [resilience](../resilience/README.md) meet the
-[providers](../providers/README.md).
+Takes a request through its steps. This is where all other parts meet.
 
 ```
-choose the models  ->  for each, in order:  may it be asked?  ->  ask it  ->  learn from the result
-                              no: the next one          failed: again, the next one, or give up
+inspect  ->  choose the models  ->  reserve the money  ->  ask the models  ->  check and restore  ->  the answer leaves  ->  settle
+topic,       routing                limits, journal        see below            schema, repair,                               limits, journal
+personal data                                                                   personal data
+
+ask the models:  for each, in order:  may it be asked?  ->  ask it  ->  learn from the result
+                                      no: the next one      failed: again, the next one, or give up
 ```
 
 | File, in reading order | Job |
 |---|---|
 | `pipeline.go` | `Ask`: the steps above. **Start here** |
+| `inspect.go` | What must not leave: blocked topics, and personal data |
 | `choose.go` | What the name in a request means, and which models follow from it |
 | `estimate.go` | How long question and answer will probably be |
 | `permit.go` | May this model be asked now? Tells the breaker how it ended |
 | `broken_models.go` | Tells the other gateways about a broken model, and listens to them |
 | `watched_stream.go` | A streamed answer that reports its own end |
+| `bill.go` | Reserves what a request will probably cost, and settles what it did cost |
+| `meter.go` | Counts what one call to a provider uses, also when the provider does not say |
+| `repair.go` | Holds an answer against the caller's JSON schema, and asks once more if it is wrong |
+| `replayed_stream.go` | Sends a whole answer as a stream |
 | `chaos.go` | The header with which tests let a provider fail |
-| `problems.go` | What a caller is told when no other model could help |
+| `problems.go`, `refusals.go` | What a caller is told when no other model could help, or when a limit is reached |
 
 ## Worth knowing
 
 - **An attempt ends when the answer ends**, not when it begins. A provider that breaks off in the middle has failed.
 - **A break in the middle can be hidden from a caller who wants the whole answer**, because that caller has seen nothing yet. A streamed answer cannot be repaired: two models never
   share one sentence.
+- **Nothing leaves before it was inspected.** After the first step, `question.Request` has no personal data any more, so no later step can send it by mistake.
+- **`Finish` comes after the last byte.** The caller never waits for our accounting. If there is no answer, `Ask` settles by itself.
+- **The caller pays for what they got**: the model that answered, a repair, and the beginning of an answer that they left. Not for a model that failed before.
 - **`Attempts` tells the whole story** of a request. It goes into the log, and later into the trace.

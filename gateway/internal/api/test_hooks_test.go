@@ -116,7 +116,7 @@ func TestTheNamesForTheChaosHeader(t *testing.T) {
 
 func TestTheNamesBeforeThereAreSettings(t *testing.T) {
 	world := newWorld(t)
-	world.server = NewServer(config.NewStore(world, nil), pipeline.New(1), Limits{})
+	world.server = NewServer(config.NewStore(world, nil), pipeline.New(pipeline.Parts{PlacesPerModel: 1}), Limits{})
 	world.server.AddTestHooks(TestHooks{Route: "default"})
 	expectError(t, world.send("GET", "/api/eval/providers", ""), http.StatusServiceUnavailable, "service_unavailable", "starting")
 }

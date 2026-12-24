@@ -3,15 +3,20 @@ package startup
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
+	"path/filepath"
 	"time"
 
 	"tomato-ai-platform/gateway/internal/api"
 	"tomato-ai-platform/gateway/internal/config"
+	"tomato-ai-platform/gateway/internal/journal"
+	"tomato-ai-platform/gateway/internal/limits"
 	"tomato-ai-platform/gateway/internal/pipeline"
 	"tomato-ai-platform/gateway/internal/providers"
+	"tomato-ai-platform/gateway/internal/shared"
 )
 
 const (
@@ -33,12 +38,28 @@ func Run(ctx context.Context, settings Settings, getenv func(string) string) err
 	}
 	controlPlane := config.NewControlPlane(settings.ControlPlane, settings.Token, &http.Client{})
 	store := config.NewStore(controlPlane, prepare)
-	requests := pipeline.New(settings.RequestsPerModel)
-	disconnect, err := connectOthers(ctx, settings, store, requests)
+	redis, err := shared.Connect(settings.Redis)
 	if err != nil {
+		// Without the error itself: it repeats the address, and that can hold a password.
+		return fmt.Errorf("REDIS_LIMITS_URL is not an address such as %s", defaultRedis)
+	}
+	defer redis.Close()
+	book, err := journal.Open(filepath.Join(settings.StateFolder, "journal"))
+	if err != nil {
+		return fmt.Errorf("TOMATO_STATE_DIR: %w", err)
+	}
+	defer book.Close()
+
+	keeper := limits.NewKeeper(limits.New(redis.Client(), settings.TestAllowance), settings.Gateways)
+	// Not with ctx: the open answers that finish after its end are counted too.
+	untilStopped, stopKeeper := context.WithCancel(context.WithoutCancel(ctx))
+	defer stopKeeper()
+	go keeper.Keep(untilStopped)
+
+	requests := pipeline.New(pipeline.Parts{PlacesPerModel: settings.RequestsPerModel, Limiter: keeper, Book: book})
+	if err := connectOthers(ctx, settings, redis, store, requests); err != nil {
 		return err
 	}
-	defer disconnect()
 
 	server := api.NewServer(store, requests, settings.Limits)
 	if settings.HasTestHooks {

@@ -64,10 +64,13 @@ func (server *Server) answerChat(exchange *exchange) {
 
 	answer, problem := server.pipeline.Ask(exchange.request.Context(), question)
 	exchange.noteAttempts(answer)
+	exchange.noteFindings(answer.Findings)
+	exchange.describeLimit(answer)
 	if problem != nil {
 		exchange.refuse(problem)
 		return
 	}
+	defer answer.Finish(exchange.request.Context()) // after the last byte, so that no caller waits for it
 	exchange.describeAnswer(answer)
 	if answer.Stream != nil {
 		exchange.sendStream(answer.Stream, question.Request.WantsUsage())
@@ -110,7 +113,7 @@ func readQuestion(exchange *exchange, caller auth.Caller) (pipeline.Question, *c
 		return pipeline.Question{}, problem
 	}
 	return pipeline.Question{
-		Caller: caller, Request: request, ArrivedAt: exchange.arrivedAt, Session: session, FailingProvider: failingProvider,
+		ID: exchange.id, Caller: caller, Request: request, ArrivedAt: exchange.arrivedAt, Session: session, FailingProvider: failingProvider,
 	}, nil
 }
 
@@ -145,6 +148,16 @@ func (exchange *exchange) describeAnswer(answer pipeline.Answer) {
 	header.Set("Server-Timing", fmt.Sprintf("gateway;dur=%.1f, provider;dur=%.1f", milliseconds(ours), milliseconds(providers)))
 }
 
+// describeLimit tells a caller how many more requests they may send in this minute.
+func (exchange *exchange) describeLimit(answer pipeline.Answer) {
+	if answer.PerMinute == nil || answer.PlacesLeft == nil {
+		return
+	}
+	header := exchange.response.Header()
+	header.Set("X-RateLimit-Limit-Requests", strconv.Itoa(*answer.PerMinute))
+	header.Set("X-RateLimit-Remaining-Requests", strconv.Itoa(*answer.PlacesLeft))
+}
+
 func milliseconds(duration time.Duration) float64 {
 	return float64(duration) / float64(time.Millisecond)
 }
@@ -156,6 +169,19 @@ func (exchange *exchange) noteAttempts(answer pipeline.Answer) {
 		attempts = append(attempts, fmt.Sprintf("%s %s %d ms", attempt.Model, attempt.Result, attempt.Took.Milliseconds()))
 	}
 	exchange.note("attempts", attempts)
+}
+
+// noteFindings tells the log what the guardrails found: how many, and never what.
+func (exchange *exchange) noteFindings(findings pipeline.Findings) {
+	if len(findings.PersonalData) > 0 {
+		exchange.note("personal_data", findings.PersonalData)
+	}
+	if findings.BlockedTopic != "" {
+		exchange.note("blocked_topic", findings.BlockedTopic)
+	}
+	if findings.Repairs > 0 {
+		exchange.note("repairs", findings.Repairs)
+	}
 }
 
 func (exchange *exchange) noteUsage(usage chat.Usage) {

@@ -16,14 +16,16 @@
 |---|---|---|
 | `TOMATO_GATEWAY_TOKEN` | none, must be set | Proves to the control plane that we are the gateway |
 | `TOMATO_ENCRYPTION_KEY` | none, must be set | Opens and seals the copies of the settings. The control plane needs the same one |
-| `REDIS_LIMITS_URL` | `redis://127.0.0.1:6380/0` | Redis. The gateway also runs without it, but learns of changes later |
-| `TOMATO_STATE_DIR` | `.state` | Our own folder on disk |
+| `REDIS_LIMITS_URL` | `redis://127.0.0.1:6380/0` | Redis. Without it the gateway goes on for 15 minutes, [within small limits](../limits/README.md#when-redis-is-away) |
+| `TOMATO_STATE_DIR` | `.state` | Our own folder on disk, for the journal and a copy of the settings. Two gateways never share one |
+| `GATEWAY_COPIES` | 2 | How many gateways run. While Redis is away, each allows its share of the requests per minute |
 | `GATEWAY_ADDRESS` | `127.0.0.1:8090` | Where callers reach us |
 | `GATEWAY_CONTROL_PLANE` | `http://127.0.0.1:8001` | The control plane's internal address |
 | `GATEWAY_REQUESTS` | 500 | Answers in progress at once. [Measured](../../../tests/load/README.md) for 2 cores |
 | `GATEWAY_REQUESTS_PER_TEAM`, `GATEWAY_REQUESTS_PER_MODEL` | 300, 400 | Of these, for one team, or by one model |
 | `GATEWAY_BODY_MEGABYTES` | 256 | Memory for all request bodies together |
 | `TOMATO_EVAL_HOOKS`, `TOMATO_EVAL_ROUTE` | `0`, `default` | The evaluators' test hooks, and the shared route of their teams. The control plane needs the same two |
+| `TOMATO_EVAL_ALLOWANCE_INR` | 1000 | What all of these teams may spend together in a day, in rupees |
 | `GATEWAY_BEHIND_PROXY` | `0` | `1`: every call comes through our own proxy, so its header with the caller's address can be trusted |
 | `GATEWAY_PAUSE_BEFORE_STOPPING` | `5s` | See above |
 

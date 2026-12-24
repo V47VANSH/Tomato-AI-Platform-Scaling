@@ -22,6 +22,8 @@ type Settings struct {
 
 	Limits           api.Limits
 	RequestsPerModel int
+	Gateways         int   // how many copies of us run. While Redis is down, each takes its share of a limit
+	TestAllowance    int64 // what all test teams together may spend in a day, in micro-rupees
 
 	// HasTestHooks opens the two addresses of the evaluators, which need no key.
 	HasTestHooks  bool
@@ -44,9 +46,13 @@ const (
 	defaultRequestsPerTeam  = 300
 	defaultRequestsPerModel = 400
 	defaultBodyMegabytes    = 256
+	defaultGateways         = 2
+	defaultTestAllowance    = 1000 // rupees
 	defaultPause            = 5 * time.Second
 	defaultTestRoute        = "default"
 )
+
+const microRupeesPerRupee = 1_000_000
 
 // ReadSettings reads the environment. It gets the function that reads one variable, so that a test can use its own.
 func ReadSettings(getenv func(name string) string) (Settings, error) {
@@ -66,6 +72,8 @@ func ReadSettings(getenv func(name string) string) (Settings, error) {
 			BodyBytes:       int64(read.number("GATEWAY_BODY_MEGABYTES", defaultBodyMegabytes)) << 20,
 		},
 		RequestsPerModel:    read.number("GATEWAY_REQUESTS_PER_MODEL", defaultRequestsPerModel),
+		Gateways:            read.number("GATEWAY_COPIES", defaultGateways),
+		TestAllowance:       int64(read.number("TOMATO_EVAL_ALLOWANCE_INR", defaultTestAllowance)) * microRupeesPerRupee,
 		HasTestHooks:        read.switchedOn("TOMATO_EVAL_HOOKS"),
 		TestRoute:           read.text("TOMATO_EVAL_ROUTE", defaultTestRoute),
 		IsBehindProxy:       read.switchedOn("GATEWAY_BEHIND_PROXY"),

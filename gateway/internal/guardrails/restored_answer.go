@@ -1,0 +1,37 @@
+package guardrails
+
+import (
+	"slices"
+
+	"tomato-ai-platform/gateway/internal/chat"
+)
+
+// RestoreAnswer returns a whole answer with the personal data back in it. The answer that came in is not changed.
+func (hidden *Hidden) RestoreAnswer(answer chat.Completion) chat.Completion {
+	return changeAnswer(answer, hidden.Restore)
+}
+
+// HideText replaces the personal data of one more text, such as something that the model said.
+func (hidden *Hidden) HideText(text string) string {
+	hidden.learn(text)
+	return hidden.hide(text)
+}
+
+// changeAnswer calls change for every text of an answer, and returns a copy with the results.
+func changeAnswer(answer chat.Completion, change func(string) string) chat.Completion {
+	answer.Choices = slices.Clone(answer.Choices)
+	for position := range answer.Choices {
+		message := &answer.Choices[position].Message
+		if message.Content != nil {
+			text := change(*message.Content)
+			message.Content = &text
+		}
+		message.Reasoning = change(message.Reasoning)
+		message.ToolCalls = slices.Clone(message.ToolCalls)
+		for number := range message.ToolCalls {
+			function := &message.ToolCalls[number].Function
+			function.Arguments = change(function.Arguments)
+		}
+	}
+	return answer
+}

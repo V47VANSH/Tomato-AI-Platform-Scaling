@@ -1,0 +1,51 @@
+package pipeline
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	"tomato-ai-platform/gateway/internal/chat"
+	"tomato-ai-platform/gateway/internal/config"
+	"tomato-ai-platform/gateway/internal/guardrails"
+)
+
+// Findings is what the guardrails found. It holds no text of the conversation, so it may be logged.
+type Findings struct {
+	PersonalData map[guardrails.Kind]int // how many different values of each kind
+	BlockedTopic string
+	Repairs      int // how often an answer had to be asked for again, because it broke the caller's JSON schema
+}
+
+// inspected is a request that may leave Tomato.
+type inspected struct {
+	request chat.Request // without personal data
+	hidden  *guardrails.Hidden
+	format  *guardrails.Format // nil: the caller made no demand
+}
+
+// inspect applies the team's guardrails to a request. It comes before everything that could store or send a text.
+func inspect(request chat.Request, team *config.Team) (inspected, Findings, *chat.Error) {
+	if topic := guardrails.FindBlockedTopic(request, team.BlockedTopics); topic != "" {
+		return inspected{}, Findings{BlockedTopic: topic}, chat.BlockedTopic(topic)
+	}
+	clean, hidden, err := guardrails.HidePersonalData(request)
+	if err != nil {
+		return inspected{}, Findings{}, chat.InvalidRequest("", "The body is not valid JSON.")
+	}
+	findings := Findings{PersonalData: hidden.Counts()}
+	if team.PersonalData == config.RefusePersonalData && !hidden.IsEmpty() {
+		return inspected{}, findings, refusePersonalData(hidden)
+	}
+	format, problem := guardrails.ReadFormat(request)
+	return inspected{request: clean, hidden: hidden, format: format}, findings, problem
+}
+
+func refusePersonalData(hidden *guardrails.Hidden) *chat.Error {
+	var kinds []string
+	for _, kind := range slices.Sorted(maps.Keys(hidden.Counts())) {
+		kinds = append(kinds, strings.ToLower(string(kind)))
+	}
+	return chat.InvalidRequest("messages", fmt.Sprintf("Your team does not send personal data to models. Found: %s.", strings.Join(kinds, ", ")))
+}

@@ -112,8 +112,8 @@ func TestTheEstimate(t *testing.T) {
 		text     string
 		expected routing.Needs
 	}{
-		// "12345678" with its quotes is 10 bytes, so 2 tokens and a half. Fields that we do not know count with their names.
-		{`{"model":"x","messages":[{"role":"user","content":"12345678"}]}`, routing.Needs{InputTokens: 2, OutputTokens: 500}},
+		// "12345678" with its quotes is 10 bytes, so 2 tokens and a half, which counts as 3. Fields that we do not know count with their names.
+		{`{"model":"x","messages":[{"role":"user","content":"12345678"}]}`, routing.Needs{InputTokens: 3, OutputTokens: 500}},
 		{`{"model":"x","messages":[{"role":"user","content":"12345678"},{"role":"user","content":"12345678"}],"max_tokens":9}`,
 			routing.Needs{InputTokens: 5, OutputTokens: 9}},
 		{`{"model":"x","messages":[{"role":"user","content":"12345678","name":"abc"}],"max_tokens":9,"max_completion_tokens":8}`,

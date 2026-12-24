@@ -16,4 +16,5 @@ The gateway's face to the outside: addresses, headers and bytes. What to do with
 - **Cheap checks come first.** A request that will be refused should cost little: a free place, the key, the team's share, and only then the body.
 - **Every read and write has a time limit.** A caller who reads nothing cannot hold a place for ever. The limit is removed afterwards, because the connection is used again.
 - **After status 200, only an event can report a failure.** Without `[DONE]` a program knows that the answer is not whole.
+- **What a request cost is settled after its last byte**, by `answer.Finish`.
 - **The log never holds text of a conversation, a key or an address somebody typed.** It names the request, team, key id, attempts, tokens and time.

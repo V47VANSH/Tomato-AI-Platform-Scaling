@@ -12,6 +12,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"tomato-ai-platform/gateway/internal/config"
 	"tomato-ai-platform/gateway/internal/providers"
 )
 
@@ -236,5 +237,61 @@ func TestTheReasonOfABreakIsLogged(t *testing.T) {
 	world.ask(strings.Replace(question, "{", `{"stream": true, `, 1))
 	if !strings.Contains(log.String(), `"broke_off":"one: broken_answer"`) {
 		t.Error(log)
+	}
+}
+
+// Limits, with the real rules and a small Redis.
+
+func TestTheLimitIsTold(t *testing.T) {
+	world := newWorld(t)
+	world.perMinute = new(2)
+	world.useRealLimits()
+	for _, left := range []string{"1", "0"} {
+		response := world.ask(question)
+		if header := response.Header(); response.Code != http.StatusOK || header.Get("X-RateLimit-Limit-Requests") != "2" || header.Get("X-RateLimit-Remaining-Requests") != left {
+			t.Errorf("got %d with %v", response.Code, header)
+		}
+	}
+	response := world.ask(question)
+	expectError(t, response, http.StatusTooManyRequests, "rate_limit_exceeded", "2 requests a minute")
+	if header := response.Header(); header.Get("Retry-After") != "60" || header.Get("X-RateLimit-Limit-Requests") != "2" || header.Get("X-RateLimit-Remaining-Requests") != "0" {
+		t.Errorf("got %v", header)
+	}
+}
+
+func TestABudgetIsCountedForWholeAndStreamedAnswers(t *testing.T) {
+	for _, body := range []string{question, strings.Replace(question, "{", `{"stream": true, `, 1)} {
+		world := newWorld(t)
+		world.team.Budgets = []config.BudgetDocument{{Period: "total", Tokens: new(int64(22))}} // two answers with 11 tokens
+		world.useRealLimits()
+		for range 2 {
+			if response := world.ask(body); response.Code != http.StatusOK {
+				t.Errorf("got %d %s", response.Code, response.Body)
+			}
+		}
+		response := world.ask(body)
+		expectError(t, response, http.StatusTooManyRequests, "budget_exceeded", "22 tokens")
+		if header := response.Header(); header.Get("Retry-After") != "" || header.Get("X-RateLimit-Limit-Requests") != "" {
+			t.Errorf("got %v", header)
+		}
+	}
+}
+
+func TestWhatTheLogSaysAboutGuardrails(t *testing.T) {
+	log := readLog(t)
+	world := newWorld(t)
+	world.team.BlockedTopics = []string{"politics"}
+	world.ask(question)
+	if !strings.Contains(log.String(), `"personal_data":{"PHONE":1}`) || strings.Contains(log.String(), "43210") {
+		t.Errorf("got %s", log)
+	}
+	expectError(t, world.ask(strings.Replace(question, "My number", "Politics", 1)), http.StatusBadRequest, "blocked_topic", "politics")
+	if !strings.Contains(log.String(), `"blocked_topic":"politics"`) {
+		t.Errorf("got %s", log)
+	}
+	log.Reset()
+	world.ask(`{"model": "auto", "messages": [{"role": "user", "content": "hi"}], "response_format": {"type": "json_object"}}`)
+	if !strings.Contains(log.String(), `"error":"schema_validation_failed"`) || strings.Contains(log.String(), "personal_data") || strings.Contains(log.String(), "blocked_topic") {
+		t.Errorf("got %s", log)
 	}
 }

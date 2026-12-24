@@ -98,7 +98,7 @@ func newPlatform(t *testing.T, limits api.Limits, models ...string) *platform {
 		ControlPlane: controlPlane.URL, Token: token,
 		Redis: "redis://" + platform.redis.Addr(), EncryptionKey: encryptionKey, StateFolder: t.TempDir(),
 		Limits: limits, RequestsPerModel: limits.Requests, PauseBeforeStopping: 300 * time.Millisecond,
-		HasTestHooks: true, TestRoute: "default",
+		HasTestHooks: true, TestRoute: "default", Gateways: 2, TestAllowance: 1_000_000_000,
 	}
 	return platform
 }
@@ -110,8 +110,16 @@ func (platform *platform) startGateway() *gateway {
 	settings.Address = findFreeAddress(platform.t)
 	ctx, stop := context.WithCancel(context.Background())
 	started := &gateway{address: settings.Address, stopGateway: stop, stopped: make(chan error, 1)}
-	go func() { started.stopped <- startup.Run(ctx, settings, os.Getenv) }()
-	platform.t.Cleanup(stop)
+	finished := make(chan struct{})
+	go func() {
+		started.stopped <- startup.Run(ctx, settings, os.Getenv)
+		close(finished)
+	}()
+	platform.t.Cleanup(func() {
+		stop()
+		http.DefaultClient.CloseIdleConnections()
+		<-finished // its files are closed now, so that the test can delete its folder
+	})
 	platform.gateway = started
 	return started
 }

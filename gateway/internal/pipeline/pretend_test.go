@@ -2,6 +2,7 @@ package pipeline
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -12,16 +13,22 @@ import (
 	"tomato-ai-platform/gateway/internal/auth"
 	"tomato-ai-platform/gateway/internal/chat"
 	"tomato-ai-platform/gateway/internal/config"
+	"tomato-ai-platform/gateway/internal/journal"
+	"tomato-ai-platform/gateway/internal/limits"
 	"tomato-ai-platform/gateway/internal/providers"
 )
 
 // What one attempt with a pretend provider does.
 type behaviour struct {
+	stream    *pretendStream        // in place of all below
 	fails     providers.FailureKind // before the first word. Empty: it answers
 	rest      time.Duration         // the advice in Retry-After
 	explains  string
 	firstWord time.Duration
-	breaksOff bool // after two words
+	breaksOff bool        // after two words
+	says      string      // in place of the usual words
+	calls     string      // the arguments of a tool call, in place of words
+	usage     *chat.Usage // in place of the usual count
 }
 
 var answers = behaviour{firstWord: time.Second}
@@ -32,6 +39,7 @@ type pretendProviders struct {
 	lock    sync.Mutex
 	scripts map[string][]behaviour // by the provider's name for the model
 	asked   []string
+	got     []chat.Request
 	closed  int
 }
 
@@ -50,6 +58,7 @@ func (provider *pretendProvider) Stream(ctx context.Context, request chat.Reques
 	all := provider.all
 	all.lock.Lock()
 	all.asked = append(all.asked, request.Model)
+	all.got = append(all.got, request)
 	script := all.scripts[request.Model]
 	now := script[0]
 	if len(script) > 1 {
@@ -65,18 +74,47 @@ func (provider *pretendProvider) Stream(ctx context.Context, request chat.Reques
 	if now.fails != "" {
 		return nil, &providers.Failure{Kind: now.fails, Provider: provider.name, RetryAfter: now.rest, Explanation: now.explains}
 	}
-	return &pretendStream{all: all, breaksOff: now.breaksOff, words: []string{"It ", "is ", "on ", "its ", "way."}}, nil
+	if now.stream != nil {
+		return now.stream, nil
+	}
+	stream := &pretendStream{ctx: ctx, all: all, breaksOff: now.breaksOff, calls: now.calls, words: []string{"It ", "is ", "on ", "its ", "way."}}
+	stream.usage = chat.Usage{PromptTokens: 5, CompletionTokens: 2, TotalTokens: 7}
+	if now.says != "" {
+		stream.words = strings.SplitAfter(now.says, " ")
+	}
+	if now.usage != nil {
+		stream.usage = *now.usage
+	}
+	return stream, nil
 }
 
 type pretendStream struct {
-	all       *pretendProviders
-	words     []string
-	said      int
-	breaksOff bool
+	ctx        context.Context
+	usage      chat.Usage
+	beforeWord func(number int) // nil: nothing
+	calls      string
+	all        *pretendProviders
+	words      []string
+	said       int
+	breaksOff  bool
 }
 
 func (stream *pretendStream) Next() (chat.Chunk, error) {
 	stream.said++
+	if stream.beforeWord != nil {
+		stream.beforeWord(stream.said)
+	}
+	if stream.ctx.Err() != nil {
+		return chat.Chunk{}, &providers.Failure{Kind: providers.CallerLeft}
+	}
+	if stream.calls != "" && stream.said == 1 {
+		first, call := 0, chat.ToolCall{ID: "1", Function: chat.CalledFunction{Name: "find", Arguments: stream.calls}}
+		call.Index = &first
+		stream.words = nil
+		stream.said = 0
+		stream.calls = ""
+		return chat.Chunk{Choices: []chat.ChunkChoice{{Delta: chat.Delta{ToolCalls: []chat.ToolCall{call}}}}}, nil
+	}
 	switch {
 	case stream.breaksOff && stream.said > 2:
 		return chat.Chunk{}, &providers.Failure{Kind: providers.BrokenAnswer}
@@ -84,7 +122,7 @@ func (stream *pretendStream) Next() (chat.Chunk, error) {
 		word := stream.words[stream.said-1]
 		return chat.Chunk{Model: "the provider's name", Choices: []chat.ChunkChoice{{Delta: chat.Delta{Content: &word}}}}, nil
 	case stream.said == len(stream.words)+1:
-		return chat.Chunk{Model: "the provider's name", Choices: []chat.ChunkChoice{}, Usage: &chat.Usage{TotalTokens: 7}}, nil
+		return chat.Chunk{Model: "the provider's name", Choices: []chat.ChunkChoice{}, Usage: &stream.usage}, nil
 	}
 	return chat.Chunk{}, io.EOF
 }
@@ -101,12 +139,15 @@ type world struct {
 	t         *testing.T
 	providers *pretendProviders
 	pipeline  *Pipeline
+	limiter   *pretendLimiter
+	book      *pretendBook
 	document  config.Document
 }
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
-	world := &world{t: t, providers: &pretendProviders{scripts: map[string][]behaviour{}}, pipeline: New(100)}
+	world := &world{t: t, providers: &pretendProviders{scripts: map[string][]behaviour{}}, limiter: &pretendLimiter{}, book: &pretendBook{}}
+	world.usePlaces(100)
 	world.document = config.Document{Format: 1, Version: "1"}
 	for position, name := range []string{"a", "b", "c", "pretend"} {
 		world.document.Providers = append(world.document.Providers, config.ProviderDocument{Name: "p-" + name, IsTest: name == "pretend"})
@@ -136,6 +177,61 @@ func newWorld(t *testing.T) *world {
 	return world
 }
 
+func (world *world) usePlaces(perModel int) {
+	world.pipeline = New(Parts{PlacesPerModel: perModel, Limiter: world.limiter, Book: world.book})
+}
+
+// pretendLimiter admits everybody, unless the test gives it a refusal or an error.
+type pretendLimiter struct {
+	lock       sync.Mutex
+	refusal    *limits.Refusal
+	isDown     bool
+	placesLeft *int
+	estimates  []limits.Amount
+	settled    []limits.Amount
+	records    []string
+}
+
+func (limiter *pretendLimiter) Admit(_ context.Context, _ *config.Key, _ string, estimate limits.Amount) (*limits.Admission, *limits.Refusal, error) {
+	limiter.lock.Lock()
+	defer limiter.lock.Unlock()
+	limiter.estimates = append(limiter.estimates, estimate)
+	switch {
+	case limiter.isDown:
+		return nil, nil, errors.New("Redis is down")
+	case limiter.refusal != nil:
+		return nil, limiter.refusal, nil
+	}
+	return &limits.Admission{At: noon, PlacesLeft: limiter.placesLeft}, nil, nil
+}
+
+func (limiter *pretendLimiter) Settle(ctx context.Context, _ *limits.Admission, used limits.Amount, record []byte) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	limiter.lock.Lock()
+	defer limiter.lock.Unlock()
+	limiter.settled = append(limiter.settled, used)
+	limiter.records = append(limiter.records, string(record))
+	if limiter.isDown {
+		return errors.New("Redis is down")
+	}
+	return nil
+}
+
+var noon = time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC)
+
+type pretendBook struct {
+	lock    sync.Mutex
+	entries []journal.Entry
+}
+
+func (book *pretendBook) Add(entry journal.Entry) {
+	book.lock.Lock()
+	defer book.lock.Unlock()
+	book.entries = append(book.entries, entry)
+}
+
 func route(name string, team *string, models ...string) config.RouteDocument {
 	document := config.RouteDocument{ID: name, TeamID: team, Name: name, Strategy: "cheapest"}
 	for position, model := range models {
@@ -160,7 +256,7 @@ func (world *world) question(team, model string) Question {
 		world.t.Fatal(problem)
 	}
 	caller := auth.Caller{Key: settings.FindKey(team), Settings: settings}
-	return Question{Caller: caller, Request: request, ArrivedAt: time.Now(), Session: "conversation"}
+	return Question{ID: "request", Caller: caller, Request: request, ArrivedAt: time.Now(), Session: "conversation"}
 }
 
 func (world *world) ask(question Question) (Answer, *chat.Error) {

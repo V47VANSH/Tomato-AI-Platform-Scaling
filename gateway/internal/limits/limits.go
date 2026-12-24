@@ -41,9 +41,15 @@ const (
 	keptAfterPeriod = 24 * time.Hour
 )
 
+// Client is the part of a connection to Redis that we use.
+type Client interface {
+	redis.Scripter
+	Set(ctx context.Context, key string, value any, lasts time.Duration) *redis.StatusCmd
+}
+
 // Limits asks Redis, where all gateways count together.
 type Limits struct {
-	client        redis.Scripter
+	client        Client
 	testAllowance int64
 	now           func() time.Time
 	wait          time.Duration // for one script
@@ -53,7 +59,7 @@ type Limits struct {
 //
 // The client needs ContextTimeoutEnabled, as shared.Connect sets it. Otherwise the library ignores our 100 ms, and a Redis
 // that hangs would hold every caller for five seconds.
-func New(client redis.Scripter, testAllowance int64) *Limits {
+func New(client Client, testAllowance int64) *Limits {
 	return &Limits{client: client, testAllowance: testAllowance, now: time.Now, wait: longestWait}
 }
 
@@ -62,6 +68,9 @@ type Admission struct {
 	request  string
 	team     string
 	counters []counter
+
+	// At is the moment that decides which day and month the request counts for.
+	At time.Time
 
 	// PlacesLeft is how many more requests the key may send in this minute, or nil if it has no limit.
 	PlacesLeft *int
@@ -91,7 +100,7 @@ func (limits *Limits) Admit(ctx context.Context, key *config.Key, request string
 	ctx, cancel := context.WithTimeout(ctx, limits.wait)
 	defer cancel()
 
-	admission := &Admission{request: request, team: key.Team.ID, counters: countersOf(key.Team, limits.testAllowance, limits.now())}
+	admission := limits.newAdmission(key, request, limits.now())
 	keys := append([]string{"tomato:rl:{" + admission.team + "}:" + key.ID, admission.openReservations(), admission.reservation()}, admission.counterKeys()...)
 	values := []any{request, numberOrNothing(key.PerMinute), estimate.MicroRupees, estimate.Tokens, reservationLasts.Milliseconds()}
 	for _, counter := range admission.counters {
@@ -110,6 +119,17 @@ func (limits *Limits) Admit(ctx context.Context, key *config.Key, request string
 		return nil, refusal, nil
 	}
 	return admission, nil, nil
+}
+
+func (limits *Limits) newAdmission(key *config.Key, request string, now time.Time) *Admission {
+	return &Admission{request: request, team: key.Team.ID, At: now, counters: countersOf(key.Team, limits.testAllowance, now)}
+}
+
+// Check says whether Redis can count for us. It writes something, because a Redis whose memory is full still answers.
+func (limits *Limits) Check(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, limits.wait)
+	defer cancel()
+	return limits.client.Set(ctx, "tomato:limits:check", "1", minute).Err()
 }
 
 var errUnknownAnswer = errors.New("the script for the limits gave an unknown answer")

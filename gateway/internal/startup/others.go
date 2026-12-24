@@ -14,16 +14,11 @@ import (
 // connectOthers connects us with the control plane and the other gateways: new settings arrive at once, copies of them
 // survive when the control plane is down, and what one gateway learns about a broken model reaches all.
 //
-// None of it is needed to serve requests, so a Redis that is down is no error here. A wrong address or key is one.
-func connectOthers(ctx context.Context, settings Settings, store *config.Store, requests *pipeline.Pipeline) (disconnect func(), err error) {
+// None of it is needed to serve requests, so a Redis that is down is no error here. A wrong key is one.
+func connectOthers(ctx context.Context, settings Settings, redis *shared.Redis, store *config.Store, requests *pipeline.Pipeline) error {
 	box, err := sealed.NewBox(settings.EncryptionKey)
 	if err != nil {
-		return nil, fmt.Errorf("TOMATO_ENCRYPTION_KEY: %w", err)
-	}
-	redis, err := shared.Connect(settings.Redis)
-	if err != nil {
-		// Without the error itself: it repeats the address, and that can hold a password.
-		return nil, fmt.Errorf("REDIS_LIMITS_URL is not an address such as %s", defaultRedis)
+		return fmt.Errorf("TOMATO_ENCRYPTION_KEY: %w", err)
 	}
 
 	store.AddCopies(config.Copies{
@@ -37,5 +32,5 @@ func connectOthers(ctx context.Context, settings Settings, store *config.Store, 
 	go store.KeepCurrent(ctx, changed)
 	go redis.Send(ctx)
 	go redis.Listen(ctx, changed, requests.HearBroken)
-	return func() { _ = redis.Close() }, nil
+	return nil
 }

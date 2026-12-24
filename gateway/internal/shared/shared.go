@@ -143,6 +143,11 @@ func (shared *Redis) hearBroken(text string, isBroken func(model string, wait ti
 	}
 }
 
+// Client is the connection itself, for the limits.
+func (shared *Redis) Client() *redis.Client {
+	return shared.client
+}
+
 // Close ends the connection.
 func (shared *Redis) Close() error {
 	return shared.client.Close()

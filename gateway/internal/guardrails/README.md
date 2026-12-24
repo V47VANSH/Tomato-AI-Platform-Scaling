@@ -16,7 +16,7 @@ Checks what goes to a provider and what comes back.
 | `search.go` | Runs these rules only where a text has long rows of digits, because they are slow |
 | `placeholders.go` | Which placeholder stands for which value, and the way back |
 | `request.go` | Goes through all texts of a request |
-| `restored_stream.go` | Puts the values back into an answer while it arrives |
+| `restored_stream.go`, `restored_answer.go` | Puts the values back into an answer, while it arrives or when it is whole |
 
 ## Topics and formats
 

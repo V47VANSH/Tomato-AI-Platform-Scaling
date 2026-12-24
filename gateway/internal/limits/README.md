@@ -13,6 +13,8 @@ Admit: "this will cost about ₹3"  ->  reserved ₹3   ->  the provider answers
 | `counters.go` | Which counters a request belongs to: the day, the month, all time, and for test teams the shared allowance |
 | `admit.lua` | Runs inside Redis: check the limits and reserve |
 | `settle.lua` | Runs inside Redis: replace the reservation by the real cost, and hand the usage record on |
+| `keeper.go` | What the gateway really asks. It uses the rows above, notices when Redis is away, and hands in later what Redis has missed |
+| `outage.go` | What one gateway allows by itself during that time |
 
 ## Worth knowing
 
@@ -22,6 +24,20 @@ Admit: "this will cost about ₹3"  ->  reserved ₹3   ->  the provider answers
 - **Both scripts can be repeated.** The Redis client does so by itself when a connection breaks.
 - **An error is not a refusal.** It means that Redis did not answer.
 - **Money is a whole number** of micro-rupees. ₹1 is 1,000,000.
+
+## When Redis is away
+
+```
+Redis answers: count there  ->  it does not: count alone  ->  every second: is it back?  ->  hand in what it missed, count there again
+```
+
+| For each gateway alone | Limit |
+|---|---|
+| Requests per minute | Its share: with two gateways half of the key's limit, but at least one |
+| A budget | A hundredth of it. A budget that was empty before stays empty |
+| Time | 15 minutes. After that nobody can say what the teams have spent, and callers get a 503 |
+
+Why: [ADR 0019](../../../docs/decisions/0019-redis-outage-v1.md).
 
 ## What is in Redis
 
@@ -33,6 +49,7 @@ Admit: "this will cost about ₹3"  ->  reserved ₹3   ->  the provider answers
 | `tomato:resv:{team}` | The open reservations, by the time at which they end | when none is open |
 | `tomato:resv:{team}:<request>` | One of them | when it is settled, or 5 minutes later at the team's next request |
 | `tomato:resv:{team}:<request>:settled` | The sign that it was paid | after an hour |
+| `tomato:limits:check` | Nothing. Whoever can write it knows that Redis takes something again | after a minute |
 | `tomato:stream:usage` | Usage records for the ledger | when the ingester has stored them |
 
 Why reservations: [ADR 0006](../../../docs/decisions/0006-money-and-budgets-v1.md). Try a mistake in the scripts: `python tests/mutation/run.py lua`.

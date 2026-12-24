@@ -7,11 +7,12 @@ import (
 	"tomato-ai-platform/gateway/internal/providers"
 )
 
-// watchedStream passes a stream on and gives the permit back when it ends, however it ends. A provider that breaks off in
-// the middle has failed, although it began well.
+// watchedStream passes a stream on, counts what goes by, and gives the permit back when it ends, however it ends. A
+// provider that breaks off in the middle has failed, although it began well.
 type watchedStream struct {
 	stream   providers.Stream
 	permit   *permit
+	meter    *meter
 	name     string // of the model, as callers know it
 	hasEnded bool
 }
@@ -27,6 +28,7 @@ func (watched *watchedStream) Next() (chat.Chunk, error) {
 		watched.end(asFailure(err))
 		return chunk, err
 	}
+	watched.meter.watch(&chunk)
 	chunk.Model = watched.name // not the provider's own name, which can change without the caller knowing
 	return chunk, nil
 }

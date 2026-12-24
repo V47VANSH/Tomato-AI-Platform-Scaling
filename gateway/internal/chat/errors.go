@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"fmt"
 	"net/http"
 	"time"
 )
@@ -17,9 +18,12 @@ type Error struct {
 // The codes a caller can get. They are fixed in contracts/gateway.openapi.yaml.
 const (
 	CodeInvalidRequest     = "invalid_request"
+	CodeBlockedTopic       = "blocked_topic"
 	CodeInvalidKey         = "invalid_api_key"
 	CodePermissionDenied   = "permission_denied"
+	CodeWrongFormat        = "schema_validation_failed"
 	CodeRateLimitExceeded  = "rate_limit_exceeded"
+	CodeBudgetExceeded     = "budget_exceeded"
 	CodeAllProvidersFailed = "all_providers_failed"
 	CodeServiceUnavailable = "service_unavailable"
 )
@@ -49,6 +53,21 @@ func PermissionDenied(message string) *Error {
 // NoSuchAddress is for an address that does not exist, and for one that is switched off: nobody can tell them apart.
 func NoSuchAddress() *Error {
 	return &Error{Status: http.StatusNotFound, Code: CodeInvalidRequest, Message: "There is nothing at this address."}
+}
+
+// BlockedTopic is for a team that does not want this subject.
+func BlockedTopic(topic string) *Error {
+	return &Error{Status: http.StatusBadRequest, Code: CodeBlockedTopic, Message: fmt.Sprintf("Your team does not allow the topic %q.", topic)}
+}
+
+// WrongFormat means that the model's answer does not follow the JSON schema that the caller sent.
+func WrongFormat(message string) *Error {
+	return &Error{Status: http.StatusUnprocessableEntity, Code: CodeWrongFormat, Message: message}
+}
+
+// BudgetExceeded is for a team that has nothing left. retryAfter is 0 if the budget never begins anew.
+func BudgetExceeded(message string, retryAfter time.Duration) *Error {
+	return &Error{Status: http.StatusTooManyRequests, Code: CodeBudgetExceeded, Message: message, RetryAfter: retryAfter}
 }
 
 // TooManyRequests is for a caller who has reached a limit.

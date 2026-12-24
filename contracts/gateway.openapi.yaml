@@ -37,6 +37,8 @@ paths:
             X-Tomato-Fallback-Count: { schema: { type: integer } }
             X-Tomato-Cache: { schema: { type: string, enum: [hit, miss, bypass] } }
             Server-Timing: { schema: { type: string }, description: Gateway and provider time in milliseconds }
+            X-RateLimit-Limit-Requests: { schema: { type: integer }, description: Absent when the key has no limit }
+            X-RateLimit-Remaining-Requests: { schema: { type: integer } }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ChatCompletion' }

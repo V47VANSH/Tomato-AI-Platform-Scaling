@@ -299,6 +299,27 @@ Tests are in `gateway/internal/pipeline/`, with pretend providers and a pretend 
 | The places of a model | Whether it is asked; given back when the stream ends | `AModelHasALimitedNumberOfPlaces` |
 | The time to the first word | The order of the strategy "fastest" | `TheFastestIsLearned` |
 
+### What it costs
+
+| Set | Used | Test |
+|---|---|---|
+| The estimate: from the question, `max_tokens`, more than the model can read | The reservation, and the first line in the journal | `bill_test.go`: `WhatARequestCosts`, `AnEstimateIsNeverMoreThanAModelCanRead` |
+| The provider's count: there, missing, all zeros, never sent because the answer broke off or the caller left | What is settled, the record, the caller's `usage` | `WhoPaysWhenItGoesWrong` with nine endings, `ACallerWhoLeavesDuringAWholeAnswerPaysForItsBeginning`; whole: `ACallerWhoLeavesPaysForWhatTheySaw` |
+| The model that answered: the first, another, none | Whose price counts; nothing to pay | `WhoPaysWhenItGoesWrong` |
+| A refusal: too many requests, no money, no tokens, for a day, a month, all time, all test teams | The words, `Retry-After`, the headers | `TheLimitsRefuse`; `api`: `TheLimitIsTold`, `ABudgetIsCountedForWholeAndStreamedAnswers` |
+| Limits that cannot be checked; that go away before settling | A 503; the journal | `WithoutLimitsNobodyIsAnswered`, `UsageThatRedisDoesNotTakeIsInTheJournal` |
+| The usage record | The ledger, by the contract | `gateway/internal/records/usage_test.go` |
+
+### What may leave, and come back
+
+| Set | Used | Test |
+|---|---|---|
+| Personal data in the question, for a team that hides and one that refuses | What the provider receives; the answer, whole and streamed; the refusal, without the value | `inspect_test.go`; whole: `NothingPersonalLeavesTheHouse` searches the mock provider's list |
+| A blocked topic, a schema that is wrong itself | The refusal, before anything is reserved or asked | `ARequestThatMustNotLeave` |
+| An answer that must follow a schema: right, wrong, right after a repair, wrong again, a repair that fails, breaks off, is not wanted, comes too late, whose caller leaves; a tool call | The answer or a 422; how many calls are paid | `repair_test.go`: eight cases, each whole and streamed; `NoRepairBeginsAfterThirtySeconds` |
+| The wrong answer, with personal data that the model made up | The message that asks for a repair | `WhatTheModelIsToldForARepair` |
+| A whole answer that leaves as a stream | Each field in the pieces | `AReplayedAnswerIsTheSame` |
+
 ## Places and shares
 
 `gateway/internal/overload/overload_test.go`: exactly at the limit and one above; given back once, twice, never; 200 callers at once, with the race detector.
@@ -342,6 +363,19 @@ Tests are in `gateway/internal/limits/limits_test.go`, with a pretend Redis that
 | The usage record | The line for the ledger, once, or not at all if nothing was used | `AUsageRecordIsHandedOnOnce`, `ARequestThatCostNothingGivesItsReservationBack` |
 | Every entry in Redis | Its end | `RedisForgetsWhatIsOver` |
 | No answer, a silent Redis, or an unknown answer | An error, which is not a refusal | `WithoutRedisThereIsAnErrorAndNoRefusal`, `ASilentRedisIsGivenUp`, `AnUnknownAnswerIsAnError` |
+
+### Without Redis
+
+Tests are in `gateway/internal/limits/keeper_test.go`.
+
+| Set | Used | Test |
+|---|---|---|
+| The outage: begins with a request, with a settlement, not with a caller who leaves; Redis back but not yet noticed; back; back for one record only | Who counts, and whether each record arrives once | `AnOutageCostsNobodyAnAnswerAndLosesNoMoney`, `ACallerWhoLeavesIsNoOutage`, `UsageWaitsUntilRedisHasTakenAllOfIt`, `KeepLooksForRedis`; whole: `RedisGoesAwayAndNoRecordIsLost` |
+| Its length: a second below 15 minutes, at them | The next request | `AfterFifteenMinutesAGatewayGivesUp` |
+| What a team used in it: below a hundredth, at it, given back | The next request of this team, and of another | `ATeamMaySpendAHundredthWhileRedisIsAway`, `ATeamWithoutABudgetHasNoneInAnOutageEither` |
+| A budget that was empty before: for a day, for ever, raised since, over at midnight; a budget of nothing | The same | `AnEmptyBudgetStaysEmptyInAnOutage`, `AnEmptyDayIsForgottenAtMidnight`, `ABudgetOfNothingNeedsNoRedis` |
+| The limit per minute and the number of gateways: 6 for 2, 7 for 3, 1 for 4 | Each gateway's share, `Retry-After` | `EachGatewayTakesItsShareOfTheMinute` |
+| Waiting records: one below 20,000, at them | The memory; an error for the log | `AFullLineIsReported` |
 
 ## The journal
 

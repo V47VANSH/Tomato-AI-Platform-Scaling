@@ -273,7 +273,7 @@ func TestWhatTheBreakerLearnsFromAStream(t *testing.T) {
 func TestAModelHasALimitedNumberOfPlaces(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		world := newWorld(t)
-		world.pipeline = New(1)
+		world.usePlaces(1)
 		question := world.question("team", "auto")
 		question.Request.Stream = true
 		first, problem := world.ask(question)

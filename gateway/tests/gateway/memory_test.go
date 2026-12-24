@@ -8,6 +8,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/alicebob/miniredis/v2"
 )
 
 const (
@@ -15,31 +17,35 @@ const (
 	requestsPerRound = 1000
 	atOnce           = 200
 
-	// mostGrowth is for all rounds after the first together, 4,000 requests: less than 40 bytes for each. Without a leak the
-	// rounds differed by 30 KB.
-	mostGrowth = 150 << 10
+	// mostGrowth is for the 2,000 requests of two rounds: 50 bytes for each. Without a leak it was never more than 46 KB.
+	mostGrowth = 100 << 10
 )
 
 // A gateway runs for months. Whatever a request leaves behind, in memory or as a goroutine (a task that Go runs beside
 // others), would one day fill it. So the same mixture of good and bad requests is sent again and again: after each round
 // the gateway must be as small as before.
 func TestRequestsLeaveNothingBehind(t *testing.T) {
-	platform := startPlatform(t, manyPlaces, "a/mock-ok", "b/mock-breaks-midway")
+	platform := newPlatform(t, manyPlaces, "a/mock-ok", "b/mock-breaks-midway")
+	// Each connection to Redis has buffers of 64 KB. With a number that comes and goes, they would hide a leak.
+	platform.settings.Redis += "?pool_size=4&min_idle_conns=4"
+	platform.startGateway()
+	platform.waitUntilReady()
+	t.Cleanup(func() { platform.redis.Close() }) // whichever it is then. Closing each one here would keep them all in memory
 
-	platform.sendMixture(t)
-	memory, tasks := platform.measure(t)
-	firstMemory, firstTasks := memory, tasks
-	for round := 2; round <= rounds; round++ {
+	var memory, tasks [rounds + 1]int // by the number of the round, from 1
+	for round := 1; round <= rounds; round++ {
 		platform.sendMixture(t)
-		memory, tasks = platform.measure(t)
-		t.Logf("round %d: %d KB, %d goroutines", round, memory>>10, tasks)
+		memory[round], tasks[round] = platform.measure(t)
+		t.Logf("round %d: %d KB, %d goroutines", round, memory[round]>>10, tasks[round])
 	}
 
-	if growth := memory - firstMemory; growth > mostGrowth {
-		t.Errorf("memory grew by %d KB in %d requests", growth>>10, (rounds-1)*requestsPerRound)
+	// The first round fills what stays full, such as connections. After that a buffer more or less is no leak: a leak is
+	// what makes every later round bigger, also the smaller one of the last two.
+	if growth := min(memory[rounds-1], memory[rounds]) - memory[2]; growth > mostGrowth {
+		t.Errorf("memory grew by %d KB", growth>>10)
 	}
-	if tasks > firstTasks+5 { // a few of Go's own come and go
-		t.Errorf("%d goroutines became %d", firstTasks, tasks)
+	if left := min(tasks[rounds-1], tasks[rounds]); left > tasks[2]+3 { // a few of Go's own come and go
+		t.Errorf("%d goroutines became %d", tasks[2], left)
 	}
 }
 
@@ -92,6 +98,18 @@ func (platform *platform) askAndLeave(t *testing.T) {
 	_, _ = response.Body.Read(make([]byte, 10))
 }
 
+// replaceRedis puts an empty one at the same address. The pretend Redis lives in this process too, and it remembers the
+// name of every key it ever had, even after it was emptied. That would look like a leak of the gateway.
+func (platform *platform) replaceRedis(t *testing.T) {
+	t.Helper()
+	address := platform.redis.Addr()
+	platform.redis.Close()
+	platform.redis = miniredis.NewMiniRedis()
+	if err := platform.redis.StartAddr(address); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // measure waits until everything is quiet, lets Go tidy up, and counts what is left.
 func (platform *platform) measure(t *testing.T) (memory, goroutines int) {
 	t.Helper()
@@ -108,6 +126,7 @@ func (platform *platform) measure(t *testing.T) (memory, goroutines int) {
 	if response.StatusCode != http.StatusNoContent {
 		t.Fatalf("the mock provider did not forget its requests: %d", response.StatusCode)
 	}
+	platform.replaceRedis(t)
 	// Up to 512 connections to a provider stay open on purpose. Without this, their number would hide a leak.
 	http.DefaultClient.CloseIdleConnections()
 	platform.mock.CloseClientConnections()

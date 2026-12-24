@@ -31,6 +31,7 @@ Module layout and interfaces: [architecture](../docs/architecture-v2.md#gateway-
 | [internal/guardrails](internal/guardrails/README.md) | Personal data, blocked topics, and answers that must follow a JSON schema |
 | [internal/limits](internal/limits/README.md) | Requests per minute and budgets, counted in Redis by all gateways together |
 | [internal/journal](internal/journal/README.md) | A copy of all usage on our own disk, in case Redis loses it |
+| [internal/records](internal/records/usage.go) | The shape of what a request leaves behind, for the gateway and the ingester |
 | [internal/pipeline](internal/pipeline/README.md) | The steps of one request. Here all parts above come together |
 | [internal/api](internal/api/README.md) | The addresses, headers and bytes that callers see |
 | [internal/startup](internal/startup/README.md) | Reads the settings, connects the parts, stops them in order |

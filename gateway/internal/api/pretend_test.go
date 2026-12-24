@@ -13,8 +13,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alicebob/miniredis/v2"
+	"github.com/redis/go-redis/v9"
+
 	"tomato-ai-platform/gateway/internal/chat"
 	"tomato-ai-platform/gateway/internal/config"
+	"tomato-ai-platform/gateway/internal/journal"
+	"tomato-ai-platform/gateway/internal/limits"
 	"tomato-ai-platform/gateway/internal/pipeline"
 	"tomato-ai-platform/gateway/internal/providers"
 )
@@ -72,6 +77,10 @@ type world struct {
 	one, two *pretendProvider
 	store    *config.Store
 	server   *Server
+	limiter  pipeline.Limiter
+
+	team      config.TeamDocument // only its limits and guardrails
+	perMinute *int                // of the only key
 }
 
 func (world *world) FetchSettings(context.Context, string) (*config.Document, error) {
@@ -88,14 +97,14 @@ func (world *world) FetchSettings(context.Context, string) (*config.Document, er
 			{ID: "by weight", Name: "shared-by-weight", Strategy: "weighted", Targets: []config.TargetDocument{{Model: "model-one", Weight: 1}, {Model: "model-two", Weight: 1}}},
 		},
 		Roles: []config.RoleDocument{{ID: "role"}},
-		Teams: []config.TeamDocument{{ID: "the-team", DefaultRouteID: "route", PIIMode: "redact"}},
-		Keys:  []config.KeyDocument{{ID: "the-key", Hash: hex.EncodeToString(digest[:]), TeamID: "the-team", RoleID: "role", Uses: []string{"models"}}},
+		Teams: []config.TeamDocument{{ID: "the-team", DefaultRouteID: "route", PIIMode: "redact", Budgets: world.team.Budgets, BlockedTopics: world.team.BlockedTopics}},
+		Keys:  []config.KeyDocument{{ID: "the-key", Hash: hex.EncodeToString(digest[:]), TeamID: "the-team", RoleID: "role", Uses: []string{"models"}, RPMLimit: world.perMinute}},
 	}, nil
 }
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
-	world := &world{t: t, one: &pretendProvider{name: "one"}, two: &pretendProvider{name: "two"}}
+	world := &world{t: t, one: &pretendProvider{name: "one"}, two: &pretendProvider{name: "two"}, limiter: admitAll{}}
 	connect := func(name, _, _ string) providers.Provider {
 		if name == "one" {
 			return world.one
@@ -109,8 +118,30 @@ func newWorld(t *testing.T) *world {
 	return world
 }
 
-func (world *world) restart(limits Limits) {
-	world.server = NewServer(world.store, pipeline.New(10), limits)
+// admitAll is a limiter without limits. Tests with pretended time cannot use a network, and so no Redis.
+type admitAll struct{}
+
+func (admitAll) Admit(context.Context, *config.Key, string, limits.Amount) (*limits.Admission, *limits.Refusal, error) {
+	return &limits.Admission{}, nil, nil
+}
+
+func (admitAll) Settle(context.Context, *limits.Admission, limits.Amount, []byte) error { return nil }
+
+// useRealLimits counts in a small Redis inside this test.
+func (world *world) useRealLimits() {
+	client := redis.NewClient(&redis.Options{Addr: miniredis.RunT(world.t).Addr(), ContextTimeoutEnabled: true})
+	world.t.Cleanup(func() { _ = client.Close() })
+	world.limiter = limits.New(client, 0)
+	world.restart(Limits{Requests: 10, RequestsPerTeam: 10, BodyBytes: 1 << 20})
+}
+
+type pretendBook struct{}
+
+func (pretendBook) Add(journal.Entry) {}
+
+func (world *world) restart(places Limits) {
+	parts := pipeline.Parts{PlacesPerModel: 10, Limiter: world.limiter, Book: pretendBook{}}
+	world.server = NewServer(world.store, pipeline.New(parts), places)
 }
 
 // send sends one request. headers are names and values in turn.
