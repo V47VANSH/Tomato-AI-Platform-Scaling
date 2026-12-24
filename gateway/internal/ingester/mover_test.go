@@ -161,7 +161,7 @@ func TestADatabaseThatIsAwayLosesNothing(t *testing.T) {
 	database.setAway(true)
 	put(t, client, "1", "2", "3", "4")
 	stop := start(t, moverFor(client, database, "one"))
-	time.Sleep(1200 * time.Millisecond) // two attempts
+	time.Sleep(1200 * time.Millisecond) // one attempt or two
 	if length, _ := client.XLen(t.Context(), "line").Result(); length != 4 {
 		t.Errorf("%d are left", length)
 	}
@@ -173,6 +173,20 @@ func TestADatabaseThatIsAwayLosesNothing(t *testing.T) {
 	}
 	if strings.Count(log.String(), "cannot be stored") != 1 || strings.Count(log.String(), "stored again") != 1 {
 		t.Errorf("the log says %s", log)
+	}
+}
+
+func TestALongOutageIsTwoLinesInTheLog(t *testing.T) {
+	log := readLog(t)
+	mover := &Mover{Stream: "line"}
+	away := errors.New("away")
+	var lines []int // in the log, after each attempt
+	for _, err := range []error{nil, away, away, away, nil, nil} {
+		mover.report(t.Context(), err)
+		lines = append(lines, strings.Count(log.String(), "\n"))
+	}
+	if got := fmt.Sprint(lines); got != "[0 1 1 1 2 2]" {
+		t.Errorf("%s lines after each attempt. The log says %s", got, log)
 	}
 }
 

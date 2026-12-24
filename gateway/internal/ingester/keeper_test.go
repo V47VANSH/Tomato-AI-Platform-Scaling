@@ -111,7 +111,8 @@ func TestReadyFollowsTheTruth(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		// Pretended time cannot wait for a network, so this Redis is one that nobody can reach.
 		unreachable := func(context.Context, string, string) (net.Conn, error) { return nil, errors.New("away") }
-		client := redis.NewClient(&redis.Options{Dialer: unreachable, MaxRetries: -1})
+		// The library would look up a name such as localhost in the real network, but not an address in numbers.
+		client := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", Dialer: unreachable, MaxRetries: -1})
 		defer client.Close()
 		keeper := &Keeper{Redis: client}
 		ctx, stop := context.WithCancel(t.Context())
