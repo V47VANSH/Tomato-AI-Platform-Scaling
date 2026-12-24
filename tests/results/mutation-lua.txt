@@ -1,0 +1,41 @@
+Question: The same for the scripts in Redis that count requests and money
+Command: <home>\AppData\Local\Programs\Python\Python313\python.exe tests/mutation/run.py lua
+Commit: 4d6a0c3
+Computer: Windows 11, 16 logical cores
+Took: 178 seconds
+Exit code: 0
+Passed: 32
+
+noticed: an empty Redis admits everybody  <-  TestAnEmptyRedisCountsNothing
+noticed: an empty Redis begins to count at zero  <-  TestAnEmptyRedisCountsNothing
+noticed: one request too many in a minute  <-  TestExactlyAsManyRequestsAsAllowed, TestTheMinuteMovesWithTheRequests, TestARefusedRequestReservesNothing
+noticed: a refused request counts  <-  TestTheMinuteMovesWithTheRequests
+noticed: requests never leave the minute  <-  TestTheMinuteMovesWithTheRequests
+noticed: Retry-After follows the newest request  <-  TestExactlyAsManyRequestsAsAllowed, TestTheMinuteMovesWithTheRequests, TestALimitThatWasLowered
+noticed: Retry-After ignores a lowered limit  <-  TestALimitThatWasLowered
+noticed: places left are counted before this request  <-  TestALateAnswerIsNoOutage, TestExactlyAsManyRequestsAsAllowed, TestARequestThatIsAskedTwiceReservesOnce
+noticed: the minute stays in Redis for ever  <-  TestRedisForgetsWhatIsOver
+noticed: reservations do not count against the budget  <-  TestAnEstimateHoldsItsPlaceUntilTheRealCostIsKnown, TestFiftyRequestsAtOnceCannotOverspend, TestTheReservationOfACrashedGatewayIsGivenBack
+noticed: reserved tokens do not count  <-  TestReservedTokensCountToo
+noticed: spent money does not count  <-  TestAnEmptyBudgetStaysEmptyInAnOutage, TestTheBorderOfABudget, TestEachPeriodEndsInIndia, TestABudgetSetLaterKnowsWhatWasSpentBefore, TestAnEmptyBudgetIsToldBeforeAFullMinute, TestTeamsCountApartAndTestTeamsAlsoTogether
+noticed: spent tokens do not count  <-  TestAnEmptyDayIsForgottenAtMidnight, TestTheBorderOfABudget
+noticed: one more request after the budget is used up  <-  TestAnEmptyBudgetStaysEmptyInAnOutage, TestTheBorderOfABudget, TestEachPeriodEndsInIndia, TestABudgetSetLaterKnowsWhatWasSpentBefore, TestAnEmptyBudgetIsToldBeforeAFullMinute, TestTeamsCountApartAndTestTeamsAlsoTogether, TestTheReservationOfACrashedGatewayIsGivenBack
+noticed: one more after the tokens are used up  <-  TestAnEmptyDayIsForgottenAtMidnight, TestReservedTokensCountToo, TestTheBorderOfABudget
+noticed: only the first counter is checked  <-  TestAnEmptyBudgetStaysEmptyInAnOutage, TestAnEstimateHoldsItsPlaceUntilTheRealCostIsKnown, TestReservedTokensCountToo, TestTheBorderOfABudget, TestFiftyRequestsAtOnceCannotOverspend, TestEachPeriodEndsInIndia, TestABudgetSetLaterKnowsWhatWasSpentBefore, TestAnEmptyBudgetIsToldBeforeAFullMinute, TestTeamsCountApartAndTestTeamsAlsoTogether, TestTheReservationOfACrashedGatewayIsGivenBack
+noticed: only the first counter reserves  <-  TestAnOutageCostsNobodyAnAnswerAndLosesNoMoney, TestALateAnswerIsNoOutage, TestUsageThatRedisAcceptsTooLateIsCountedOnce, TestAnEstimateHoldsItsPlaceUntilTheRealCostIsKnown, TestReservedTokensCountToo, TestFiftyRequestsAtOnceCannotOverspend, TestARefusedRequestReservesNothing, TestARequestThatIsAskedTwiceReservesOnce, TestAUsageRecordIsHandedOnOnce, TestARequestThatCostNothingGivesItsReservationBack, TestTheReservationOfACrashedGatewayIsGivenBack
+noticed: money is reserved and tokens are not  <-  TestAnOutageCostsNobodyAnAnswerAndLosesNoMoney, TestALateAnswerIsNoOutage, TestUsageThatRedisAcceptsTooLateIsCountedOnce, TestAnEstimateHoldsItsPlaceUntilTheRealCostIsKnown, TestReservedTokensCountToo, TestARefusedRequestReservesNothing, TestARequestThatIsAskedTwiceReservesOnce, TestAUsageRecordIsHandedOnOnce, TestARequestThatCostNothingGivesItsReservationBack, TestTheReservationOfACrashedGatewayIsGivenBack
+noticed: a crashed gateway blocks the budget for ever  <-  TestTheReservationOfACrashedGatewayIsGivenBack
+noticed: a reservation is given back while the request runs  <-  TestAnEstimateHoldsItsPlaceUntilTheRealCostIsKnown, TestReservedTokensCountToo, TestFiftyRequestsAtOnceCannotOverspend, TestARefusedRequestReservesNothing, TestTheReservationOfACrashedGatewayIsGivenBack
+noticed: only money is given back after a crash  <-  TestTheReservationOfACrashedGatewayIsGivenBack
+noticed: a late request gives its reservation back twice  <-  TestTheReservationOfACrashedGatewayIsGivenBack
+noticed: a repeated question reserves twice  <-  TestALateAnswerIsNoOutage, TestARequestThatIsAskedTwiceReservesOnce
+noticed: a repeated message is paid twice  <-  TestUsageThatRedisAcceptsTooLateIsCountedOnce, TestUsageWaitsUntilRedisHasTakenAllOfIt, TestALongLineIsHandedInDuringTheLoad, TestAUsageRecordIsHandedOnOnce
+noticed: the reservation stays after the real cost is known  <-  TestAnOutageCostsNobodyAnAnswerAndLosesNoMoney, TestUsageThatRedisAcceptsTooLateIsCountedOnce, TestAnEstimateHoldsItsPlaceUntilTheRealCostIsKnown, TestAUsageRecordIsHandedOnOnce, TestARequestThatCostNothingGivesItsReservationBack, TestARequestCountsForTheDayOnWhichItBegan
+noticed: reserved tokens stay  <-  TestAnOutageCostsNobodyAnAnswerAndLosesNoMoney, TestUsageThatRedisAcceptsTooLateIsCountedOnce, TestAnEstimateHoldsItsPlaceUntilTheRealCostIsKnown, TestReservedTokensCountToo, TestAUsageRecordIsHandedOnOnce, TestARequestThatCostNothingGivesItsReservationBack
+noticed: only the first counter gets the cost  <-  TestAnOutageCostsNobodyAnAnswerAndLosesNoMoney, TestAnEmptyBudgetStaysEmptyInAnOutage, TestALateAnswerIsNoOutage, TestUsageThatRedisAcceptsTooLateIsCountedOnce, TestUsageWaitsUntilRedisHasTakenAllOfIt, TestALongLineIsHandedInDuringTheLoad, TestAnEstimateHoldsItsPlaceUntilTheRealCostIsKnown, TestReservedTokensCountToo, TestTheBorderOfABudget, TestEachPeriodEndsInIndia, TestABudgetSetLaterKnowsWhatWasSpentBefore, TestAnEmptyBudgetIsToldBeforeAFullMinute, TestTeamsCountApartAndTestTeamsAlsoTogether, TestAUsageRecordIsHandedOnOnce, TestARequestThatCostNothingGivesItsReservationBack, TestTheReservationOfACrashedGatewayIsGivenBack
+noticed: tokens are not counted  <-  TestAnOutageCostsNobodyAnAnswerAndLosesNoMoney, TestAnEmptyDayIsForgottenAtMidnight, TestALateAnswerIsNoOutage, TestUsageThatRedisAcceptsTooLateIsCountedOnce, TestAnEstimateHoldsItsPlaceUntilTheRealCostIsKnown, TestTheBorderOfABudget, TestAUsageRecordIsHandedOnOnce, TestARequestThatCostNothingGivesItsReservationBack, TestTheReservationOfACrashedGatewayIsGivenBack
+noticed: the ledger gets no record  <-  TestAnOutageCostsNobodyAnAnswerAndLosesNoMoney, TestUsageThatRedisAcceptsTooLateIsCountedOnce, TestKeepLooksForRedis, TestAUsageRecordIsHandedOnOnce
+noticed: the ledger gets empty records  <-  TestARequestThatCostNothingGivesItsReservationBack
+noticed: settled reservations stay in Redis  <-  TestRedisForgetsWhatIsOver
+noticed: the list of open reservations grows for ever  <-  TestRedisForgetsWhatIsOver
+Lua: 32 breaks, 0 not noticed

@@ -41,7 +41,7 @@ All numbers, with commit and machine: [results](tests/load/results.md).
 | A budget holds, also for 50 requests at once through two gateways | [Contract tests](tests/contract/README.md) |
 | No phone number, email, Aadhaar or PAN number reaches a provider, a trace or a log | The same: we read the list of everything the mock provider received. For traces and logs, the Go tests of the [gateway](gateway/README.md): `TracesArriveWithoutPersonalData`, `WhatTheLogSaysAboutGuardrails` |
 | Every answer is billed exactly once, whichever service stops, and even if Redis forgets everything | [Chaos tests](tests/chaos/README.md): the count of the callers is compared with the ledger |
-| The tests would notice a mistake | [Mutation tests](tests/mutation/README.md) break the code in hundreds of small ways |
+| The tests would notice a mistake | [Mutation tests](tests/mutation/README.md) break the code in more than 1,700 small ways |
 
 ## Where to read
 

@@ -9,7 +9,7 @@ python tests/mutation/run.py sql
 python tests/mutation/run.py lua
 ```
 
-Everything happens in a temporary copy. Each takes between one and six minutes. SQL needs Docker.
+Everything happens in a temporary copy. On a PC with 16 GB, Go takes 18 minutes, Python 4, SQL 13 and Lua 3. SQL needs Docker.
 
 | File | Job |
 |---|---|

@@ -1,28 +1,35 @@
 Question: Does OpenAI's own library work through the proxy and both gateways?
-Command: uv run --no-project --python 3.13 --with-requirements tests/contract/requirements.txt pytest tests/contract --tool-model mock-a-tool-call -v -p no:cacheprovider
-Commit: 69a1418
+Command: uv run --no-project --python 3.13 --with-requirements tests/contract/requirements.txt pytest tests/contract --tool-model mock-a-tool-call --mock http://127.0.0.1:8900 -v -p no:cacheprovider
+Commit: 4d6a0c3
 Computer: Windows 11, 16 logical cores
-Took: 6 seconds
+Took: 11 seconds
 Exit code: 0
-Passed: 12
+Passed: 19
 
 ============================= test session starts =============================
 platform win32 -- Python 3.13.3, pytest-9.2.0, pluggy-1.7.0 -- <home>\AppData\Local\uv\cache\archive-v0\ngAtVu1sJjRaJZ2FnbVhP\Scripts\python.exe
 rootdir: <repository>
 plugins: anyio-4.16.0
-collecting ... collected 12 items
+collecting ... collected 19 items
 
-tests/contract/test_chat_completions.py::test_plain_answer PASSED        [  8%]
-tests/contract/test_chat_completions.py::test_streamed_answer PASSED     [ 16%]
-tests/contract/test_chat_completions.py::test_plain_tool_call PASSED     [ 25%]
-tests/contract/test_chat_completions.py::test_streamed_tool_call PASSED  [ 33%]
-tests/contract/test_chat_completions.py::test_answer_after_a_tool_result PASSED [ 41%]
-tests/contract/test_gateway.py::test_an_unknown_model_is_chosen_by_our_policy[auto] PASSED [ 50%]
-tests/contract/test_gateway.py::test_an_unknown_model_is_chosen_by_our_policy[a-model-that-nobody-has] PASSED [ 58%]
-tests/contract/test_gateway.py::test_every_provider_may_fail[False] PASSED [ 66%]
-tests/contract/test_gateway.py::test_every_provider_may_fail[True] PASSED [ 75%]
-tests/contract/test_gateway.py::test_a_wrong_key_is_an_authentication_error PASSED [ 83%]
-tests/contract/test_gateway.py::test_a_mistake_in_the_request_is_named PASSED [ 91%]
-tests/contract/test_gateway.py::test_an_unknown_chaos_is_refused PASSED  [100%]
+tests/contract/test_chat_completions.py::test_plain_answer PASSED        [  5%]
+tests/contract/test_chat_completions.py::test_streamed_answer PASSED     [ 10%]
+tests/contract/test_chat_completions.py::test_plain_tool_call PASSED     [ 15%]
+tests/contract/test_chat_completions.py::test_streamed_tool_call PASSED  [ 21%]
+tests/contract/test_chat_completions.py::test_answer_after_a_tool_result PASSED [ 26%]
+tests/contract/test_gateway.py::test_an_unknown_model_is_chosen_by_our_policy[auto] PASSED [ 31%]
+tests/contract/test_gateway.py::test_an_unknown_model_is_chosen_by_our_policy[a-model-that-nobody-has] PASSED [ 36%]
+tests/contract/test_gateway.py::test_every_provider_may_fail[False] PASSED [ 42%]
+tests/contract/test_gateway.py::test_every_provider_may_fail[True] PASSED [ 47%]
+tests/contract/test_gateway.py::test_a_wrong_key_is_an_authentication_error PASSED [ 52%]
+tests/contract/test_gateway.py::test_a_mistake_in_the_request_is_named PASSED [ 57%]
+tests/contract/test_gateway.py::test_an_unknown_chaos_is_refused PASSED  [ 63%]
+tests/contract/test_limits_and_guardrails.py::test_exactly_as_many_requests_as_allowed PASSED [ 68%]
+tests/contract/test_limits_and_guardrails.py::test_a_budget_of_nothing_allows_nothing PASSED [ 73%]
+tests/contract/test_limits_and_guardrails.py::test_many_at_once_cannot_overspend PASSED [ 78%]
+tests/contract/test_limits_and_guardrails.py::test_a_blocked_topic PASSED [ 84%]
+tests/contract/test_limits_and_guardrails.py::test_personal_data_does_not_reach_the_provider[False] PASSED [ 89%]
+tests/contract/test_limits_and_guardrails.py::test_personal_data_does_not_reach_the_provider[True] PASSED [ 94%]
+tests/contract/test_limits_and_guardrails.py::test_an_answer_follows_the_schema_or_is_an_error PASSED [100%]
 
-============================= 12 passed in 4.47s ==============================
+============================= 19 passed in 8.08s ==============================

@@ -1,21 +1,61 @@
 Question: Do the tests notice small mistakes in the Go code?
-Command: <home>\AppData\Local\Programs\Python\Python313\python.exe tests/mutation/run.py go
-Commit: 69a1418
+Command: <home>\AppData\Local\Programs\Python\Python313\python.exe tests/mutation/run.py go, in 4 calls with some of the folders each. The last one repeats pipeline, after one of its tests was made more exact
+Commit: 8e860e1, bb3b621
 Computer: Windows 11, 16 logical cores
-Took: 224 seconds
+Took: 1065 seconds
 Exit code: 0
-Passed: 494
+Passed: 1122
 
-chat: Killed: 39, Lived: 0, Not covered: 0
-mockprovider: Killed: 43, Lived: 0, Not covered: 0
-resilience: Killed: 51, Lived: 1, Not covered: 0
+providers: Killed: 119, Lived: 1, Not covered: 0
+  LIVED CONDITIONALS_BOUNDARY at stream.go:184:17 [internal/providers/stream.go:openAIStream.brokenOff:CONDITIONALS_BOUNDARY#1]
+config: Killed: 70, Lived: 0, Not covered: 0
+ingester: Killed: 63, Lived: 4, Not covered: 3
+  LIVED ARITHMETIC_BASE at database.go:38:39 [internal/ingester/database.go:ConnectDatabase:ARITHMETIC_BASE#1]
+  NOT COVERED CONDITIONALS_NEGATION at database.go:95:9 [internal/ingester/database.go:Database.ReadSpent:CONDITIONALS_NEGATION#1]
+  NOT COVERED CONDITIONALS_NEGATION at database.go:103:9 [internal/ingester/database.go:Database.ReadSpent:CONDITIONALS_NEGATION#2]
+  LIVED ARITHMETIC_BASE at mover.go:20:19 [internal/ingester/mover.go:collectFor:ARITHMETIC_BASE#1]
+  LIVED ARITHMETIC_BASE at run.go:23:22 [internal/ingester/run.go:longestRequest:ARITHMETIC_BASE#1]
+  LIVED ARITHMETIC_BASE at run.go:24:22 [internal/ingester/run.go:longestFinish:ARITHMETIC_BASE#1]
+  NOT COVERED CONDITIONALS_NEGATION at run.go:69:9 [internal/ingester/run.go:serve:CONDITIONALS_NEGATION#1]
+limits: Killed: 126, Lived: 0, Not covered: 0
+pipeline: Killed: 156, Lived: 2, Not covered: 0
+  LIVED ARITHMETIC_BASE at transcript.go:44:104 [internal/pipeline/transcript.go:describeQuestion:ARITHMETIC_BASE#4]
+  LIVED CONDITIONALS_BOUNDARY at transcript.go:113:15 [internal/pipeline/transcript.go:beginningOf:CONDITIONALS_BOUNDARY#1]
+NOT NOTICED  LIVED ARITHMETIC_BASE transcript.go describeQuestion
+
 auth: Killed: 9, Lived: 0, Not covered: 0
 routing: Killed: 26, Lived: 2, Not covered: 0
+  LIVED CONDITIONALS_BOUNDARY at strategy.go:74:49 [internal/routing/strategy.go:fastest.Order:CONDITIONALS_BOUNDARY#1]
+  LIVED CONDITIONALS_BOUNDARY at strategy.go:99:23 [internal/routing/strategy.go:weighted.Order:CONDITIONALS_BOUNDARY#1]
 overload: Killed: 12, Lived: 0, Not covered: 0
-pipeline: Killed: 45, Lived: 0, Not covered: 0
-providers: Killed: 119, Lived: 1, Not covered: 0
+chat: Killed: 39, Lived: 0, Not covered: 0
+mockprovider: Killed: 43, Lived: 0, Not covered: 0
+resilience: Killed: 54, Lived: 1, Not covered: 0
+  LIVED INCREMENT_DECREMENT at breaker.go:221:15 [internal/resilience/breaker.go:Breaker.changeTo:INCREMENT_DECREMENT#1]
 sealed: Killed: 10, Lived: 1, Not covered: 0
-api: Killed: 44, Lived: 0, Not covered: 0
-startup: Killed: 20, Lived: 3, Not covered: 5
-shared: Killed: 14, Lived: 0, Not covered: 0
-config: Killed: 62, Lived: 0, Not covered: 0
+  LIVED CONDITIONALS_BOUNDARY at sealed.go:57:17 [internal/sealed/sealed.go:Box.Open:CONDITIONALS_BOUNDARY#1]
+startup: Killed: 21, Lived: 3, Not covered: 7
+  LIVED ARITHMETIC_BASE at gateway.go:24:22 [internal/startup/gateway.go:longestHeader:ARITHMETIC_BASE#1]
+  LIVED ARITHMETIC_BASE at gateway.go:25:21 [internal/startup/gateway.go:idleConnection:ARITHMETIC_BASE#1]
+  NOT COVERED CONDITIONALS_NEGATION at gateway.go:43:9 [internal/startup/gateway.go:Run:CONDITIONALS_NEGATION#1]
+  NOT COVERED CONDITIONALS_NEGATION at gateway.go:49:9 [internal/startup/gateway.go:Run:CONDITIONALS_NEGATION#2]
+  NOT COVERED CONDITIONALS_NEGATION at gateway.go:54:9 [internal/startup/gateway.go:Run:CONDITIONALS_NEGATION#3]
+  NOT COVERED CONDITIONALS_NEGATION at gateway.go:69:70 [internal/startup/gateway.go:Run:CONDITIONALS_NEGATION#4]
+  NOT COVERED CONDITIONALS_NEGATION at gateway.go:83:9 [internal/startup/gateway.go:serve:CONDITIONALS_NEGATION#1]
+  NOT COVERED CONDITIONALS_NEGATION at gateway.go:113:38 [internal/startup/gateway.go:stop:CONDITIONALS_NEGATION#1]
+  NOT COVERED CONDITIONALS_NEGATION at others.go:20:9 [internal/startup/others.go:connectOthers:CONDITIONALS_NEGATION#1]
+  LIVED ARITHMETIC_BASE at gateway.go:28:21 [internal/startup/gateway.go:longestFinish:ARITHMETIC_BASE#1]
+shared: Killed: 15, Lived: 0, Not covered: 0
+records: Killed: 2, Lived: 0, Not covered: 0
+api: Killed: 58, Lived: 0, Not covered: 0
+journal: Killed: 72, Lived: 1, Not covered: 0
+  LIVED CONDITIONALS_BOUNDARY at handover.go:62:34 [internal/journal/handover.go:Journal.handOverAll:CONDITIONALS_BOUNDARY#1]
+telemetry: Killed: 20, Lived: 0, Not covered: 0
+
+guardrails: Killed: 206, Lived: 3, Not covered: 0
+  LIVED CONDITIONALS_BOUNDARY at plain.go:59:10 [internal/guardrails/plain.go:usualSign:CONDITIONALS_BOUNDARY#1]
+  LIVED CONDITIONALS_BOUNDARY at plain.go:96:21 [internal/guardrails/plain.go:isASCII:CONDITIONALS_BOUNDARY#1]
+  LIVED CONDITIONALS_BOUNDARY at work_limit.go:38:16 [internal/guardrails/work_limit.go:workLimit.Validate:CONDITIONALS_BOUNDARY#1]
+
+pipeline: Killed: 157, Lived: 1, Not covered: 0
+  LIVED CONDITIONALS_BOUNDARY at transcript.go:113:15 [internal/pipeline/transcript.go:beginningOf:CONDITIONALS_BOUNDARY#1]
