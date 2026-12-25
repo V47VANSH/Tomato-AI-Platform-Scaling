@@ -52,6 +52,9 @@ function tidyUp(): void {
     DELETE FROM control.model_prices WHERE model_id IN (SELECT id FROM model);
     DELETE FROM control.models WHERE id IN (SELECT id FROM model);
     DELETE FROM control.providers WHERE name LIKE '${TEST_SLUG}%';
+    CREATE TEMP TABLE checks ON COMMIT DROP AS SELECT id FROM control.guardrail_groups WHERE name LIKE '${TEST_SLUG}%';
+    DELETE FROM control.policies WHERE group_id IN (SELECT id FROM checks);
+    DELETE FROM control.guardrail_groups WHERE id IN (SELECT id FROM checks);
     DELETE FROM control.change_requests WHERE proposal->>'name' LIKE '${TEST_SLUG}%';
     COMMIT;
   `);

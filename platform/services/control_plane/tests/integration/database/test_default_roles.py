@@ -44,6 +44,7 @@ PLATFORM_ADMIN = PLATFORM_MANAGER | {
     "platform.prices.manage",
     "platform.teams.manage",
     "platform.budget_caps.manage",
+    "platform.guardrails.manage",
     "platform.people.manage",
     "platform.team_admins.assign",
 }

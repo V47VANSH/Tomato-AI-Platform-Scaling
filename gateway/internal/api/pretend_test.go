@@ -85,7 +85,9 @@ type world struct {
 	traces   pretendTraces
 
 	team      config.TeamDocument // only its limits and guardrails
-	perMinute *int                // of the only key
+	groups    []config.GuardrailGroupDocument
+	policies  []config.PolicyDocument
+	perMinute *int // of the only key
 }
 
 func (world *world) FetchSettings(context.Context, string) (*config.Document, error) {
@@ -109,7 +111,8 @@ func (world *world) FetchSettings(context.Context, string) (*config.Document, er
 			{Kind: "model", ID: "1", Name: "model-one"}, {Kind: "model", ID: "2", Name: "model-two"},
 			{Kind: "route", ID: "route", Name: "default"}, {Kind: "route", ID: "by weight", Name: "shared-by-weight"},
 		},
-		Access:   []config.AccessDocument{{ID: 1}},
+		Access:          []config.AccessDocument{{ID: 1}},
+		GuardrailGroups: world.groups, Policies: world.policies,
 		PassKeys: []config.PassKeyDocument{{ID: "signer", PublicKey: signer.Public().(ed25519.PublicKey)}},
 	}, nil
 }

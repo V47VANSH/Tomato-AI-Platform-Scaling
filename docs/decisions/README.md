@@ -76,5 +76,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0047](0047-data-levels-v1.md) | Data only goes to models that may get it | Accepted |
 | [0048](0048-explain-v1.md) | The gateway explains where a request would go | Accepted |
 | [0049](0049-web-services-v1.md) | Other web services are called through the gateway too | Accepted |
+| [0050](0050-guardrail-groups-and-policies-v1.md) | Guardrails are groups of checks, and policies say when they run | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

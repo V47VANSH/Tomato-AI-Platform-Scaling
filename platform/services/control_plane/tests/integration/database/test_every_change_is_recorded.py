@@ -125,7 +125,17 @@ def limits_and_routes(story: Story, asha: Person, team: str, model: str) -> None
     form = {"pii_mode": "block", "blocked_topics": ["weather"], "schema_repair": True}
     story.do(asha, f"PUT {TEAM}/guardrails", form, "guardrail.changed", team=team)
 
-    wish: dict[str, Any] = {"name": "chat", "strategy": "cheapest", "targets": [{"model_id": model}]}
+    checks: dict[str, Any] = {"name": "no-secrets", "checks": [{"kind": "secrets"}]}
+    group = story.do(asha, f"POST {TEAM}/guardrail-groups", checks, "guardrail.group_created", team=team)["id"]
+    wish: dict[str, Any] = {"name": "No secrets", "group_id": group, "places": ["question"]}
+    policy = story.do(asha, f"POST {TEAM}/policies", wish, "guardrail.policy_created", team=team)["id"]
+    place = {"team": team, "group_id": group, "policy_id": policy}
+    story.do(asha, f"PUT {TEAM}/policies/{{policy_id}}", wish | {"is_on": False}, "guardrail.policy_changed", **place)
+    story.do(asha, f"DELETE {TEAM}/policies/{{policy_id}}", None, "guardrail.policy_removed", **place)
+    story.do(asha, f"PUT {TEAM}/guardrail-groups/{{group_id}}", checks, "guardrail.group_changed", **place)
+    story.do(asha, f"DELETE {TEAM}/guardrail-groups/{{group_id}}", None, "guardrail.group_removed", **place)
+
+    wish = {"name": "chat", "strategy": "cheapest", "targets": [{"model_id": model}]}
     route = story.do(asha, f"POST {TEAM}/routes", wish, "route.created", team=team)["id"]
     place = {"team": team, "route": route}
     story.do(asha, f"PUT {TEAM}/routes/{{route}}", wish | {"strategy": "fastest"}, "route.changed", **place)

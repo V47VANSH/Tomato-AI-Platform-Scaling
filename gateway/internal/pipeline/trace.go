@@ -56,7 +56,7 @@ var outcomes = map[string]string{
 // internal/api knows them.
 func (answer *Answer) Trace() records.Trace {
 	story, key := answer.story, answer.story.question.Caller.Key
-	findings := answer.Findings.describe() // first, because hide counts too, and these are what the question had
+	findings := append(answer.Findings.describe(), answer.guard.describe()...) // first, because hide counts too, and these are what the question had
 	trace := records.Trace{
 		Format: records.TraceFormat, RequestID: story.question.ID,
 		TeamID: key.Team.ID, KeyID: key.ID, ActorKind: key.OwnerKind, ActorID: key.ActorID,
@@ -86,12 +86,12 @@ func (answer *Answer) Trace() records.Trace {
 	return trace
 }
 
-// hide replaces the personal data of a text that was not part of the messages.
+// hide replaces the personal data and the secrets of a text that was not part of the messages.
 func (story *story) hide(text string) string {
 	if story.hidden == nil {
 		return ""
 	}
-	return story.hidden.HideText(text)
+	return story.hidden.HideText(guardrails.HideSecrets(text))
 }
 
 func (answer *Answer) describeAttempts() []records.Attempt {
@@ -130,6 +130,21 @@ func (findings Findings) describe() []records.Finding {
 	}
 	if findings.Repairs > 0 {
 		described = append(described, records.Finding{Kind: "schema_repair", Count: findings.Repairs})
+	}
+	return described
+}
+
+// describe also works for a request that was refused before there was a guard.
+func (guard *guard) describe() []records.Finding {
+	if guard == nil {
+		return nil
+	}
+	var described []records.Finding
+	for _, finding := range guard.findings {
+		described = append(described, records.Finding{
+			Kind: string(finding.Check), Count: finding.Count, PolicyID: finding.Policy.ID, Policy: finding.Policy.Name,
+			Place: string(finding.Place), Action: finding.Action,
+		})
 	}
 	return described
 }

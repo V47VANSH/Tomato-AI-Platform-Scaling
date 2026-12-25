@@ -38,6 +38,7 @@ func Prepare(document Document, credentials Credentials, connect Connect) (*Sett
 	// Each step uses what the steps before it have prepared.
 	work.addModels(document, credentials, connect)
 	work.addTeams(document.Teams)
+	work.addPolicies(document.GuardrailGroups, document.Policies)
 	work.addRoutes(document.Routes)
 	work.connectDefaultRoutes(document.Teams)
 	work.addAccess(document.Everyone, document.Access)

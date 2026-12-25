@@ -95,12 +95,15 @@ def test_every_role_of_the_platform_at_every_address(console: ConsoleForTests, t
 def test_a_custom_role_opens_only_what_it_names(console: ConsoleForTests, team_a: Team) -> None:
     role = console.make_role(team_a.id, "guardrails.edit")
     person = console.add_person("noor", team_a.id, role)
-    guardrails = ("PUT", "/api/teams/{team_id}/guardrails")
+    pages = ("guardrails", "guardrail-groups", "policies")
+    guardrails = {
+        (line.method, line.path) for line in TABLE if line.path.split("/")[4:5] and line.path.split("/")[4] in pages
+    }
     usage = [f"/api/teams/{{team_id}}/{page}" for page in ("overview", "requests", "requests/{request_id}")]
     for_everybody = {
         (line.method, line.path) for line in TABLE if line.in_team == set(ROLES) and line.path not in usage
     }
-    assert ask_everywhere(console, person, team_a.id) == for_everybody | {guardrails}
+    assert ask_everywhere(console, person, team_a.id) == for_everybody | guardrails
 
 
 def test_the_admin_of_another_team_is_let_in_nowhere(console: ConsoleForTests, team_a: Team, team_b: Team) -> None:

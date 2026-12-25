@@ -15,6 +15,7 @@ from control_plane.api.service_access import ServiceAccess
 from control_plane.apps import create_internal_app
 from control_plane.database.connection import connect
 from control_plane.database.migrate import migrate_forwards
+from control_plane.domain.checks import GuardrailCheck, PolicyCondition, to_store
 from control_plane.domain.passes import PassKeys
 from control_plane.domain.route_rules import Rules
 from control_plane.services.gateway_settings import GatewaySettings
@@ -111,6 +112,18 @@ def test_a_snapshot_follows_the_contract(client: TestClient, database: Database,
             expires_at=IN_AN_HOUR,
             environment="development",
         )
+        checks = json.dumps(to_store([GuardrailCheck.model_validate({"kind": "words", "values": ["Basil"]})]))
+        group = insert(
+            app,
+            "INSERT INTO control.guardrail_groups (team_id, name, checks) VALUES (%s, 'words', %s) RETURNING id",
+            *(team_a.id, checks),
+        )
+        condition = PolicyCondition.model_validate({"about": "person", "values": [str(team_a.person)]})
+        app.execute(
+            """INSERT INTO control.policies (team_id, name, group_id, places, only_for)
+               VALUES (%s, 'No Basil', %s, '{question,answer}', %s)""",
+            [team_a.id, group, json.dumps(to_store([condition]))],
+        )
     rules = {
         **{"tries": 1, "pause_ms": 250, "first_word_ms": 5000, "go_on_after": [400], "is_never_stand_in": True},
         **{"settings": {"temperature": 0.2, "seed": 7}, "headers": {"X-Region": "south"}},
@@ -132,6 +145,7 @@ def test_a_snapshot_follows_the_contract(client: TestClient, database: Database,
 
     checker = jsonschema.Draft202012Validator(schema, format_checker=jsonschema.FormatChecker())
     assert list(checker.iter_errors(snapshot)) == []
+    assert [policy["team_ids"] for policy in snapshot["policies"]] == [[str(team_a.id)]]
     assert all(snapshot.values())  # no list is empty, or the line above would prove little
 
 

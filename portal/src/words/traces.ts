@@ -1,5 +1,6 @@
 /** The words of the gateway about a request, in the words of a person. */
 
+import { type CheckKind, CHECKS, type Place, PLACES } from "@/words/checks";
 import type { Tone } from "@/components/badge";
 import type { Attempt, Trace, TraceLine } from "@/control-plane/schema";
 
@@ -11,8 +12,10 @@ export function judge({
   error_code: code,
 }: Pick<TraceLine, "status_code" | "error_code">): Verdict {
   if (!code) return { word: "answered", tone: "good" };
-  // 4xx: the caller asked for something that the rules do not allow. Everything else is our fault or a provider's.
-  return { word: code.replaceAll("_", " "), tone: status >= 400 && status < 500 ? "warning" : "bad" };
+  // 4xx: the caller asked for something that the rules do not allow. Everything else is our fault or a provider's. But a
+  // policy can also stop an answer that has begun with 200.
+  const isOurRule = (status >= 400 && status < 500) || code === "guardrail_refused";
+  return { word: code.replaceAll("_", " "), tone: isOurRule ? "warning" : "bad" };
 }
 
 const OUTCOMES: Record<string, Verdict> = {
@@ -46,8 +49,22 @@ const GUARDS: Record<string, string> = {
   schema_repair: "answer brought into the asked form",
 };
 
-/** "2 × phone number, 1 × email address" */
+/** "2 × phone number, 1 × key or password in the answer (hidden by “No secrets”)" */
 export function describeGuards({ guardrail_actions: found }: Pick<Trace, "guardrail_actions">): string {
   if (found.length === 0) return "Nothing found";
-  return found.map(({ kind, count }) => `${count} × ${GUARDS[String(kind)] ?? kind}`).join(", ");
+  return found.map(describeGuard).join(", ");
 }
+
+function describeGuard({ kind, count, policy, place, action }: Trace["guardrail_actions"][number]): string {
+  const what = `${count} × ${GUARDS[String(kind)] ?? CHECKS[kind as CheckKind]?.finds ?? kind}`;
+  if (!policy) return what;
+  const where = PLACES[place as Place]?.where ?? "";
+  return `${what} ${where} (${DONE[String(action)] ?? action} “${policy}”)`;
+}
+
+const DONE: Record<string, string> = {
+  refused: "refused by",
+  hidden: "hidden by",
+  noted: "noted by",
+  failed: "could not be checked for",
+};

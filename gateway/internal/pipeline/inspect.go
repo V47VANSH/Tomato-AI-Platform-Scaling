@@ -20,6 +20,8 @@ type Findings struct {
 
 // inspected is a request that may leave Tomato.
 type inspected struct {
+	original chat.Request // as the caller wrote it
+
 	request chat.Request // without personal data
 	hidden  *guardrails.Hidden
 	format  *guardrails.Format // nil: the caller made no demand
@@ -39,7 +41,7 @@ func inspect(request chat.Request, team *config.Team) (inspected, Findings, *cha
 	if err != nil {
 		return inspected{}, Findings{}, chat.InvalidRequest("", "The body is not valid JSON.")
 	}
-	result, findings := inspected{request: clean, hidden: hidden}, Findings{PersonalData: hidden.Counts()}
+	result, findings := inspected{original: request, request: clean, hidden: hidden}, Findings{PersonalData: hidden.Counts()}
 	// In the original text, because a topic could stand inside an email address. Only messages have a topic, so embeddings and
 	// the other tasks are never refused for one: those texts are documents, and not what somebody asks.
 	if topic := guardrails.FindBlockedTopic(request, team.BlockedTopics); topic != "" {

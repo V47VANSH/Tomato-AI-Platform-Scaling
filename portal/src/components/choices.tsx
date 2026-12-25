@@ -5,7 +5,7 @@ type Option = { name: string; href: string; isChosen: boolean };
 /** A few choices of which one is active, such as the time of a report. They are links, so the address says what is shown. */
 export function Choices({ label, options }: { label: string; options: Option[] }) {
   return (
-    <nav aria-label={label} className="border-line bg-surface flex w-fit rounded-lg border p-0.5">
+    <nav aria-label={label} className="border-line bg-surface flex w-fit flex-wrap rounded-lg border p-0.5">
       {options.map(({ name, href, isChosen }) => (
         <Link
           key={name}

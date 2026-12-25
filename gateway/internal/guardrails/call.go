@@ -15,13 +15,17 @@ import (
 // isReadable is false for a picture, a compressed file and everything else that is no text. Nobody has looked into it then.
 func HideInCall(call chat.Call) (clean chat.Call, hidden *Hidden, isReadable bool) {
 	hidden = newHidden()
-	isReadable = utf8.Valid(call.Body) && !strings.ContainsRune(string(call.Body), 0)
+	isReadable = isText(call.Body)
 	learn := func(text string) string {
 		hidden.learn(text)
 		return text
 	}
 	changeCall(call, isReadable, learn) // once to learn all values, once to replace them everywhere
 	return changeCall(call, isReadable, hidden.hide), hidden, isReadable
+}
+
+func isText(body []byte) bool {
+	return utf8.Valid(body) && !strings.ContainsRune(string(body), 0)
 }
 
 // changeCall calls change for every text, in the form in which a person would read it.

@@ -22,6 +22,7 @@ type Error struct {
 const (
 	CodeInvalidRequest     = "invalid_request"
 	CodeBlockedTopic       = "blocked_topic"
+	CodeGuardrailRefused   = "guardrail_refused"
 	CodeInvalidKey         = "invalid_api_key"
 	CodePermissionDenied   = "permission_denied"
 	CodeWrongFormat        = "schema_validation_failed"
@@ -67,6 +68,15 @@ func NoSuchAddress() *Error {
 // BlockedTopic is for a team that does not want this subject.
 func BlockedTopic(topic string) *Error {
 	return &Error{Status: http.StatusBadRequest, Code: CodeBlockedTopic, Message: fmt.Sprintf("Your team does not allow the topic %q.", topic)}
+}
+
+// GuardrailRefused is for a request, or an answer, that a policy does not allow.
+func GuardrailRefused(message string, isQuestion bool) *Error {
+	status := http.StatusUnprocessableEntity
+	if isQuestion {
+		status = http.StatusBadRequest // the caller can change it
+	}
+	return &Error{Status: status, Code: CodeGuardrailRefused, Message: message}
 }
 
 // WrongFormat means that the model's answer does not follow the JSON schema that the caller sent.

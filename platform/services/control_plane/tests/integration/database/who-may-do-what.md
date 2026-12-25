@@ -26,6 +26,8 @@ request of somebody else, or give a right that they do not have. Other tests che
 | GET | `/api/teams/{team_id}/keys` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/budgets` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/guardrails` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/guardrail-groups` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/policies` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/models` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/provider-accounts` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/known-providers` | x | x | x | x | x | x | x | x |
@@ -62,6 +64,12 @@ request of somebody else, or give a right that they do not have. Other tests che
 | PUT | `/api/teams/{team_id}/budgets/{period}` | | | x | x | | | | |
 | DELETE | `/api/teams/{team_id}/budgets/{period}` | | | x | x | | | | |
 | PUT | `/api/teams/{team_id}/guardrails` | | | x | x | | | | |
+| POST | `/api/teams/{team_id}/guardrail-groups` | | | x | x | | | | |
+| PUT | `/api/teams/{team_id}/guardrail-groups/{group_id}` | | | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/guardrail-groups/{group_id}` | | | x | x | | | | |
+| POST | `/api/teams/{team_id}/policies` | | | x | x | | | | |
+| PUT | `/api/teams/{team_id}/policies/{policy_id}` | | | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/policies/{policy_id}` | | | x | x | | | | |
 | POST | `/api/teams/{team_id}/routes` | | | x | x | | | | |
 | PUT | `/api/teams/{team_id}/routes/{route_id}` | | | x | x | | | | |
 | DELETE | `/api/teams/{team_id}/routes/{route_id}` | | | x | x | | | | |

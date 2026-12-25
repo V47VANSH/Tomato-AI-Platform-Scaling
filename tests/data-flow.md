@@ -215,6 +215,17 @@ Tests are in `gateway/internal/guardrails/`.
 | A common topic under each of its names, one we have no list for, one in capitals | Its related words; 82 questions about eight topics, 70 harmless ones | `related_words_test.go`: all three |
 | In a message by each of the five roles | Only the user's counts | `OnlyUsersCanBringUpATopic` |
 
+## A group of checks and its policy
+
+| Set | Used | Test |
+|---|---|---|
+| Keys of five kinds, attempts in two languages, commands, code, links; beside each a harmless text that looks alike | One check | `check_test.go` |
+| "Refuse", "hide" and "note" for a question, an answer, a streamed answer cut at every place, and both sides of a tool | What the model and the caller get, the trace | `pipeline/policies_test.go` |
+| A word that the policy refuses, in a stream that has begun | The last event, the code in the trace | `api/trace_test.go`: `AStreamThatAPolicyStops` |
+| By a team, by the Platform team for all and for chosen teams; by a team for others | The settings of the gateways, or a refusal | `test_guardrails.py`, `test_snapshot.py` |
+| Patterns that Go cannot read, and lists that do not belong to a check | Refused in the form | `test_checks.py`, `words/checks.test.ts` |
+| An invented key, and a pattern for "mock provider" | Question, whole and streamed answer, the page of the trace; a team under a rule of the company | browser: `guardrails.spec.ts` |
+
 ## A JSON schema of a caller
 
 | Set | Used | Test |

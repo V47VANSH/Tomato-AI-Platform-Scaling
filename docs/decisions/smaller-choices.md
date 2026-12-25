@@ -339,6 +339,17 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | A stream with a JSON schema is sent when it is whole | It can only be checked then, and words that have left cannot be repaired | `internal/pipeline/replayed_stream.go` |
 | An answer that calls a tool is not held against the schema | The schema describes the final answer | `internal/pipeline/repair.go` |
 | The refusal of personal data names the kinds and never the values | The message is logged and shown on screens | `internal/pipeline/inspect.go` |
+| Policies read the question as the caller wrote it, and only afterwards personal data is hidden | A check for personal data would otherwise find only our own placeholders | `pipeline/policies.go` |
+| An answer is checked before the caller's personal data comes back into it | A policy is about what the model says. The number that the caller sent themselves is no finding | `pipeline/policies.go` |
+| Keys, own words and personal data are looked for in all messages. The other checks look only at what users write | A program's own instructions contain commands and links on purpose | `guardrails/check.go` |
+| What a model gives to a tool is checked when it is whole, each text for itself, and once more as it was written | Half an argument cannot be read. A key can be hidden in a name instead of a value | `guardrails/watched_text.go` |
+| A private key that has begun is held back to its end, at most 8 KB | Its lines look harmless one by one | `guardrails/watched_text.go` |
+| An error says which policy refused, and never what it found | The error may be written into a log, and then the key would be there | `pipeline/policies.go` |
+| Traces never keep a key that we recognise, also when no policy looks for keys | Many more people may read traces than may see keys | `pipeline/transcript.go` |
+| A pattern that Go cannot read breaks only its own check. The console refuses it before | One wrong sign in one team would otherwise stop new settings for the whole company | `config/policies.go` |
+| Patterns may not look ahead or behind | Go cannot do it, and for that every text is searched in a time that grows only with its length | `domain/checks.py` |
+| A check that cannot hide a part refuses, if it was told to hide | "Hide" asks for protection. Letting the text pass would be the opposite | `config/policies.go` |
+| A refused stream counts as a success of the provider, and is charged | The provider worked. If refusals counted as failures, one policy could switch a healthy model off | `pipeline/policies.go` |
 
 ## When Redis is away
 

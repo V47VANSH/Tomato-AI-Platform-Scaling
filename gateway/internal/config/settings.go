@@ -83,7 +83,8 @@ type Team struct {
 	Budgets       []Budget // a request must fit into all of them. None: nothing is limited
 	PersonalData  PersonalDataMode
 	BlockedTopics []string
-	RepairsSchema bool // ask once more when an answer breaks the caller's JSON schema
+	Policies      []*Policy // checks that go beyond these simple ones
+	RepairsSchema bool      // ask once more when an answer breaks the caller's JSON schema
 }
 
 // Budget is what a team may use in one period.

@@ -193,6 +193,45 @@
       "schema_repair": true
     }
   ],
+  "guardrail_groups": [
+    {
+      "id": "01900000-0000-7000-8000-000000000801",
+      "name": "no-secrets",
+      "checks": [
+        { "kind": "secrets", "when_found": "refuse", "if_it_fails": "refuse", "values": [], "patterns": [], "longest": 0 },
+        { "kind": "words", "when_found": "hide", "if_it_fails": "pass", "values": ["Project Basil"], "patterns": ["EMP-\\d{4}"], "longest": 0 },
+        { "kind": "length", "when_found": "note", "if_it_fails": "refuse", "values": [], "patterns": [], "longest": 20000 }
+      ]
+    }
+  ],
+  "policies": [
+    {
+      "id": "01900000-0000-7000-8000-000000000901",
+      "name": "No secrets anywhere",
+      "group_id": "01900000-0000-7000-8000-000000000801",
+      "is_companys": true,
+      "is_for_all": true,
+      "team_ids": [],
+      "places": ["question", "answer", "before_tool", "after_tool", "passage"],
+      "only_watches": false,
+      "only_for": [],
+      "except": [],
+      "message": ""
+    },
+    {
+      "id": "01900000-0000-7000-8000-000000000902",
+      "name": "Watch the chat",
+      "group_id": "01900000-0000-7000-8000-000000000801",
+      "is_companys": false,
+      "is_for_all": false,
+      "team_ids": ["01900000-0000-7000-8000-000000000501"],
+      "places": ["answer"],
+      "only_watches": true,
+      "only_for": [{ "about": "application", "label": "", "values": ["support-chat"] }],
+      "except": [{ "about": "label", "label": "region", "values": ["south"] }],
+      "message": "Please ask without internal names."
+    }
+  ],
   "everyone": [
     { "kind": "route", "id": "01900000-0000-7000-8000-000000000301", "name": "default" },
     { "kind": "model", "id": "01900000-0000-7000-8000-000000000102", "name": "gemini-small" },

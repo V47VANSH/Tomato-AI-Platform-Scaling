@@ -45,6 +45,12 @@ func (watched *watchedStream) Close() {
 	watched.end(&providers.Failure{Kind: providers.CallerLeft})
 }
 
+// stop ends an answer that we do not want to hear to its end. The provider has done nothing wrong.
+func (watched *watchedStream) stop() {
+	watched.stream.Close()
+	watched.end(nil)
+}
+
 func (watched *watchedStream) end(failure *providers.Failure) {
 	if !watched.hasEnded {
 		watched.hasEnded = true

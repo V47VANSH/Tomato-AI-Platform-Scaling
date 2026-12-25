@@ -23,6 +23,7 @@ import (
 // What one attempt with a pretend provider does.
 type behaviour struct {
 	stream    *pretendStream        // in place of all below
+	chunks    []chat.Chunk          // the same: exactly these pieces
 	fails     providers.FailureKind // before the first word. Empty: it answers
 	rest      time.Duration         // the advice in Retry-After
 	explains  string
@@ -80,6 +81,9 @@ func (provider *pretendProvider) Stream(ctx context.Context, request chat.Reques
 	if now.stream != nil {
 		return now.stream, nil
 	}
+	if now.chunks != nil {
+		return &pretendStream{ctx: ctx, all: all, chunks: now.chunks}, nil
+	}
 	stream := &pretendStream{ctx: ctx, all: all, breaksOff: now.breaksOff, calls: now.calls, words: []string{"It ", "is ", "on ", "its ", "way."}}
 	stream.usage = chat.Usage{PromptTokens: 5, CompletionTokens: 2, TotalTokens: 7}
 	if now.says != "" {
@@ -96,6 +100,7 @@ type pretendStream struct {
 	usage      chat.Usage
 	beforeWord func(number int) // nil: nothing
 	calls      string
+	chunks     []chat.Chunk
 	all        *pretendProviders
 	words      []string
 	said       int
@@ -109,6 +114,12 @@ func (stream *pretendStream) Next() (chat.Chunk, error) {
 	}
 	if stream.ctx.Err() != nil {
 		return chat.Chunk{}, &providers.Failure{Kind: providers.CallerLeft}
+	}
+	if stream.chunks != nil {
+		if stream.said > len(stream.chunks) {
+			return chat.Chunk{}, io.EOF
+		}
+		return stream.chunks[stream.said-1], nil
 	}
 	if stream.calls != "" && stream.said == 1 {
 		first, call := 0, chat.ToolCall{ID: "1", Function: chat.CalledFunction{Name: "find", Arguments: stream.calls}}

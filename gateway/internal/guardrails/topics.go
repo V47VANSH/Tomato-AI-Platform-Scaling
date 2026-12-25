@@ -21,18 +21,26 @@ func FindBlockedTopic(request chat.Request, topics []string) string {
 		if message.Role != "user" {
 			continue
 		}
-		words := splitWords(strings.Join(readTexts(message), "\n"))
-		isUsed := map[string]bool{}
-		for _, word := range words {
-			isUsed[word] = true
+		if topic := findTopic(strings.Join(readTexts(message), "\n"), topics); topic != "" {
+			return topic
 		}
-		for _, topic := range topics {
-			for _, wanted := range phrasesOf(topic) {
-				// A topic of signs only, such as "!!!", has no words and would block everything.
-				// The question about the first word is quick, and for nearly all of them its answer is no.
-				if len(wanted) > 0 && isUsed[wanted[0]] && containsWords(words, wanted) {
-					return topic
-				}
+	}
+	return ""
+}
+
+// findTopic returns the first of the topics that a text names, or "".
+func findTopic(text string, topics []string) string {
+	words := splitWords(text)
+	isUsed := map[string]bool{}
+	for _, word := range words {
+		isUsed[word] = true
+	}
+	for _, topic := range topics {
+		for _, wanted := range phrasesOf(topic) {
+			// A topic of signs only, such as "!!!", has no words and would block everything.
+			// The question about the first word is quick, and for nearly all of them its answer is no.
+			if len(wanted) > 0 && isUsed[wanted[0]] && containsWords(words, wanted) {
+				return topic
 			}
 		}
 	}

@@ -1,0 +1,178 @@
+package config
+
+import (
+	"slices"
+
+	"tomato-ai-platform/gateway/internal/guardrails"
+)
+
+// Policy says when a group of checks runs. Several can apply to one request, and then all of them must be content
+// (docs/decisions/0050).
+type Policy struct {
+	ID          string
+	Name        string
+	IsCompanys  bool   // the Platform team made it, for other teams too
+	Message     string // what a refused caller reads. Empty: ours
+	OnlyWatches bool   // it writes down what it found, and changes nothing
+
+	places  map[guardrails.Place]bool
+	onlyFor []Condition // all of them must hold
+	except  []Condition // if one of them holds, the policy does not apply
+	Checks  []PolicyCheck
+}
+
+// PolicyCheck is one check, and what happens when it finds something.
+type PolicyCheck struct {
+	*guardrails.Check
+	WhenFound      Action
+	PassesIfFailed bool     // when the check itself cannot work. Otherwise the request is refused
+	Labels         []string // for the kind Labels: those that a request must have
+
+	// IsBroken: somebody wrote a pattern that Go cannot read. The console refuses those. If one arrives all the same, only
+	// this check fails, and not the settings of the whole company.
+	IsBroken bool
+}
+
+// Action is what a policy does about something that it found.
+type Action string
+
+// The actions.
+const (
+	Refuse Action = "refuse"
+	Hide   Action = "hide" // a sign stands in its place
+	Note   Action = "note" // write it down, and nothing more
+)
+
+// canHide says for which checks a part of the text can be taken out. The others are about the text as a whole, and for them
+// hiding means refusing.
+var canHide = map[guardrails.CheckKind]bool{
+	guardrails.PersonalData: true, guardrails.Secrets: true, guardrails.Words: true, guardrails.Links: true,
+}
+
+// Situation is what the conditions of a policy look at.
+type Situation struct {
+	Key    *Key
+	Labels map[string]string
+	Route  string
+	Models []string // that may be asked, or the one that answered
+}
+
+// AppliesTo says whether the policy is meant for a request.
+func (policy *Policy) AppliesTo(situation Situation) bool {
+	for _, condition := range policy.onlyFor {
+		if !condition.holds(situation) {
+			return false
+		}
+	}
+	return !slices.ContainsFunc(policy.except, func(condition Condition) bool { return condition.holds(situation) })
+}
+
+// LooksAt says whether the policy looks at this place.
+func (policy *Policy) LooksAt(place guardrails.Place) bool {
+	return policy.places[place]
+}
+
+func (condition Condition) holds(situation Situation) bool {
+	var value string
+	switch condition.About {
+	case AboutApplication:
+		value = situation.Key.Application
+	case AboutEnvironment:
+		value = situation.Key.Environment
+	case AboutLabel:
+		value = situation.Labels[condition.Label]
+	case AboutPerson:
+		value = situation.Key.ActorID
+	case AboutRoute:
+		value = situation.Route
+	case AboutModel:
+		return slices.ContainsFunc(situation.Models, func(model string) bool { return slices.Contains(condition.Values, model) })
+	}
+	return slices.Contains(condition.Values, value)
+}
+
+var placesOfPolicies = []guardrails.Place{
+	guardrails.InQuestion, guardrails.InAnswer, guardrails.BeforeTool, guardrails.AfterTool, guardrails.InPassage,
+}
+
+var subjectsOfPolicies = []Subject{AboutApplication, AboutEnvironment, AboutLabel, AboutPerson, AboutRoute, AboutModel}
+
+// addPolicies gives each team the policies that count for it: first those of the company, then its own.
+func (work *preparation) addPolicies(groups []GuardrailGroupDocument, policies []PolicyDocument) {
+	checks := map[string][]PolicyCheck{}
+	for _, group := range groups {
+		checks[group.ID] = []PolicyCheck{}
+		for _, document := range group.Checks {
+			checks[group.ID] = append(checks[group.ID], work.readCheck(group, document))
+		}
+	}
+	for _, document := range policies {
+		policy := work.readPolicy(document)
+		if policy.Checks = checks[document.GroupID]; policy.Checks == nil {
+			work.refuse("policy %s uses the unknown group %s", document.Name, document.GroupID)
+		}
+		if document.IsForAll {
+			for _, team := range work.teams {
+				team.addPolicy(policy)
+			}
+			continue
+		}
+		for _, id := range document.TeamIDs {
+			team := work.teams[id]
+			if team == nil {
+				work.refuse("policy %s is for the unknown team %s", document.Name, id)
+				continue
+			}
+			team.addPolicy(policy)
+		}
+	}
+}
+
+func (team *Team) addPolicy(policy *Policy) {
+	if policy.IsCompanys {
+		team.Policies = append([]*Policy{policy}, team.Policies...)
+		return
+	}
+	team.Policies = append(team.Policies, policy)
+}
+
+func (work *preparation) readPolicy(document PolicyDocument) *Policy {
+	policy := &Policy{
+		ID: document.ID, Name: document.Name, IsCompanys: document.IsCompanys, Message: document.Message, OnlyWatches: document.OnlyWatches,
+		places: map[guardrails.Place]bool{},
+	}
+	for _, name := range document.Places {
+		place := guardrails.Place(name)
+		if !slices.Contains(placesOfPolicies, place) {
+			work.refuse("policy %s looks at the unknown place %q", document.Name, name)
+		}
+		policy.places[place] = true
+	}
+	policy.onlyFor = work.readConditions("policy "+document.Name, document.OnlyFor, subjectsOfPolicies)
+	policy.except = work.readConditions("policy "+document.Name, document.Except, subjectsOfPolicies)
+	return policy
+}
+
+func (work *preparation) readCheck(group GuardrailGroupDocument, document CheckDocument) PolicyCheck {
+	check := PolicyCheck{
+		WhenFound: Action(document.WhenFound), PassesIfFailed: document.IfItFails == "pass", Labels: document.List,
+	}
+	switch check.WhenFound {
+	case Refuse, Note:
+	case Hide:
+		if !canHide[guardrails.CheckKind(document.Kind)] {
+			check.WhenFound = Refuse
+		}
+	default:
+		work.refuse("group %s has a check with the unknown action %q", group.Name, document.WhenFound)
+	}
+	ready, err := guardrails.NewCheck(guardrails.Rule{
+		Kind: guardrails.CheckKind(document.Kind), List: document.List, Patterns: document.Patterns, Longest: document.Longest,
+	})
+	if ready == nil {
+		work.refuse("group %s: %v", group.Name, err)
+		return check
+	}
+	check.Check, check.IsBroken = ready, err != nil
+	return check
+}

@@ -29,50 +29,53 @@ type Condition struct {
 // Subject is what a condition looks at.
 type Subject string
 
-// The subjects. The first two belong to the key, so nobody can claim them. A label is only what the caller says.
+// The subjects. A label is only what the caller says. Nobody can claim the others.
 const (
 	AboutApplication Subject = "application"
 	AboutEnvironment Subject = "environment"
 	AboutLabel       Subject = "label"
+
+	// These are not for the models of a route, only for policies.
+	AboutPerson Subject = "person" // who the key belongs to, by id
+	AboutModel  Subject = "model"
+	AboutRoute  Subject = "route"
 )
+
+var subjectsOfRoutes = []Subject{AboutApplication, AboutEnvironment, AboutLabel}
 
 // Suit says whether the model may be asked for this caller and these labels.
 func (rules Rules) Suit(key *Key, labels map[string]string) bool {
 	for _, condition := range rules.OnlyFor {
-		var value string
-		switch condition.About {
-		case AboutApplication:
-			value = key.Application
-		case AboutEnvironment:
-			value = key.Environment
-		case AboutLabel:
-			value = labels[condition.Label]
-		}
-		if !slices.Contains(condition.Values, value) {
+		if !condition.holds(Situation{Key: key, Labels: labels}) {
 			return false
 		}
 	}
 	return true
 }
 
-// readRules refuses what we do not understand. Leaving out a condition would send a request where it must not go.
 func (work *preparation) readRules(route RouteDocument, target TargetDocument) Rules {
 	document := target.Rules
 	if document == nil {
 		return Rules{}
 	}
-	rules := Rules{
+	return Rules{
 		Tries: document.Tries, Pause: milliseconds(document.PauseMs), FirstWord: milliseconds(document.FirstWordMs),
 		GoOnAfter: document.GoOnAfter, IsNeverStandIn: document.IsNeverStandIn, Settings: document.Settings, Headers: document.Headers,
+		OnlyFor: work.readConditions("route "+route.Name, document.OnlyFor, subjectsOfRoutes),
 	}
-	for _, condition := range document.OnlyFor {
-		about := Subject(condition.About)
-		if about != AboutApplication && about != AboutEnvironment && about != AboutLabel {
-			work.refuse("route %s has a condition about the unknown %q", route.Name, condition.About)
+}
+
+// readConditions refuses what we do not understand. Leaving out a condition would send a request where it must not go.
+func (work *preparation) readConditions(whose string, documents []ConditionDocument, known []Subject) []Condition {
+	var conditions []Condition
+	for _, document := range documents {
+		about := Subject(document.About)
+		if !slices.Contains(known, about) {
+			work.refuse("%s has a condition about the unknown %q", whose, document.About)
 		}
-		rules.OnlyFor = append(rules.OnlyFor, Condition{About: about, Label: condition.Label, Values: condition.Values})
+		conditions = append(conditions, Condition{About: about, Label: document.Label, Values: document.Values})
 	}
-	return rules
+	return conditions
 }
 
 func milliseconds(count int) time.Duration {

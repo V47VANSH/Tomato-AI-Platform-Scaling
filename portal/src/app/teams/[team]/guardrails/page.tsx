@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
 import { setGuardrails } from "@/app/teams/[team]/guardrails/actions";
+import { Groups } from "@/app/teams/[team]/guardrails/groups";
+import { CompanyPolicies, Policies } from "@/app/teams/[team]/guardrails/policies";
 import type { TeamPage } from "@/app/teams/[team]/layout";
 import { Card } from "@/components/card";
 import { CheckBox, TextArea } from "@/components/field";
@@ -8,7 +10,7 @@ import { PageHead } from "@/components/page-head";
 import { SavedForm } from "@/components/saved-form";
 import { look } from "@/control-plane/answers";
 import { controlPlane } from "@/control-plane/client";
-import { readFrame, Rights } from "@/control-plane/frame";
+import { readFrame, readPlatformRights, Rights } from "@/control-plane/frame";
 
 export const metadata: Metadata = { title: "Guardrails" };
 
@@ -24,18 +26,26 @@ const PII_MODES = [
 export default async function GuardrailsPage({ params }: TeamPage) {
   const { team: id } = await params;
   const path = { params: { path: { team_id: id } } };
-  const [{ permissions }, guardrails] = await Promise.all([
+  const api = await controlPlane();
+  const [{ team, permissions }, platform, guardrails, groups, policies, members] = await Promise.all([
     readFrame(id),
-    look((await controlPlane()).GET("/api/teams/{team_id}/guardrails", path)),
+    readPlatformRights(),
+    look(api.GET("/api/teams/{team_id}/guardrails", path)),
+    look(api.GET("/api/teams/{team_id}/guardrail-groups", path)),
+    look(api.GET("/api/teams/{team_id}/policies", path)),
+    look(api.GET("/api/teams/{team_id}/members", path)),
   ]);
   const mayEdit = new Rights(permissions).has("guardrails.edit");
+  const mayRuleAll = team.is_platform && platform.has("platform.guardrails.manage");
+  const allTeams = mayRuleAll ? await look(api.GET("/api/platform/teams")) : undefined;
   return (
     <>
       <PageHead
         title="Guardrails"
-        about="What the gateway checks in every request of this team, before a model sees it and before anything is kept."
+        about="What the gateway checks: in questions before a model sees them, in answers before the caller does, and in what goes to tools and comes back."
       />
-      <Card>
+      {policies.companys.length > 0 && <CompanyPolicies policies={policies.companys} />}
+      <Card title="For every request" about="These two always run, before anything is kept.">
         <SavedForm change={setGuardrails.bind(null, id)} submit="Save" mayEdit={mayEdit}>
           <fieldset className="grid gap-3">
             <legend className="mb-3 font-medium">Personal data: phone numbers, email addresses, Aadhaar, PAN</legend>
@@ -74,6 +84,15 @@ export default async function GuardrailsPage({ params }: TeamPage) {
           />
         </SavedForm>
       </Card>
+      <Policies
+        team={id}
+        policies={policies.own}
+        groups={groups.filter((group) => group.has_team)}
+        people={Object.fromEntries(members.map((member) => [member.id, member.email]))}
+        allTeams={allTeams?.map((one) => ({ id: one.id, name: one.name }))}
+        mayEdit={mayEdit}
+      />
+      <Groups team={id} groups={groups} mayEdit={mayEdit} />
     </>
   );
 }

@@ -153,6 +153,24 @@ func TestAStreamThatEndsTooEarly(t *testing.T) {
 	}
 }
 
+// The status 200 has left before the policy found anything. So the reason comes as the last event, without [DONE].
+func TestAStreamThatAPolicyStops(t *testing.T) {
+	world := newWorld(t)
+	world.groups = []config.GuardrailGroupDocument{{ID: "group", Name: "words", Checks: []config.CheckDocument{
+		{Kind: "words", WhenFound: "refuse", IfItFails: "refuse", Patterns: []string{"works"}},
+	}}}
+	world.policies = []config.PolicyDocument{{ID: "policy", Name: "No promises", GroupID: "group", IsForAll: true, Places: []string{"answer"}}}
+
+	response := world.ask(strings.Replace(question, "{", `{"stream": true, `, 1))
+	text := response.Body.String()
+	if !strings.Contains(text, `"code":"guardrail_refused"`) || strings.Contains(text, "works") || strings.Contains(text, "[DONE]") {
+		t.Errorf("the caller got %s", text)
+	}
+	if trace := world.onlyTrace(); trace.StatusCode != http.StatusOK || codeOf(trace) != "guardrail_refused" {
+		t.Errorf("the trace has %d %q", trace.StatusCode, codeOf(trace))
+	}
+}
+
 // deaf is a connection that nobody reads from.
 type deaf struct{ *httptest.ResponseRecorder }
 

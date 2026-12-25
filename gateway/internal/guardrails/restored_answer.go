@@ -12,7 +12,7 @@ func (hidden *Hidden) RestoreAnswer(answer chat.Completion) chat.Completion {
 		work := changer{change: hidden.Restore}
 		answer.Original = work.changeJSON(answer.Original, inText)
 	}
-	return changeAnswer(answer, hidden.Restore)
+	return changeAnswer(answer, hidden.Restore, hidden.Restore)
 }
 
 // HideText replaces the personal data of one more text, such as something that the model said.
@@ -21,8 +21,9 @@ func (hidden *Hidden) HideText(text string) string {
 	return hidden.hide(text)
 }
 
-// changeAnswer calls change for every text of an answer, and returns a copy with the results.
-func changeAnswer(answer chat.Completion, change func(string) string) chat.Completion {
+// changeAnswer calls one function for every text of an answer and another one for what goes to tools, and returns a copy with
+// the results.
+func changeAnswer(answer chat.Completion, change, changeArguments func(string) string) chat.Completion {
 	answer.Choices = slices.Clone(answer.Choices)
 	for position := range answer.Choices {
 		message := &answer.Choices[position].Message
@@ -34,7 +35,7 @@ func changeAnswer(answer chat.Completion, change func(string) string) chat.Compl
 		message.ToolCalls = slices.Clone(message.ToolCalls)
 		for number := range message.ToolCalls {
 			function := &message.ToolCalls[number].Function
-			function.Arguments = change(function.Arguments)
+			function.Arguments = changeArguments(function.Arguments)
 		}
 	}
 	return answer

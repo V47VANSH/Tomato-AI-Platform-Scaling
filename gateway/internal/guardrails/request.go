@@ -37,18 +37,24 @@ func HidePersonalData(request chat.Request) (chat.Request, *Hidden, error) {
 
 // learnFrom shows every text to learn. An original has all texts of the request, and also those that our shapes leave out.
 func learnFrom(request chat.Request, learn func(string) string) error {
+	return (&changer{change: learn}).readRequest(request)
+}
+
+func (work *changer) readRequest(request chat.Request) error {
 	if request.Original != nil {
-		work := changer{change: learn}
 		work.changeJSON(request.Original.Body, inText)
 		return work.problem
 	}
-	_, err := changeTexts(request, learn)
+	_, err := work.changeRequest(request)
 	return err
 }
 
 // changeTexts calls change for every text of a request, and returns a copy with the results.
 func changeTexts(request chat.Request, change func(string) string) (chat.Request, error) {
-	work := changer{change: change}
+	return (&changer{change: change}).changeRequest(request)
+}
+
+func (work *changer) changeRequest(request chat.Request) (chat.Request, error) {
 	request.Messages = slices.Clone(request.Messages) // the caller keeps its own list
 	for position := range request.Messages {
 		message := &request.Messages[position]
@@ -77,6 +83,21 @@ func changeTexts(request chat.Request, change func(string) string) (chat.Request
 type changer struct {
 	change  func(string) string
 	problem error
+
+	// readsWhole: arguments of tools are also shown as one text, because {"password": "…"} says only together what it is.
+	readsWhole bool
+
+	allowsWrongLetters bool // that are not UTF-8. For a trace, where a part is better than nothing
+}
+
+func (work *changer) changeWholeToo(arguments string) string {
+	if !work.readsWhole {
+		return arguments
+	}
+	if changed := work.change(arguments); jsontext.Value(changed).IsValid() {
+		return changed
+	}
+	return arguments
 }
 
 // place says what a number in the JSON may be.
@@ -93,7 +114,8 @@ func (work *changer) changeJSON(value jsontext.Value, where place) jsontext.Valu
 		return value
 	}
 	var changed bytes.Buffer
-	reader, writer := jsontext.NewDecoder(bytes.NewReader(value)), jsontext.NewEncoder(&changed)
+	letters := jsontext.AllowInvalidUTF8(work.allowsWrongLetters)
+	reader, writer := jsontext.NewDecoder(bytes.NewReader(value), letters), jsontext.NewEncoder(&changed, letters)
 	isChanged := false
 	for {
 		token, err := reader.ReadToken()
@@ -129,7 +151,7 @@ func (work *changer) changeToken(kind jsontext.Kind, text string, reader *jsonte
 	case strings.HasPrefix(text, "{") && strings.HasSuffix(string(reader.StackPointer()), "/function/arguments"):
 		// JSON inside a text. It must still be JSON afterwards, or the provider refuses the request.
 		if arguments := jsontext.Value(text); arguments.IsValid() {
-			return string(work.changeJSON(arguments, inArguments))
+			return work.changeWholeToo(string(work.changeJSON(arguments, inArguments)))
 		}
 	}
 	newText := work.change(text)

@@ -1858,6 +1858,400 @@
         }
       }
     },
+    "/api/teams/{team_id}/guardrail-groups": {
+      "get": {
+        "tags": [
+          "guardrails"
+        ],
+        "summary": "List Groups",
+        "description": "The team's own, and those that other teams share with it.",
+        "operationId": "list_groups_api_teams__team_id__guardrail_groups_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GuardrailGroup"
+                  },
+                  "title": "Response List Groups Api Teams  Team Id  Guardrail Groups Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "guardrails"
+        ],
+        "summary": "Create Group",
+        "operationId": "create_group_api_teams__team_id__guardrail_groups_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/guardrail-groups/{group_id}": {
+      "put": {
+        "tags": [
+          "guardrails"
+        ],
+        "summary": "Change Group",
+        "operationId": "change_group_api_teams__team_id__guardrail_groups__group_id__put",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Group Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "guardrails"
+        ],
+        "summary": "Remove Group",
+        "operationId": "remove_group_api_teams__team_id__guardrail_groups__group_id__delete",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Group Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/policies": {
+      "get": {
+        "tags": [
+          "guardrails"
+        ],
+        "summary": "List Policies",
+        "operationId": "list_policies_api_teams__team_id__policies_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Policies"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "guardrails"
+        ],
+        "summary": "Create Policy",
+        "description": "A policy for other teams also needs platform.guardrails.manage.",
+        "operationId": "create_policy_api_teams__team_id__policies_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/policies/{policy_id}": {
+      "put": {
+        "tags": [
+          "guardrails"
+        ],
+        "summary": "Change Policy",
+        "operationId": "change_policy_api_teams__team_id__policies__policy_id__put",
+        "parameters": [
+          {
+            "name": "policy_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Policy Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "guardrails"
+        ],
+        "summary": "Remove Policy",
+        "operationId": "remove_policy_api_teams__team_id__policies__policy_id__delete",
+        "parameters": [
+          {
+            "name": "policy_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Policy Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/teams/{team_id}/models": {
       "get": {
         "tags": [
@@ -5406,6 +5800,59 @@
         ],
         "title": "ChosenRole"
       },
+      "CompanyPolicy": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "group_name": {
+            "type": "string",
+            "title": "Group Name"
+          },
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Kinds"
+          },
+          "places": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "question",
+                "answer",
+                "before_tool",
+                "after_tool",
+                "passage"
+              ]
+            },
+            "type": "array",
+            "title": "Places"
+          },
+          "only_watches": {
+            "type": "boolean",
+            "title": "Only Watches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "group_name",
+          "kinds",
+          "places",
+          "only_watches"
+        ],
+        "title": "CompanyPolicy",
+        "description": "What a team is told about a rule of the company."
+      },
       "Condition": {
         "properties": {
           "about": {
@@ -5815,6 +6262,180 @@
         ],
         "title": "Grant",
         "description": "One line of an access list."
+      },
+      "GroupForm": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Description",
+            "default": ""
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/GuardrailCheck"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "checks"
+        ],
+        "title": "GroupForm"
+      },
+      "GuardrailCheck": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "personal_data",
+              "secrets",
+              "words",
+              "topics",
+              "hidden_instructions",
+              "sql",
+              "code",
+              "links",
+              "length",
+              "labels"
+            ],
+            "title": "Kind"
+          },
+          "when_found": {
+            "type": "string",
+            "enum": [
+              "refuse",
+              "hide",
+              "note"
+            ],
+            "title": "When Found",
+            "default": "refuse"
+          },
+          "if_it_fails": {
+            "type": "string",
+            "enum": [
+              "refuse",
+              "pass"
+            ],
+            "title": "If It Fails",
+            "default": "refuse"
+          },
+          "values": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Values",
+            "default": []
+          },
+          "patterns": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Patterns",
+            "default": []
+          },
+          "longest": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Longest",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "GuardrailCheck"
+      },
+      "GuardrailGroup": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "has_team": {
+            "type": "boolean",
+            "title": "Has Team"
+          },
+          "checks": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/GuardrailCheck"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checks"
+          },
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Kinds"
+          },
+          "used_by": {
+            "type": "integer",
+            "title": "Used By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "owner",
+          "has_team",
+          "checks",
+          "kinds",
+          "used_by"
+        ],
+        "title": "GuardrailGroup"
       },
       "Guardrails": {
         "properties": {
@@ -6726,7 +7347,8 @@
             "enum": [
               "provider",
               "model",
-              "route"
+              "route",
+              "guardrail"
             ],
             "title": "Thing Kind"
           },
@@ -7836,6 +8458,7 @@
           "platform.endpoints.approve",
           "platform.providers.manage",
           "platform.prices.manage",
+          "platform.guardrails.manage",
           "platform.teams.manage",
           "platform.budget_caps.manage",
           "platform.people.manage",
@@ -7971,6 +8594,273 @@
           "at"
         ],
         "title": "Point"
+      },
+      "Policies": {
+        "properties": {
+          "own": {
+            "items": {
+              "$ref": "#/components/schemas/Policy"
+            },
+            "type": "array",
+            "title": "Own"
+          },
+          "companys": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyPolicy"
+            },
+            "type": "array",
+            "title": "Companys"
+          }
+        },
+        "type": "object",
+        "required": [
+          "own",
+          "companys"
+        ],
+        "title": "Policies"
+      },
+      "Policy": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "group_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Group Id"
+          },
+          "group_name": {
+            "type": "string",
+            "title": "Group Name"
+          },
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Kinds"
+          },
+          "covers": {
+            "type": "string",
+            "enum": [
+              "own",
+              "all",
+              "chosen"
+            ],
+            "title": "Covers"
+          },
+          "chosen_teams": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Chosen Teams"
+          },
+          "places": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "question",
+                "answer",
+                "before_tool",
+                "after_tool",
+                "passage"
+              ]
+            },
+            "type": "array",
+            "title": "Places"
+          },
+          "is_on": {
+            "type": "boolean",
+            "title": "Is On"
+          },
+          "only_watches": {
+            "type": "boolean",
+            "title": "Only Watches"
+          },
+          "only_for": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCondition"
+            },
+            "type": "array",
+            "title": "Only For"
+          },
+          "exceptions": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCondition"
+            },
+            "type": "array",
+            "title": "Exceptions"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "group_id",
+          "group_name",
+          "kinds",
+          "covers",
+          "chosen_teams",
+          "places",
+          "is_on",
+          "only_watches",
+          "only_for",
+          "exceptions",
+          "message"
+        ],
+        "title": "Policy"
+      },
+      "PolicyCondition": {
+        "properties": {
+          "about": {
+            "type": "string",
+            "enum": [
+              "application",
+              "environment",
+              "label",
+              "person",
+              "model",
+              "route"
+            ],
+            "title": "About"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_.-]{0,39}$"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ],
+            "title": "Label",
+            "default": ""
+          },
+          "values": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Values"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "about",
+          "values"
+        ],
+        "title": "PolicyCondition"
+      },
+      "PolicyForm": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "group_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Group Id"
+          },
+          "covers": {
+            "type": "string",
+            "enum": [
+              "own",
+              "all",
+              "chosen"
+            ],
+            "title": "Covers",
+            "default": "own"
+          },
+          "chosen_teams": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Chosen Teams",
+            "default": []
+          },
+          "places": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "question",
+                "answer",
+                "before_tool",
+                "after_tool",
+                "passage"
+              ]
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Places"
+          },
+          "is_on": {
+            "type": "boolean",
+            "title": "Is On",
+            "default": true
+          },
+          "only_watches": {
+            "type": "boolean",
+            "title": "Only Watches",
+            "default": false
+          },
+          "only_for": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCondition"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Only For",
+            "default": []
+          },
+          "exceptions": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCondition"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Exceptions",
+            "default": []
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Message",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "group_id",
+          "places"
+        ],
+        "title": "PolicyForm"
       },
       "Price": {
         "properties": {
@@ -8917,7 +9807,8 @@
             "enum": [
               "provider",
               "model",
-              "route"
+              "route",
+              "guardrail"
             ],
             "title": "Kind"
           },

@@ -25,6 +25,8 @@ TEAM_TABLES = {
     "route_targets": "team_id",
     "budgets": "team_id",
     "guardrail_policies": "team_id",
+    "guardrail_groups": "team_id",
+    "policies": "team_id",
 }
 
 

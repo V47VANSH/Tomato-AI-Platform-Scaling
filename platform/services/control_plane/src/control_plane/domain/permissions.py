@@ -46,6 +46,7 @@ class Permission(StrEnum):
     PLATFORM_ENDPOINTS_APPROVE = "platform.endpoints.approve"
     PLATFORM_PROVIDERS_MANAGE = "platform.providers.manage"
     PLATFORM_PRICES_MANAGE = "platform.prices.manage"
+    PLATFORM_GUARDRAILS_MANAGE = "platform.guardrails.manage"  # policies that other teams cannot take away
     PLATFORM_TEAMS_MANAGE = "platform.teams.manage"
     PLATFORM_BUDGET_CAPS_MANAGE = "platform.budget_caps.manage"
     PLATFORM_PEOPLE_MANAGE = "platform.people.manage"
@@ -95,6 +96,7 @@ MEANINGS = {
     Permission.PLATFORM_ENDPOINTS_APPROVE: "Approve provider accounts and their models",
     Permission.PLATFORM_PROVIDERS_MANAGE: "Take back approvals of provider accounts, and say which data may go there",
     Permission.PLATFORM_PRICES_MANAGE: "Change prices",
+    Permission.PLATFORM_GUARDRAILS_MANAGE: "Make guardrail policies for other teams, or for all",
     Permission.PLATFORM_TEAMS_MANAGE: "Create, rename and disable teams, and make roles for all teams",
     Permission.PLATFORM_BUDGET_CAPS_MANAGE: "Set budget caps",
     Permission.PLATFORM_PEOPLE_MANAGE: "Create and disable accounts",

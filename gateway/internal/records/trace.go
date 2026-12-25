@@ -69,6 +69,12 @@ type Attempt struct {
 type Finding struct {
 	Kind  string `json:"kind"`
 	Count int    `json:"count"`
+
+	// Only if a policy of the company or of the team was the reason.
+	PolicyID string `json:"policy_id,omitzero"`
+	Policy   string `json:"policy,omitzero"` // its name at that time
+	Place    string `json:"place,omitzero"`  // where in the request or the answer
+	Action   string `json:"action,omitzero"` // "refused", "hidden", "noted" or "failed"
 }
 
 // Line returns the trace as JSON that the database accepts.

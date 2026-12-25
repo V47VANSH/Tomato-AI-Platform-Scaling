@@ -545,6 +545,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/guardrail-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Groups
+         * @description The team's own, and those that other teams share with it.
+         */
+        get: operations["list_groups_api_teams__team_id__guardrail_groups_get"];
+        put?: never;
+        /** Create Group */
+        post: operations["create_group_api_teams__team_id__guardrail_groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/guardrail-groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Group */
+        put: operations["change_group_api_teams__team_id__guardrail_groups__group_id__put"];
+        post?: never;
+        /** Remove Group */
+        delete: operations["remove_group_api_teams__team_id__guardrail_groups__group_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Policies */
+        get: operations["list_policies_api_teams__team_id__policies_get"];
+        put?: never;
+        /**
+         * Create Policy
+         * @description A policy for other teams also needs platform.guardrails.manage.
+         */
+        post: operations["create_policy_api_teams__team_id__policies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/policies/{policy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Policy */
+        put: operations["change_policy_api_teams__team_id__policies__policy_id__put"];
+        post?: never;
+        /** Remove Policy */
+        delete: operations["remove_policy_api_teams__team_id__policies__policy_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/models": {
         parameters: {
             query?: never;
@@ -1612,6 +1690,27 @@ export interface components {
              */
             role_id: string;
         };
+        /**
+         * CompanyPolicy
+         * @description What a team is told about a rule of the company.
+         */
+        CompanyPolicy: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Group Name */
+            group_name: string;
+            /** Kinds */
+            kinds: string[];
+            /** Places */
+            places: ("question" | "answer" | "before_tool" | "after_tool" | "passage")[];
+            /** Only Watches */
+            only_watches: boolean;
+        };
         /** Condition */
         Condition: {
             /**
@@ -1746,6 +1845,75 @@ export interface components {
             ends_at: string | null;
             /** Is Over */
             is_over: boolean;
+        };
+        /** GroupForm */
+        GroupForm: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Checks */
+            checks: components["schemas"]["GuardrailCheck"][];
+        };
+        /** GuardrailCheck */
+        GuardrailCheck: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "personal_data" | "secrets" | "words" | "topics" | "hidden_instructions" | "sql" | "code" | "links" | "length" | "labels";
+            /**
+             * When Found
+             * @default refuse
+             * @enum {string}
+             */
+            when_found: "refuse" | "hide" | "note";
+            /**
+             * If It Fails
+             * @default refuse
+             * @enum {string}
+             */
+            if_it_fails: "refuse" | "pass";
+            /**
+             * Values
+             * @default []
+             */
+            values: string[];
+            /**
+             * Patterns
+             * @default []
+             */
+            patterns: string[];
+            /**
+             * Longest
+             * @default 0
+             */
+            longest: number;
+        };
+        /** GuardrailGroup */
+        GuardrailGroup: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Owner */
+            owner: string | null;
+            /** Has Team */
+            has_team: boolean;
+            /** Checks */
+            checks: components["schemas"]["GuardrailCheck"][] | null;
+            /** Kinds */
+            kinds: string[];
+            /** Used By */
+            used_by: number;
         };
         /** Guardrails */
         Guardrails: {
@@ -2120,7 +2288,7 @@ export interface components {
              * Thing Kind
              * @enum {string}
              */
-            thing_kind: "provider" | "model" | "route";
+            thing_kind: "provider" | "model" | "route" | "guardrail";
             /** Thing */
             thing: string;
             /**
@@ -2544,7 +2712,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "usage.read" | "tools.use" | "knowledge.use" | "report_keys.create" | "development_keys.create" | "messages.read" | "prompts.edit" | "agents.edit" | "knowledge.edit" | "evals.run" | "releases.publish" | "releases.approve" | "tool_calls.approve" | "refunds.approve" | "guardrails.edit" | "cache.edit" | "routes.edit" | "budgets.edit" | "members.manage" | "application_keys.manage" | "roles.manage" | "access.manage" | "accounts.prepare" | "accounts.manage" | "platform.settings.read" | "platform.usage.read" | "platform.routes.prepare" | "platform.mcp_servers.prepare" | "platform.budget_caps.approve" | "platform.tools.approve" | "platform.endpoints.approve" | "platform.providers.manage" | "platform.prices.manage" | "platform.teams.manage" | "platform.budget_caps.manage" | "platform.people.manage" | "platform.team_admins.assign";
+        Permission: "usage.read" | "tools.use" | "knowledge.use" | "report_keys.create" | "development_keys.create" | "messages.read" | "prompts.edit" | "agents.edit" | "knowledge.edit" | "evals.run" | "releases.publish" | "releases.approve" | "tool_calls.approve" | "refunds.approve" | "guardrails.edit" | "cache.edit" | "routes.edit" | "budgets.edit" | "members.manage" | "application_keys.manage" | "roles.manage" | "access.manage" | "accounts.prepare" | "accounts.manage" | "platform.settings.read" | "platform.usage.read" | "platform.routes.prepare" | "platform.mcp_servers.prepare" | "platform.budget_caps.approve" | "platform.tools.approve" | "platform.endpoints.approve" | "platform.providers.manage" | "platform.prices.manage" | "platform.guardrails.manage" | "platform.teams.manage" | "platform.budget_caps.manage" | "platform.people.manage" | "platform.team_admins.assign";
         /** PermissionMeaning */
         PermissionMeaning: {
             name: components["schemas"]["Permission"];
@@ -2612,6 +2780,114 @@ export interface components {
              * Format: date-time
              */
             at: string;
+        };
+        /** Policies */
+        Policies: {
+            /** Own */
+            own: components["schemas"]["Policy"][];
+            /** Companys */
+            companys: components["schemas"]["CompanyPolicy"][];
+        };
+        /** Policy */
+        Policy: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id: string;
+            /** Group Name */
+            group_name: string;
+            /** Kinds */
+            kinds: string[];
+            /**
+             * Covers
+             * @enum {string}
+             */
+            covers: "own" | "all" | "chosen";
+            /** Chosen Teams */
+            chosen_teams: string[];
+            /** Places */
+            places: ("question" | "answer" | "before_tool" | "after_tool" | "passage")[];
+            /** Is On */
+            is_on: boolean;
+            /** Only Watches */
+            only_watches: boolean;
+            /** Only For */
+            only_for: components["schemas"]["PolicyCondition"][];
+            /** Exceptions */
+            exceptions: components["schemas"]["PolicyCondition"][];
+            /** Message */
+            message: string;
+        };
+        /** PolicyCondition */
+        PolicyCondition: {
+            /**
+             * About
+             * @enum {string}
+             */
+            about: "application" | "environment" | "label" | "person" | "model" | "route";
+            /**
+             * Label
+             * @default
+             */
+            label: string | "";
+            /** Values */
+            values: string[];
+        };
+        /** PolicyForm */
+        PolicyForm: {
+            /** Name */
+            name: string;
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id: string;
+            /**
+             * Covers
+             * @default own
+             * @enum {string}
+             */
+            covers: "own" | "all" | "chosen";
+            /**
+             * Chosen Teams
+             * @default []
+             */
+            chosen_teams: string[];
+            /** Places */
+            places: ("question" | "answer" | "before_tool" | "after_tool" | "passage")[];
+            /**
+             * Is On
+             * @default true
+             */
+            is_on: boolean;
+            /**
+             * Only Watches
+             * @default false
+             */
+            only_watches: boolean;
+            /**
+             * Only For
+             * @default []
+             */
+            only_for: components["schemas"]["PolicyCondition"][];
+            /**
+             * Exceptions
+             * @default []
+             */
+            exceptions: components["schemas"]["PolicyCondition"][];
+            /**
+             * Message
+             * @default
+             */
+            message: string;
         };
         /** Price */
         Price: {
@@ -3003,7 +3279,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "provider" | "model" | "route";
+            kind: "provider" | "model" | "route" | "guardrail";
             /** Name */
             name: string;
             /** Box */
@@ -3270,6 +3546,7 @@ export type CapWish = components['schemas']['CapWish'];
 export type ChangeRequest = components['schemas']['ChangeRequest'];
 export type Check = components['schemas']['Check'];
 export type ChosenRole = components['schemas']['ChosenRole'];
+export type CompanyPolicy = components['schemas']['CompanyPolicy'];
 export type Condition = components['schemas']['Condition'];
 export type Created = components['schemas']['Created'];
 export type Decision = components['schemas']['Decision'];
@@ -3277,6 +3554,9 @@ export type DefaultRoute = components['schemas']['DefaultRoute'];
 export type Entry = components['schemas']['Entry'];
 export type Frame = components['schemas']['Frame'];
 export type Grant = components['schemas']['Grant'];
+export type GroupForm = components['schemas']['GroupForm'];
+export type GuardrailCheck = components['schemas']['GuardrailCheck'];
+export type GuardrailGroup = components['schemas']['GuardrailGroup'];
 export type Guardrails = components['schemas']['Guardrails'];
 export type HttpValidationError = components['schemas']['HTTPValidationError'];
 export type JsonValue = components['schemas']['JsonValue'];
@@ -3320,6 +3600,10 @@ export type Permission = components['schemas']['Permission'];
 export type PermissionMeaning = components['schemas']['PermissionMeaning'];
 export type Place = components['schemas']['Place'];
 export type Point = components['schemas']['Point'];
+export type Policies = components['schemas']['Policies'];
+export type Policy = components['schemas']['Policy'];
+export type PolicyCondition = components['schemas']['PolicyCondition'];
+export type PolicyForm = components['schemas']['PolicyForm'];
 export type Price = components['schemas']['Price'];
 export type ProviderAccount = components['schemas']['ProviderAccount'];
 export type RoleForm = components['schemas']['RoleForm'];
@@ -4586,6 +4870,266 @@ export interface operations {
                 "application/json": components["schemas"]["Guardrails"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_groups_api_teams__team_id__guardrail_groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuardrailGroup"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_group_api_teams__team_id__guardrail_groups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_group_api_teams__team_id__guardrail_groups__group_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_group_api_teams__team_id__guardrail_groups__group_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_policies_api_teams__team_id__policies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Policies"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_policy_api_teams__team_id__policies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_policy_api_teams__team_id__policies__policy_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                policy_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_policy_api_teams__team_id__policies__policy_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                policy_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

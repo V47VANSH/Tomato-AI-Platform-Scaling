@@ -50,9 +50,9 @@ export async function ask(
     });
     expect([401, 503]).not.toContain(answer.status);
   }).toPass({ timeout: 10_000 });
-  await answer!.text();
+  const text = await answer!.text();
   const { status, headers: given } = answer!;
-  return { status, id: given.get("x-request-id")!, servedBy: given.get("x-tomato-model") };
+  return { status, text, id: given.get("x-request-id")!, servedBy: given.get("x-tomato-model") };
 }
 
 /** A new account is known to the gateways within a second. */

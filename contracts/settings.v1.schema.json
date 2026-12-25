@@ -4,7 +4,7 @@
   "title": "Settings snapshot v1",
   "description": "Everything the gateway needs to know about providers, models, routes, teams, keys and people. The control plane prepares it, and each gateway holds the newest one in memory. What must not be used is left out: switched-off providers and models, disabled teams and people, revoked and expired keys.",
   "type": "object",
-  "required": ["v", "version", "providers", "models", "routes", "roles", "teams", "everyone", "access", "keys", "members", "pass_keys"],
+  "required": ["v", "version", "providers", "models", "routes", "roles", "teams", "guardrail_groups", "policies", "everyone", "access", "keys", "members", "pass_keys"],
   "additionalProperties": false,
   "properties": {
     "v": { "const": 1 },
@@ -140,6 +140,47 @@
         }
       }
     },
+    "guardrail_groups": {
+      "type": "array",
+      "description": "Lists of checks that some policy uses",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "checks"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "$ref": "#/$defs/name" },
+          "checks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/check" } }
+        }
+      }
+    },
+    "policies": {
+      "type": "array",
+      "description": "When a group runs, and for whom. Only those that are switched on. All that apply to a request must be content",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "group_id", "is_companys", "is_for_all", "team_ids", "places", "only_watches", "only_for", "except", "message"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "$ref": "#/$defs/name" },
+          "group_id": { "$ref": "#/$defs/id" },
+          "is_companys": { "type": "boolean", "description": "Made by the Platform team, for other teams too" },
+          "is_for_all": { "type": "boolean", "description": "For all teams" },
+          "team_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "description": "For these teams, if it is not for all" },
+          "places": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "enum": ["question", "answer", "before_tool", "after_tool", "passage"] },
+            "description": "before_tool: what a model wants to give to a tool. after_tool: what the tool gave back. passage: a text found in a knowledge base"
+          },
+          "only_watches": { "type": "boolean", "description": "It writes down what it finds, and changes nothing" },
+          "only_for": { "$ref": "#/$defs/conditions", "description": "All of these must hold, or the policy does not apply" },
+          "except": { "$ref": "#/$defs/conditions", "description": "If one of these holds, the policy does not apply" },
+          "message": { "type": "string", "description": "What a refused caller reads. Empty: the usual words" }
+        }
+      }
+    },
     "everyone": {
       "type": "array",
       "description": "What every caller may use, for good. It is not repeated in the lists below",
@@ -247,6 +288,33 @@
     "price": { "type": "integer", "minimum": 0, "description": "For a million tokens, in micro-rupees: ₹1 is 1,000,000" },
     "end": { "type": ["string", "null"], "format": "date-time", "description": "A gateway checks it for every request. Null: it does not end" },
     "data_level": { "enum": ["public", "internal", "confidential", "restricted"], "description": "How sensitive data is, the least first" },
+    "check": {
+      "type": "object",
+      "description": "One check. Which fields count depends on its kind",
+      "required": ["kind", "when_found", "if_it_fails", "values", "patterns", "longest"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["personal_data", "secrets", "words", "topics", "hidden_instructions", "sql", "code", "links", "length", "labels"] },
+        "when_found": { "enum": ["refuse", "hide", "note"], "description": "hide puts a sign in its place" },
+        "if_it_fails": { "enum": ["refuse", "pass"], "description": "What happens to a request that could not be checked" },
+        "values": { "type": "array", "items": { "type": "string" }, "description": "Topics, words, allowed websites, labels that must be there, or kinds of personal data" },
+        "patterns": { "type": "array", "items": { "type": "string" }, "description": "Regular expressions, only for words" },
+        "longest": { "type": "integer", "minimum": 0, "description": "Letters, only for the length" }
+      }
+    },
+    "conditions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["about", "values"],
+        "additionalProperties": false,
+        "properties": {
+          "about": { "enum": ["application", "environment", "label", "person", "model", "route"] },
+          "label": { "type": "string", "description": "Which label, if the condition is about one" },
+          "values": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Any of these is right. A person is named by their id" }
+        }
+      }
+    },
     "rules": {
       "type": "object",
       "description": "What a route says about one of its models. A field that is missing means: as usual",

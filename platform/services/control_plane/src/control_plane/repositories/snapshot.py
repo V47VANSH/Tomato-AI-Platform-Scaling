@@ -136,12 +136,38 @@ WHERE people.disabled_at IS NULL
 ORDER BY members.team_id, members.user_id
 """  # noqa: S608  both parts are written in our own files
 
+# Only what somebody uses. A company rule also counts for teams that come later.
+GUARDRAIL_GROUPS = """
+SELECT id, name, checks FROM control.guardrail_groups AS groups
+WHERE EXISTS (SELECT FROM control.policies WHERE is_on AND group_id = groups.id)
+ORDER BY id
+"""
+
+POLICIES = f"""
+WITH usable_teams AS ({TEAMS})
+SELECT * FROM (
+  SELECT id, name, group_id, covers <> 'own' AS is_companys, covers = 'all' AS is_for_all,
+    ARRAY(
+      SELECT usable_teams.id FROM usable_teams
+      WHERE (covers = 'own' AND usable_teams.id = policies.team_id)
+        OR (covers = 'chosen' AND usable_teams.id = ANY (chosen_teams))
+      ORDER BY 1
+    ) AS team_ids,
+    places, only_watches, only_for, exceptions AS except, message
+  FROM control.policies WHERE is_on
+) AS found
+WHERE is_for_all OR team_ids <> '{{}}'
+ORDER BY id
+"""  # noqa: S608  both parts are written in this file
+
 LISTS = {
     "providers": PROVIDERS,
     "models": USABLE_MODELS,
     "routes": ROUTES,
     "roles": ROLES,
     "teams": TEAMS,
+    "guardrail_groups": GUARDRAIL_GROUPS,
+    "policies": POLICIES,
     "keys": KEYS,
     "members": MEMBERS,
 }

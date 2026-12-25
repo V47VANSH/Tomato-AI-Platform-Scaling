@@ -33,7 +33,7 @@ STANDS_FOR = """
 SELECT id, CASE WHEN is_special THEN id ELSE first_value(id) OVER (PARTITION BY is_special, is_eval ORDER BY id) END
 FROM (
   SELECT id, is_eval, id IN (
-    SELECT team_id FROM control.things
+    SELECT team_id FROM control.things WHERE kind <> 'guardrail'
     UNION SELECT to_team_id FROM control.grants WHERE to_team_id IS NOT NULL
     UNION SELECT team_id FROM control.kept_things
     UNION SELECT team_id FROM control.applications WHERE is_limited

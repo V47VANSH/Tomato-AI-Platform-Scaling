@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"io"
 	"net/http"
 
@@ -49,6 +50,11 @@ func (exchange *exchange) beginStream() {
 // noteBreak is for an answer that ends too early. The status 200 has left long ago, so an event with this error is all that
 // we can still say.
 func (exchange *exchange) noteBreak(err error) *chat.Error {
+	if refusal, isRefused := errors.AsType[*chat.Error](err); isRefused { // by a policy, in the middle of the answer
+		exchange.failure = refusal.Code
+		exchange.note("broke_off", refusal.Code)
+		return refusal
+	}
 	exchange.failure = nameBreak(err)
 	exchange.note("broke_off", err.Error())
 	return chat.Unavailable("The provider broke off in the middle of the answer.", 0)

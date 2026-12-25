@@ -3,9 +3,9 @@
 Takes a request through its steps. This is where all other parts meet.
 
 ```
-inspect  ->  choose the models  ->  reserve the money  ->  ask the models  ->  check and restore  ->  the answer leaves  ->  settle
-topic,       routing                limits, journal        see below            schema, repair,                               limits, journal
-personal data                                                                   personal data
+inspect  ->  choose the models  ->  policies  ->  reserve the money  ->  ask the models  ->  check and restore  ->  the answer leaves  ->  settle
+topic,       routing                question      limits, journal        see below            schema, repair,                               limits, journal
+personal data                                                                                 policies, personal data
 
 ask the models:  for each, in order:  may it be asked?  ->  ask it  ->  learn from the result
                                       no: the next one      failed: again, the next one, or give up
@@ -15,6 +15,7 @@ ask the models:  for each, in order:  may it be asked?  ->  ask it  ->  learn fr
 |---|---|
 | `pipeline.go` | `Ask`: the steps above. **Start here** |
 | `inspect.go` | What must not leave: blocked topics, and personal data |
+| `policies.go` | Runs the checks of the policies on question, answer and tools ([decision](../../../docs/decisions/0050-guardrail-groups-and-policies-v1.md)) |
 | `choose.go` | What the name in a request means, and which models follow from it |
 | `rules.go` | What a route says about one of its models: settings, headers, tries ([decision](../../../docs/decisions/0046-rules-of-routes-v1.md)) |
 | `explain.go` | Says which models a request would go to and why, without asking one ([decision](../../../docs/decisions/0048-explain-v1.md)) |

@@ -1,5 +1,5 @@
-// Package pipeline takes a request through its steps: apply the team's guardrails, choose the models, check the limits, ask
-// the models one after the other until one answers, and settle what it cost.
+// Package pipeline takes a request through its steps: hide personal data, choose the models, apply the policies, check the
+// limits, ask the models one after the other until one answers, and settle what it cost.
 //
 // It knows nothing about HTTP. internal/api turns a call from outside into a Question, and the Answer into bytes.
 package pipeline
@@ -97,6 +97,7 @@ type Answer struct {
 	bill     *bill                 // nil until the request is admitted
 	choice   choice                // that answered
 	remember func(context.Context) // which model answered this conversation
+	guard    *guard                // nil until the models are chosen
 	story    story                 // for the trace
 }
 
@@ -164,6 +165,9 @@ func (pipeline *Pipeline) answer(ctx context.Context, question Question, answer 
 	if problem != nil {
 		return problem
 	}
+	if problem := pipeline.applyPolicies(&question, &request, choices, answer); problem != nil {
+		return problem
+	}
 	if problem := pipeline.openBill(ctx, question, choices[0], answer); problem != nil {
 		return problem
 	}
@@ -171,7 +175,8 @@ func (pipeline *Pipeline) answer(ctx context.Context, question Question, answer 
 		return problem
 	}
 	if answer.Stream != nil {
-		answer.Stream = guardrails.RestoreStream(answer.Stream, request.hidden)
+		guarded := answer.guard.guardStream(answer.story.stream, answer.Model.Name)
+		answer.Stream = guardrails.RestoreStream(guarded, request.hidden)
 		return nil
 	}
 
@@ -180,7 +185,10 @@ func (pipeline *Pipeline) answer(ctx context.Context, question Question, answer 
 			return problem
 		}
 	}
-	whole := *answer.Whole
+	whole, problem := answer.guard.guardAnswer(*answer.Whole, answer.Model.Name)
+	if problem != nil {
+		return problem
+	}
 	if question.Request.Task != chat.Embedding { // which has thousands of numbers and no text
 		whole = request.hidden.RestoreAnswer(whole)
 	}

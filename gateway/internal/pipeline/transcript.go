@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"tomato-ai-platform/gateway/internal/chat"
+	"tomato-ai-platform/gateway/internal/guardrails"
 	"tomato-ai-platform/gateway/internal/tasks"
 )
 
@@ -35,6 +36,7 @@ func describeQuestion(request chat.Request) jsontext.Value {
 	case request.Task != "":
 		request.Messages = tasks.Messages(request)
 	}
+	request = guardrails.WithoutSecrets(request) // before it is cut, because half a key looks like nothing
 	if request.MaxCompletionTokens != nil {
 		shown.MaxTokens = request.MaxCompletionTokens
 	}
@@ -94,7 +96,7 @@ func (said *said) write(into *strings.Builder, text string) {
 	into.WriteString(text)
 }
 
-// describe returns the answer as a trace shows it. hide removes the personal data: also a model can say a phone number that
+// describe returns the answer as a trace shows it. hide removes personal data and secrets: also a model can say a phone number that
 // nobody has asked about.
 func (said *said) describe(hide func(string) string) jsontext.Value {
 	text, calls := said.text.String(), said.calls.String()

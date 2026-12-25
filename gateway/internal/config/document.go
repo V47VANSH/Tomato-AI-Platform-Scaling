@@ -20,11 +20,15 @@ type Document struct {
 	Routes    []RouteDocument    `json:"routes"`
 	Roles     []RoleDocument     `json:"roles"`
 	Teams     []TeamDocument     `json:"teams"`
-	Everyone  []NameDocument     `json:"everyone"` // what every caller may use
-	Access    []AccessDocument   `json:"access"`
-	Keys      []KeyDocument      `json:"keys"`
-	Members   []MemberDocument   `json:"members"`
-	PassKeys  []PassKeyDocument  `json:"pass_keys"`
+
+	GuardrailGroups []GuardrailGroupDocument `json:"guardrail_groups"`
+	Policies        []PolicyDocument         `json:"policies"` // only those that are switched on
+
+	Everyone []NameDocument    `json:"everyone"` // what every caller may use
+	Access   []AccessDocument  `json:"access"`
+	Keys     []KeyDocument     `json:"keys"`
+	Members  []MemberDocument  `json:"members"`
+	PassKeys []PassKeyDocument `json:"pass_keys"`
 }
 
 type ProviderDocument struct {
@@ -96,7 +100,7 @@ type ModelSettings struct {
 }
 
 type ConditionDocument struct {
-	About  string   `json:"about"` // "application", "environment" or "label"
+	About  string   `json:"about"` // "application", "environment" or "label". For policies also "person", "model" and "route"
 	Label  string   `json:"label"`
 	Values []string `json:"values"`
 }
@@ -121,6 +125,38 @@ type BudgetDocument struct {
 	Period      string `json:"period"`
 	MicroRupees *int64 `json:"limit_micro_inr"` // nil: money is not limited. 0: nothing may be spent
 	Tokens      *int64 `json:"limit_tokens"`    // the same for tokens
+}
+
+// GuardrailGroupDocument is a list of checks under one name.
+type GuardrailGroupDocument struct {
+	ID     string          `json:"id"`
+	Name   string          `json:"name"`
+	Checks []CheckDocument `json:"checks"`
+}
+
+// CheckDocument is one check. Which fields count depends on its kind.
+type CheckDocument struct {
+	Kind      string   `json:"kind"`
+	WhenFound string   `json:"when_found"`  // "refuse", "hide" or "note"
+	IfItFails string   `json:"if_it_fails"` // "refuse" or "pass"
+	List      []string `json:"values"`
+	Patterns  []string `json:"patterns"`
+	Longest   int      `json:"longest"`
+}
+
+// PolicyDocument says when a group runs, and for whom.
+type PolicyDocument struct {
+	ID          string              `json:"id"`
+	Name        string              `json:"name"`
+	GroupID     string              `json:"group_id"`
+	IsCompanys  bool                `json:"is_companys"`
+	IsForAll    bool                `json:"is_for_all"` // all teams, also those that come later
+	TeamIDs     []string            `json:"team_ids"`   // if it is not for all
+	Places      []string            `json:"places"`     // "question", "answer", "before_tool", "after_tool" or "passage"
+	OnlyWatches bool                `json:"only_watches"`
+	OnlyFor     []ConditionDocument `json:"only_for"`
+	Except      []ConditionDocument `json:"except"`
+	Message     string              `json:"message"`
 }
 
 // NameDocument says what a name in a request means.

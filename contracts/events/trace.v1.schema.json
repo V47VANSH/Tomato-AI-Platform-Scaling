@@ -284,12 +284,38 @@
               "aadhaar",
               "pan",
               "blocked_topic",
-              "schema_repair"
+              "schema_repair",
+              "personal_data",
+              "secrets",
+              "words",
+              "topics",
+              "hidden_instructions",
+              "sql",
+              "code",
+              "links",
+              "length",
+              "labels"
             ]
           },
           "count": {
             "type": "integer",
             "minimum": 1
+          },
+          "policy_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "This and the next ones only if a policy of the company or of the team was the reason"
+          },
+          "policy": {
+            "type": "string",
+            "description": "Its name at that time"
+          },
+          "place": {
+            "enum": ["question", "answer", "before_tool", "after_tool", "passage"]
+          },
+          "action": {
+            "enum": ["refused", "hidden", "noted", "failed"],
+            "description": "failed: the check could not work, and the request went on without it"
           }
         }
       }

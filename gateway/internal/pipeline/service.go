@@ -16,10 +16,10 @@ import (
 // inspectCall looks for personal data. A service gets the call as it is, so what we find does not go away: it makes the call
 // more sensitive, and then only a service that may get such data is asked.
 func inspectCall(request chat.Request, team *config.Team) (inspected, Findings, *chat.Error) {
-	original := request.Call
+	written, original := request, request.Call
 	clean, hidden, isReadable := guardrails.HideInCall(*original)
 	request.Call = &clean
-	result, findings := inspected{request: request, hidden: hidden, call: original}, Findings{PersonalData: hidden.Counts()}
+	result, findings := inspected{original: written, request: request, hidden: hidden, call: original}, Findings{PersonalData: hidden.Counts()}
 	if !hidden.IsEmpty() || !isReadable {
 		result.level = config.Confidential
 	}
