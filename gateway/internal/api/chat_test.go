@@ -190,6 +190,34 @@ func TestAFullGateway(t *testing.T) {
 	}
 }
 
+func TestLiveRequestsGoBeforeEvaluations(t *testing.T) {
+	world := newWorld(t)
+	world.restart(Limits{Requests: 7, RequestsPerTeam: 9, BodyBytes: 1 << 20}) // so there is one place for evaluations
+	evaluation := "Bearer " + passForAnEvaluation()
+	arrived, goOn, done := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	world.one.first = func(context.Context) error {
+		close(arrived)
+		<-goOn
+		return nil
+	}
+	go func() {
+		defer close(done)
+		world.ask(question, "Authorization", evaluation)
+	}()
+	<-arrived
+	world.one.first = nil
+	expectError(t, world.ask(question, "Authorization", evaluation), 503, "service_unavailable", "Live requests go first")
+	if response := world.ask(question); response.Code != http.StatusOK {
+		t.Errorf("a live request got %d", response.Code)
+	}
+	close(goOn)
+	<-done
+	response := world.ask(question, "Authorization", evaluation)
+	if response.Code != http.StatusOK || response.Header().Get("X-Tomato-Cost-Micro-Inr") == "" {
+		t.Errorf("the next evaluation got %d with %v", response.Code, response.Header())
+	}
+}
+
 // Someone who does not say how long the body is counts with the most, so nobody can get around the limit.
 func TestABodyOfUnknownLengthCountsWithTheMost(t *testing.T) {
 	for _, testCase := range []struct {

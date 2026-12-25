@@ -69,6 +69,9 @@ class Settings(BaseSettings):
     # agent runs, and everything else works.
     agent_runtime_token: SecretStr = Field(default=SecretStr(""), validation_alias="TOMATO_AGENT_RUNTIME_TOKEN")
 
+    # What the eval runner proves itself with. Without one, comparisons wait for ever, and everything else works.
+    eval_runner_token: SecretStr = Field(default=SecretStr(""), validation_alias="TOMATO_EVAL_RUNNER_TOKEN")
+
     # The gateway for tools, which looks at tool servers for us. The same token as above opens it.
     tool_gateway_address: str = Field(default="http://127.0.0.1:8100", validation_alias="TOMATO_TOOL_GATEWAY")
 

@@ -26,6 +26,7 @@ var passForm = regexp.MustCompile(`^eyJ[A-Za-z0-9_-]{10,200}\.eyJ[A-Za-z0-9_-]{1
 type pass struct {
 	person, team string
 	agent        string // that works for this person, or for nobody in particular. Empty: the person is asking themselves
+	isEvaluation bool   // a comparison that this person has started
 	ends         time.Time
 	keyID        string // who checks the signature
 	content      []byte // what was signed
@@ -60,7 +61,7 @@ func findMember(ctx context.Context, known Known, pass pass) (Caller, *chat.Erro
 	if person == nil {
 		return Caller{}, chat.PermissionDenied("You are no longer a member of this team, or the team was disabled.")
 	}
-	return Caller{Key: person, Settings: settings}, nil
+	return Caller{Key: person, Settings: settings, IsEvaluation: pass.isEvaluation}, nil
 }
 
 // findAgent finds an agent that we run, and the person for whom it works. Whoever has left their team is not served any more.
@@ -93,6 +94,7 @@ func readPass(text string) (found pass, isReadable bool) {
 		Person string `json:"sub"`
 		Team   string `json:"team"`
 		Agent  string `json:"agent"`
+		For    string `json:"for"`
 		Ends   int64  `json:"exp"` // seconds since 1970
 	}
 	parts := strings.Split(text, ".")
@@ -105,7 +107,7 @@ func readPass(text string) (found pass, isReadable bool) {
 		return pass{}, false
 	}
 	return pass{
-		person: claims.Person, team: claims.Team, agent: claims.Agent, ends: time.Unix(claims.Ends, 0),
+		person: claims.Person, team: claims.Team, agent: claims.Agent, isEvaluation: claims.For == "evaluation", ends: time.Unix(claims.Ends, 0),
 		keyID: header.KeyID, content: []byte(parts[0] + "." + parts[1]), signature: signature,
 	}, true
 }

@@ -66,7 +66,7 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | 5433, 6380 | Our Postgres and Redis. The usual 5432 and 6379 are left free for other software |
 | 8090, 8091 | The proxy in front of the gateways, ingester health |
 | 8092, 8093 | Each gateway alone, for tests only |
-| 8000, 8100, 8200, 8300 | Control plane, MCP gateway, agent runtime, embedder |
+| 8000, 8100, 8200, 8300, 8400 | Control plane, MCP gateway, agent runtime, embedder, eval runner |
 | 8001 | Control plane, internal: for our own services and monitoring, never published |
 | 8900, 8901, 3000 | Mock provider, pretend login service, console |
 

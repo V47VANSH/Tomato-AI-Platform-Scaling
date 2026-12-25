@@ -14,7 +14,7 @@ One `uv` workspace. Each service is its own package; shared database models live
 
 Layers inside each package: [architecture](../docs/architecture-v4.md#python-and-console-structure).
 
-**Built so far:** [common](packages/common/README.md), the [control plane](services/control_plane/README.md), the [embedder](services/embedder/README.md), the [agent runtime](services/agent_runtime/README.md), and the pretend [login service](services/mock_login/README.md). Read them in that order.
+**Built so far:** [common](packages/common/README.md), the [control plane](services/control_plane/README.md), the [embedder](services/embedder/README.md), the [agent runtime](services/agent_runtime/README.md), the [eval runner](services/eval_runner/README.md), and the pretend [login service](services/mock_login/README.md). Read them in that order.
 
 ## Rules for the code here
 

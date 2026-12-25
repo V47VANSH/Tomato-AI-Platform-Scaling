@@ -79,6 +79,7 @@ func TestWhoIsNeverAnsweredFromTheCache(t *testing.T) {
 			"the caller says no":     func(_ *world, question *Question) { question.SkipsCache = true },
 			"a request for chaos":    func(_ *world, question *Question) { question.FailingProvider = "p-c" },
 			"an agent":               func(_ *world, question *Question) { question.Caller.Key.OwnerKind = config.OwnedByAgent },
+			"an evaluation":          func(_ *world, question *Question) { question.Caller.IsEvaluation = true },
 			"a personal route":       func(_ *world, question *Question) { question.Caller.Key.Team.DefaultRoute.IsPersonal = true },
 			"personal data":          func(_ *world, question *Question) { *question = question.says("Who has the number +91 98765 43210?") },
 			"a secret": func(_ *world, question *Question) {

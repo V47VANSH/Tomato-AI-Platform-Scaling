@@ -59,6 +59,8 @@ async def serve(settings: Settings) -> None:
     tokens = {"gateway": settings.gateway_token.get_secret_value()}
     if agent_runtime_token := settings.agent_runtime_token.get_secret_value():
         tokens["agent_runtime"] = agent_runtime_token  # an empty one would let everybody in
+    if eval_runner_token := settings.eval_runner_token.get_secret_value():
+        tokens["eval_runner"] = eval_runner_token
     access = ServiceAccess(tokens)
     login_connection = connect_login_service(settings.login_address)
     channels = connect_channels(look_up, allows_private=settings.allow_private_urls)

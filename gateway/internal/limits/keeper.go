@@ -209,8 +209,8 @@ func (keeper *Keeper) putBack(settlements []settlement) {
 
 // remember takes note of budgets with nothing left. Such a team stays refused when Redis goes away.
 func (keeper *Keeper) remember(ask Ask, refusal *Refusal) {
-	if refusal != nil && refusal.Reason == TooManyRequests {
-		return // it says nothing about money
+	if refusal != nil && (refusal.Reason == TooManyRequests || ask.CanWait) {
+		return // it says nothing about money, or only that the part for evaluations is used up
 	}
 	now := keeper.redis.now()
 	keeper.lock.Lock()

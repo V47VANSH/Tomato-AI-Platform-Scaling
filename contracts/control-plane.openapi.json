@@ -11218,6 +11218,566 @@
         }
       }
     },
+    "/api/teams/{team_id}/datasets": {
+      "get": {
+        "tags": [
+          "evaluations"
+        ],
+        "summary": "List Datasets",
+        "operationId": "list_datasets_api_teams__team_id__datasets_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Dataset"
+                  },
+                  "title": "Response List Datasets Api Teams  Team Id  Datasets Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "evaluations"
+        ],
+        "summary": "Add Dataset",
+        "operationId": "add_dataset_api_teams__team_id__datasets_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasetForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/datasets/{dataset_id}": {
+      "get": {
+        "tags": [
+          "evaluations"
+        ],
+        "summary": "Show Dataset",
+        "operationId": "show_dataset_api_teams__team_id__datasets__dataset_id__get",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetInside"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "evaluations"
+        ],
+        "summary": "Change Dataset",
+        "operationId": "change_dataset_api_teams__team_id__datasets__dataset_id__put",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasetForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "evaluations"
+        ],
+        "summary": "Remove Dataset",
+        "operationId": "remove_dataset_api_teams__team_id__datasets__dataset_id__delete",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/datasets/{dataset_id}/items": {
+      "post": {
+        "tags": [
+          "evaluations"
+        ],
+        "summary": "Add Dataset Items",
+        "operationId": "add_dataset_items_api_teams__team_id__datasets__dataset_id__items_post",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDatasetItems"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/datasets/{dataset_id}/items/{item_id}": {
+      "delete": {
+        "tags": [
+          "evaluations"
+        ],
+        "summary": "Remove Dataset Item",
+        "operationId": "remove_dataset_item_api_teams__team_id__datasets__dataset_id__items__item_id__delete",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/evaluations": {
+      "get": {
+        "tags": [
+          "evaluations"
+        ],
+        "summary": "List Evaluations",
+        "description": "The last hundred, the newest first.",
+        "operationId": "list_evaluations_api_teams__team_id__evaluations_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Evaluation"
+                  },
+                  "title": "Response List Evaluations Api Teams  Team Id  Evaluations Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "evaluations"
+        ],
+        "summary": "Start Evaluation",
+        "description": "The results come later: read it again until it is done.",
+        "operationId": "start_evaluation_api_teams__team_id__evaluations_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewEvaluation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/evaluations/{run_id}": {
+      "get": {
+        "tags": [
+          "evaluations"
+        ],
+        "summary": "Show Evaluation",
+        "operationId": "show_evaluation_api_teams__team_id__evaluations__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationInside"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/evaluations/{run_id}/stop": {
+      "post": {
+        "tags": [
+          "evaluations"
+        ],
+        "summary": "Stop Evaluation",
+        "operationId": "stop_evaluation_api_teams__team_id__evaluations__run_id__stop_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/teams/{team_id}/settings-file": {
       "get": {
         "tags": [
@@ -13786,6 +14346,143 @@
         ],
         "title": "DatabaseHealth"
       },
+      "Dataset": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "items": {
+            "type": "integer",
+            "title": "Items"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "items",
+          "created_by",
+          "created_at"
+        ],
+        "title": "Dataset"
+      },
+      "DatasetForm": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Description",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "DatasetForm"
+      },
+      "DatasetInside": {
+        "properties": {
+          "dataset": {
+            "$ref": "#/components/schemas/Dataset"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dataset",
+          "items"
+        ],
+        "title": "DatasetInside"
+      },
+      "DatasetItem": {
+        "properties": {
+          "variables": {
+            "patternProperties": {
+              "^[A-Za-z][A-Za-z0-9_]{0,59}$": {
+                "type": "string",
+                "maxLength": 20000
+              }
+            },
+            "type": "object",
+            "maxProperties": 100,
+            "title": "Variables",
+            "default": {}
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Message",
+            "default": ""
+          },
+          "expected": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Expected"
+          },
+          "scorer": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "json_fields",
+              "judge"
+            ],
+            "title": "Scorer",
+            "default": "exact"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expected",
+          "id"
+        ],
+        "title": "DatasetItem"
+      },
       "Decision": {
         "properties": {
           "is_approved": {
@@ -14139,6 +14836,369 @@
         ],
         "title": "Entry",
         "description": "Who did what, and what it was before."
+      },
+      "EvaluatedAnswer": {
+        "properties": {
+          "variant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Variant Id"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "cost_micro_inr": {
+            "type": "integer",
+            "title": "Cost Micro Inr"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "variant_id",
+          "answer",
+          "score",
+          "reason",
+          "error",
+          "latency_ms",
+          "cost_micro_inr",
+          "request_id"
+        ],
+        "title": "EvaluatedAnswer"
+      },
+      "EvaluatedItem": {
+        "properties": {
+          "variables": {
+            "patternProperties": {
+              "^[A-Za-z][A-Za-z0-9_]{0,59}$": {
+                "type": "string",
+                "maxLength": 20000
+              }
+            },
+            "type": "object",
+            "maxProperties": 100,
+            "title": "Variables",
+            "default": {}
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Message",
+            "default": ""
+          },
+          "expected": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Expected"
+          },
+          "scorer": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "json_fields",
+              "judge"
+            ],
+            "title": "Scorer",
+            "default": "exact"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluatedAnswer"
+            },
+            "type": "array",
+            "title": "Answers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expected",
+          "id",
+          "answers"
+        ],
+        "title": "EvaluatedItem"
+      },
+      "EvaluatedVariant": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "prompt_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Prompt Id"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt"
+          },
+          "version_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Version Id"
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "right": {
+            "type": "integer",
+            "title": "Right"
+          },
+          "accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "usual_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usual Ms"
+          },
+          "slow_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slow Ms"
+          },
+          "cost_micro_inr": {
+            "type": "integer",
+            "title": "Cost Micro Inr"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "prompt_id",
+          "prompt",
+          "version_id",
+          "number",
+          "model",
+          "done",
+          "right",
+          "accuracy",
+          "failed",
+          "usual_ms",
+          "slow_ms",
+          "cost_micro_inr"
+        ],
+        "title": "EvaluatedVariant",
+        "description": "One version of a prompt with one model."
+      },
+      "Evaluation": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "dataset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dataset Id"
+          },
+          "dataset": {
+            "type": "string",
+            "title": "Dataset"
+          },
+          "prompts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Prompts"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed",
+              "stopped"
+            ],
+            "title": "Status"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem"
+          },
+          "judge_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Judge Model"
+          },
+          "requested_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "expected": {
+            "type": "integer",
+            "title": "Expected"
+          },
+          "judge_cost_micro_inr": {
+            "type": "integer",
+            "title": "Judge Cost Micro Inr"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "dataset_id",
+          "dataset",
+          "prompts",
+          "status",
+          "problem",
+          "judge_model",
+          "requested_by",
+          "created_at",
+          "finished_at",
+          "done",
+          "expected",
+          "judge_cost_micro_inr"
+        ],
+        "title": "Evaluation",
+        "description": "One comparison."
+      },
+      "EvaluationInside": {
+        "properties": {
+          "evaluation": {
+            "$ref": "#/components/schemas/Evaluation"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluatedVariant"
+            },
+            "type": "array",
+            "title": "Variants"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluatedItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "evaluation",
+          "variants",
+          "items"
+        ],
+        "title": "EvaluationInside"
       },
       "FalseAlarms": {
         "properties": {
@@ -16887,6 +17947,67 @@
         ],
         "title": "NewDataLevel"
       },
+      "NewDatasetItem": {
+        "properties": {
+          "variables": {
+            "patternProperties": {
+              "^[A-Za-z][A-Za-z0-9_]{0,59}$": {
+                "type": "string",
+                "maxLength": 20000
+              }
+            },
+            "type": "object",
+            "maxProperties": 100,
+            "title": "Variables",
+            "default": {}
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Message",
+            "default": ""
+          },
+          "expected": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Expected"
+          },
+          "scorer": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "json_fields",
+              "judge"
+            ],
+            "title": "Scorer",
+            "default": "exact"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expected"
+        ],
+        "title": "NewDatasetItem"
+      },
+      "NewDatasetItems": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NewDatasetItem"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "NewDatasetItems"
+      },
       "NewDocument": {
         "properties": {
           "document": {
@@ -17027,6 +18148,56 @@
         ],
         "title": "NewEndpoint",
         "description": "A provider account, with those of its models that nobody has approved yet."
+      },
+      "NewEvaluation": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dataset Id"
+          },
+          "version_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Version Ids"
+          },
+          "models": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Models"
+          },
+          "judge_model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Judge Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "version_ids",
+          "models"
+        ],
+        "title": "NewEvaluation"
       },
       "NewGrant": {
         "properties": {

@@ -24,6 +24,7 @@ const PARTS: Record<string, { name: string; without: string }> = {
   "tool-gateway": { name: "Gateway for tools", without: "No tool can be used. Models answer" },
   ingester: { name: "Ingester", without: "Costs and traces arrive later. None is lost" },
   "agent-runtime": { name: "Agents and knowledge", without: "No agent runs, and nobody can search in knowledge" },
+  "eval-runner": { name: "Evaluations", without: "Comparisons wait. Everything else works" },
   embedder: { name: "Small model for search", without: "New documents wait, and nobody can search in knowledge" },
 };
 

@@ -1,6 +1,7 @@
 """The pass: for five minutes it proves who somebody is and in which team, so the playground needs no API key.
 
-Our agent runtime gets one too. It names the agent and, if there is one, the person for whom the agent works.
+Our agent runtime gets one too. It names the agent and, if there is one, the person for whom the agent works. So
+does our eval runner, for the person who has started a comparison.
 
 It does not say what they may do. The gateway knows that itself, so a lost role counts at once (docs/decisions/0025). It
 checks a pass in gateway/internal/auth/pass.go, and both are tested with contracts/pass.v1.example.json.
@@ -50,6 +51,10 @@ class PassKeys:
         if person_id is None:
             return self._sign({"agent": str(agent_id)}, now)
         return self._sign({"sub": str(person_id), "team": str(team_id), "agent": str(agent_id)}, now)
+
+    def issue_for_evaluation(self, person_id: UUID, team_id: UUID, now: datetime) -> str:
+        """Everything counts as asked by this person. The gateway lets live requests go first."""
+        return self._sign({"sub": str(person_id), "team": str(team_id), "for": "evaluation"}, now)
 
     def _sign(self, who: dict[str, str], now: datetime) -> str:
         claims = {**who, "iat": now, "exp": now + LASTS}

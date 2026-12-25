@@ -45,7 +45,7 @@ strict_markers = true
 
 [tool.coverage.run]
 branch = true # both ways out of every "if", not only the lines
-source_pkgs = ["tomato_common", "control_plane", "agent_runtime", "embedder"]
+source_pkgs = ["tomato_common", "control_plane", "agent_runtime", "eval_runner", "embedder"]
 patch = ["subprocess"] # also count what runs in the processes that tests start
 
 [tool.coverage.report]

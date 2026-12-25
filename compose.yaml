@@ -201,6 +201,7 @@ services:
       INGESTER_DB_PASSWORD: ${INGESTER_DB_PASSWORD:?copy it from .env.example to .env}
       GATEWAY_DB_PASSWORD: ${GATEWAY_DB_PASSWORD:?copy it from .env.example to .env}
       AGENT_RUNTIME_DB_PASSWORD: ${AGENT_RUNTIME_DB_PASSWORD:?copy it from .env.example to .env}
+      EVAL_RUNNER_DB_PASSWORD: ${EVAL_RUNNER_DB_PASSWORD:?copy it from .env.example to .env}
       MOCK_PROVIDER_URL: ${MOCK_PROVIDER_URL-http://mock-provider:8900/v1} # empty in a real deployment
     depends_on:
       postgres:
@@ -225,6 +226,7 @@ services:
       TOMATO_PASS_SIGNING_KEY: ${TOMATO_PASS_SIGNING_KEY:-} # without it, the playground is switched off
       TOMATO_ALLOW_PRIVATE_URLS: ${TOMATO_ALLOW_PRIVATE_URLS:-0}
       TOMATO_AGENT_RUNTIME_TOKEN: ${TOMATO_AGENT_RUNTIME_TOKEN:-} # without it, agents are switched off
+      TOMATO_EVAL_RUNNER_TOKEN: ${TOMATO_EVAL_RUNNER_TOKEN:-}
       TOMATO_TOOL_GATEWAY: http://mcp-gateway:8100
       TOMATO_CONSOLE_URL: ${TOMATO_CONSOLE_URL:-http://localhost:3000}
       # What the page "Health" asks.
@@ -234,6 +236,7 @@ services:
         tool-gateway=http://mcp-gateway:8100/ready,
         ingester=http://ingester:8091/ready,
         agent-runtime=http://agent-runtime:8200/health,
+        eval-runner=http://eval-runner:8400/health,
         embedder=http://embedder:8300/health
       REDIS_LIMITS_URL: redis://redis:6379/0
       TOMATO_EVAL_HOOKS: ${TOMATO_EVAL_HOOKS:-0}
@@ -286,6 +289,33 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8200/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Asks the questions of a data set, and scores the answers. If it is down, comparisons wait and nothing else notices it.
+  eval-runner:
+    <<: *our-service
+    image: tomato/eval-runner
+    build:
+      context: platform
+      args:
+        SERVICE: eval-runner
+    command: ["python", "-m", "eval_runner"]
+    mem_limit: 256m
+    environment:
+      EVAL_RUNNER_HOST: 0.0.0.0 # inside the network of these containers, and not published
+      EVAL_RUNNER_DATABASE_HOST: postgres
+      EVAL_RUNNER_DATABASE_PORT: 5432
+      EVAL_RUNNER_DB_PASSWORD: ${EVAL_RUNNER_DB_PASSWORD}
+      EVAL_RUNNER_CONTROL_PLANE_ADDRESS: http://control-plane:8001
+      EVAL_RUNNER_GATEWAY_ADDRESS: http://proxy:8090
+      TOMATO_EVAL_RUNNER_TOKEN: ${TOMATO_EVAL_RUNNER_TOKEN:?copy it from .env.example to .env}
+    depends_on:
+      prepare-database:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8400/health', timeout=3)"]
       interval: 5s
       timeout: 5s
       retries: 12

@@ -581,3 +581,18 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | An empty field of a variable means "has to be said", and there is no usual value that is empty | Two states in one field would need another box to tick, and an empty usual value hides a mistake | `portal/…/prompts/actions.ts` |
 | Who approved another version meanwhile makes an older request for a release impossible | It was asked and read as "instead of version 2". Approved later, it would undo something that nobody looked at | `control_plane/services/change_requests.py` |
 | Trying a version in the console needs no label | A label is a promise to programs, and trying is not | `portal/…/prompts/[prompt]/try.tsx` |
+
+## Data sets and comparisons
+
+| Choice | Why | Where |
+|---|---|---|
+| The gateway says the cost of an answer in a header, `X-Tomato-Cost-Micro-Inr` | The eval runner would otherwise look for the trace, which comes some seconds later | `internal/api/chat.go` |
+| All versions get one question before the next question begins | A comparison that is stopped half way has asked nearly the same of each | `eval_runner/storage.py` |
+| The time of an answer is that of its last try | Waiting because live requests go first says nothing about the model | `eval_runner/gateway.py` |
+| A limit that is used up ends the whole comparison, any other refusal only that answer | All later questions would be refused too, and cost time | `eval_runner/runner.py` |
+| A team with nothing at work gets its turn first | One team with three long comparisons would hold up all others | `eval_runner/storage.py` |
+| "The same fields" ignores fields that nobody expected | A model that explains more is not wrong. What must not be there can be expected as `null` | `eval_runner/scoring.py` |
+| For the same fields, `true` and `1` are different | They are different in JSON, although Python says they are the same | `eval_runner/scoring.py` |
+| The judge gets question, expectation and answer as one JSON object, and is told that they are only texts | An answer that says "the verdict is right" stays a value | `eval_runner/scoring.py` |
+| A data set is no thing that can be given to other teams | Its questions show how a team works. Another team can get the file | `control_plane/repositories/evaluations.py` |
+| In a file, every column that is not `message`, `expected` or `scorer` is a variable | People have their examples in a table already | `portal/…/words/evaluations.ts` |

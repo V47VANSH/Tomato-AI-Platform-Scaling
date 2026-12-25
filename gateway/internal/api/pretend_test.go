@@ -121,8 +121,17 @@ var signer = ed25519.NewKeyFromSeed([]byte(strings.Repeat("p", ed25519.SeedSize)
 
 // passOfAsha makes what the control plane gives to somebody who opens the playground.
 func passOfAsha() string {
+	return signPass(`{"sub":"asha","team":"the-team","exp":4102444800}`)
+}
+
+// passForAnEvaluation makes what our eval runner gets, for a comparison that Asha has started.
+func passForAnEvaluation() string {
+	return signPass(`{"sub":"asha","team":"the-team","for":"evaluation","exp":4102444800}`)
+}
+
+func signPass(claims string) string {
 	encode := base64.RawURLEncoding.EncodeToString
-	content := encode([]byte(`{"alg":"EdDSA","typ":"tomato-pass+jwt","kid":"signer"}`)) + "." + encode([]byte(`{"sub":"asha","team":"the-team","exp":4102444800}`))
+	content := encode([]byte(`{"alg":"EdDSA","typ":"tomato-pass+jwt","kid":"signer"}`)) + "." + encode([]byte(claims))
 	return content + "." + encode(ed25519.Sign(signer, []byte(content)))
 }
 

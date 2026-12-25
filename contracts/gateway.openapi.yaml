@@ -38,6 +38,9 @@ paths:
             X-Tomato-Model: { schema: { type: string } }
             X-Tomato-Fallback-Count: { schema: { type: integer } }
             X-Tomato-Cache: { schema: { type: string, enum: [hit, miss, bypass] } }
+            X-Tomato-Cost-Micro-Inr:
+              schema: { type: integer }
+              description: What the team pays for this answer, in millionths of a rupee. Absent for a stream
             Server-Timing: { schema: { type: string }, description: Gateway and provider time in milliseconds }
             X-RateLimit-Limit-Requests: { schema: { type: integer }, description: Absent when the key has no limit }
             X-RateLimit-Remaining-Requests: { schema: { type: integer } }

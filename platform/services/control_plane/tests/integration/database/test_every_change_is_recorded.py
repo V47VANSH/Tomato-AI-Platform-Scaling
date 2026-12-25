@@ -390,6 +390,33 @@ def saved_prompts(story: Story, database: Database, asha: Person, team: str) -> 
     story.do(asha, f"DELETE {one}", None, "prompt.removed", **ids)
 
 
+def evaluations(story: Story, database: Database, asha: Person, team: str) -> None:
+    ids = {"team": team}
+    sets, runs = f"{TEAM}/datasets", f"{TEAM}/evaluations"
+    ids["set"] = story.do(asha, f"POST {sets}", {"name": "Refunds"}, "dataset.created", **ids)["id"]
+    one = f"{sets}/{{set}}"
+    story.do(asha, f"PUT {one}", {"name": "Refunds 2"}, "dataset.changed", **ids)
+    story.do(asha, f"POST {one}/items", {"items": [{"expected": "Yes"}]}, "dataset.items_added", **ids)
+    with database.transaction("postgres") as owner:
+        prompt, version = uuid.uuid4(), uuid.uuid4()
+        owner.execute(
+            "INSERT INTO control.prompts (id, team_id, name) VALUES (%s, %s, %s)", [prompt, team, f"p-{prompt.hex[:8]}"]
+        )
+        owner.execute(
+            """INSERT INTO control.prompt_versions (id, prompt_id, team_id, number, messages, variables, created_by)
+            VALUES (%s, %s, %s, 1, '[{"role": "system", "content": "Hi"}]', '[]', %s)""",
+            [version, prompt, team, asha.id],
+        )
+    wish = {"dataset_id": ids["set"], "version_ids": [str(version)], "models": ["auto"]}
+    ids["run"] = story.do(asha, f"POST {runs}", wish, "evaluation.started", **ids)["id"]
+    story.do(asha, f"POST {runs}/{{run}}/stop", None, "evaluation.stopped", **ids)
+    with database.transaction("postgres") as owner:
+        row = owner.execute("SELECT id FROM control.dataset_items WHERE dataset_id = %s", [ids["set"]]).fetchone()
+    assert row is not None
+    story.do(asha, f"DELETE {one}/items/{{item}}", None, "dataset.item_removed", item=str(row[0]), **ids)
+    story.do(asha, f"DELETE {one}", None, "dataset.removed", **ids)
+
+
 def for_all_teams(story: Story, model: str) -> None:
     boss, maker = story.boss, story.maker
     role = {"name": f"Night {uuid.uuid4().hex[:8]}", "permissions": ["usage.read"]}
@@ -436,6 +463,7 @@ def test_every_change_leaves_its_line(console: ConsoleForTests, telemetry: Datab
     knowledge(story, console.database, asha, team)
     agents(story, console.database, asha, team)
     saved_prompts(story, console.database, asha, team)
+    evaluations(story, console.database, asha, team)
     for_all_teams(story, model)
     a_false_alarm(story, asha, team, telemetry)
 

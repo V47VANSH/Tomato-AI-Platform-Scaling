@@ -92,5 +92,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0063](0063-traces-for-another-system-v1.md) | A copy of the numbers of each request can go to another system for monitoring | Accepted |
 | [0064](0064-a-judge-for-the-cache-v1.md) | Two questions share an answer only if a small logic model is sure that they ask the same | Accepted |
 | [0065](0065-saved-prompts-v1.md) | Prompts have versions and labels, and a second person approves what goes into production | Accepted |
+| [0066](0066-evaluations-v1.md) | The same questions for several versions and models, asked through the gateway behind live requests | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

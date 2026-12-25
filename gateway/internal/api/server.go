@@ -34,6 +34,7 @@ type Server struct {
 	traces   Traces
 
 	places *overload.Limit
+	spare  *overload.Limit // the places that evaluations may take
 	shares *overload.Shares
 	bodies *overload.Limit
 
@@ -45,6 +46,9 @@ type Server struct {
 	isStopping atomic.Bool
 }
 
+// partForEvaluations: of all places, evaluations may take one in four. Live requests always find the others.
+const partForEvaluations = 4
+
 // NewServer connects the parts.
 func NewServer(settings Settings, pipeline *pipeline.Pipeline, traces Traces, limits Limits, isBehindProxy bool) *Server {
 	return &Server{
@@ -52,6 +56,7 @@ func NewServer(settings Settings, pipeline *pipeline.Pipeline, traces Traces, li
 		pipeline: pipeline,
 		traces:   traces,
 		places:   overload.NewLimit(int64(limits.Requests)),
+		spare:    overload.NewLimit(max(1, int64(limits.Requests/partForEvaluations))),
 		shares:   overload.NewShares(limits.RequestsPerTeam),
 		bodies:   overload.NewLimit(limits.BodyBytes),
 

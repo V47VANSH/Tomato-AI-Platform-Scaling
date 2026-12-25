@@ -17,5 +17,7 @@ Turns the header `Authorization` into a caller, or into the right refusal.
 | A pass: wrong, forged, of another kind, or older than five minutes | 401 |
 | A pass of somebody who left the team | 403 |
 
+**A pass can say that it is for a comparison** (`IsEvaluation`). Then live requests go first ([decision](../../../docs/decisions/0066-evaluations-v1.md)).
+
 **A pass says who somebody is, and never what they may do.** The role comes from our settings at every request, so losing it counts within a second
 ([decision](../../../docs/decisions/0025-fast-access-checks-v1.md)). [`contracts/pass.v1.example.json`](../../../contracts/pass.v1.example.json) keeps both languages together.

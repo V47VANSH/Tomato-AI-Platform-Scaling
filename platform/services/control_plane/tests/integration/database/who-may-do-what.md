@@ -49,6 +49,10 @@ request of somebody else, or give a right that they do not have. Other tests che
 | GET | `/api/teams/{team_id}/agents/{agent_id}/sessions/{session_id}` | x | x | x | x | | | | |
 | GET | `/api/teams/{team_id}/prompts` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/prompts/{prompt_id}` | x | x | x | x | | | | |
+| GET | `/api/teams/{team_id}/datasets` | x | x | x | x | | | | |
+| GET | `/api/teams/{team_id}/datasets/{dataset_id}` | x | x | x | x | | | | |
+| GET | `/api/teams/{team_id}/evaluations` | x | x | x | x | | | | |
+| GET | `/api/teams/{team_id}/evaluations/{run_id}` | x | x | x | x | | | | |
 | GET | `/api/teams/{team_id}/skills` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/knowledge` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/knowledge-documents` | x | x | x | x | | | | |
@@ -174,6 +178,13 @@ Access lists let everybody of the team in, because somebody can manage one singl
 | POST | `/api/teams/{team_id}/agents/{agent_id}/schedules` | | x | x | x | | | | |
 | PUT | `/api/teams/{team_id}/agents/{agent_id}/schedules/{schedule_id}` | | x | x | x | | | | |
 | DELETE | `/api/teams/{team_id}/agents/{agent_id}/schedules/{schedule_id}` | | x | x | x | | | | |
+| POST | `/api/teams/{team_id}/datasets` | | x | x | x | | | | |
+| PUT | `/api/teams/{team_id}/datasets/{dataset_id}` | | x | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/datasets/{dataset_id}` | | x | x | x | | | | |
+| POST | `/api/teams/{team_id}/datasets/{dataset_id}/items` | | x | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/datasets/{dataset_id}/items/{item_id}` | | x | x | x | | | | |
+| POST | `/api/teams/{team_id}/evaluations` | | x | x | x | | | | |
+| POST | `/api/teams/{team_id}/evaluations/{run_id}/stop` | | x | x | x | | | | |
 | POST | `/api/teams/{team_id}/prompts` | | x | x | x | | | | |
 | PUT | `/api/teams/{team_id}/prompts/{prompt_id}` | | x | x | x | | | | |
 | DELETE | `/api/teams/{team_id}/prompts/{prompt_id}` | | x | x | x | | | | |

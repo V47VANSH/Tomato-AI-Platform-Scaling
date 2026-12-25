@@ -7,6 +7,7 @@ members = [
     "agent-runtime",
     "control-plane",
     "embedder",
+    "eval-runner",
     "mock-login",
     "tomato-common",
     "tomato-platform",
@@ -335,6 +336,29 @@ requires-dist = [
     { name = "onnxruntime", specifier = "==1.32.0" },
     { name = "pydantic-settings", specifier = "==2.16.4" },
     { name = "tokenizers", specifier = "==1.0.1" },
+    { name = "tomato-common", editable = "packages/common" },
+    { name = "uvicorn", specifier = "==0.58.0" },
+]
+
+[[package]]
+name = "eval-runner"
+version = "0.1.0"
+source = { editable = "services/eval_runner" }
+dependencies = [
+    { name = "asyncpg" },
+    { name = "httpx2" },
+    { name = "pydantic-settings" },
+    { name = "sqlalchemy", extra = ["asyncio"] },
+    { name = "tomato-common" },
+    { name = "uvicorn" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "asyncpg", specifier = "==0.32.0" },
+    { name = "httpx2", specifier = "==2.18.1" },
+    { name = "pydantic-settings", specifier = "==2.16.4" },
+    { name = "sqlalchemy", extras = ["asyncio"], specifier = "==2.1.10" },
     { name = "tomato-common", editable = "packages/common" },
     { name = "uvicorn", specifier = "==0.58.0" },
 ]
@@ -1147,6 +1171,7 @@ source = { editable = "packages/common" }
 dependencies = [
     { name = "cryptography" },
     { name = "fastapi" },
+    { name = "httpx2" },
     { name = "prometheus-client" },
 ]
 
@@ -1154,6 +1179,7 @@ dependencies = [
 requires-dist = [
     { name = "cryptography", specifier = "==51.0.1" },
     { name = "fastapi", specifier = "==0.168.4" },
+    { name = "httpx2", specifier = "==2.18.1" },
     { name = "prometheus-client", specifier = "==0.27.0" },
 ]
 

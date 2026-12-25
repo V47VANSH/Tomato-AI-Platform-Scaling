@@ -23,7 +23,7 @@ func (pipeline *Pipeline) readForCache(question Question, request inspected, cho
 	key, through := question.Caller.Key, answer.story.through
 	isForAll := pipeline.cache != nil && key.Team.Cache != nil && key.KeepsTexts &&
 		!question.SkipsCache && !question.isCheck && question.FailingProvider == "" &&
-		key.OwnerKind != config.OwnedByAgent &&
+		key.OwnerKind != config.OwnedByAgent && !question.Caller.IsEvaluation &&
 		(through == nil || !through.IsPersonal) &&
 		// Something was hidden: the question is about a person, or has a secret in it.
 		request.hidden.IsEmpty() && answer.guard.removal.IsEmpty()

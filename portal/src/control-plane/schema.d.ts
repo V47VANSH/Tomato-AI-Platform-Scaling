@@ -3053,6 +3053,135 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Datasets */
+        get: operations["list_datasets_api_teams__team_id__datasets_get"];
+        put?: never;
+        /** Add Dataset */
+        post: operations["add_dataset_api_teams__team_id__datasets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/datasets/{dataset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show Dataset */
+        get: operations["show_dataset_api_teams__team_id__datasets__dataset_id__get"];
+        /** Change Dataset */
+        put: operations["change_dataset_api_teams__team_id__datasets__dataset_id__put"];
+        post?: never;
+        /** Remove Dataset */
+        delete: operations["remove_dataset_api_teams__team_id__datasets__dataset_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/datasets/{dataset_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Dataset Items */
+        post: operations["add_dataset_items_api_teams__team_id__datasets__dataset_id__items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/datasets/{dataset_id}/items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Dataset Item */
+        delete: operations["remove_dataset_item_api_teams__team_id__datasets__dataset_id__items__item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/evaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Evaluations
+         * @description The last hundred, the newest first.
+         */
+        get: operations["list_evaluations_api_teams__team_id__evaluations_get"];
+        put?: never;
+        /**
+         * Start Evaluation
+         * @description The results come later: read it again until it is done.
+         */
+        post: operations["start_evaluation_api_teams__team_id__evaluations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/evaluations/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show Evaluation */
+        get: operations["show_evaluation_api_teams__team_id__evaluations__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/evaluations/{run_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop Evaluation */
+        post: operations["stop_evaluation_api_teams__team_id__evaluations__run_id__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/settings-file": {
         parameters: {
             query?: never;
@@ -4095,6 +4224,71 @@ export interface components {
             /** Size Bytes */
             size_bytes?: number | null;
         };
+        /** Dataset */
+        Dataset: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Items */
+            items: number;
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** DatasetForm */
+        DatasetForm: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+        };
+        /** DatasetInside */
+        DatasetInside: {
+            dataset: components["schemas"]["Dataset"];
+            /** Items */
+            items: components["schemas"]["DatasetItem"][];
+        };
+        /** DatasetItem */
+        DatasetItem: {
+            /**
+             * Variables
+             * @default {}
+             */
+            variables: {
+                [key: string]: string;
+            };
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Expected */
+            expected: string;
+            /**
+             * Scorer
+             * @default exact
+             * @enum {string}
+             */
+            scorer: "exact" | "json_fields" | "judge";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
         /** Decision */
         Decision: {
             /** Is Approved */
@@ -4212,6 +4406,151 @@ export interface components {
             outcome: string;
             /** Request Id */
             request_id: string | null;
+        };
+        /** EvaluatedAnswer */
+        EvaluatedAnswer: {
+            /**
+             * Variant Id
+             * Format: uuid
+             */
+            variant_id: string;
+            /** Answer */
+            answer: string;
+            /** Score */
+            score: number | null;
+            /** Reason */
+            reason: string;
+            /** Error */
+            error: string;
+            /** Latency Ms */
+            latency_ms: number | null;
+            /** Cost Micro Inr */
+            cost_micro_inr: number;
+            /** Request Id */
+            request_id: string | null;
+        };
+        /** EvaluatedItem */
+        EvaluatedItem: {
+            /**
+             * Variables
+             * @default {}
+             */
+            variables: {
+                [key: string]: string;
+            };
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Expected */
+            expected: string;
+            /**
+             * Scorer
+             * @default exact
+             * @enum {string}
+             */
+            scorer: "exact" | "json_fields" | "judge";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Answers */
+            answers: components["schemas"]["EvaluatedAnswer"][];
+        };
+        /**
+         * EvaluatedVariant
+         * @description One version of a prompt with one model.
+         */
+        EvaluatedVariant: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Prompt Id
+             * Format: uuid
+             */
+            prompt_id: string;
+            /** Prompt */
+            prompt: string;
+            /**
+             * Version Id
+             * Format: uuid
+             */
+            version_id: string;
+            /** Number */
+            number: number;
+            /** Model */
+            model: string;
+            /** Done */
+            done: number;
+            /** Right */
+            right: number;
+            /** Accuracy */
+            accuracy: number | null;
+            /** Failed */
+            failed: number;
+            /** Usual Ms */
+            usual_ms: number | null;
+            /** Slow Ms */
+            slow_ms: number | null;
+            /** Cost Micro Inr */
+            cost_micro_inr: number;
+        };
+        /**
+         * Evaluation
+         * @description One comparison.
+         */
+        Evaluation: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /** Dataset */
+            dataset: string;
+            /** Prompts */
+            prompts: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "failed" | "stopped";
+            /** Problem */
+            problem: string;
+            /** Judge Model */
+            judge_model: string | null;
+            /** Requested By */
+            requested_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Done */
+            done: number;
+            /** Expected */
+            expected: number;
+            /** Judge Cost Micro Inr */
+            judge_cost_micro_inr: number;
+        };
+        /** EvaluationInside */
+        EvaluationInside: {
+            evaluation: components["schemas"]["Evaluation"];
+            /** Variants */
+            variants: components["schemas"]["EvaluatedVariant"][];
+            /** Items */
+            items: components["schemas"]["EvaluatedItem"][];
         };
         /** FalseAlarms */
         FalseAlarms: {
@@ -5246,6 +5585,34 @@ export interface components {
              */
             data_level: "public" | "internal" | "confidential" | "restricted";
         };
+        /** NewDatasetItem */
+        NewDatasetItem: {
+            /**
+             * Variables
+             * @default {}
+             */
+            variables: {
+                [key: string]: string;
+            };
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Expected */
+            expected: string;
+            /**
+             * Scorer
+             * @default exact
+             * @enum {string}
+             */
+            scorer: "exact" | "json_fields" | "judge";
+        };
+        /** NewDatasetItems */
+        NewDatasetItems: {
+            /** Items */
+            items: components["schemas"]["NewDatasetItem"][];
+        };
         /** NewDocument */
         NewDocument: {
             /** Document */
@@ -5297,6 +5664,20 @@ export interface components {
             name: string;
             /** Models */
             models: components["schemas"]["NewModel"][];
+        };
+        /** NewEvaluation */
+        NewEvaluation: {
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /** Version Ids */
+            version_ids: string[];
+            /** Models */
+            models: string[];
+            /** Judge Model */
+            judge_model?: string | null;
         };
         /** NewGrant */
         NewGrant: {
@@ -7722,11 +8103,20 @@ export type Condition = components['schemas']['Condition'];
 export type Conversation = components['schemas']['Conversation'];
 export type Created = components['schemas']['Created'];
 export type DatabaseHealth = components['schemas']['DatabaseHealth'];
+export type Dataset = components['schemas']['Dataset'];
+export type DatasetForm = components['schemas']['DatasetForm'];
+export type DatasetInside = components['schemas']['DatasetInside'];
+export type DatasetItem = components['schemas']['DatasetItem'];
 export type Decision = components['schemas']['Decision'];
 export type DefaultRoute = components['schemas']['DefaultRoute'];
 export type DocumentFinding = components['schemas']['DocumentFinding'];
 export type DocumentVersion = components['schemas']['DocumentVersion'];
 export type Entry = components['schemas']['Entry'];
+export type EvaluatedAnswer = components['schemas']['EvaluatedAnswer'];
+export type EvaluatedItem = components['schemas']['EvaluatedItem'];
+export type EvaluatedVariant = components['schemas']['EvaluatedVariant'];
+export type Evaluation = components['schemas']['Evaluation'];
+export type EvaluationInside = components['schemas']['EvaluationInside'];
 export type FalseAlarms = components['schemas']['FalseAlarms'];
 export type Finding = components['schemas']['Finding'];
 export type Findings = components['schemas']['Findings'];
@@ -7777,9 +8167,12 @@ export type NewApplication = components['schemas']['NewApplication'];
 export type NewApplicationKey = components['schemas']['NewApplicationKey'];
 export type NewConversation = components['schemas']['NewConversation'];
 export type NewDataLevel = components['schemas']['NewDataLevel'];
+export type NewDatasetItem = components['schemas']['NewDatasetItem'];
+export type NewDatasetItems = components['schemas']['NewDatasetItems'];
 export type NewDocument = components['schemas']['NewDocument'];
 export type NewDocumentVersion = components['schemas']['NewDocumentVersion'];
 export type NewEndpoint = components['schemas']['NewEndpoint'];
+export type NewEvaluation = components['schemas']['NewEvaluation'];
 export type NewGrant = components['schemas']['NewGrant'];
 export type NewKey = components['schemas']['NewKey'];
 export type NewKnowledgeBase = components['schemas']['NewKnowledgeBase'];
@@ -14659,6 +15052,361 @@ export interface operations {
                 "application/json": components["schemas"]["ReleaseRule"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_datasets_api_teams__team_id__datasets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dataset"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_dataset_api_teams__team_id__datasets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatasetForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_dataset_api_teams__team_id__datasets__dataset_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetInside"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_dataset_api_teams__team_id__datasets__dataset_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatasetForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_dataset_api_teams__team_id__datasets__dataset_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_dataset_items_api_teams__team_id__datasets__dataset_id__items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDatasetItems"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_dataset_item_api_teams__team_id__datasets__dataset_id__items__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+                item_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_evaluations_api_teams__team_id__evaluations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Evaluation"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_evaluation_api_teams__team_id__evaluations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewEvaluation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_evaluation_api_teams__team_id__evaluations__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationInside"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_evaluation_api_teams__team_id__evaluations__run_id__stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

@@ -45,6 +45,9 @@ type Known interface {
 type Caller struct {
 	Key      *config.Key
 	Settings *config.Settings
+
+	// IsEvaluation: our eval runner asks for this person, to compare prompts and models. Nobody waits for the answer.
+	IsEvaluation bool
 }
 
 // Check finds the caller of a request, and refuses who may not ask a model.

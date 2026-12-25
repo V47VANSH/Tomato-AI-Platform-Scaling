@@ -77,6 +77,21 @@ type Ask struct {
 	// IsTool: it is a call of a tool, which costs nothing here. Only the requests per minute count, and they are counted
 	// apart from those to models.
 	IsTool bool
+
+	// CanWait: nobody is waiting for the answer. It may use only the first 80 percent of each limit, so that live requests
+	// still have the rest.
+	CanWait bool
+}
+
+// shareOfWaiting is the part of a limit for requests that can wait, in percent.
+const shareOfWaiting = 80
+
+// leaveRoom returns the limit as it counts for this request.
+func leaveRoom[Number int | int64](ask Ask, limit *Number) *Number {
+	if limit == nil || !ask.CanWait {
+		return limit
+	}
+	return new(*limit * shareOfWaiting / 100)
 }
 
 // Admission is the permission for one request. Whoever has one must settle it.
@@ -121,7 +136,7 @@ func (limits *Limits) Admit(ctx context.Context, ask Ask) (*Admission, *Refusal,
 	defer cancel()
 
 	admission := limits.newAdmission(ask, limits.now())
-	perMinute := ask.Key.PerMinute
+	perMinute := leaveRoom(ask, ask.Key.PerMinute)
 	if ask.IsPart {
 		perMinute = nil
 	}
@@ -133,7 +148,8 @@ func (limits *Limits) Admit(ctx context.Context, ask Ask) (*Admission, *Refusal,
 		if !counter.refuses() {
 			limit = config.Budget{}
 		}
-		values = append(values, numberOrNothing(limit.MicroRupees), numberOrNothing(limit.Tokens), numberOrNothing(limit.Requests), counter.forgetAfter())
+		values = append(values, numberOrNothing(leaveRoom(ask, limit.MicroRupees)), numberOrNothing(leaveRoom(ask, limit.Tokens)),
+			numberOrNothing(leaveRoom(ask, limit.Requests)), counter.forgetAfter())
 	}
 
 	answer, err := admitScript.Run(ctx, limits.client, keys, values...).Slice()

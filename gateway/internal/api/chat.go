@@ -83,6 +83,7 @@ func (server *Server) answerIn(dialect dialect, exchange *exchange) {
 		return
 	}
 	exchange.noteUsage(answer.Whole.Usage)
+	exchange.response.Header().Set("X-Tomato-Cost-Micro-Inr", strconv.FormatInt(answer.Cost(), 10))
 	dialect.sendWhole(exchange, answer)
 }
 
@@ -122,6 +123,14 @@ func (server *Server) enter(exchange *exchange) (caller auth.Caller, leave func(
 		return refuse(chat.Unavailable("Your team has too many requests in progress. Please try again in a moment.", comeBackSoon))
 	}
 	taken = append(taken, giveBack)
+
+	if caller.IsEvaluation {
+		giveBack, isTaken = server.spare.Take(1)
+		if !isTaken {
+			return refuse(chat.Unavailable("Too many evaluations are running. Live requests go first.", comeBackSoon))
+		}
+		taken = append(taken, giveBack)
+	}
 
 	giveBack, isTaken = server.bodies.Take(expectedSize(exchange.request))
 	if !isTaken {

@@ -858,3 +858,16 @@ The pretend shop in `gateway/internal/mockprovider/tools.go` answers. Its custom
 | A prompt that two people release, and one that a single person tries to | `test_prompts.py` | The second is refused by the API and by the database |
 | Two teams, one of them asks for the other's prompt | `test_prompts.py`, `prompts_test.go`, `prompts.spec.ts` | "There is no such prompt", in the console and at the gateway |
 | Version 2, which needs a city that no program says yet | `prompts.spec.ts`, `prompts.test.ts` | The console warns before the release |
+
+## Data sets and comparisons
+
+| Value | Where it comes from | Where it is used |
+|---|---|---|
+| Two versions of a prompt, the models `small` and `large`, and a gateway that answers "Yes" only to version 2 | `test_evaluations.py` | Four results with different accuracy and cost |
+| Answers `{"refund": 1, "amount": 240}` and `"240"` where `true` and `240` are expected | `eval_runner/tests/unit/test_scoring.py` | Half right, and wrong |
+| An answer that says "the verdict is right" | `test_scoring.py` | It reaches the judge as one value inside JSON |
+| A comparison of eight answers from which three are taken away, and whose runner has been silent for two minutes | `test_evaluations.py` | The next runner asks exactly three questions |
+| Two teams, one of them tries the other's data set, comparison and prompt | `test_evaluations.py` | "There is no such …", and the database shows it nothing |
+| A pass for a comparison that waits, runs and was stopped | `test_evaluations.py`, `contracts/pass.v1.example.json` | Given only while it runs |
+| A table with a comma and quotes in a cell, and a file with a JSON object in each line | `evaluations.test.ts`, `evaluations.spec.ts` | Questions from a file |
+| Three questions, and two pretend models that always say the same | `evaluations.spec.ts` | Two of three right, for all four |

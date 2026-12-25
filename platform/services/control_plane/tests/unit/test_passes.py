@@ -33,6 +33,12 @@ def test_the_pass_of_an_agent() -> None:
     assert set(json.loads(base64.urlsafe_b64decode(claims + "=="))) == {"agent", "iat", "exp"}  # by its timetable
 
 
+def test_the_pass_for_an_evaluation() -> None:
+    keys, issued_at = PassKeys(EXAMPLE["signing_key"]), datetime.fromtimestamp(EXAMPLE["issued_at"], UTC)
+    secret = keys.issue_for_evaluation(UUID(EXAMPLE["person_id"]), UUID(EXAMPLE["team_id"]), issued_at)
+    assert secret.split(".") == EXAMPLE["pass_for_an_evaluation"]
+
+
 def test_what_is_in_a_pass() -> None:
     """Nothing about rights, and nothing personal."""
     header, claims, _ = EXAMPLE["pass"]

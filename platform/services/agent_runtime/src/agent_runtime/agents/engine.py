@@ -15,11 +15,12 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncEngine
+from tomato_common.ask_gateway import Refused
 from tomato_common.conversations import Conversations
 from tomato_common.redaction import Redactor
 
 from agent_runtime.agents import storage
-from agent_runtime.agents.gateway import Gateway, Refused, ToolAnswer
+from agent_runtime.agents.gateway import Gateway, ToolAnswer
 from agent_runtime.agents.storage import Message, Progress, Run, Step, Thing
 from agent_runtime.agents.toolbox import Action, Toolbox, open_toolbox
 

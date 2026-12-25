@@ -21,6 +21,7 @@ from control_plane.api import (
     cache,
     change_requests,
     eval_hook,
+    evaluations,
     guardrails,
     health,
     kept,
@@ -123,6 +124,7 @@ def create_public_app(console: Console) -> FastAPI:
         agents.create_router(rules, console.agent_runs),
         skills.create_router(rules),
         prompts.create_router(rules),
+        evaluations.create_router(rules),
         settings_file.create_router(rules),
     ):
         app.include_router(router)
@@ -147,6 +149,7 @@ def create_internal_app(
 ) -> FastAPI:
     """For our own services and monitoring only. Without eval_teams, the address of the test hook does not exist."""
     app = create_app("Tomato control plane, internal")
+    add_problem_answers(app)
     add_metrics_page(app)
 
     # "Ready" is not "healthy". Without its database this service is healthy, since a restart would not help, but it is
@@ -163,6 +166,7 @@ def create_internal_app(
         app.include_router(tool_sign_ins.create_internal_router(sign_ins, access))
     if pass_keys is not None:
         app.include_router(agents.create_internal_router(pass_keys, access))
+        app.include_router(evaluations.create_internal_router(pass_keys, access, database.platform))
     if eval_teams is not None:
         app.include_router(eval_hook.create_router(eval_teams, access))
     return app

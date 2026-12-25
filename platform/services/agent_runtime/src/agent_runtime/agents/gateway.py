@@ -4,7 +4,6 @@ So its limits, its access lists, all guardrails and the traces are those of any 
 round them (docs/decisions/0059-agents-are-applications-v1.md).
 """
 
-import asyncio
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -13,6 +12,7 @@ from uuid import UUID
 
 import httpx2
 from pydantic import AwareDatetime, BaseModel, Field, ValidationError
+from tomato_common.ask_gateway import Refused, post_patiently, read_id, read_problem
 
 from agent_runtime.agents.storage import Message, Run
 
@@ -20,10 +20,6 @@ RENEW_BEFORE = timedelta(minutes=2)  # a pass counts when a call begins, and cal
 LONGEST_ANSWER_SECONDS = 600
 LONGEST_PATIENCE_SECONDS = 20  # with "try again in ... seconds"
 MOST_TRIES = 3
-
-
-class Refused(Exception):
-    """The gateway says no, or is not there. The text is for people."""
 
 
 @dataclass(frozen=True)
@@ -175,54 +171,21 @@ class Gateway:
         )
 
     async def _post(self, http: httpx2.AsyncClient, path: str, run: Run, body: dict[str, Any]) -> httpx2.Response:
-        """Asks again only if the gateway has refused the request before it did anything."""
-        for attempt in range(1, MOST_TRIES + 1):
-            headers = {
+        async def make_headers() -> dict[str, str]:
+            return {
                 "Authorization": f"Bearer {await self._passes.get(run)}",
                 "Accept": "application/json, text/event-stream",
                 "X-Tomato-Session": str(run.session_id),
             }
-            try:
-                answer = await http.post(path, json=body, headers=headers)
-            except httpx2.ConnectError as error:
-                if attempt == MOST_TRIES:
-                    raise Refused("The gateway cannot be reached at the moment.") from error
-                await asyncio.sleep(attempt)
-                continue
-            except httpx2.HTTPError as error:
-                raise Refused("The connection to the gateway broke. The last step may have happened or not.") from error
-            wait = read_wait(answer)
-            if wait is None or attempt == MOST_TRIES:
-                return answer
-            await asyncio.sleep(wait)
-        raise AssertionError("the loop always returns or raises")
+
+        return await post_patiently(
+            http, path, body, make_headers, most_tries=MOST_TRIES, longest_wait_seconds=LONGEST_PATIENCE_SECONDS
+        )
 
 
 def speak(method: str, values: dict[str, Any]) -> dict[str, Any]:
     """One message of the protocol for tools."""
     return {"jsonrpc": "2.0", "id": 1, "method": method, "params": values}
-
-
-def read_wait(answer: httpx2.Response) -> int | None:
-    """None: waiting does not help, or takes too long."""
-    if answer.status_code not in (httpx2.codes.TOO_MANY_REQUESTS, httpx2.codes.SERVICE_UNAVAILABLE):
-        return None
-    after = answer.headers.get("Retry-After", "")
-    return int(after) if after.isdigit() and int(after) <= LONGEST_PATIENCE_SECONDS else None
-
-
-def read_problem(answer: httpx2.Response) -> str:
-    try:
-        return str(answer.json()["error"]["message"])
-    except (ValueError, KeyError, TypeError):
-        return f"The gateway answered with status {answer.status_code}."
-
-
-def read_id(content: str | None) -> UUID | None:
-    try:
-        return UUID(content or "")
-    except ValueError:
-        return None
 
 
 def write_result(result: dict[str, Any]) -> str:

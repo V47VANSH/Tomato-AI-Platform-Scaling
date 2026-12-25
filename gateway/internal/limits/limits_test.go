@@ -231,6 +231,28 @@ func TestTheBorderOfABudget(t *testing.T) {
 	}
 }
 
+func TestWhatCanWaitLeavesRoomForLiveRequests(t *testing.T) {
+	desk := newDesk(t)
+	key := keyOf(teamWith(config.Budget{Period: config.PerTeam, MicroRupees: pointer(int64(100))}))
+	desk.settle(desk.mustAdmit(key, Amount{}), Amount{MicroRupees: 79})
+	ask := func(number string, canWait bool) *Refusal {
+		_, refusal, err := desk.Admit(t.Context(), Ask{Request: number, Key: key, Estimate: Amount{MicroRupees: 1}, CanWait: canWait})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return refusal
+	}
+	if refusal := ask("first", true); refusal != nil {
+		t.Errorf("refused at 79 percent: %+v", refusal)
+	}
+	if refusal := ask("second", true); refusal == nil || refusal.Reason != NoMoneyLeft {
+		t.Errorf("at 80 percent: %+v", refusal)
+	}
+	if refusal := ask("live", false); refusal != nil {
+		t.Errorf("the live request is refused too: %+v", refusal)
+	}
+}
+
 // The brief: "budgets hold under load". Without the reservation, all fifty would pass.
 func TestFiftyRequestsAtOnceCannotOverspend(t *testing.T) {
 	desk := newDesk(t)

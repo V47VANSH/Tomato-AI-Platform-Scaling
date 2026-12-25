@@ -58,6 +58,15 @@ var outcomes = map[string]string{
 	// ServerError, OurMistake, CallersMistake and Chaos: "http_error"
 }
 
+// Cost is what the team pays for the answer, in micro-rupees. Of a stream it is only known after the last byte.
+func (answer *Answer) Cost() int64 {
+	if answer.bill == nil || len(answer.bill.calls) == 0 {
+		return 0 // from the cache, or nobody was asked
+	}
+	usage, _ := answer.bill.total()
+	return amountOf(answer.bill.calls[0].model, usage).MicroRupees
+}
+
 // Trace describes what happened. Call it after the last byte has left. The times and the status are missing, because only
 // internal/api knows them.
 func (answer *Answer) Trace() records.Trace {
@@ -72,6 +81,9 @@ func (answer *Answer) Trace() records.Trace {
 		FallbackCount: answer.Fallbacks, Attempts: answer.describeAttempts(), Guardrails: findings,
 		Request: jsontext.Value("{}"), StartedAt: story.question.ArrivedAt.UTC(),
 		DataLevel: string(story.question.DataLevel), Labels: map[string]string{},
+	}
+	if story.question.Caller.IsEvaluation {
+		trace.Kind = "eval"
 	}
 	if key.KeepsTexts {
 		trace.Request = describeQuestion(story.question.Request)
@@ -98,7 +110,7 @@ func (answer *Answer) Trace() records.Trace {
 	if answer.bill != nil && len(answer.bill.calls) > 0 {
 		usage, _ := answer.bill.total()
 		trace.InputTokens, trace.OutputTokens = usage.PromptTokens, usage.CompletionTokens
-		trace.Cost = amountOf(answer.bill.calls[0].model, usage).MicroRupees
+		trace.Cost = answer.Cost()
 		if key.KeepsTexts {
 			trace.Response = answer.bill.calls[len(answer.bill.calls)-1].said.describe(story.hide)
 		}

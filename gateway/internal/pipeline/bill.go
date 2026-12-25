@@ -46,6 +46,7 @@ func (pipeline *Pipeline) openBill(ctx context.Context, question Question, choic
 
 	admission, refusal, err := pipeline.limiter.Admit(ctx, limits.Ask{
 		Request: question.ID, Key: key, Limits: key.Team.FindLimits(situation), Estimate: question.amountOf(model, expected),
+		CanWait: question.Caller.IsEvaluation,
 	})
 	if err != nil {
 		return cannotCheckLimits(question, err)
@@ -76,7 +77,7 @@ func (pipeline *Pipeline) admitModel(ctx context.Context, question Question, cho
 	}
 	admission, refusal, err := pipeline.limiter.Admit(ctx, limits.Ask{
 		Request: question.ID + "/" + model.ID, Key: question.Caller.Key, Limits: counted,
-		Estimate: question.amountOf(model, expectedUsage(question, choice)), IsPart: true,
+		Estimate: question.amountOf(model, expectedUsage(question, choice)), IsPart: true, CanWait: question.Caller.IsEvaluation,
 	})
 	if err != nil {
 		return false, cannotCheckLimits(question, err)

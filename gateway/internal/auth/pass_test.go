@@ -24,6 +24,7 @@ type example struct {
 	Ends       int64    `json:"ends_at"`
 	Parts      []string `json:"pass"`
 	OfAgent    []string `json:"pass_of_the_agent"`
+	OfRunner   []string `json:"pass_for_an_evaluation"`
 	PassKey    struct {
 		ID string `json:"id"`
 	} `json:"pass_key"`
@@ -72,6 +73,19 @@ func TestAPassOfTheControlPlane(t *testing.T) {
 	}
 	if len(known.asked) != 0 {
 		t.Errorf("we looked for %v", known.asked)
+	}
+}
+
+func TestAnEvaluationIsAskedForByAPerson(t *testing.T) {
+	example, known := readPassExample(t), withKey(t, unchanged)
+	for _, testCase := range []struct {
+		parts        []string
+		isEvaluation bool
+	}{{example.OfRunner, true}, {example.Parts, false}} {
+		caller, problem := Check(t.Context(), known, Proof{Authorization: "Bearer " + strings.Join(testCase.parts, ".")}, whileItLasts)
+		if problem != nil || caller.IsEvaluation != testCase.isEvaluation || caller.Key.ActorID != example.Person {
+			t.Errorf("got %+v, %v", caller, problem)
+		}
 	}
 }
 
