@@ -4,7 +4,7 @@ import { useId } from "react";
 import { type Metric, METRICS } from "@/words/metrics";
 
 /** The name of a number. Pointing at it, or the Tab key, shows what it means. */
-export function MetricName({ metric }: { metric: Metric }) {
+function MetricName({ metric }: { metric: Metric }) {
   const id = useId();
   const { name, meaning } = METRICS[metric];
   return (

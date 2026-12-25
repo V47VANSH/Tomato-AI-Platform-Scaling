@@ -13,7 +13,7 @@ import {
   Wallet,
 } from "lucide-react";
 
-export type Page = { path: string; name: string; Icon: LucideIcon };
+type Page = { path: string; name: string; Icon: LucideIcon };
 
 /** Every page of a team, in the groups of the menu. */
 export const PAGES: { group: string; pages: Page[] }[] = [

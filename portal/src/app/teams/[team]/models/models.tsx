@@ -76,7 +76,7 @@ export function Models({ team, models, mayAsk }: { team: string; models: Model[]
   );
 }
 
-export function Abilities({ model }: { model: Pick<Model, "supports_tools" | "supports_json_schema"> }) {
+function Abilities({ model }: { model: Pick<Model, "supports_tools" | "supports_json_schema"> }) {
   if (!model.supports_tools && !model.supports_json_schema) return <span className="text-muted">plain answers</span>;
   return (
     <span className="flex gap-1">

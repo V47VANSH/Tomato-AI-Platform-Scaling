@@ -8,7 +8,7 @@ import { count, duration, rupees } from "@/words/numbers";
 const UNITS = { count, duration, rupees };
 
 type Color = "chart" | "chart-low" | "chart-middle" | "chart-high" | "chart-bad";
-export type Series = { name: string; color: Color; values: (number | null)[] };
+type Series = { name: string; color: Color; values: (number | null)[] };
 
 type Parts = {
   title: string;
