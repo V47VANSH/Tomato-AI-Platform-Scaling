@@ -3,8 +3,9 @@
 Run:  python tests/results/record.py                 everything, about 55 minutes
       python tests/results/record.py go contract     only these
 
-Each run writes one text file, and summary.md is made new from all of them. The contract, chaos and privacy tests
-need the running platform (tests/chaos/README.md). Load tests keep their own results in tests/load/runs.
+Each run writes one text file, and summary.md is made new from all of them. The contract, browser, chaos and privacy
+tests need the running platform (tests/chaos/README.md), the first two also with the pretend login. The tests of the
+console need "npm ci" in portal/ before. Load tests keep their own results in tests/load/runs.
 """
 
 import os
@@ -20,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 REPOSITORY = HERE.parents[1]
 UV = ["uv", "run", "--no-project", "--python", "3.13", "--with-requirements"]
 PYTEST_OPTIONS = ["-v", "-p", "no:cacheprovider"]
+NPM = "npm.cmd" if os.name == "nt" else "npm"
 
 
 @dataclass
@@ -49,6 +51,18 @@ CHECKS = {
         ["uv", "run", "pytest", *PYTEST_OPTIONS],
         r" PASSED ",  # "test_keys.py::test_x PASSED   [ 10%]"
         "platform",
+    ),
+    "console": Check(
+        "Do the parts of the console do what they should, each one alone?",
+        [NPM, "test", "--", "--reporter=verbose"],
+        r"^\s*✓ ",  # "✓ src/words/money.test.ts > rupees 1ms"
+        "portal",
+    ),
+    "browser": Check(
+        "Can people do their work in the console, in a real browser and with the whole platform behind it?",
+        [NPM, "run", "test:browser"],
+        r"^\s*✓ ",  # "✓  1 [Chromium] › e2e/sign-in.spec.ts:5:1 › somebody signs in (1.2s)"
+        "portal",
     ),
     "contract": Check(
         "Does OpenAI's own library work through the proxy and both gateways?",
@@ -81,6 +95,11 @@ CHECKS = {
         "The same for the rules inside the database",
         [sys.executable, "tests/mutation/run.py", "sql"],
         r"^noticed:",  # "noticed: a rule is missing  <-  test_x"
+    ),
+    "mutation-console": Check(
+        "The same for the code behind the console: who gets in, and what is saved",
+        [sys.executable, "tests/mutation/run.py", "console"],
+        r"^noticed:",
     ),
     "mutation-lua": Check(
         "The same for the scripts in Redis that count requests and money",

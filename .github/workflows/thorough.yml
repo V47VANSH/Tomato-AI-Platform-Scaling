@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [go, python, sql, lua]
+        part: [go, python, sql, console, lua]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -27,3 +27,31 @@ jobs:
           cache-dependency-path: gateway/go.sum
       - name: Break the code and expect a failing test
         run: python3 tests/mutation/run.py ${{ matrix.part }}
+
+  libraries:
+    name: No known holes in the libraries we use
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: gateway/go.mod
+          cache-dependency-path: gateway/go.sum
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Go
+        working-directory: gateway
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+      - name: Python
+        if: always() # one that has a hole should not hide another one
+        working-directory: platform
+        run: >
+          uv export --quiet --all-packages --no-emit-workspace --format requirements-txt --output-file /tmp/libraries.txt
+          && uvx pip-audit==2.10.1 --disable-pip -r /tmp/libraries.txt
+      - name: Console
+        if: always()
+        working-directory: portal
+        run: npm audit
