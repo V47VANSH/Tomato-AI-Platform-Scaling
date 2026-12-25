@@ -73,7 +73,7 @@ test("a disabled account sees nothing", async ({ page, admin, enter }) => {
   await expect(page.getByText("Your account is disabled.")).toBeVisible();
 });
 
-test("after signing out, the way back is closed, also for somebody who kept a copy", async ({ page, admin, enter }) => {
+test("after signing out, the way back is closed, and a copy cannot be renewed", async ({ page, admin, enter }) => {
   const { team, owner } = await makeTeam(admin.api, "Refunds");
   await enter(owner, `/teams/${team.id}/overview`);
   await page.getByRole("button", { name: "Sign out" }).click();

@@ -58,4 +58,6 @@ In this folder, after `npm ci`:
 
 ## Known limits
 
+- **A stolen copy of somebody's session works until its token ends, an hour at most, also after they sign out.** The control plane checks tokens without asking the login service
+  ([ADR 0014](../docs/decisions/0014-supabase-login-v2.md)). Disabling the account stops it at the next click.
 - The login service counts wrong passwords for each address on the internet, and all of the console's come from the console. So many wrong ones from one stranger could make signing in slow for everybody.
