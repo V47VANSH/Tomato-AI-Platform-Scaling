@@ -10468,6 +10468,156 @@
           }
         }
       }
+    },
+    "/api/teams/{team_id}/settings-file": {
+      "get": {
+        "tags": [
+          "settings as a file"
+        ],
+        "summary": "Take Settings Out",
+        "description": "Without any key or secret.",
+        "operationId": "take_settings_out_api_teams__team_id__settings_file_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsFile"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "settings as a file"
+        ],
+        "summary": "Bring Settings In",
+        "description": "All of it or, if there is any trouble, nothing.",
+        "operationId": "bring_settings_in_api_teams__team_id__settings_file_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/settings-file/check": {
+      "post": {
+        "tags": [
+          "settings as a file"
+        ],
+        "summary": "Check Settings",
+        "description": "What would change. Nothing does.",
+        "operationId": "check_settings_api_teams__team_id__settings_file_check_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -11645,6 +11795,92 @@
         ],
         "title": "ApplicationForm"
       },
+      "ApplicationItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Description",
+            "default": ""
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 254,
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "is_disabled": {
+            "type": "boolean",
+            "title": "Is Disabled",
+            "default": false
+          },
+          "is_limited": {
+            "type": "boolean",
+            "title": "Is Limited",
+            "default": false
+          },
+          "data_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "public",
+                  "internal",
+                  "confidential",
+                  "restricted"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Level"
+          },
+          "networks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Networks",
+            "default": []
+          },
+          "keeps_texts": {
+            "type": "boolean",
+            "title": "Keeps Texts",
+            "default": true
+          },
+          "text_readers": {
+            "type": "string",
+            "enum": [
+              "role",
+              "owner",
+              "nobody"
+            ],
+            "title": "Text Readers",
+            "default": "role"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ApplicationItem"
+      },
       "ApplicationTexts": {
         "properties": {
           "id": {
@@ -12193,6 +12429,95 @@
           "first_broken"
         ],
         "title": "Check"
+      },
+      "CheckItem": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "personal_data",
+              "secrets",
+              "words",
+              "topics",
+              "hidden_instructions",
+              "sql",
+              "code",
+              "links",
+              "length",
+              "labels",
+              "harmful",
+              "web"
+            ],
+            "title": "Kind"
+          },
+          "when_found": {
+            "type": "string",
+            "enum": [
+              "refuse",
+              "hide",
+              "note"
+            ],
+            "title": "When Found",
+            "default": "refuse"
+          },
+          "if_it_fails": {
+            "type": "string",
+            "enum": [
+              "refuse",
+              "pass"
+            ],
+            "title": "If It Fails",
+            "default": "refuse"
+          },
+          "values": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Values",
+            "default": []
+          },
+          "patterns": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Patterns",
+            "default": []
+          },
+          "longest": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Longest",
+            "default": 0
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "CheckItem"
       },
       "ChosenRole": {
         "properties": {
@@ -13268,6 +13593,38 @@
           "checks"
         ],
         "title": "GroupForm"
+      },
+      "GroupItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Description",
+            "default": ""
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckItem"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Checks"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "checks"
+        ],
+        "title": "GroupItem"
       },
       "GuardrailCheck": {
         "properties": {
@@ -14404,6 +14761,130 @@
           "period"
         ],
         "title": "LimitForm"
+      },
+      "LimitItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "covers": {
+            "type": "string",
+            "enum": [
+              "own",
+              "all",
+              "chosen"
+            ],
+            "title": "Covers",
+            "default": "own"
+          },
+          "chosen_teams": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Chosen Teams",
+            "default": []
+          },
+          "for_each": {
+            "type": "string",
+            "enum": [
+              "together",
+              "team",
+              "person",
+              "application",
+              "model"
+            ],
+            "title": "For Each"
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "minute",
+              "hour",
+              "day",
+              "week",
+              "month",
+              "quarter",
+              "total"
+            ],
+            "title": "Period"
+          },
+          "limit_micro_inr": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Micro Inr"
+          },
+          "limit_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Tokens"
+          },
+          "limit_requests": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Requests"
+          },
+          "only_warns": {
+            "type": "boolean",
+            "title": "Only Warns",
+            "default": false
+          },
+          "only_for": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCondition"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Only For",
+            "default": []
+          },
+          "exceptions": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCondition"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Exceptions",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "for_each",
+          "period"
+        ],
+        "title": "LimitItem"
       },
       "Limits": {
         "properties": {
@@ -16200,6 +16681,23 @@
         ],
         "title": "NewSavedQuestion"
       },
+      "NewSettings": {
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/SettingsFile"
+          },
+          "removes_others": {
+            "type": "boolean",
+            "title": "Removes Others",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "settings"
+        ],
+        "title": "NewSettings"
+      },
       "NewSkill": {
         "properties": {
           "description": {
@@ -17454,6 +17952,100 @@
         ],
         "title": "PolicyForm"
       },
+      "PolicyItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "group": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Group"
+          },
+          "covers": {
+            "type": "string",
+            "enum": [
+              "own",
+              "all",
+              "chosen"
+            ],
+            "title": "Covers",
+            "default": "own"
+          },
+          "chosen_teams": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Chosen Teams",
+            "default": []
+          },
+          "places": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "question",
+                "answer",
+                "before_tool",
+                "after_tool",
+                "passage"
+              ]
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Places"
+          },
+          "is_on": {
+            "type": "boolean",
+            "title": "Is On",
+            "default": true
+          },
+          "only_watches": {
+            "type": "boolean",
+            "title": "Only Watches",
+            "default": false
+          },
+          "only_for": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCondition"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Only For",
+            "default": []
+          },
+          "exceptions": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCondition"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Exceptions",
+            "default": []
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Message",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "group",
+          "places"
+        ],
+        "title": "PolicyItem"
+      },
       "Price": {
         "properties": {
           "input_micro_inr_per_mtok": {
@@ -17925,6 +18517,57 @@
         ],
         "title": "RouteForm"
       },
+      "RouteItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[a-z0-9]+([.-][a-z0-9]+)*$",
+            "title": "Name"
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "cheapest",
+              "fastest",
+              "best_quality",
+              "weighted",
+              "in_order"
+            ],
+            "title": "Strategy"
+          },
+          "keeps_model_s": {
+            "type": "integer",
+            "maximum": 3600.0,
+            "minimum": 0.0,
+            "title": "Keeps Model S",
+            "default": 0
+          },
+          "slow_after_ms": {
+            "type": "integer",
+            "maximum": 60000.0,
+            "minimum": 0.0,
+            "title": "Slow After Ms",
+            "default": 0
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TargetItem"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Targets"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "strategy",
+          "targets"
+        ],
+        "title": "RouteItem"
+      },
       "Rules": {
         "properties": {
           "tries": {
@@ -18140,6 +18783,275 @@
         "title": "ServiceCall",
         "description": "How a tool of an ordinary web service is called."
       },
+      "SettingsChange": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "name",
+          "before",
+          "after"
+        ],
+        "title": "SettingsChange",
+        "description": "The same as the entry in the audit log."
+      },
+      "SettingsFile": {
+        "properties": {
+          "format": {
+            "type": "integer",
+            "const": 1,
+            "title": "Format",
+            "default": 1
+          },
+          "team": {
+            "type": "string",
+            "title": "Team",
+            "default": ""
+          },
+          "applications": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ApplicationItem"
+                },
+                "type": "array",
+                "maxItems": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applications"
+          },
+          "guardrails": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Guardrails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "guardrail_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/GroupItem"
+                },
+                "type": "array",
+                "maxItems": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardrail Groups"
+          },
+          "policies": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PolicyItem"
+                },
+                "type": "array",
+                "maxItems": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policies"
+          },
+          "limits": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LimitItem"
+                },
+                "type": "array",
+                "maxItems": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limits"
+          },
+          "tool_rules": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ToolRuleItem"
+                },
+                "type": "array",
+                "maxItems": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Rules"
+          },
+          "routes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RouteItem"
+                },
+                "type": "array",
+                "maxItems": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Routes"
+          },
+          "default_route": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "pattern": "^[a-z0-9]+([.-][a-z0-9]+)*$"
+              },
+              {
+                "type": "string",
+                "const": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Route"
+          },
+          "skills": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SkillItem"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skills"
+          },
+          "text_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 7.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SettingsFile"
+      },
+      "SettingsReport": {
+        "properties": {
+          "is_applied": {
+            "type": "boolean",
+            "title": "Is Applied"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/SettingsChange"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "troubles": {
+            "items": {
+              "$ref": "#/components/schemas/SettingsTrouble"
+            },
+            "type": "array",
+            "title": "Troubles"
+          },
+          "not_in_file": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Not In File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_applied",
+          "changes",
+          "troubles",
+          "not_in_file"
+        ],
+        "title": "SettingsReport"
+      },
+      "SettingsTrouble": {
+        "properties": {
+          "part": {
+            "type": "string",
+            "title": "Part"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "part",
+          "name",
+          "problem"
+        ],
+        "title": "SettingsTrouble",
+        "description": "Why one item of the file cannot be applied."
+      },
       "SignedInAt": {
         "properties": {
           "server_id": {
@@ -18253,6 +19165,41 @@
         ],
         "title": "SkillForm"
       },
+      "SkillItem": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Description"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 50000,
+            "minLength": 1,
+            "title": "Content"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "description",
+          "content",
+          "name"
+        ],
+        "title": "SkillItem"
+      },
       "Switch": {
         "properties": {
           "enabled": {
@@ -18352,6 +19299,39 @@
           "model_id"
         ],
         "title": "TargetForm"
+      },
+      "TargetItem": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Model"
+          },
+          "weight": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Weight",
+            "default": 1
+          },
+          "rules": {
+            "$ref": "#/components/schemas/Rules",
+            "default": {
+              "go_on_after": [],
+              "is_never_stand_in": false,
+              "settings": {},
+              "headers": {},
+              "only_for": []
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model"
+        ],
+        "title": "TargetItem"
       },
       "Team": {
         "properties": {
@@ -19174,6 +20154,103 @@
           "name"
         ],
         "title": "ToolRuleForm"
+      },
+      "ToolRuleItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "covers": {
+            "type": "string",
+            "enum": [
+              "own",
+              "all",
+              "chosen"
+            ],
+            "title": "Covers",
+            "default": "own"
+          },
+          "chosen_teams": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Chosen Teams",
+            "default": []
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "ask",
+              "refuse"
+            ],
+            "title": "Outcome",
+            "default": "ask"
+          },
+          "tools": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/(\\*|[A-Za-z0-9_.-]{1,128})$"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Tools",
+            "default": []
+          },
+          "effects": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "write",
+                "destroy",
+                "unknown"
+              ]
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Effects",
+            "default": []
+          },
+          "arguments": {
+            "items": {
+              "$ref": "#/components/schemas/ArgumentCondition"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Arguments",
+            "default": []
+          },
+          "only_for": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCondition"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Only For",
+            "default": []
+          },
+          "exceptions": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCondition"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Exceptions",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ToolRuleItem"
       },
       "ToolRulesOfTeam": {
         "properties": {

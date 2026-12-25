@@ -116,6 +116,10 @@ def keys(story: Story, asha: Person, team: str) -> None:
     of_chat = f"PUT {TEAM}/kept/applications/{{application}}"
     story.do(asha, of_chat, texts, "application.texts_changed", team=team, application=chat)
     story.do(asha, f"PUT {TEAM}/kept", {"text_days": 3}, "team.text_days_changed", team=team)
+    file = {"settings": {"text_days": 4, "applications": [{"name": "support-chat", **texts, "description": "Chats"}]}}
+    story.do(asha, f"POST {TEAM}/settings-file/check", file, team=team)
+    changes = ("application.changed", "team.text_days_changed")
+    story.do(asha, f"POST {TEAM}/settings-file", file, *changes, team=team)
     form = {"name": "Chat", "application_id": chat, "environment": "production", "role_id": viewer}
     key = story.do(asha, f"POST {TEAM}/keys", form, "key.created", team=team)["id"]
     story.do(asha, f"PUT {TEAM}/keys/{{key}}", {"name": "Chat", "rpm_limit": 5}, "key.changed", team=team, key=key)

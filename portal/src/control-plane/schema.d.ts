@@ -2860,6 +2860,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/settings-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Take Settings Out
+         * @description Without any key or secret.
+         */
+        get: operations["take_settings_out_api_teams__team_id__settings_file_get"];
+        put?: never;
+        /**
+         * Bring Settings In
+         * @description All of it or, if there is any trouble, nothing.
+         */
+        post: operations["bring_settings_in_api_teams__team_id__settings_file_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/settings-file/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Settings
+         * @description What would change. Nothing does.
+         */
+        post: operations["check_settings_api_teams__team_id__settings_file_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3344,6 +3388,46 @@ export interface components {
             /** Data Level */
             data_level: ("public" | "internal" | "confidential" | "restricted") | null;
         };
+        /** ApplicationItem */
+        ApplicationItem: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Owner */
+            owner?: string | null;
+            /**
+             * Is Disabled
+             * @default false
+             */
+            is_disabled: boolean;
+            /**
+             * Is Limited
+             * @default false
+             */
+            is_limited: boolean;
+            /** Data Level */
+            data_level?: ("public" | "internal" | "confidential" | "restricted") | null;
+            /**
+             * Networks
+             * @default []
+             */
+            networks: string[];
+            /**
+             * Keeps Texts
+             * @default true
+             */
+            keeps_texts: boolean;
+            /**
+             * Text Readers
+             * @default role
+             * @enum {string}
+             */
+            text_readers: "role" | "owner" | "nobody";
+        };
         /** ApplicationTexts */
         ApplicationTexts: {
             /**
@@ -3557,6 +3641,43 @@ export interface components {
             entries: number;
             /** First Broken */
             first_broken: number | null;
+        };
+        /** CheckItem */
+        CheckItem: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "personal_data" | "secrets" | "words" | "topics" | "hidden_instructions" | "sql" | "code" | "links" | "length" | "labels" | "harmful" | "web";
+            /**
+             * When Found
+             * @default refuse
+             * @enum {string}
+             */
+            when_found: "refuse" | "hide" | "note";
+            /**
+             * If It Fails
+             * @default refuse
+             * @enum {string}
+             */
+            if_it_fails: "refuse" | "pass";
+            /**
+             * Values
+             * @default []
+             */
+            values: string[];
+            /**
+             * Patterns
+             * @default []
+             */
+            patterns: string[];
+            /**
+             * Longest
+             * @default 0
+             */
+            longest: number;
+            /** Model */
+            model?: string | null;
         };
         /** ChosenRole */
         ChosenRole: {
@@ -3956,6 +4077,18 @@ export interface components {
             /** Checks */
             checks: components["schemas"]["GuardrailCheck"][];
         };
+        /** GroupItem */
+        GroupItem: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Checks */
+            checks: components["schemas"]["CheckItem"][];
+        };
         /** GuardrailCheck */
         GuardrailCheck: {
             /**
@@ -4325,6 +4458,53 @@ export interface components {
         };
         /** LimitForm */
         LimitForm: {
+            /** Name */
+            name: string;
+            /**
+             * Covers
+             * @default own
+             * @enum {string}
+             */
+            covers: "own" | "all" | "chosen";
+            /**
+             * Chosen Teams
+             * @default []
+             */
+            chosen_teams: string[];
+            /**
+             * For Each
+             * @enum {string}
+             */
+            for_each: "together" | "team" | "person" | "application" | "model";
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "minute" | "hour" | "day" | "week" | "month" | "quarter" | "total";
+            /** Limit Micro Inr */
+            limit_micro_inr?: number | null;
+            /** Limit Tokens */
+            limit_tokens?: number | null;
+            /** Limit Requests */
+            limit_requests?: number | null;
+            /**
+             * Only Warns
+             * @default false
+             */
+            only_warns: boolean;
+            /**
+             * Only For
+             * @default []
+             */
+            only_for: components["schemas"]["PolicyCondition"][];
+            /**
+             * Exceptions
+             * @default []
+             */
+            exceptions: components["schemas"]["PolicyCondition"][];
+        };
+        /** LimitItem */
+        LimitItem: {
             /** Name */
             name: string;
             /**
@@ -5068,6 +5248,15 @@ export interface components {
              */
             document_id: string;
         };
+        /** NewSettings */
+        NewSettings: {
+            settings: components["schemas"]["SettingsFile"];
+            /**
+             * Removes Others
+             * @default false
+             */
+            removes_others: boolean;
+        };
         /** NewSkill */
         NewSkill: {
             /** Description */
@@ -5567,6 +5756,51 @@ export interface components {
              */
             message: string;
         };
+        /** PolicyItem */
+        PolicyItem: {
+            /** Name */
+            name: string;
+            /** Group */
+            group: string;
+            /**
+             * Covers
+             * @default own
+             * @enum {string}
+             */
+            covers: "own" | "all" | "chosen";
+            /**
+             * Chosen Teams
+             * @default []
+             */
+            chosen_teams: string[];
+            /** Places */
+            places: ("question" | "answer" | "before_tool" | "after_tool" | "passage")[];
+            /**
+             * Is On
+             * @default true
+             */
+            is_on: boolean;
+            /**
+             * Only Watches
+             * @default false
+             */
+            only_watches: boolean;
+            /**
+             * Only For
+             * @default []
+             */
+            only_for: components["schemas"]["PolicyCondition"][];
+            /**
+             * Exceptions
+             * @default []
+             */
+            exceptions: components["schemas"]["PolicyCondition"][];
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+        };
         /** Price */
         Price: {
             /** Input Micro Inr Per Mtok */
@@ -5738,6 +5972,28 @@ export interface components {
              */
             slow_after_ms: number;
         };
+        /** RouteItem */
+        RouteItem: {
+            /** Name */
+            name: string;
+            /**
+             * Strategy
+             * @enum {string}
+             */
+            strategy: "cheapest" | "fastest" | "best_quality" | "weighted" | "in_order";
+            /**
+             * Keeps Model S
+             * @default 0
+             */
+            keeps_model_s: number;
+            /**
+             * Slow After Ms
+             * @default 0
+             */
+            slow_after_ms: number;
+            /** Targets */
+            targets: components["schemas"]["TargetItem"][];
+        };
         /** Rules */
         Rules: {
             /** Tries */
@@ -5824,6 +6080,80 @@ export interface components {
             /** Query */
             query: string[];
         };
+        /**
+         * SettingsChange
+         * @description The same as the entry in the audit log.
+         */
+        SettingsChange: {
+            /** Action */
+            action: string;
+            /** Name */
+            name: string;
+            /** Before */
+            before: {
+                [key: string]: unknown;
+            } | null;
+            /** After */
+            after: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** SettingsFile */
+        SettingsFile: {
+            /**
+             * Format
+             * @default 1
+             * @constant
+             */
+            format: 1;
+            /**
+             * Team
+             * @default
+             */
+            team: string;
+            /** Applications */
+            applications?: components["schemas"]["ApplicationItem"][] | null;
+            guardrails?: components["schemas"]["Guardrails"] | null;
+            /** Guardrail Groups */
+            guardrail_groups?: components["schemas"]["GroupItem"][] | null;
+            /** Policies */
+            policies?: components["schemas"]["PolicyItem"][] | null;
+            /** Limits */
+            limits?: components["schemas"]["LimitItem"][] | null;
+            /** Tool Rules */
+            tool_rules?: components["schemas"]["ToolRuleItem"][] | null;
+            /** Routes */
+            routes?: components["schemas"]["RouteItem"][] | null;
+            /** Default Route */
+            default_route?: string | "" | null;
+            /** Skills */
+            skills?: components["schemas"]["SkillItem"][] | null;
+            /** Text Days */
+            text_days?: number | null;
+        };
+        /** SettingsReport */
+        SettingsReport: {
+            /** Is Applied */
+            is_applied: boolean;
+            /** Changes */
+            changes: components["schemas"]["SettingsChange"][];
+            /** Troubles */
+            troubles: components["schemas"]["SettingsTrouble"][];
+            /** Not In File */
+            not_in_file: string[];
+        };
+        /**
+         * SettingsTrouble
+         * @description Why one item of the file cannot be applied.
+         */
+        SettingsTrouble: {
+            /** Part */
+            part: string;
+            /** Name */
+            name: string;
+            /** Problem */
+            problem: string;
+        };
         /** SignedInAt */
         SignedInAt: {
             /**
@@ -5875,6 +6205,20 @@ export interface components {
              */
             enabled: boolean;
         };
+        /** SkillItem */
+        SkillItem: {
+            /** Description */
+            description: string;
+            /** Content */
+            content: string;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Name */
+            name: string;
+        };
         /** Switch */
         Switch: {
             /** Enabled */
@@ -5911,6 +6255,26 @@ export interface components {
              * Format: uuid
              */
             model_id: string;
+            /**
+             * Weight
+             * @default 1
+             */
+            weight: number;
+            /**
+             * @default {
+             *       "go_on_after": [],
+             *       "is_never_stand_in": false,
+             *       "settings": {},
+             *       "headers": {},
+             *       "only_for": []
+             *     }
+             */
+            rules: components["schemas"]["Rules"];
+        };
+        /** TargetItem */
+        TargetItem: {
+            /** Model */
+            model: string;
             /**
              * Weight
              * @default 1
@@ -6205,6 +6569,53 @@ export interface components {
         };
         /** ToolRuleForm */
         ToolRuleForm: {
+            /** Name */
+            name: string;
+            /**
+             * Covers
+             * @default own
+             * @enum {string}
+             */
+            covers: "own" | "all" | "chosen";
+            /**
+             * Chosen Teams
+             * @default []
+             */
+            chosen_teams: string[];
+            /**
+             * Outcome
+             * @default ask
+             * @enum {string}
+             */
+            outcome: "ask" | "refuse";
+            /**
+             * Tools
+             * @default []
+             */
+            tools: string[];
+            /**
+             * Effects
+             * @default []
+             */
+            effects: ("read" | "write" | "destroy" | "unknown")[];
+            /**
+             * Arguments
+             * @default []
+             */
+            arguments: components["schemas"]["ArgumentCondition"][];
+            /**
+             * Only For
+             * @default []
+             */
+            only_for: components["schemas"]["PolicyCondition"][];
+            /**
+             * Exceptions
+             * @default []
+             */
+            exceptions: components["schemas"]["PolicyCondition"][];
+        };
+        /** ToolRuleItem */
+        ToolRuleItem: {
             /** Name */
             name: string;
             /**
@@ -6782,6 +7193,7 @@ export type Alert = components['schemas']['Alert'];
 export type AlertChannel = components['schemas']['AlertChannel'];
 export type Application = components['schemas']['Application'];
 export type ApplicationForm = components['schemas']['ApplicationForm'];
+export type ApplicationItem = components['schemas']['ApplicationItem'];
 export type ApplicationTexts = components['schemas']['ApplicationTexts'];
 export type ArgumentCondition = components['schemas']['ArgumentCondition'];
 export type Asked = components['schemas']['Asked'];
@@ -6795,6 +7207,7 @@ export type ChangeRequest = components['schemas']['ChangeRequest'];
 export type ChangedLine = components['schemas']['ChangedLine'];
 export type ChannelForm = components['schemas']['ChannelForm'];
 export type Check = components['schemas']['Check'];
+export type CheckItem = components['schemas']['CheckItem'];
 export type ChosenRole = components['schemas']['ChosenRole'];
 export type ChosenTool = components['schemas']['ChosenTool'];
 export type ComingBack = components['schemas']['ComingBack'];
@@ -6816,6 +7229,7 @@ export type Found = components['schemas']['Found'];
 export type Frame = components['schemas']['Frame'];
 export type Grant = components['schemas']['Grant'];
 export type GroupForm = components['schemas']['GroupForm'];
+export type GroupItem = components['schemas']['GroupItem'];
 export type GuardrailCheck = components['schemas']['GuardrailCheck'];
 export type GuardrailGroup = components['schemas']['GuardrailGroup'];
 export type Guardrails = components['schemas']['Guardrails'];
@@ -6836,6 +7250,7 @@ export type KnownProviders = components['schemas']['KnownProviders'];
 export type KnownServer = components['schemas']['KnownServer'];
 export type Limit = components['schemas']['Limit'];
 export type LimitForm = components['schemas']['LimitForm'];
+export type LimitItem = components['schemas']['LimitItem'];
 export type Limits = components['schemas']['Limits'];
 export type LimitsOfTeam = components['schemas']['LimitsOfTeam'];
 export type LiveVersion = components['schemas']['LiveVersion'];
@@ -6871,6 +7286,7 @@ export type NewPass = components['schemas']['NewPass'];
 export type NewPassword = components['schemas']['NewPassword'];
 export type NewPriceForm = components['schemas']['NewPriceForm'];
 export type NewSavedQuestion = components['schemas']['NewSavedQuestion'];
+export type NewSettings = components['schemas']['NewSettings'];
 export type NewSkill = components['schemas']['NewSkill'];
 export type NewTeam = components['schemas']['NewTeam'];
 export type NewToolServerForm = components['schemas']['NewToolServerForm'];
@@ -6899,6 +7315,7 @@ export type Policies = components['schemas']['Policies'];
 export type Policy = components['schemas']['Policy'];
 export type PolicyCondition = components['schemas']['PolicyCondition'];
 export type PolicyForm = components['schemas']['PolicyForm'];
+export type PolicyItem = components['schemas']['PolicyItem'];
 export type Price = components['schemas']['Price'];
 export type ProviderAccount = components['schemas']['ProviderAccount'];
 export type Renewal = components['schemas']['Renewal'];
@@ -6907,18 +7324,25 @@ export type RoleForm = components['schemas']['RoleForm'];
 export type RoleInUse = components['schemas']['RoleInUse'];
 export type Route = components['schemas']['Route'];
 export type RouteForm = components['schemas']['RouteForm'];
+export type RouteItem = components['schemas']['RouteItem'];
 export type Rules = components['schemas']['Rules'];
 export type SavedAnswer = components['schemas']['SavedAnswer'];
 export type SavedQuestion = components['schemas']['SavedQuestion'];
 export type SecretsForm = components['schemas']['SecretsForm'];
 export type ServiceCall = components['schemas']['ServiceCall'];
+export type SettingsChange = components['schemas']['SettingsChange'];
+export type SettingsFile = components['schemas']['SettingsFile'];
+export type SettingsReport = components['schemas']['SettingsReport'];
+export type SettingsTrouble = components['schemas']['SettingsTrouble'];
 export type SignedInAt = components['schemas']['SignedInAt'];
 export type Skill = components['schemas']['Skill'];
 export type SkillForm = components['schemas']['SkillForm'];
+export type SkillItem = components['schemas']['SkillItem'];
 export type Switch = components['schemas']['Switch'];
 export type Switches = components['schemas']['Switches'];
 export type Target = components['schemas']['Target'];
 export type TargetForm = components['schemas']['TargetForm'];
+export type TargetItem = components['schemas']['TargetItem'];
 export type Team = components['schemas']['Team'];
 export type TeamForm = components['schemas']['TeamForm'];
 export type TeamLine = components['schemas']['TeamLine'];
@@ -6931,6 +7355,7 @@ export type Tool = components['schemas']['Tool'];
 export type ToolInServer = components['schemas']['ToolInServer'];
 export type ToolRule = components['schemas']['ToolRule'];
 export type ToolRuleForm = components['schemas']['ToolRuleForm'];
+export type ToolRuleItem = components['schemas']['ToolRuleItem'];
 export type ToolRulesOfTeam = components['schemas']['ToolRulesOfTeam'];
 export type ToolSecretsForm = components['schemas']['ToolSecretsForm'];
 export type ToolServer = components['schemas']['ToolServer'];
@@ -13240,6 +13665,107 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_settings_out_api_teams__team_id__settings_file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsFile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bring_settings_in_api_teams__team_id__settings_file_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_settings_api_teams__team_id__settings_file_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsReport"];
+                };
             };
             /** @description Validation Error */
             422: {

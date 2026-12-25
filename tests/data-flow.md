@@ -821,3 +821,11 @@ The pretend shop in `gateway/internal/mockprovider/tools.go` answers. Its custom
 | A key for ten days with two uses and a limit, renewed twice | The new one is the same, the old one ends in two hours, the second time is refused | `test_safer_keys.py` |
 | A statement that would make a key live longer | The database refuses it | `test_safer_keys.py` |
 | Rules: 30 days, 7 days, an owner. Keys with 30, 31 and no days | Only 30 is allowed. An old key without an end gets 30 when it is renewed | `test_safer_keys.py` |
+
+## Settings as a file
+
+| Value | Where it comes from | Where it is used |
+|---|---|---|
+| One item of every kind, the route "quick" to the model "rt-first" | Invented in `test_settings_file.py`, the model by `test_console_routes.py` | Checked, applied, and taken out again: a check changes nothing, and both name the same changes |
+| A policy with a group that is not there, a route to an unknown model | Invented there | Both are named, and nothing is changed |
+| The file of one team | Taken out in the test | Applied to another team, which then has the same rules |

@@ -88,5 +88,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0059](0059-agents-are-applications-v1.md) | An agent is an application that thinks: no key, versions, and only what it and its person may do | Accepted |
 | [0060](0060-what-is-kept-v1.md) | A team decides how long its texts are kept, and who reads them | Accepted |
 | [0061](0061-safer-keys-v1.md) | A key works only from its networks, can be renewed, and follows rules of the company | Accepted |
+| [0062](0062-settings-as-a-file-v1.md) | A team can take out all its settings as one file, change it, check it and apply it | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

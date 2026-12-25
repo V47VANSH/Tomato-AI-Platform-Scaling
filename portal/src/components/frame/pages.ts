@@ -8,6 +8,7 @@ import {
   DoorOpen,
   Archive,
   FileClock,
+  FileCog,
   GitPullRequestArrow,
   GraduationCap,
   Hand,
@@ -62,6 +63,7 @@ export const PAGES: Group[] = [
       { path: "approvals", name: "Tool approvals", Icon: Hand },
       { path: "budgets", name: "Budgets and limits", Icon: Wallet },
       { path: "kept", name: "What is kept", Icon: Archive },
+      { path: "settings-file", name: "Settings as a file", Icon: FileCog },
     ],
   },
   {

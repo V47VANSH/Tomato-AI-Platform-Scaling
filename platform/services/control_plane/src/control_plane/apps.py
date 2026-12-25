@@ -37,6 +37,7 @@ from control_plane.api import (
     provider_accounts,
     reports,
     routes,
+    settings_file,
     settings_for_gateways,
     skills,
     teams,
@@ -114,6 +115,7 @@ def create_public_app(console: Console) -> FastAPI:
         knowledge.create_router(rules),
         agents.create_router(rules, console.agent_runs),
         skills.create_router(rules),
+        settings_file.create_router(rules),
     ):
         app.include_router(router)
     check_every_address_has_a_rule(app)

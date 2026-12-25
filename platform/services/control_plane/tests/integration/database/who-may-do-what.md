@@ -28,6 +28,8 @@ request of somebody else, or give a right that they do not have. Other tests che
 | GET | `/api/teams/{team_id}/budgets` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/limits` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/my-limits` | x | x | x | x | | | | |
+| POST | `/api/teams/{team_id}/settings-file/check` | x | x | x | x | | | | |
+| POST | `/api/teams/{team_id}/settings-file` | x | x | x | x | | | | |
 | GET | `/api/teams/{team_id}/alerts` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/alert-channels` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/guardrails` | x | x | x | x | x | x | x | x |
@@ -67,6 +69,7 @@ request of somebody else, or give a right that they do not have. Other tests che
 | GET | `/api/teams/{team_id}/requests/{request_id}/opinions` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/opinions` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/kept` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/settings-file` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/requests/{request_id}/text` | | x | x | x | | | | |
 | GET | `/api/teams/{team_id}/past-requests` | | x | x | x | | | | |
 | GET | `/api/teams/{team_id}/things` | x | x | x | x | | | | |
