@@ -56,6 +56,8 @@ In this folder, after `npm ci`:
 
 `npm run dev` needs five settings, and `NEXT_TELEMETRY_DISABLED=1` keeps Next.js from reporting to its makers: `CONTROL_PLANE_URL=http://localhost:8000`, `GATEWAY_URL=http://localhost:8090`, `GATEWAY_PUBLIC_URL=http://localhost:8090`, `SUPABASE_URL=http://localhost:8901` and `SUPABASE_PUBLISHABLE_KEY=pretend-publishable`.
 
+Start no container while the browser tests run, so also no tests with a database. A new container changes the network of the computer, and Chrome then drops whatever it is loading (`ERR_NETWORK_CHANGED`). A page comes without its styles, and a test fails that has found nothing.
+
 ## Known limits
 
 - **A stolen copy of somebody's session works until its token ends, an hour at most, also after they sign out.** The control plane checks tokens without asking the login service
