@@ -698,6 +698,7 @@ and `test_hooks_test.go`.
 | Set | Used | Test |
 |---|---|---|
 | An answer cut every 1, 2, 3, 7, 64 bytes: ₹, Hindi, an emoji, empty lines; without an end; with an error in the middle | Reading an answer word by word | `portal/src/gateway/events.test.ts` |
+| A connection test: the model answers, another one in its place, nobody; with a reason and without; a strange answer and none | The sentence beside the button | `portal/src/app/teams/[team]/models/test-connection.test.ts` |
 | Origins: ours, behind a proxy, five others | Who may ask | `portal/src/session/our-page.test.ts` |
 | A message with both kinds of quotes, `$HOME`, backslashes and a line break | Bash and Node read the code and must find exactly this message | `portal/src/words/snippets.test.ts` |
 | Two questions; one that is stopped; a blocked topic; a model that breaks off; a phone number | What the page shows, and what the trace says | browser: `a_question_is_answered`, `an_answer_appears`, `what_goes_wrong` |
