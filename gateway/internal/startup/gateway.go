@@ -13,8 +13,8 @@ import (
 )
 
 const (
-	longestHeader  = 10 * time.Second // to arrive
-	idleConnection = 2 * time.Minute  // longer than a load balancer keeps one, so that it is never the one who is surprised
+	longestHeader  = 10 * time.Second  // to arrive
+	idleConnection = 150 * time.Second // longer than the proxy keeps one (two minutes), so that it is never surprised
 
 	// longestFinish is how long open answers may take when we stop. The longest are those of providers with Anthropic's
 	// format: they may begin after 30 seconds and take 4 minutes. All others end within 90 seconds.

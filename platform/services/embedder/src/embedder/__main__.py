@@ -2,9 +2,9 @@
 
 import os
 
-import uvicorn
 from tomato_common.logs import configure_logs
 from tomato_common.redaction import Redactor, find_secrets
+from tomato_common.web import create_server
 
 from embedder.app import create_embedder
 from embedder.judge import Judge
@@ -18,7 +18,7 @@ def main() -> None:
     model = Model(settings.model_folder, settings.threads)
     judge = Judge(settings.judge_folder, settings.threads)
     app = create_embedder(model, judge, settings.at_once)
-    uvicorn.run(app, host=settings.host, port=settings.port, access_log=False, log_config=None)
+    create_server(app, settings.host, settings.port).run()
 
 
 if __name__ == "__main__":

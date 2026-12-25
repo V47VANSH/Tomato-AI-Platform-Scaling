@@ -4,10 +4,9 @@ import asyncio
 import os
 
 import httpx2
-import uvicorn
-from fastapi import FastAPI
 from tomato_common.logs import configure_logs
 from tomato_common.redaction import Redactor, find_secrets
+from tomato_common.web import create_server
 
 from control_plane.api.service_access import ServiceAccess
 from control_plane.apps import Console, create_internal_app, create_public_app
@@ -142,18 +141,6 @@ def create_eval_teams(settings: Settings, database: Database) -> EvalTeams | Non
         default_budget_inr=settings.eval_default_budget_inr,
     )
     return EvalTeams(database.platform, limits, settings.eval_route)
-
-
-def create_server(app: FastAPI, host: str, port: int) -> uvicorn.Server:
-    config = uvicorn.Config(
-        app,
-        host=host,
-        port=port,
-        log_config=None,  # keep our own log format
-        access_log=False,  # it would print whole addresses; our own line for each request does not
-        server_header=False,
-    )
-    return uvicorn.Server(config)
 
 
 if __name__ == "__main__":

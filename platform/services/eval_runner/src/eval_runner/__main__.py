@@ -4,10 +4,9 @@ import asyncio
 import os
 
 import httpx2
-import uvicorn
 from tomato_common.logs import configure_logs
 from tomato_common.redaction import Redactor, find_secrets
-from tomato_common.web import add_metrics_page, create_app
+from tomato_common.web import add_metrics_page, create_app, create_server
 
 from eval_runner.gateway import LONGEST_ANSWER_SECONDS, Gateway, Passes
 from eval_runner.runner import Runner
@@ -34,11 +33,7 @@ async def serve(settings: Settings) -> None:
 
     app = create_app("Tomato eval runner")
     add_metrics_page(app)
-    server = uvicorn.Server(
-        uvicorn.Config(
-            app, host=settings.host, port=settings.port, log_config=None, access_log=False, server_header=False
-        )
-    )
+    server = create_server(app, settings.host, settings.port)
     tasks = [asyncio.create_task(runner.run()) for _ in range(settings.runs_at_once)]
     tasks.append(asyncio.create_task(runner.tidy_up()))
     try:

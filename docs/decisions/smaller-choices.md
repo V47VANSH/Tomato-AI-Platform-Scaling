@@ -26,6 +26,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 
 | Choice | Why | Where |
 |---|---|---|
+| Our services keep an idle connection for 150 seconds, longer than any caller | Python's server hung up after 5 seconds. A question that was already on its way was lost, measured with a pause of 5.5 seconds. The proxy keeps connections for 2 minutes, the gateways for 90 seconds | `tomato_common/web.py`, `internal/startup/gateway.go` |
 | Results from an earlier round of the breaker are ignored | An answer takes up to a minute, and old news would end a trial | `internal/resilience/breaker.go` |
 | "Too many requests" is no failure. The model rests for as long as it asks, but at most 5 minutes | The model is healthy, and its advice can be wrong | `internal/resilience` |
 | A timeout of the whole answer is not tried again with the same model | The caller has already waited a minute | `internal/resilience/reaction.go` |

@@ -4,6 +4,7 @@ import logging
 import time
 from collections.abc import Awaitable, Callable
 
+import uvicorn
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
@@ -15,6 +16,23 @@ logger = logging.getLogger(__name__)
 
 # Machines call these every few seconds. Their log lines would bury everything else.
 QUIET_ROUTES = ["GET /health", "GET /ready", "GET /metrics"]
+
+# Longer than any caller of ours keeps an idle connection: the proxy keeps it two minutes. The caller must be the one
+# who hangs up. If we do, its next question may already be on the way, and is lost.
+IDLE_CONNECTION_SECONDS = 150
+
+
+def create_server(app: FastAPI, host: str, port: int) -> uvicorn.Server:
+    config = uvicorn.Config(
+        app,
+        host=host,
+        port=port,
+        timeout_keep_alive=IDLE_CONNECTION_SECONDS,
+        log_config=None,  # keep our own log format
+        access_log=False,  # it would print whole addresses; our own line for each request does not
+        server_header=False,
+    )
+    return uvicorn.Server(config)
 
 
 def create_app(title: str) -> FastAPI:

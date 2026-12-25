@@ -3,9 +3,9 @@
 import asyncio
 import os
 
-import uvicorn
 from tomato_common.logs import configure_logs
 from tomato_common.redaction import Redactor, find_secrets
+from tomato_common.web import create_server
 
 from agent_runtime.agents.parts import connect_agents
 from agent_runtime.app import create_runtime
@@ -37,11 +37,7 @@ async def serve(settings: Settings) -> None:
         agents.addresses if agents else None,
         agents.customers if agents else None,
     )
-    server = uvicorn.Server(
-        uvicorn.Config(
-            app, host=settings.host, port=settings.port, log_config=None, access_log=False, server_header=False
-        )
-    )
+    server = create_server(app, settings.host, settings.port)
     tasks = [asyncio.create_task(Indexer(database, embedder).run()) for _ in range(settings.readers)]
     tasks.append(asyncio.create_task(forget_old_searches(database)))
     if agents:
