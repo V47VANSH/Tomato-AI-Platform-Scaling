@@ -41,19 +41,25 @@ export async function makeOwnKey(person: Person, team: Team): Promise<string> {
     .secret;
 }
 
-type Wish = { question?: string; model?: string; headers?: Record<string, string>; isStream?: boolean };
+type Wish = {
+  question?: string;
+  model?: string;
+  headers?: Record<string, string>;
+  isStream?: boolean;
+  tomato?: object; // the fields that only our gateway knows, such as a saved prompt
+};
 
 /** One question. A new key and a new team are known to the gateways within a second. */
 export async function ask(
   key: string,
-  { question = "Where is my order?", model = "auto", headers, isStream }: Wish = {},
+  { question = "Where is my order?", model = "auto", headers, isStream, tomato }: Wish = {},
 ) {
   let answer: Response | undefined;
   await expect(async () => {
     answer = await fetch(`${GATEWAY}/v1/chat/completions`, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...headers },
-      body: JSON.stringify({ model, stream: isStream, messages: [{ role: "user", content: question }] }),
+      body: JSON.stringify({ model, stream: isStream, tomato, messages: [{ role: "user", content: question }] }),
     });
     expect([401, 503]).not.toContain(answer.status);
   }).toPass({ timeout: 10_000 });

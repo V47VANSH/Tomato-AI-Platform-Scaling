@@ -158,6 +158,27 @@ def add_an_agent(database: Database, team: Team, **changes: object) -> uuid.UUID
     return agent
 
 
+def add_a_prompt(database: Database, team: Team) -> None:
+    with database.transaction("control_app", team.id, team.person) as app:
+        prompt = insert(
+            app, "INSERT INTO control.prompts (team_id, name) VALUES (%s, %s) RETURNING id", team.id, uuid.uuid4().hex
+        )
+        version = insert(
+            app,
+            """INSERT INTO control.prompt_versions (
+                 prompt_id, team_id, number, messages, variables, model, temperature, max_tokens, answer_schema,
+                 created_by
+               ) VALUES (%s, %s, 1, '[{"role": "system", "content": "Help {{who}}."}]',
+                 '[{"name": "who", "usual": null}]', 'fast', 0.2, 50, '{"type": "object"}', %s) RETURNING id""",
+            *(prompt, team.id, team.person),
+        )
+        app.execute(
+            """INSERT INTO control.prompt_labels (prompt_id, team_id, label, version_id, changed_by)
+               VALUES (%s, %s, 'test', %s, %s)""",
+            [prompt, team.id, version, team.person],
+        )
+
+
 def test_an_agent_is_there_until_it_is_switched_off(client: TestClient, database: Database, team_a: Team) -> None:
     agent = add_an_agent(database, team_a)
     add_an_agent(database, team_a, runs_elsewhere=True)  # comes with a key, and not with a pass
@@ -205,6 +226,7 @@ def test_a_snapshot_follows_the_contract(client: TestClient, database: Database,
         )
     share_knowledge(database, team_a)
     add_an_agent(database, team_a)
+    add_a_prompt(database, team_a)
     rules = {
         **{"tries": 1, "pause_ms": 250, "first_word_ms": 5000, "go_on_after": [400], "is_never_stand_in": True},
         **{"settings": {"temperature": 0.2, "seed": 7}, "headers": {"X-Region": "south"}},

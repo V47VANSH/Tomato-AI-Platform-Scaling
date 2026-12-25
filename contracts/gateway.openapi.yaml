@@ -547,12 +547,17 @@ components:
             prompt:
               type: object
               required: [name]
-              description: Uses a registered prompt. `messages` are added after the prompt's own.
+              description: >-
+                Uses a saved prompt. `messages` are added after the prompt's own, and may be empty. The settings of the
+                prompt count where the request says nothing; its model counts for the model `auto`.
               properties:
                 name: { type: string }
                 label: { type: string, default: production }
                 version: { type: integer, description: Overrides `label` }
-                variables: { type: object, additionalProperties: { type: string } }
+                variables:
+                  type: object
+                  additionalProperties: { type: string }
+                  description: The words between double braces. One without a usual value has to be there. Others are ignored.
     ResponseRequest:
       type: object
       description: OpenAI's Responses format. Fields that are not listed are ignored.

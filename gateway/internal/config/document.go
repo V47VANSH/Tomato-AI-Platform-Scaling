@@ -35,6 +35,7 @@ type Document struct {
 	Keys     []KeyDocument     `json:"keys"`
 	Members  []MemberDocument  `json:"members"`
 	Agents   []AgentDocument   `json:"agents"`
+	Prompts  []PromptDocument  `json:"prompts"` // in prompts.go
 	PassKeys []PassKeyDocument `json:"pass_keys"`
 }
 

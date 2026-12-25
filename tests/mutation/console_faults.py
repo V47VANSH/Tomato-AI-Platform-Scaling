@@ -215,7 +215,7 @@ FAULTS = [
     Fault(
         "a text that cannot be stored looks like our own mistake",
         PROBLEMS,
-        "if code == LETTER_ZERO:",
+        "if code in LETTER_ZERO:",
         "if False:",
     ),
     # The first admin

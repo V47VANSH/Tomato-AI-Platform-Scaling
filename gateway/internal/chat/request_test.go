@@ -58,7 +58,8 @@ func TestRefusedRequests(t *testing.T) {
 		{"too warm", `{"model":"auto",` + hello + `,"temperature":2.01}`, "temperature", `"temperature" must be between 0 and 2.`},
 		{"no room to answer", `{"model":"auto",` + hello + `,"max_tokens":0}`, "max_tokens", `"max_tokens" must be at least 1.`},
 		{"no room, new name", `{"model":"auto",` + hello + `,"max_completion_tokens":0}`, "max_completion_tokens", `"max_completion_tokens" must be at least 1.`},
-		{"a saved prompt", `{"model":"auto","tomato":{"prompt":{"name":"refund"}}}`, "tomato.prompt", "Saved prompts are not available yet."},
+		{"a saved prompt without a name", `{"model":"auto","tomato":{"prompt":{}}}`, "tomato.prompt.name", `"tomato.prompt.name" is missing.`},
+		{"a variable that is no text", `{"model":"auto","tomato":{"prompt":{"name":"refund","variables":{"amount":5}}}}`, "tomato.prompt.variables.amount", `"tomato.prompt.variables.amount" has the wrong type.`},
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {

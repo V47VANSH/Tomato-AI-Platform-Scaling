@@ -71,5 +71,20 @@ class MoreAccess(BaseModel):
         return f"{self.thing_id} for {self.to_kind} {self.to_id}"
 
 
+class Release(BaseModel):
+    """That callers get another version of a prompt. Somebody else of the same team approves it."""
+
+    kind: Literal["release"] = "release"
+    prompt_id: UUID
+    name: str
+    version_id: UUID
+    number: int
+    from_number: int | None  # what is in production now. None: nothing
+
+    @property
+    def subject(self) -> str:
+        return str(self.prompt_id)
+
+
 # Which of them it is can be seen in the field "kind".
-Proposal = Annotated[BiggerCap | NewEndpoint | NewTools | MoreAccess, Field(discriminator="kind")]
+Proposal = Annotated[BiggerCap | NewEndpoint | NewTools | MoreAccess | Release, Field(discriminator="kind")]

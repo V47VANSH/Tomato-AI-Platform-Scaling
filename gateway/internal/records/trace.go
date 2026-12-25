@@ -8,8 +8,6 @@ import (
 )
 
 // Trace is what happened to one request. It explains; the money comes only from Usage. No text in it has personal data.
-//
-// Fields for saved prompts and the cache come with those parts.
 type Trace struct {
 	Format    int     `json:"v"`
 	RequestID string  `json:"request_id"`
@@ -30,6 +28,8 @@ type Trace struct {
 	RequestedModel string  `json:"requested_model"`
 	ServedProvider *string `json:"served_provider"` // both nil: nobody answered
 	ServedModel    *string `json:"served_model"`
+
+	PromptVersionID *string `json:"prompt_version_id,omitzero"` // the saved prompt that it used
 
 	DataLevel string            `json:"data_level"`
 	Labels    map[string]string `json:"labels"` // what the caller said about the request

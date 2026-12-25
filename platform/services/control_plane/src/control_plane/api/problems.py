@@ -30,7 +30,7 @@ LAST_ADMIN = "TM001"  # a code of our own, from sql_0007
 NAME_IS_TAKEN = "23505"
 IS_IN_USE = "23503"  # or what it needs has just been removed
 # "a\0b": the letter with the number 0 is the only one that Postgres cannot store.
-LETTER_ZERO = "22021"
+LETTER_ZERO = ("22021", "22P05")  # in a text, and inside JSON
 
 
 def add_problem_answers(app: FastAPI) -> None:
@@ -57,7 +57,7 @@ async def answer_database_refusal(request: Request, error: Exception) -> JSONRes
     if code in (NAME_IS_TAKEN, IS_IN_USE):
         words = "Somebody else has changed something here at the same moment. Load the page again and look."
         return await answer_problem(request, problems.Conflict(words))
-    if code == LETTER_ZERO:
+    if code in LETTER_ZERO:
         return await answer_problem(request, problems.Invalid("A text contains a letter that cannot be stored."))
     raise error
 

@@ -15,10 +15,11 @@ func (request Request) check() *Error {
 	if request.Model == "" {
 		return InvalidRequest("model", `"model" is missing. Send the name of a model or route, or "auto".`)
 	}
-	if request.Tomato != nil && request.Tomato.Prompt != nil {
-		return InvalidRequest("tomato.prompt", "Saved prompts are not available yet.")
+	hasPrompt := request.Tomato != nil && request.Tomato.Prompt != nil
+	if hasPrompt && request.Tomato.Prompt.Name == "" {
+		return InvalidRequest("tomato.prompt.name", `"tomato.prompt.name" is missing.`)
 	}
-	if len(request.Messages) == 0 {
+	if len(request.Messages) == 0 && !hasPrompt {
 		return InvalidRequest("messages", `"messages" must hold at least one message.`)
 	}
 	for position, message := range request.Messages {

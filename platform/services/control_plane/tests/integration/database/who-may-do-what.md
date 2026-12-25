@@ -47,6 +47,8 @@ request of somebody else, or give a right that they do not have. Other tests che
 | GET | `/api/teams/{team_id}/agents/{agent_id}/runs` | x | x | x | x | | | | |
 | GET | `/api/teams/{team_id}/agents/{agent_id}/sessions` | x | x | x | x | | | | |
 | GET | `/api/teams/{team_id}/agents/{agent_id}/sessions/{session_id}` | x | x | x | x | | | | |
+| GET | `/api/teams/{team_id}/prompts` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/prompts/{prompt_id}` | x | x | x | x | | | | |
 | GET | `/api/teams/{team_id}/skills` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/knowledge` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/knowledge-documents` | x | x | x | x | | | | |
@@ -172,6 +174,15 @@ Access lists let everybody of the team in, because somebody can manage one singl
 | POST | `/api/teams/{team_id}/agents/{agent_id}/schedules` | | x | x | x | | | | |
 | PUT | `/api/teams/{team_id}/agents/{agent_id}/schedules/{schedule_id}` | | x | x | x | | | | |
 | DELETE | `/api/teams/{team_id}/agents/{agent_id}/schedules/{schedule_id}` | | x | x | x | | | | |
+| POST | `/api/teams/{team_id}/prompts` | | x | x | x | | | | |
+| PUT | `/api/teams/{team_id}/prompts/{prompt_id}` | | x | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/prompts/{prompt_id}` | | x | x | x | | | | |
+| POST | `/api/teams/{team_id}/prompts/{prompt_id}/versions` | | x | x | x | | | | |
+| PUT | `/api/teams/{team_id}/prompts/{prompt_id}/labels/{label}` | | x | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/prompts/{prompt_id}/labels/{label}` | | x | x | x | | | | |
+| POST | `/api/teams/{team_id}/prompts/{prompt_id}/releases` | | | x | x | | | | |
+| PUT | `/api/teams/{team_id}/change-requests/releases/{request_id}` | | | x | x | | | | |
+| PUT | `/api/teams/{team_id}/release-rule` | | | | x | | | | |
 | POST | `/api/teams/{team_id}/skills` | | x | x | x | | | | |
 | PUT | `/api/teams/{team_id}/skills/{skill_id}` | | x | x | x | | | | |
 | DELETE | `/api/teams/{team_id}/skills/{skill_id}` | | x | x | x | | | | |

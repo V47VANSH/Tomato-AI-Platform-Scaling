@@ -74,7 +74,15 @@ type ResponseFormat struct {
 
 // Extension is the field "tomato" of a request.
 type Extension struct {
-	Prompt jsontext.Value `json:"prompt,omitzero"`
+	Prompt *PromptWish `json:"prompt,omitzero"`
+}
+
+// PromptWish names a saved prompt. Its messages come before those of the request.
+type PromptWish struct {
+	Name      string            `json:"name"`
+	Label     string            `json:"label"`   // empty: "production"
+	Version   *int              `json:"version"` // instead of a label
+	Variables map[string]string `json:"variables"`
 }
 
 // ReadRequest turns the body of a request into a Request, and refuses what no provider could answer.

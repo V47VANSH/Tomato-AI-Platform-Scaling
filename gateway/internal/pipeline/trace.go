@@ -85,6 +85,9 @@ func (answer *Answer) Trace() records.Trace {
 	for name, value := range story.question.Labels {
 		trace.Labels[name] = story.hide(value)
 	}
+	if version := story.question.PromptVersion; version != "" {
+		trace.PromptVersionID = &version
+	}
 	if story.question.Session != "" {
 		session := story.hide(story.question.Session)
 		trace.SessionID = &session

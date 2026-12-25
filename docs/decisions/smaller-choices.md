@@ -578,3 +578,6 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | In the console, only a text that was just checked can be applied | Otherwise somebody would apply something else than what they looked at | `portal/…/settings-file/editor.tsx` |
 | The page "Health" asks the parts at that moment, and nothing is stored | Whoever opens it wants to know how it is now. What happened before is in the metrics and the traces | `control_plane/services/health.py` |
 | The list of parts for that page is a setting | On another computer they have other addresses, and the control plane should not know the names of containers | `compose.yaml`, `TOMATO_PARTS` |
+| An empty field of a variable means "has to be said", and there is no usual value that is empty | Two states in one field would need another box to tick, and an empty usual value hides a mistake | `portal/…/prompts/actions.ts` |
+| Who approved another version meanwhile makes an older request for a release impossible | It was asked and read as "instead of version 2". Approved later, it would undo something that nobody looked at | `control_plane/services/change_requests.py` |
+| Trying a version in the console needs no label | A label is a promise to programs, and trying is not | `portal/…/prompts/[prompt]/try.tsx` |

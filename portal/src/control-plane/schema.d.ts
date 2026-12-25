@@ -1048,6 +1048,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/change-requests/releases/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Decide On Release
+         * @description For somebody else than the one who wants to release it.
+         */
+        put: operations["decide_on_release_api_teams__team_id__change_requests_releases__request_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/change-requests": {
         parameters: {
             query?: never;
@@ -2915,6 +2935,124 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/prompts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Prompts
+         * @description Those of this team, and those of others that it knows.
+         */
+        get: operations["list_prompts_api_teams__team_id__prompts_get"];
+        put?: never;
+        /** Add Prompt */
+        post: operations["add_prompt_api_teams__team_id__prompts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/prompts/{prompt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show Prompt */
+        get: operations["show_prompt_api_teams__team_id__prompts__prompt_id__get"];
+        /** Change Prompt */
+        put: operations["change_prompt_api_teams__team_id__prompts__prompt_id__put"];
+        post?: never;
+        /**
+         * Remove Prompt
+         * @description One that is in production needs the right to release too.
+         */
+        delete: operations["remove_prompt_api_teams__team_id__prompts__prompt_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/prompts/{prompt_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Prompt Version */
+        post: operations["add_prompt_version_api_teams__team_id__prompts__prompt_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/prompts/{prompt_id}/labels/{label}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Prompt Label
+         * @description Every label but "production", such as "staging".
+         */
+        put: operations["set_prompt_label_api_teams__team_id__prompts__prompt_id__labels__label__put"];
+        post?: never;
+        /** Remove Prompt Label */
+        delete: operations["remove_prompt_label_api_teams__team_id__prompts__prompt_id__labels__label__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/prompts/{prompt_id}/releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release Prompt
+         * @description Also an older version, to go back.
+         */
+        post: operations["release_prompt_api_teams__team_id__prompts__prompt_id__releases_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/release-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Release Rule */
+        put: operations["set_release_rule_api_teams__team_id__release_rule_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/settings-file": {
         parameters: {
             query?: never;
@@ -3272,7 +3410,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool" | "knowledge_base" | "agent" | "skill";
+            kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool" | "knowledge_base" | "agent" | "skill" | "prompt";
             /** Name */
             name: string;
         };
@@ -3691,7 +3829,7 @@ export interface components {
             /** Decided In */
             decided_in: string;
             /** Proposal */
-            proposal: components["schemas"]["BiggerCap"] | components["schemas"]["NewEndpoint"] | components["schemas"]["NewTools"] | components["schemas"]["MoreAccess"];
+            proposal: components["schemas"]["BiggerCap"] | components["schemas"]["NewEndpoint"] | components["schemas"]["NewTools"] | components["schemas"]["MoreAccess"] | components["schemas"]["Release"];
             /** Note */
             note: string;
             /**
@@ -3804,6 +3942,14 @@ export interface components {
             tool_id: string;
             /** Name */
             name: string;
+        };
+        /** ChosenVersion */
+        ChosenVersion: {
+            /**
+             * Version Id
+             * Format: uuid
+             */
+            version_id: string;
         };
         /**
          * ComingBack
@@ -4951,7 +5097,7 @@ export interface components {
              * Thing Kind
              * @enum {string}
              */
-            thing_kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool" | "knowledge_base" | "agent" | "skill";
+            thing_kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool" | "knowledge_base" | "agent" | "skill" | "prompt";
             /** Thing */
             thing: string;
             /**
@@ -5362,6 +5508,16 @@ export interface components {
              * Format: uri
              */
             source_url: string;
+        };
+        /** NewPrompt */
+        NewPrompt: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
         };
         /** NewSavedQuestion */
         NewSavedQuestion: {
@@ -5955,6 +6111,143 @@ export interface components {
              */
             effective_from: string;
         };
+        /** Prompt */
+        Prompt: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Team */
+            team: string;
+            /** Is Ours */
+            is_ours: boolean;
+            /** Has Team */
+            has_team: boolean;
+            /** Versions */
+            versions: number;
+            /** Live Number */
+            live_number: number | null;
+            /** Live Since */
+            live_since: string | null;
+        };
+        /** PromptForm */
+        PromptForm: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+        };
+        /** PromptInside */
+        PromptInside: {
+            /** Release Needs Approval */
+            release_needs_approval: boolean;
+            /** Labels */
+            labels: components["schemas"]["PromptLabel"][];
+            /** Versions */
+            versions: components["schemas"]["PromptVersion"][];
+        };
+        /** PromptLabel */
+        PromptLabel: {
+            /** Label */
+            label: string;
+            /**
+             * Version Id
+             * Format: uuid
+             */
+            version_id: string;
+            /** Number */
+            number: number;
+            /** Changed By */
+            changed_by: string | null;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+        };
+        /** PromptMessage */
+        PromptMessage: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "system" | "user" | "assistant";
+            /** Content */
+            content: string;
+        };
+        /** PromptVariable */
+        PromptVariable: {
+            /** Name */
+            name: string;
+            /** Usual */
+            usual: string | null;
+        };
+        /** PromptVersion */
+        PromptVersion: {
+            /** Messages */
+            messages: components["schemas"]["PromptMessage"][];
+            /** Model */
+            model?: string | null;
+            /** Temperature */
+            temperature?: number | null;
+            /** Max Tokens */
+            max_tokens?: number | null;
+            /** Answer Schema */
+            answer_schema?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** Variables */
+            variables: components["schemas"]["PromptVariable"][];
+            /** Note */
+            note: string;
+            /** Made By */
+            made_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** PromptVersionForm */
+        PromptVersionForm: {
+            /** Messages */
+            messages: components["schemas"]["PromptMessage"][];
+            /** Model */
+            model?: string | null;
+            /** Temperature */
+            temperature?: number | null;
+            /** Max Tokens */
+            max_tokens?: number | null;
+            /** Answer Schema */
+            answer_schema?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Usual
+             * @default {}
+             */
+            usual: {
+                [key: string]: string;
+            };
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** ProviderAccount */
         ProviderAccount: {
             /**
@@ -6020,6 +6313,53 @@ export interface components {
             usage_waiting?: number | null;
             /** Records Refused */
             records_refused?: number | null;
+        };
+        /**
+         * Release
+         * @description That callers get another version of a prompt. Somebody else of the same team approves it.
+         */
+        Release: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "release";
+            /**
+             * Prompt Id
+             * Format: uuid
+             */
+            prompt_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Version Id
+             * Format: uuid
+             */
+            version_id: string;
+            /** Number */
+            number: number;
+            /** From Number */
+            from_number: number | null;
+        };
+        /** ReleaseRule */
+        ReleaseRule: {
+            /** Needs Approval */
+            needs_approval: boolean;
+        };
+        /** ReleaseWish */
+        ReleaseWish: {
+            /**
+             * Version Id
+             * Format: uuid
+             */
+            version_id: string;
+            /** Note */
+            note: string;
+        };
+        /** Released */
+        Released: {
+            /** Request Id */
+            request_id: string | null;
         };
         /** Renewal */
         Renewal: {
@@ -6595,7 +6935,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool" | "knowledge_base" | "agent" | "skill";
+            kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool" | "knowledge_base" | "agent" | "skill" | "prompt";
             /** Name */
             name: string;
             /** Box */
@@ -7159,7 +7499,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool" | "knowledge_base" | "agent" | "skill";
+            kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool" | "knowledge_base" | "agent" | "skill" | "prompt";
             /** Thing */
             thing: string;
             /**
@@ -7373,6 +7713,7 @@ export type Check = components['schemas']['Check'];
 export type CheckItem = components['schemas']['CheckItem'];
 export type ChosenRole = components['schemas']['ChosenRole'];
 export type ChosenTool = components['schemas']['ChosenTool'];
+export type ChosenVersion = components['schemas']['ChosenVersion'];
 export type ComingBack = components['schemas']['ComingBack'];
 export type CompanyLimit = components['schemas']['CompanyLimit'];
 export type CompanyPolicy = components['schemas']['CompanyPolicy'];
@@ -7450,6 +7791,7 @@ export type NewOwnKey = components['schemas']['NewOwnKey'];
 export type NewPass = components['schemas']['NewPass'];
 export type NewPassword = components['schemas']['NewPassword'];
 export type NewPriceForm = components['schemas']['NewPriceForm'];
+export type NewPrompt = components['schemas']['NewPrompt'];
 export type NewSavedQuestion = components['schemas']['NewSavedQuestion'];
 export type NewSettings = components['schemas']['NewSettings'];
 export type NewSkill = components['schemas']['NewSkill'];
@@ -7483,8 +7825,20 @@ export type PolicyCondition = components['schemas']['PolicyCondition'];
 export type PolicyForm = components['schemas']['PolicyForm'];
 export type PolicyItem = components['schemas']['PolicyItem'];
 export type Price = components['schemas']['Price'];
+export type Prompt = components['schemas']['Prompt'];
+export type PromptForm = components['schemas']['PromptForm'];
+export type PromptInside = components['schemas']['PromptInside'];
+export type PromptLabel = components['schemas']['PromptLabel'];
+export type PromptMessage = components['schemas']['PromptMessage'];
+export type PromptVariable = components['schemas']['PromptVariable'];
+export type PromptVersion = components['schemas']['PromptVersion'];
+export type PromptVersionForm = components['schemas']['PromptVersionForm'];
 export type ProviderAccount = components['schemas']['ProviderAccount'];
 export type RedisHealth = components['schemas']['RedisHealth'];
+export type Release = components['schemas']['Release'];
+export type ReleaseRule = components['schemas']['ReleaseRule'];
+export type ReleaseWish = components['schemas']['ReleaseWish'];
+export type Released = components['schemas']['Released'];
 export type Renewal = components['schemas']['Renewal'];
 export type ResultLevel = components['schemas']['ResultLevel'];
 export type RoleForm = components['schemas']['RoleForm'];
@@ -9930,6 +10284,40 @@ export interface operations {
         };
     };
     decide_on_access_api_teams__team_id__change_requests_access__request_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Decision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_on_release_api_teams__team_id__change_requests_releases__request_id__put: {
         parameters: {
             query?: never;
             header?: never;
@@ -13938,6 +14326,339 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_prompts_api_teams__team_id__prompts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Prompt"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_prompt_api_teams__team_id__prompts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPrompt"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_prompt_api_teams__team_id__prompts__prompt_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prompt_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptInside"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_prompt_api_teams__team_id__prompts__prompt_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prompt_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromptForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_prompt_api_teams__team_id__prompts__prompt_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prompt_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_prompt_version_api_teams__team_id__prompts__prompt_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prompt_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromptVersionForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_prompt_label_api_teams__team_id__prompts__prompt_id__labels__label__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prompt_id: string;
+                label: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChosenVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_prompt_label_api_teams__team_id__prompts__prompt_id__labels__label__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prompt_id: string;
+                label: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_prompt_api_teams__team_id__prompts__prompt_id__releases_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prompt_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseWish"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Released"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_release_rule_api_teams__team_id__release_rule_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseRule"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

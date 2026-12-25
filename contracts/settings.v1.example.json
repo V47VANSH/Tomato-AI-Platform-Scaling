@@ -372,7 +372,8 @@
         { "kind": "tool", "id": "01900000-0000-7000-8000-000000000a11", "name": "orders-shop/find_order", "is_allowed": true, "ends_at": null },
         { "kind": "tool_server", "id": "01900000-0000-7000-8000-000000000a02", "name": "orders-support", "is_allowed": true, "ends_at": null },
         { "kind": "model", "id": "01900000-0000-7000-8000-000000000104", "name": "own-server", "is_allowed": true, "ends_at": null },
-        { "kind": "route", "id": "01900000-0000-7000-8000-000000000303", "name": "support-chat", "is_allowed": true, "ends_at": null }
+        { "kind": "route", "id": "01900000-0000-7000-8000-000000000303", "name": "support-chat", "is_allowed": true, "ends_at": null },
+        { "kind": "prompt", "id": "01900000-0000-7000-8000-000000000d01", "name": "support-refund-reply", "is_allowed": true, "ends_at": null }
       ]
     },
     {
@@ -455,6 +456,38 @@
       "access": 1,
       "data_level": "confidential",
       "keeps_texts": true
+    }
+  ],
+  "prompts": [
+    {
+      "id": "01900000-0000-7000-8000-000000000d01",
+      "name": "support-refund-reply",
+      "labels": { "production": 1, "staging": 2 },
+      "versions": [
+        {
+          "id": "01900000-0000-7000-8000-000000000d11",
+          "number": 1,
+          "messages": [{ "role": "system", "content": "You answer {{customer}} about a refund. Be {{tone}}." }],
+          "variables": [
+            { "name": "customer", "usual": null },
+            { "name": "tone", "usual": "friendly" }
+          ],
+          "model": null,
+          "temperature": null,
+          "max_tokens": null,
+          "answer_schema": null
+        },
+        {
+          "id": "01900000-0000-7000-8000-000000000d12",
+          "number": 2,
+          "messages": [{ "role": "system", "content": "Decide about the refund of {{customer}}." }],
+          "variables": [{ "name": "customer", "usual": null }],
+          "model": "own-server",
+          "temperature": 0.2,
+          "max_tokens": 200,
+          "answer_schema": { "type": "object", "properties": { "refund": { "type": "boolean" } }, "required": ["refund"] }
+        }
+      ]
     }
   ],
   "pass_keys": [{ "id": "81ebc23c", "public_key": "GSBMjDuoW6BZzRiskBe9AqGNpdEMaPt3mjS+Q+8Gd5E=" }]

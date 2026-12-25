@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from control_plane.domain.keys import PER_MINUTE_OF_A_PERSON
+from control_plane.domain.prompts import SERVED_VERSIONS
 from control_plane.repositories.access_for_gateways import add_access
 
 READ_VERSION = "SELECT version FROM control.settings_version"
@@ -281,6 +282,33 @@ GROUP BY servers.id
 ORDER BY servers.name
 """
 
+# The newest versions of each prompt, and besides them every one with a label. An older one is only history.
+PROMPTS = f"""
+SELECT prompts.id, prompts.name,
+  (
+    SELECT coalesce(jsonb_object_agg(labels.label, versions.number), '{{}}')
+    FROM control.prompt_labels AS labels JOIN control.prompt_versions AS versions ON versions.id = labels.version_id
+    WHERE labels.prompt_id = prompts.id
+  ) AS labels,
+  (
+    SELECT coalesce(
+      jsonb_agg(
+        jsonb_build_object(
+          'id', id, 'number', number, 'messages', messages, 'variables', variables, 'model', model,
+          'temperature', temperature, 'max_tokens', max_tokens, 'answer_schema', answer_schema
+        ) ORDER BY number
+      ),
+      '[]'
+    )
+    FROM (SELECT *, max(number) OVER () AS newest FROM control.prompt_versions WHERE prompt_id = prompts.id) AS versions
+    WHERE number > newest - {SERVED_VERSIONS}
+      OR id IN (SELECT version_id FROM control.prompt_labels WHERE prompt_id = prompts.id)
+  ) AS versions
+FROM control.prompts
+JOIN control.teams ON teams.id = prompts.team_id AND teams.status = 'active'
+ORDER BY prompts.name
+"""  # noqa: S608  the number is written in our own files
+
 LISTS = {
     "providers": PROVIDERS,
     "models": USABLE_MODELS,
@@ -296,6 +324,7 @@ LISTS = {
     "keys": KEYS,
     "members": MEMBERS,
     "agents": AGENTS,
+    "prompts": PROMPTS,
 }
 
 

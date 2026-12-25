@@ -36,6 +36,7 @@ from control_plane.api import (
     platform_shared,
     platform_teams,
     policies,
+    prompts,
     provider_accounts,
     reports,
     routes,
@@ -121,6 +122,7 @@ def create_public_app(console: Console) -> FastAPI:
         knowledge.create_router(rules),
         agents.create_router(rules, console.agent_runs),
         skills.create_router(rules),
+        prompts.create_router(rules),
         settings_file.create_router(rules),
     ):
         app.include_router(router)

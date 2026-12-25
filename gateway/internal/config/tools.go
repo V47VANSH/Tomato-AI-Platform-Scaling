@@ -158,10 +158,6 @@ const (
 
 const signInOfPerson = "person"
 
-func (name NameDocument) isAboutTools() bool {
-	return name.Kind == kindTool || name.Kind == kindToolServer
-}
-
 func (work *preparation) addTools(document Document, credentials Credentials) {
 	tools, highest := map[string]*Tool{}, UsualDataLevel // of what they say
 	for _, description := range document.ToolServers {

@@ -367,6 +367,29 @@ def agents(story: Story, database: Database, asha: Person, team: str) -> None:
     story.do(asha, f"DELETE {one}/memories/{{note}}", None, note=note[0], **ids)
 
 
+def saved_prompts(story: Story, database: Database, asha: Person, team: str) -> None:
+    here = f"{TEAM}/prompts"
+    ids = {"team": team}
+    name = {"name": f"p-{uuid.uuid4().hex[:8]}"}
+    ids["prompt"] = story.do(asha, f"POST {here}", name, "prompt.created", **ids)["id"]
+    one = f"{here}/{{prompt}}"
+    story.do(asha, f"PUT {one}", {"description": "Says sorry"}, "prompt.changed", **ids)
+    text = {"messages": [{"role": "system", "content": "Say sorry."}]}
+    version = {"version_id": story.do(asha, f"POST {one}/versions", text, "prompt.version_added", **ids)["id"]}
+    story.do(asha, f"PUT {one}/labels/{{label}}", version, "prompt.label_moved", label="staging", **ids)
+    story.do(asha, f"DELETE {one}/labels/{{label}}", None, "prompt.label_removed", label="staging", **ids)
+    wish = version | {"note": "Better"}
+    ids["request"] = story.do(asha, f"POST {one}/releases", wish, "request.created", **ids)["request_id"]
+    with database.transaction("postgres") as owner:  # as if somebody else had asked
+        owner.execute(
+            "UPDATE control.change_requests SET requested_by = %s WHERE id = %s", [story.boss.id, ids["request"]]
+        )
+    actions = ("prompt.released", "request.approved")
+    story.do(asha, f"PUT {TEAM}/change-requests/releases/{{request}}", {"is_approved": True}, *actions, **ids)
+    story.do(asha, f"PUT {TEAM}/release-rule", {"needs_approval": False}, "team.release_rule_changed", team=team)
+    story.do(asha, f"DELETE {one}", None, "prompt.removed", **ids)
+
+
 def for_all_teams(story: Story, model: str) -> None:
     boss, maker = story.boss, story.maker
     role = {"name": f"Night {uuid.uuid4().hex[:8]}", "permissions": ["usage.read"]}
@@ -412,6 +435,7 @@ def test_every_change_leaves_its_line(console: ConsoleForTests, telemetry: Datab
     approval_of_calls(story, asha, team)
     knowledge(story, console.database, asha, team)
     agents(story, console.database, asha, team)
+    saved_prompts(story, console.database, asha, team)
     for_all_teams(story, model)
     a_false_alarm(story, asha, team, telemetry)
 

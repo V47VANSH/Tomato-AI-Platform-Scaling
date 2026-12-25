@@ -13,6 +13,7 @@ export type Question = {
   max_tokens?: number;
   stream?: boolean;
   tools?: object[];
+  tomato?: { prompt: { name: string; version?: number; variables: Record<string, string> } }; // a saved prompt
 };
 
 /** For a model that does not chat. */

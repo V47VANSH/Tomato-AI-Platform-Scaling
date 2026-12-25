@@ -3,12 +3,12 @@
 from uuid import UUID
 
 from control_plane.domain.budgets import Period
-from control_plane.domain.change_requests import BiggerCap, MoreAccess, NewEndpoint, NewTools
+from control_plane.domain.change_requests import BiggerCap, MoreAccess, NewEndpoint, NewTools, Release
 from control_plane.domain.problems import Conflict, Invalid, NeedsSecondPerson, NotAllowed, NotFound
 from control_plane.repositories import change_requests as rows
 from control_plane.repositories import policies
 from control_plane.repositories.change_requests import ChangeRequest
-from control_plane.services import access, provider_accounts, tool_servers
+from control_plane.services import access, prompts, provider_accounts, tool_servers
 from control_plane.services.visit import Visit
 
 
@@ -81,6 +81,16 @@ async def decide_on_access(visit: Visit, request_id: UUID, *, is_approved: bool,
         await access.give_as_asked(visit, request.team_id, request.proposal)
     # In our own log, because we cannot write into theirs. They see the decision beside their request.
     await record_decision(visit, request, is_approved=is_approved, reason=reason, team=visit.team_id)
+
+
+async def decide_on_release(visit: Visit, request_id: UUID, *, is_approved: bool, reason: str | None) -> None:
+    request = await rows.read_request(visit.connection, request_id)
+    if request is None or not isinstance(request.proposal, Release) or request.team_id != visit.team_id:
+        raise NotFound("There is no such request.")
+    await decide(visit, request, is_approved=is_approved, reason=reason)
+    if is_approved:
+        await prompts.release_as_asked(visit, request.proposal)
+    await record_decision(visit, request, is_approved=is_approved, reason=reason)
 
 
 async def decide(visit: Visit, request: ChangeRequest, *, is_approved: bool, reason: str | None) -> None:

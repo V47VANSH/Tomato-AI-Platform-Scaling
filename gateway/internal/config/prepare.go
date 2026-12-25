@@ -34,6 +34,7 @@ func Prepare(document Document, credentials Credentials, connect Connect) (*Sett
 		models:      map[string]*Model{},
 		routes:      map[string]*Route{},
 		teams:       map[string]*Team{},
+		prompts:     map[string]*Prompt{},
 		access:      map[int]*Access{},
 		permissions: map[string]map[string]bool{},
 	}
@@ -47,6 +48,7 @@ func Prepare(document Document, credentials Credentials, connect Connect) (*Sett
 	work.addRoutes(document.Routes)
 	work.connectDefaultRoutes(document.Teams)
 	work.addTools(document, credentials)
+	work.addPrompts(document.Prompts)
 	work.addAccess(document.Everyone, document.Access)
 	work.addRoles(document.Roles)
 	work.addKeys(document.Keys)
@@ -66,6 +68,7 @@ type preparation struct {
 	models      map[string]*Model // this and the next ones by id
 	routes      map[string]*Route
 	teams       map[string]*Team
+	prompts     map[string]*Prompt
 	access      map[int]*Access
 	permissions map[string]map[string]bool // of each role
 	problem     error                      // the first one
@@ -208,24 +211,32 @@ func (work *preparation) connectDefaultRoutes(teams []TeamDocument) {
 }
 
 func (work *preparation) addAccess(everyone []NameDocument, lists []AccessDocument) {
-	shared, sharedTools := map[string]Permit{}, map[string]Permit{}
+	forAll := work.newAccess()
 	for _, name := range everyone {
-		if permit := (Permit{isAllowed: true}); name.isAboutTools() {
-			sharedTools[name.ID] = permit
-		} else {
-			work.addPermit(shared, name, permit)
-		}
+		work.sortIn(forAll, name, Permit{isAllowed: true})
 	}
 	for _, list := range lists {
-		own, ownTools := map[string]Permit{}, map[string]Permit{}
+		access := work.newAccess()
 		for _, thing := range list.Things {
-			if permit := (Permit{isAllowed: thing.IsAllowed, endsAt: thing.EndsAt}); thing.isAboutTools() {
-				ownTools[thing.ID] = permit
-			} else {
-				work.addPermit(own, thing.NameDocument, permit)
-			}
+			work.sortIn(access, thing.NameDocument, Permit{isAllowed: thing.IsAllowed, endsAt: thing.EndsAt})
 		}
-		work.access[list.ID] = &Access{own: own, everyone: shared, ownTools: ownTools, toolsOfAll: sharedTools}
+		access.everyone, access.toolsOfAll, access.promptsOfAll = forAll.own, forAll.ownTools, forAll.ownPrompts
+		work.access[list.ID] = access
+	}
+}
+
+func (work *preparation) newAccess() *Access {
+	return &Access{own: map[string]Permit{}, ownTools: map[string]Permit{}, ownPrompts: map[string]Permit{}}
+}
+
+func (work *preparation) sortIn(access *Access, name NameDocument, permit Permit) {
+	switch name.Kind {
+	case kindTool, kindToolServer:
+		access.ownTools[name.ID] = permit
+	case kindPrompt:
+		work.addPromptPermit(access.ownPrompts, name, permit)
+	default:
+		work.addPermit(access.own, name, permit)
 	}
 }
 

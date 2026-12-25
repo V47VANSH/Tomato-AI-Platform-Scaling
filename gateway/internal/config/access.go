@@ -10,12 +10,15 @@ type Access struct {
 
 	// The same two for tools and virtual servers, but by their id: they are looked up where their address leads.
 	ownTools, toolsOfAll map[string]Permit
+
+	ownPrompts, promptsOfAll map[string]Permit // by their names, which are not those of models
 }
 
 // Permit belongs to a name that the caller's team knows, and says whether this caller may use what it stands for.
 type Permit struct {
-	Model *Model // either this one
-	Route *Route // or this one
+	Model  *Model  // either this one
+	Route  *Route  // or this one
+	Prompt *Prompt // or this one, in the lists of prompts
 
 	isAllowed bool
 	endsAt    *time.Time // nil: it does not end

@@ -74,6 +74,8 @@ type Question struct {
 	Request   chat.Request
 	ArrivedAt time.Time
 
+	PromptVersion string // the id of the saved text that its first messages are from. Empty: none
+
 	// Session keeps a conversation with one model, if its route wants that. Empty: the caller named none.
 	Session string
 

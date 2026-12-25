@@ -49,36 +49,40 @@ SELECT CASE things.kind WHEN 'knowledge_base' THEN 'tool' ELSE things.kind END A
   CASE things.kind WHEN 'knowledge_base' THEN things.name || '/search' ELSE things.name_for_others END AS name
 FROM control.usable_things(NULL) AS usable
 JOIN control.things ON things.id = usable.thing_id
-WHERE usable.ends_at IS NULL AND things.kind IN ('model', 'route', 'tool', 'tool_server', 'knowledge_base')
+WHERE usable.ends_at IS NULL AND things.kind IN ('model', 'route', 'tool', 'tool_server', 'knowledge_base', 'prompt')
 ORDER BY name
 """
 
 # All other names that the caller's team knows, and whether this caller may use what they stand for. If two things have
 # the same name, a model wins over a route, and what belongs to the team over what belongs to others. Names of tools are
-# a list of their own.
+# a list of their own, and so are those of prompts.
 ACCESS = """
 WITH usual AS MATERIALIZED (SELECT thing_id FROM control.usable_things(NULL) WHERE ends_at IS NULL)
 SELECT callers.place - 1 AS place, (
   SELECT coalesce(jsonb_agg(to_jsonb(known) ORDER BY name), '[]')::text
   FROM (
-    SELECT DISTINCT ON (names.is_about_tools, name)
+    SELECT DISTINCT ON (names.list, name)
       CASE things.kind WHEN 'knowledge_base' THEN 'tool' ELSE things.kind END AS kind, things.id, names.name,
       usable.thing_id IS NOT NULL AS is_allowed, usable.ends_at
     FROM control.known_things(callers.team) AS known (id)
     JOIN control.things ON things.id = known.id
-      AND things.kind IN ('model', 'route', 'tool', 'tool_server', 'knowledge_base')
+      AND things.kind IN ('model', 'route', 'tool', 'tool_server', 'knowledge_base', 'prompt')
     CROSS JOIN LATERAL (
-      SELECT things.kind IN ('tool', 'tool_server', 'knowledge_base'), CASE
+      SELECT CASE
+        WHEN things.kind IN ('tool', 'tool_server', 'knowledge_base') THEN 'tools'
+        WHEN things.kind = 'prompt' THEN 'prompts'
+        ELSE 'models'
+      END, CASE
         WHEN things.kind = 'knowledge_base' THEN things.name || '/search'
         WHEN things.team_id = callers.team THEN things.name
         ELSE name_for_others
       END
-    ) AS names (is_about_tools, name)
+    ) AS names (list, name)
     LEFT JOIN control.usable_things(callers.team, callers.role, callers.person, callers.application) AS usable
       ON usable.thing_id = things.id
     LEFT JOIN usual ON usual.thing_id = things.id
     WHERE usual.thing_id IS NULL OR usable.thing_id IS NULL OR usable.ends_at IS NOT NULL
-    ORDER BY names.is_about_tools, name, things.kind = 'model' DESC,
+    ORDER BY names.list, name, things.kind = 'model' DESC,
       things.team_id = callers.team DESC
   ) AS known
 ) AS things
@@ -113,7 +117,7 @@ async def add_access(connection: AsyncConnection, snapshot: dict[str, Any]) -> N
 
     # Nobody can have what is not in the settings, such as a model without a price. Of a tool server that is no virtual
     # one, callers have the tools and not the server.
-    there = {str(row["id"]) for name in ("models", "routes", "virtual_servers") for row in snapshot[name]}
+    there = {str(row["id"]) for name in ("models", "routes", "virtual_servers", "prompts") for row in snapshot[name]}
     there |= {tool["id"] for server in snapshot["tool_servers"] for tool in server["tools"]}
     everyone = (await connection.execute(text(EVERYONE))).mappings()
     snapshot["everyone"] = [dict(thing) for thing in everyone if str(thing["id"]) in there]

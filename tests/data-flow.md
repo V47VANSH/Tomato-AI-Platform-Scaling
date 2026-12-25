@@ -848,3 +848,13 @@ The pretend shop in `gateway/internal/mockprovider/tools.go` answers. Its custom
 | Answers that break off, call a tool, contain a phone number, or are too long | `cached_test.go` | Not kept |
 | A kept answer with a word that a newer policy refuses | `cached_test.go` | Refused |
 | Two teams with the same question | `test_cache.py` in the control plane, `test_cache.py` against the running gateways | Neither gets the answer of the other |
+
+## Saved prompts
+
+| Value | Where it comes from | Where it is used |
+|---|---|---|
+| `support-refund-reply` with two versions, three variables and the labels `production` and `staging` | `contracts/settings.v1.example.json` | `gateway/internal/prompts`: which version, whose settings count, what is refused |
+| A value `{{tone}}`, and one with quotes | `prompts_test.go` | They stay as they are in the text |
+| A prompt that two people release, and one that a single person tries to | `test_prompts.py` | The second is refused by the API and by the database |
+| Two teams, one of them asks for the other's prompt | `test_prompts.py`, `prompts_test.go`, `prompts.spec.ts` | "There is no such prompt", in the console and at the gateway |
+| Version 2, which needs a city that no program says yet | `prompts.spec.ts`, `prompts.test.ts` | The console warns before the release |

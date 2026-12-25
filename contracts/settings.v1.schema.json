@@ -4,7 +4,7 @@
   "title": "Settings snapshot v1",
   "description": "Everything the gateway needs to know about providers, models, routes, teams, keys and people. The control plane prepares it, and each gateway holds the newest one in memory. What must not be used is left out: switched-off providers and models, disabled teams and people, revoked and expired keys.",
   "type": "object",
-  "required": ["v", "version", "providers", "models", "routes", "tool_servers", "virtual_servers", "roles", "teams", "guardrail_groups", "policies", "limits", "tool_rules", "everyone", "access", "keys", "members", "agents", "pass_keys"],
+  "required": ["v", "version", "providers", "models", "routes", "tool_servers", "virtual_servers", "roles", "teams", "guardrail_groups", "policies", "limits", "tool_rules", "everyone", "access", "keys", "members", "agents", "prompts", "pass_keys"],
   "additionalProperties": false,
   "properties": {
     "v": { "const": 1 },
@@ -364,7 +364,7 @@
         "additionalProperties": false,
         "properties": {
           "kind": {
-            "enum": ["model", "route", "tool", "tool_server"],
+            "enum": ["model", "route", "tool", "tool_server", "prompt"],
             "description": "`tool_server` is always a virtual one. Names of tools and their servers are a list of their own, so a route can have the same name as a server"
           },
           "id": { "$ref": "#/$defs/id" },
@@ -383,13 +383,13 @@
           "id": { "type": "integer", "minimum": 1, "description": "Keys and members name it. It means nothing in another version of the settings" },
           "things": {
             "type": "array",
-            "description": "No name is in it twice, except once for a model or route and once for a tool or its server. Empty: this caller has what everyone has",
+            "description": "No name is in it twice, except once for a model or route, once for a tool or its server, and once for a prompt. Empty: this caller has what everyone has",
             "items": {
               "type": "object",
               "required": ["kind", "id", "name", "is_allowed", "ends_at"],
               "additionalProperties": false,
               "properties": {
-                "kind": { "enum": ["model", "route", "tool", "tool_server"] },
+                "kind": { "enum": ["model", "route", "tool", "tool_server", "prompt"] },
                 "id": { "$ref": "#/$defs/id" },
                 "name": {
                   "$ref": "#/$defs/name",
@@ -472,6 +472,64 @@
             "description": "Its requests are at least so sensitive. Null: nobody has chosen"
           },
           "keeps_texts": { "type": "boolean", "description": "The same for one agent" }
+        }
+      }
+    },
+    "prompts": {
+      "type": "array",
+      "description": "Texts that callers use by name. Who may use one is in \"access\" and \"everyone\"",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "labels", "versions"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "$ref": "#/$defs/name", "description": "Only one prompt of the whole company has it" },
+          "labels": {
+            "type": "object",
+            "description": "Which version each label stands for. A caller who names neither a label nor a version gets \"production\"",
+            "additionalProperties": { "type": "integer", "minimum": 1 }
+          },
+          "versions": {
+            "type": "array",
+            "description": "The newest ones, and every one with a label",
+            "items": {
+              "type": "object",
+              "required": ["id", "number", "messages", "variables", "model", "temperature", "max_tokens", "answer_schema"],
+              "additionalProperties": false,
+              "properties": {
+                "id": { "$ref": "#/$defs/id" },
+                "number": { "type": "integer", "minimum": 1 },
+                "messages": {
+                  "type": "array",
+                  "minItems": 1,
+                  "description": "They come before those of the caller. \"{{name}}\" is replaced by the variable of this name",
+                  "items": {
+                    "type": "object",
+                    "required": ["role", "content"],
+                    "additionalProperties": false,
+                    "properties": { "role": { "enum": ["system", "user", "assistant"] }, "content": { "type": "string" } }
+                  }
+                },
+                "variables": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["name", "usual"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usual": { "type": ["string", "null"], "description": "If the caller does not say it. Null: they have to" }
+                    }
+                  }
+                },
+                "model": { "type": ["string", "null"], "description": "For a caller who asks for \"auto\". Null: the default route of their team" },
+                "temperature": { "type": ["number", "null"], "description": "This and the next two count if the caller says nothing else" },
+                "max_tokens": { "type": ["integer", "null"] },
+                "answer_schema": { "type": ["object", "null"], "description": "The JSON Schema of the answer" }
+              }
+            }
+          }
         }
       }
     },

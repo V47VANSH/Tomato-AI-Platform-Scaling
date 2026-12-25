@@ -50,6 +50,13 @@ def create_router(rules: TeamRules, access: PersonAccess) -> APIRouter:
         """For whoever may manage the thing in this team."""
         await requests.decide_on_access(visit, request_id, is_approved=form.is_approved, reason=form.reason)
 
+    @router.put("/teams/{team_id}/change-requests/releases/{request_id}", status_code=204)
+    async def decide_on_release(
+        visit: Annotated[Visit, rules.may(Permission.RELEASES_APPROVE)], request_id: UUID, form: Decision
+    ) -> None:
+        """For somebody else than the one who wants to release it."""
+        await requests.decide_on_release(visit, request_id, is_approved=form.is_approved, reason=form.reason)
+
     @router.get("/platform/change-requests")
     async def list_all_requests(
         visit: Annotated[Visit, access.on_platform(Permission.PLATFORM_SETTINGS_READ)],

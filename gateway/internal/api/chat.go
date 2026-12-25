@@ -13,6 +13,7 @@ import (
 	"tomato-ai-platform/gateway/internal/chat"
 	"tomato-ai-platform/gateway/internal/config"
 	"tomato-ai-platform/gateway/internal/pipeline"
+	"tomato-ai-platform/gateway/internal/prompts"
 )
 
 const (
@@ -159,8 +160,12 @@ func readQuestion(exchange *exchange, caller auth.Caller, read readBodyAs) (pipe
 	if problem != nil {
 		return pipeline.Question{}, problem
 	}
+	promptVersion, problem := prompts.Use(&request, caller.Key, time.Now())
+	if problem != nil {
+		return pipeline.Question{}, problem
+	}
 	return pipeline.Question{
-		ID: exchange.id, Caller: caller, Request: request, ArrivedAt: exchange.arrivedAt,
+		ID: exchange.id, PromptVersion: promptVersion, Caller: caller, Request: request, ArrivedAt: exchange.arrivedAt,
 		Session: about.Session, Labels: about.Labels, DataLevel: about.DataLevel, FailingProvider: failingProvider,
 		SkipsCache: header.Get(cacheHeader) == "bypass",
 	}, nil

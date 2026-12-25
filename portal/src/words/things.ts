@@ -17,6 +17,7 @@ export const THINGS: Record<Kind, { one: string; many: string }> = {
   knowledge_base: { one: "Knowledge base", many: "Knowledge bases" },
   agent: { one: "Agent", many: "Agents" },
   skill: { one: "Skill", many: "Skills" },
+  prompt: { one: "Prompt", many: "Prompts" },
 };
 
 const REACHES_ME_THROUGH: Record<Receiver, string> = {

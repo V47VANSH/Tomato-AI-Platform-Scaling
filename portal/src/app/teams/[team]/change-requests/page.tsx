@@ -20,11 +20,13 @@ export default async function ChangeRequestsPage({ params }: TeamPage) {
   const requests = await readRequests(id, isForAll);
   const waiting = requests.filter((one) => one.status === "waiting");
   const decided = requests.filter((one) => one.status !== "waiting");
-  const mayGive = new Rights(permissions).has("access.manage") ? "everything" : await readWhatIManage(id, waiting);
+  const rights = new Rights(permissions);
+  const mayGive = rights.has("access.manage") ? "everything" : await readWhatIManage(id, waiting);
   const mayDecide = ({ proposal, decided_in_team_id }: ChangeRequest) => {
     if (proposal.kind === "budget_cap") return platform.has("platform.budget_caps.approve");
     if (proposal.kind === "endpoint") return platform.has("platform.endpoints.approve");
     if (proposal.kind === "tool") return platform.has("platform.tools.approve");
+    if (proposal.kind === "release") return decided_in_team_id === id && rights.has("releases.approve");
     return decided_in_team_id === id && (mayGive === "everything" || mayGive.has(proposal.thing_id));
   };
   const list = (some: ChangeRequest[]) => (
@@ -38,7 +40,7 @@ export default async function ChangeRequestsPage({ params }: TeamPage) {
     <>
       <PageHead
         title="Change requests"
-        about="What nobody may do alone: one person asks, and somebody else decides. The Platform team decides about money, new models and new tools, and about access whoever manages the thing."
+        about="What nobody may do alone: one person asks, and somebody else decides. The Platform team decides about money, new models and new tools, whoever manages a thing about access to it, and a second person of your team about a prompt for production."
       />
       <Card title="Waiting" isFlush>
         {waiting.length > 0 ? (

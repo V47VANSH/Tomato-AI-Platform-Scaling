@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { decide, withdraw } from "@/app/teams/[team]/change-requests/actions";
 import { Badge, type Tone } from "@/components/badge";
 import { FormDialog } from "@/components/dialog";
@@ -12,6 +14,8 @@ import { DATA_LEVELS, FORMATS, MODEL_KINDS, writePrice } from "@/words/providers
 import { wishOf } from "@/words/things";
 import { moment } from "@/words/times";
 import { EFFECTS, writeCall } from "@/words/tools";
+
+type NewRelease = Extract<ChangeRequest["proposal"], { kind: "release" }>;
 
 const TONES: Record<ChangeRequest["status"], Tone> = {
   waiting: "info",
@@ -47,6 +51,17 @@ export function Request({ request, me, mayDecide, team: here }: Parts) {
       </div>
       <blockquote className="border-line border-l-2 pl-3 break-words whitespace-pre-line">{note}</blockquote>
       {proposal.kind === "endpoint" && <Account account={proposal} />}
+      {proposal.kind === "release" && team_id === here && (
+        <p>
+          <Link
+            href={`/teams/${here}/prompts/${proposal.prompt_id}?version=${proposal.version_id}`}
+            prefetch={false}
+            className="underline underline-offset-4"
+          >
+            Read the text, and what is different
+          </Link>
+        </p>
+      )}
       {proposal.kind === "tool" && <Tools wish={proposal} />}
       {decided_at && status !== "withdrawn" && (
         <p className="text-muted break-words">
@@ -63,8 +78,14 @@ function nameOf({ proposal }: ChangeRequest): string {
   if (proposal.kind === "endpoint") return `The provider account ${proposal.name}`;
   if (proposal.kind === "access") return wishOf(proposal);
   if (proposal.kind === "tool") return `${proposal.is_new ? "The tool server" : "More tools of"} ${proposal.name}`;
+  if (proposal.kind === "release") return releaseOf(proposal);
   const { period, from_micro_inr, to_micro_inr } = proposal;
   return `A cap of ${rupees(to_micro_inr)} ${PERIODS[period]}, instead of ${rupees(from_micro_inr)}`;
+}
+
+function releaseOf({ name, number, from_number }: NewRelease): string {
+  const before = from_number === null ? "" : `, instead of version ${from_number}`;
+  return `Version ${number} of the prompt ${name} in production${before}`;
 }
 
 /** The control plane refuses it too if somebody decides about their own wish. */

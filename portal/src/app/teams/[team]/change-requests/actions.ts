@@ -23,6 +23,10 @@ export async function decide(
     const params = { path: { team_id, request_id } };
     return change(api.PUT("/api/teams/{team_id}/change-requests/access/{request_id}", { params, body }));
   }
+  if (kind === "release") {
+    const params = { path: { team_id, request_id } };
+    return change(api.PUT("/api/teams/{team_id}/change-requests/releases/{request_id}", { params, body }));
+  }
   if (kind === "budget_cap") {
     return change(api.PUT("/api/platform/change-requests/bigger-caps/{request_id}", { params, body }));
   }
