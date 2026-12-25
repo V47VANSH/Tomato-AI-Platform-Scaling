@@ -23,8 +23,8 @@ export default async function PlaygroundPage({ params, searchParams }: TeamPage 
   const api = await controlPlane();
   const path = { params: { path: { team_id: id } } };
   const [models, routes] = await Promise.all([
-    look(api.GET("/api/teams/{team_id}/models", path)).then((all) => all.map(({ name }) => name)),
-    look(api.GET("/api/teams/{team_id}/routes", path)).then((all) => all.map(({ name }) => name)),
+    look(api.GET("/api/teams/{team_id}/models", path)).then(namesOfMine),
+    look(api.GET("/api/teams/{team_id}/routes", path)).then(namesOfMine),
   ]);
   return (
     <>
@@ -42,4 +42,9 @@ export default async function PlaygroundPage({ params, searchParams }: TeamPage 
       />
     </>
   );
+}
+
+/** What this person may use. Everything else would be refused. */
+function namesOfMine(all: { name: string; is_mine: boolean }[]): string[] {
+  return all.filter((one) => one.is_mine).map((one) => one.name);
 }

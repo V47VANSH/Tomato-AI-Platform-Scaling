@@ -8,6 +8,8 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from control_plane.repositories.access import Viewer
+
 Strategy = Literal["cheapest", "fastest", "best_quality", "weighted"]
 
 
@@ -17,6 +19,8 @@ class Model(BaseModel):
     provider: str
     is_custom: bool
     is_approved: bool  # False: a custom model that only the Platform team can try so far
+    has_team: bool  # False: only some people of this team have it, or nobody yet. No route of the team can use it
+    is_mine: bool  # whoever is asking may use it now
     supports_tools: bool
     supports_json_schema: bool
     context_window: int
@@ -39,41 +43,45 @@ class Route(BaseModel):
     id: UUID
     name: str
     is_shared: bool
+    owner: str | None  # the team that gave it to us. None: it is our own, or shared by all
     is_default: bool  # what this team gets when a request names no route
+    has_team: bool  # as for a model
+    is_mine: bool
     strategy: Strategy
-    targets: list[Target]
+    targets: list[Target]  # empty for a route of another team: they do not show what is behind it
 
 
 # DISTINCT ON keeps the first row of each model, and that is its newest price.
-# The models of the mock provider are only for test teams. The Platform team also sees what it is preparing.
+# The models of the mock provider are only for test teams.
 LIST_MODELS = """
 SELECT * FROM (
   SELECT DISTINCT ON (models.id)
     models.id, models.alias AS name, providers.name AS provider, providers.is_custom, providers.is_approved,
+    opened.thing_id IS NOT NULL AS has_team, mine.thing_id IS NOT NULL AS is_mine,
     models.supports_tools, models.supports_json_schema, models.context_window, models.quality_score::float AS quality,
     prices.input_micro_inr_per_mtok, prices.output_micro_inr_per_mtok, prices.source_url AS price_source,
     prices.effective_from AS price_since
-  FROM control.models
+  FROM control.known_things(:team_id) AS known (id)
+  JOIN control.models ON models.id = known.id
   JOIN control.providers ON providers.id = models.provider_id
   JOIN control.model_prices AS prices ON prices.model_id = models.id AND prices.effective_from <= now()
-  WHERE models.enabled AND providers.enabled AND providers.is_test = :of_mock_provider
-    AND (providers.is_approved OR cast(:team_id AS uuid) = control.platform_team())
+  LEFT JOIN control.opened_things(:team_id) AS opened ON opened.thing_id = models.id
+  LEFT JOIN control.usable_things(:team_id, :role_id, :person_id) AS mine ON mine.thing_id = models.id
+  WHERE models.enabled AND providers.enabled
+    AND providers.is_test = (SELECT is_eval FROM control.teams WHERE id = :team_id)
   ORDER BY models.id, prices.effective_from DESC
-) AS usable
+) AS found
 ORDER BY provider, name
 """
 
-IS_TEST_TEAM = "SELECT is_eval FROM control.teams WHERE id = :team_id"
-
 ROUTES = """
-SELECT routes.id, routes.name, routes.team_id IS NULL AS is_shared, routes.strategy,
+SELECT routes.id, routes.name, routes.team_id, routes.strategy,
   coalesce(jsonb_agg(
     jsonb_build_object(
       'model_id', models.id, 'model', models.alias, 'provider', providers.name, 'weight', targets.weight,
       'is_usable', models.enabled AND providers.enabled
     ) ORDER BY targets.position
-  ) FILTER (WHERE models.id IS NOT NULL), '[]') AS targets,
-  coalesce(bool_and(providers.is_test), false) AS is_test
+  ) FILTER (WHERE models.id IS NOT NULL), '[]') AS targets
 FROM control.routes
 LEFT JOIN control.route_targets AS targets ON targets.route_id = routes.id
 LEFT JOIN control.models ON models.id = targets.model_id
@@ -82,17 +90,24 @@ LEFT JOIN control.providers ON providers.id = models.provider_id
 
 # "IS NOT DISTINCT FROM": there may be no default route at all, and then the answer has to be "no" and not "unknown".
 LIST_ROUTES = f"""
-SELECT found.id, found.name, found.is_shared, found.strategy, found.targets,
+SELECT found.id, found.team_id IS NULL AS is_shared, found.strategy, found.targets,
+  CASE WHEN found.team_id = :team_id THEN found.name ELSE things.name_for_others END AS name,
+  CASE WHEN found.team_id <> :team_id THEN control.name_of('team', found.team_id) END AS owner,
+  opened.thing_id IS NOT NULL AS has_team, mine.thing_id IS NOT NULL AS is_mine,
   found.id IS NOT DISTINCT FROM coalesce(teams.default_route_id, shared.id) AS is_default
-FROM ({ROUTES} WHERE routes.team_id = :team_id OR routes.team_id IS NULL GROUP BY routes.id) AS found
+FROM ({ROUTES} WHERE routes.id IN (SELECT control.known_things(:team_id)) GROUP BY routes.id) AS found
+JOIN control.things ON things.id = found.id
 JOIN control.teams ON teams.id = :team_id
 LEFT JOIN control.routes AS shared ON shared.team_id IS NULL AND shared.name = 'default'
-WHERE NOT found.is_shared OR found.is_test = teams.is_eval OR found.id = teams.default_route_id
-ORDER BY found.is_shared, found.name
+LEFT JOIN control.opened_things(:team_id) AS opened ON opened.thing_id = found.id
+LEFT JOIN control.usable_things(:team_id, :role_id, :person_id) AS mine ON mine.thing_id = found.id
+WHERE found.team_id = :team_id OR things.is_test = teams.is_eval OR found.id = teams.default_route_id
+ORDER BY found.team_id = :team_id DESC NULLS LAST, name
 """  # noqa: S608  both parts are written in this file
 
 LIST_SHARED_ROUTES = f"""
-SELECT found.id, found.name, found.is_shared, found.strategy, found.targets, found.name = 'default' AS is_default
+SELECT found.id, found.name, true AS is_shared, NULL AS owner, found.strategy, found.targets,
+  found.name = 'default' AS is_default, true AS has_team, true AS is_mine
 FROM ({ROUTES} WHERE routes.team_id IS NULL GROUP BY routes.id) AS found
 ORDER BY found.name
 """  # noqa: S608
@@ -126,18 +141,13 @@ COUNT_DEFAULTS = "SELECT count(*) FROM control.teams WHERE default_route_id = :r
 SET_DEFAULT_ROUTE = "UPDATE control.teams SET default_route_id = :route_id WHERE id = :team_id"
 
 
-async def list_models(connection: AsyncConnection, team_id: UUID | None) -> list[Model]:
-    """The models that this team can use. None: those for real teams."""
-    of_mock_provider = False
-    if team_id is not None:
-        of_mock_provider = (await connection.execute(text(IS_TEST_TEAM), {"team_id": team_id})).scalar_one()
-    rows = await connection.execute(text(LIST_MODELS), {"of_mock_provider": of_mock_provider, "team_id": team_id})
-    return [Model(**row) for row in rows.mappings()]
+async def list_models(connection: AsyncConnection, viewer: Viewer) -> list[Model]:
+    """The models that this team knows about."""
+    return [Model(**row) for row in (await connection.execute(text(LIST_MODELS), vars(viewer))).mappings()]
 
 
-async def list_routes(connection: AsyncConnection, team_id: UUID) -> list[Route]:
-    rows = await connection.execute(text(LIST_ROUTES), {"team_id": team_id})
-    return [Route(**row) for row in rows.mappings()]
+async def list_routes(connection: AsyncConnection, viewer: Viewer) -> list[Route]:
+    return [Route(**row) for row in (await connection.execute(text(LIST_ROUTES), vars(viewer))).mappings()]
 
 
 async def list_shared_routes(connection: AsyncConnection) -> list[Route]:

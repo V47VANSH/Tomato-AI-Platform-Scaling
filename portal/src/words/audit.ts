@@ -13,6 +13,7 @@ export const KINDS_OF_A_TEAM = {
   budget: "Budgets and caps",
   guardrail: "Guardrails",
   route: "Routes",
+  access: "Access",
   request: "Change requests",
   message: "Messages that were read",
   team: "The team itself",
@@ -29,6 +30,9 @@ export const KINDS_OF_THE_PLATFORM = {
 
 // Only those that would sound strange if they were taken apart. "key.created" is "key created" by itself.
 const ACTIONS: Record<string, string> = {
+  "access.changed": "how open something is changed",
+  "access.given": "access given",
+  "access.taken_back": "access taken back",
   "budget.cap_set": "cap set",
   "member.added": "added to the team",
   "member.admin_assigned": "made admin by the Platform team",
@@ -56,7 +60,7 @@ const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-/; // "01a2aa5f-ba94-720a-b519-3701ab6befa4
 
 /** Which person, key, role or budget it was about. Null if only an id is known: nobody can read that. */
 export function subjectOf({ person, before, after, entity_id }: Entry): string | null {
-  const name = after?.name ?? before?.name;
+  const name = after?.name ?? before?.name ?? after?.thing ?? before?.thing;
   if (person) return person;
   if (typeof name === "string") return name;
   return ID.test(entity_id) ? null : entity_id;

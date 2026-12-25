@@ -3,12 +3,12 @@
 from uuid import UUID
 
 from control_plane.domain.budgets import Period
-from control_plane.domain.change_requests import BiggerCap, NewEndpoint
+from control_plane.domain.change_requests import BiggerCap, MoreAccess, NewEndpoint
 from control_plane.domain.problems import Conflict, Invalid, NeedsSecondPerson, NotAllowed, NotFound
 from control_plane.repositories import change_requests as rows
 from control_plane.repositories import policies
 from control_plane.repositories.change_requests import ChangeRequest
-from control_plane.services import custom_models
+from control_plane.services import access, custom_models
 from control_plane.services.visit import Visit
 
 
@@ -61,6 +61,18 @@ async def decide_on_endpoint(visit: Visit, request_id: UUID, *, is_approved: boo
     await record_decision(visit, request, is_approved=is_approved, reason=reason)
 
 
+async def decide_on_access(visit: Visit, request_id: UUID, *, is_approved: bool, reason: str | None) -> None:
+    request = await rows.read_request(visit.connection, request_id)
+    if request is None or not isinstance(request.proposal, MoreAccess) or request.decided_in_team_id != visit.team_id:
+        raise NotFound("There is no such request.")
+    await access.find_to_manage(visit, request.proposal.thing_id)
+    await decide(visit, request, is_approved=is_approved, reason=reason)
+    if is_approved:
+        await access.give_as_asked(visit, request.team_id, request.proposal)
+    # In our own log, because we cannot write into theirs. They see the decision beside their request.
+    await record_decision(visit, request, is_approved=is_approved, reason=reason, team=visit.team_id)
+
+
 async def decide(visit: Visit, request: ChangeRequest, *, is_approved: bool, reason: str | None) -> None:
     if request.requested_by == visit.person.id:
         raise NeedsSecondPerson("You asked for this yourself, so somebody else has to decide.")
@@ -70,10 +82,12 @@ async def decide(visit: Visit, request: ChangeRequest, *, is_approved: bool, rea
         raise Conflict("Somebody decided this already, or it was withdrawn.")
 
 
-async def record_decision(visit: Visit, request: ChangeRequest, *, is_approved: bool, reason: str | None) -> None:
+async def record_decision(
+    visit: Visit, request: ChangeRequest, *, is_approved: bool, reason: str | None, team: UUID | None = None
+) -> None:
     action = "request.approved" if is_approved else "request.refused"
     after = {**request.proposal.model_dump(mode="json"), "requested_by": request.requested_by, "reason": reason}
-    await visit.record(action, "change_requests", request.id, after=after, team=request.log)
+    await visit.record(action, "change_requests", request.id, after=after, team=team or request.log)
 
 
 async def raise_cap(visit: Visit, team_id: UUID, wish: BiggerCap) -> None:

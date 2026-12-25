@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from control_plane.domain.budgets import Period
 from control_plane.domain.custom_models import CustomModel
+from control_plane.domain.things import Kind, Receiver
 
 Status = Literal["waiting", "approved", "refused", "withdrawn"]
 
@@ -36,5 +37,22 @@ class NewEndpoint(CustomModel):
         return str(self.provider_id)
 
 
+class MoreAccess(BaseModel):
+    """That somebody may use a thing. The names are for people, and stay as they were when somebody asked."""
+
+    kind: Literal["access"] = "access"
+    thing_id: UUID
+    thing_kind: Kind
+    thing: str
+    to_kind: Receiver
+    to_id: UUID
+    to_name: str
+    days: int | None  # None: for good
+
+    @property
+    def subject(self) -> str:
+        return f"{self.thing_id} for {self.to_kind} {self.to_id}"
+
+
 # Which of them it is can be seen in the field "kind".
-Proposal = Annotated[BiggerCap | NewEndpoint, Field(discriminator="kind")]
+Proposal = Annotated[BiggerCap | NewEndpoint | MoreAccess, Field(discriminator="kind")]

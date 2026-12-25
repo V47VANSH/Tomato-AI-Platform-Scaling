@@ -16,14 +16,19 @@ export default async function prepare(): Promise<() => void> {
 
   // Somebody else is the first admin of this database already. So the one of the tests is put beside them.
   run(`
-    INSERT INTO control.users (id, email, display_name) VALUES ('${id}', '${FIRST_ADMIN.email}', 'Admin of the tests');
+    INSERT INTO control.users (id, email, display_name) VALUES ('${id}', '${FIRST_ADMIN.email}', 'Admin of the tests')
+      ON CONFLICT (id) DO NOTHING; -- an earlier run was stopped before it could tidy up
     INSERT INTO control.team_members (team_id, user_id, role_id)
       SELECT team_id, '${id}', id FROM control.roles WHERE is_default AND name = 'Admin' AND team_id IS NOT NULL;
   `);
   if (!(await isKnown())) throw new Error("the admin of the tests has no rights");
   return () => {
     tidyUp();
-    run(`DELETE FROM control.team_members WHERE user_id = '${id}'; DELETE FROM control.users WHERE id = '${id}';`);
+    run(`
+      DELETE FROM control.ended_sessions WHERE user_id = '${id}';
+      DELETE FROM control.team_members WHERE user_id = '${id}';
+      DELETE FROM control.users WHERE id = '${id}';
+    `);
   };
 }
 
@@ -34,6 +39,7 @@ function tidyUp(): void {
     -- No console can take the last admin from a team. This switches such rules off, for this moment only.
     SET LOCAL session_replication_role = replica;
     CREATE TEMP TABLE person ON COMMIT DROP AS SELECT id FROM control.users WHERE email LIKE '%@${TEST_DOMAIN}';
+    DELETE FROM control.ended_sessions WHERE user_id IN (SELECT id FROM person);
     DELETE FROM control.team_members WHERE user_id IN (SELECT id FROM person);
     DELETE FROM control.users WHERE id IN (SELECT id FROM person);
     UPDATE control.teams SET is_eval = true, status = 'disabled' WHERE slug LIKE '${TEST_SLUG}%';

@@ -307,7 +307,7 @@ flowchart LR
 
 One function in the database holds this rule, and it answers the console, the gateways' settings and the search in documents. A gateway gets the finished list for each key and each person with the settings, with
 the end date of every entry, and only looks it up. Every thing has the same page in the console: Overview, Settings, Access, Try it, How to use it, Usage, History.
-See [ADR 0041](decisions/0041-one-way-to-give-access-v1.md).
+See [ADR 0041](decisions/0041-one-way-to-give-access-v2.md).
 
 ### Custom models and MCP
 

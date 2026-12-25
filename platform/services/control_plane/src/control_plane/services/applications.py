@@ -4,6 +4,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from control_plane.domain.permissions import Permission
 from control_plane.domain.problems import Conflict, Invalid, NotFound
 from control_plane.repositories import applications as rows
 from control_plane.repositories import members
@@ -25,25 +26,36 @@ async def create_application(visit: Visit, name: str, description: str, owner_id
 
 
 async def change_application(
-    visit: Visit, application_id: UUID, description: str, owner_id: UUID | None, *, is_disabled: bool
+    visit: Visit,
+    application_id: UUID,
+    description: str,
+    owner_id: UUID | None,
+    *,
+    is_disabled: bool,
+    is_limited: bool,
 ) -> None:
     """Its name stays, because costs and traces are found by it. Switched off: its keys stop within a second."""
     old = await find_application(visit, application_id)
     if owner_id != old.owner_id:
         await check_owner(visit, owner_id)
+    if is_limited != old.is_limited:
+        visit.access.check(Permission.ACCESS_MANAGE)
     await rows.change_application(
-        visit.connection, visit.team_id, application_id, description, owner_id, is_disabled=is_disabled
+        visit.connection,
+        visit.team_id,
+        application_id,
+        description,
+        owner_id,
+        is_disabled=is_disabled,
+        is_limited=is_limited,
     )
-    before = {"name": old.name, "description": old.description, "owner": old.owner, "is_disabled": old.is_disabled}
-    changed = await find_application(visit, application_id)
-    after = {
-        "name": changed.name,
-        "description": changed.description,
-        "owner": changed.owner,
-        "is_disabled": changed.is_disabled,
-    }
+    before, after = describe(old), describe(await find_application(visit, application_id))
     if after != before:
         await visit.record("application.changed", "applications", application_id, before=before, after=after)
+
+
+def describe(application: Application) -> dict[str, object]:
+    return application.model_dump(include={"name", "description", "owner", "is_disabled", "is_limited"})
 
 
 async def find_application(visit: Visit, application_id: UUID) -> Application:

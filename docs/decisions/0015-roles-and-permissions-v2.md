@@ -10,7 +10,7 @@ console. This replaces two earlier drafts, one of them with eight roles.
 
 ## Decision
 
-**A role is a named set of permissions: what somebody may do.** What they may do it *with*, such as a model, a tool or a document, is in the access list of that thing ([0041](0041-one-way-to-give-access-v1.md)), which can name a role. The four default names are easy to change.
+**A role is a named set of permissions: what somebody may do.** What they may do it *with*, such as a model, a tool or a document, is in the access list of that thing ([0041](0041-one-way-to-give-access-v2.md)), which can name a role. The four default names are easy to change.
 
 | May do in the team | Viewer | Developer | Manager | Admin |
 |---|:-:|:-:|:-:|:-:|
@@ -50,7 +50,7 @@ it off. A customer's refund is different: the customer asks, and one Manager or 
 
 **Enforcement.**
 
-- One function answers "may this identity do this in this team?", and one more "with this thing?" ([0041](0041-one-way-to-give-access-v1.md)). Anything not allowed is refused.
+- One function answers "may this identity do this in this team?", and one more "with this thing?" ([0041](0041-one-way-to-give-access-v2.md)). Anything not allowed is refused.
 - Every address of the console's API names the right it needs. If one names none, the service does not start.
 - Another team's record returns 404, so its existence is not revealed.
 - Every table that belongs to a team also uses Postgres row-level security, so a forgotten filter returns nothing. With no team set, nothing is returned.

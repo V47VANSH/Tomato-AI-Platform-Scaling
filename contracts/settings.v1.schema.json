@@ -4,14 +4,11 @@
   "title": "Settings snapshot v1",
   "description": "Everything the gateway needs to know about providers, models, routes, teams, keys and people. The control plane prepares it, and each gateway holds the newest one in memory. What must not be used is left out: switched-off providers and models, disabled teams and people, revoked and expired keys.",
   "type": "object",
-  "required": ["v", "version", "providers", "models", "routes", "roles", "teams", "keys", "members", "pass_keys"],
+  "required": ["v", "version", "providers", "models", "routes", "roles", "teams", "everyone", "access", "keys", "members", "pass_keys"],
   "additionalProperties": false,
   "properties": {
     "v": { "const": 1 },
-    "version": {
-      "$ref": "#/$defs/id",
-      "description": "A new random one after every change. Two snapshots with the same version are the same"
-    },
+    "version": { "$ref": "#/$defs/id", "description": "A new random one after every change. Two snapshots with the same version are the same" },
     "providers": {
       "type": "array",
       "items": {
@@ -31,7 +28,10 @@
             "description": "The key of a custom model itself, encrypted by the control plane: the name of the key it was sealed with, a dot, and base64. It opens only together with base_url, so it cannot be sent to another address"
           },
           "is_test": { "type": "boolean", "description": "Only test teams may use it" },
-          "is_custom": { "type": "boolean", "description": "Somebody typed in its address, so a gateway refuses to connect if that is not on the public internet" },
+          "is_custom": {
+            "type": "boolean",
+            "description": "Somebody typed in its address, so a gateway refuses to connect if that is not on the public internet"
+          },
           "only_team_id": {
             "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }],
             "description": "The only team that may use it: the one that prepares a custom model, until a second person has approved it. Null: every team may"
@@ -68,22 +68,20 @@
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "#/$defs/id" },
-          "team_id": {
-            "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }],
-            "description": "Null for a route that all teams share"
-          },
+          "team_id": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }], "description": "Null for a route that all teams share" },
           "name": { "type": "string", "minLength": 1 },
           "strategy": { "enum": ["cheapest", "fastest", "best_quality", "weighted"] },
           "targets": {
             "type": "array",
-            "description": "In the order that the team chose",
+            "description": "In the order that the team chose. Only models that the team of the route has got: whoever may use the route needs no access to them",
             "items": {
               "type": "object",
-              "required": ["model", "weight"],
+              "required": ["model", "weight", "ends_at"],
               "additionalProperties": false,
               "properties": {
                 "model": { "$ref": "#/$defs/name" },
-                "weight": { "type": "integer", "minimum": 0 }
+                "weight": { "type": "integer", "minimum": 0 },
+                "ends_at": { "$ref": "#/$defs/end", "description": "When the team that owns the route loses this model" }
               }
             }
           }
@@ -132,11 +130,55 @@
         }
       }
     },
+    "everyone": {
+      "type": "array",
+      "description": "What every caller may use, for good. It is not repeated in the lists below",
+      "items": {
+        "type": "object",
+        "required": ["kind", "id", "name"],
+        "additionalProperties": false,
+        "properties": { "kind": { "enum": ["model", "route"] }, "id": { "$ref": "#/$defs/id" }, "name": { "$ref": "#/$defs/name" } }
+      }
+    },
+    "access": {
+      "type": "array",
+      "description": "What is different for a caller, worked out from the access lists. Callers with the same access share one of these. If a name is also in \"everyone\", only this entry counts. A name in neither of them is unknown to the caller, also if another team has something with that name",
+      "items": {
+        "type": "object",
+        "required": ["id", "things"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "integer", "minimum": 1, "description": "Keys and members name it. It means nothing in another version of the settings" },
+          "things": {
+            "type": "array",
+            "description": "No name is in it twice. Empty: this caller has what everyone has",
+            "items": {
+              "type": "object",
+              "required": ["kind", "id", "name", "is_allowed", "ends_at"],
+              "additionalProperties": false,
+              "properties": {
+                "kind": { "enum": ["model", "route"] },
+                "id": { "$ref": "#/$defs/id" },
+                "name": {
+                  "$ref": "#/$defs/name",
+                  "description": "What this caller writes. A route of another team begins with that team's short name and a slash"
+                },
+                "is_allowed": {
+                  "type": "boolean",
+                  "description": "False: the caller's team knows it, but this caller may not use it. So they are told that, and not that the name is unknown"
+                },
+                "ends_at": { "$ref": "#/$defs/end" }
+              }
+            }
+          }
+        }
+      }
+    },
     "keys": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "hash", "team_id", "role_id", "owner_kind", "actor_id", "application", "environment", "uses", "rpm_limit", "expires_at"],
+        "required": ["id", "hash", "team_id", "role_id", "owner_kind", "actor_id", "application", "environment", "uses", "rpm_limit", "expires_at", "access"],
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "#/$defs/id" },
@@ -149,7 +191,8 @@
           "environment": { "enum": ["development", "staging", "production"] },
           "uses": { "type": "array", "items": { "enum": ["models", "tools", "agents", "customer_passes", "reports"] } },
           "rpm_limit": { "type": ["integer", "null"], "minimum": 1, "description": "Requests in any 60 seconds. Null means no limit" },
-          "expires_at": { "type": ["string", "null"], "format": "date-time" }
+          "expires_at": { "type": ["string", "null"], "format": "date-time" },
+          "access": { "type": "integer", "minimum": 1, "description": "The id of an entry in \"access\"" }
         }
       }
     },
@@ -158,13 +201,14 @@
       "description": "Who may ask with a pass from the console, which holds only the person and the team",
       "items": {
         "type": "object",
-        "required": ["team_id", "person_id", "role_id", "rpm_limit"],
+        "required": ["team_id", "person_id", "role_id", "rpm_limit", "access"],
         "additionalProperties": false,
         "properties": {
           "team_id": { "$ref": "#/$defs/id" },
           "person_id": { "$ref": "#/$defs/id" },
           "role_id": { "$ref": "#/$defs/id", "description": "The role that this person has in this team now" },
-          "rpm_limit": { "type": ["integer", "null"], "minimum": 1, "description": "As for a key" }
+          "rpm_limit": { "type": ["integer", "null"], "minimum": 1, "description": "As for a key" },
+          "access": { "type": "integer", "minimum": 1, "description": "The id of an entry in \"access\"" }
         }
       }
     },
@@ -186,6 +230,7 @@
     "id": { "type": "string", "format": "uuid" },
     "name": { "type": "string", "minLength": 1 },
     "limit": { "type": ["integer", "null"], "minimum": 0 },
-    "price": { "type": "integer", "minimum": 0, "description": "For a million tokens, in micro-rupees: ₹1 is 1,000,000" }
+    "price": { "type": "integer", "minimum": 0, "description": "For a million tokens, in micro-rupees: ₹1 is 1,000,000" },
+    "end": { "type": ["string", "null"], "format": "date-time", "description": "A gateway checks it for every request. Null: it does not end" }
   }
 }

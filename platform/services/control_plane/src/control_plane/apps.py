@@ -11,6 +11,9 @@ from fastapi.responses import JSONResponse
 from tomato_common.web import add_metrics_page, create_app
 
 from control_plane.api import (
+    access as access_lists,
+)
+from control_plane.api import (
     accounts,
     applications,
     audit_log,
@@ -67,6 +70,7 @@ def create_public_app(console: Console) -> FastAPI:
         teams.create_router(rules),
         members.create_router(rules, access),
         applications.create_router(rules),
+        access_lists.create_router(rules),
         keys.create_router(rules),
         passes.create_router(rules, console.pass_keys),
         policies.create_router(rules),

@@ -13,8 +13,10 @@ test("a team sees its models with prices, and tests one", async ({ page, admin, 
   useThePretendProvider(team);
   await enter(owner, `/teams/${team.id}/models`);
   await expect(row(page, "mock-a-ok")).toContainText("₹");
-  await page.getByRole("button", { name: "Test: mock-a-ok" }).click();
-  await expect(row(page, "mock-a-ok").getByRole("status")).toContainText("It answered in");
+  await expect(async () => {
+    await page.getByRole("button", { name: "Test: mock-a-ok" }).click(); // the gateways know the team within a second
+    await expect(row(page, "mock-a-ok").getByRole("status")).toContainText("It answered in", { timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
 
   // The gateway would hide this failure from a caller. Whoever tests the model has to see it.
   await page.getByRole("button", { name: "Test: mock-a-error-500" }).click();

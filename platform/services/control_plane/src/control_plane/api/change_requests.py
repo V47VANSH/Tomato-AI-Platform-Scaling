@@ -1,5 +1,5 @@
 """Requests that need a second person: a team asks for a bigger cap, or the Platform team for a custom model that all
-teams can use. Somebody else of the Platform team decides."""
+teams can use, and somebody else of the Platform team decides. About access decides whoever manages the thing."""
 
 from typing import Annotated
 from uuid import UUID
@@ -54,11 +54,16 @@ def create_router(rules: TeamRules, access: PersonAccess) -> APIRouter:
         """Only your own."""
         await requests.withdraw(visit, request_id)
 
+    @router.put("/teams/{team_id}/change-requests/access/{request_id}", status_code=204)
+    async def decide_on_access(visit: Annotated[Visit, rules.may_belong], request_id: UUID, form: Decision) -> None:
+        """For whoever may manage the thing in this team."""
+        await requests.decide_on_access(visit, request_id, is_approved=form.is_approved, reason=form.reason)
+
     @router.get("/platform/change-requests")
     async def list_all_requests(
         visit: Annotated[Visit, access.on_platform(Permission.PLATFORM_SETTINGS_READ)],
     ) -> list[ChangeRequest]:
-        """Of all teams, those that wait first."""
+        """Everything that the Platform team decides, those that wait first."""
         return await rows.list_of_all_teams(visit.connection)
 
     @router.post("/platform/change-requests/endpoints", status_code=201)

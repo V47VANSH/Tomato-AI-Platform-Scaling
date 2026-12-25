@@ -105,7 +105,7 @@ erDiagram
 
 ## `control`: access
 
-Who may use what, for every kind of thing in the same three tables ([ADR 0041](decisions/0041-one-way-to-give-access-v1.md)).
+Who may use what, for every kind of thing in the same three tables ([ADR 0041](decisions/0041-one-way-to-give-access-v2.md)).
 
 ```mermaid
 erDiagram

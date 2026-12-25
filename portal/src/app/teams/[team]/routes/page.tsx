@@ -35,10 +35,11 @@ export default async function RoutesPage({ params }: TeamPage) {
         about="A caller asks for a route and not for a model. So a model can fail, or be replaced, and no program has to change."
       />
       <Routes
+        team={id}
         title="Routes"
         about="A caller who names no route writes “auto”."
         routes={routes}
-        models={models}
+        models={models.filter((model) => model.has_team)}
         mayEdit={new Rights(permissions).has("routes.edit")}
         save={saveRoute.bind(null, id)}
         remove={removeRoute.bind(null, id)}
@@ -46,6 +47,7 @@ export default async function RoutesPage({ params }: TeamPage) {
       />
       {seesPlatform && (
         <Routes
+          team={id}
           title="Routes for all teams"
           about="Every team can use them. “default” serves every team that has chosen no other."
           routes={shared}

@@ -11,7 +11,7 @@ The audit log recorded a user id. It could not show that an agent acted, for who
 ## Decision
 
 - Four kinds of identity: person, application, agent, service. None borrows another's login or key.
-- **An application is a thing of its own.** It has a name, a team, a person who answers for it, and an off switch that stops all its keys within a second. Its keys, one for each environment, belong to it. An access list can name it ([0041](0041-one-way-to-give-access-v1.md)).
+- **An application is a thing of its own.** It has a name, a team, a person who answers for it, and an off switch that stops all its keys within a second. Its keys, one for each environment, belong to it. An access list can name it ([0041](0041-one-way-to-give-access-v2.md)).
 - Every one of them has exactly one role in a team, from the same list ([0015](0015-roles-and-permissions-v2.md)). Permissions to approve, and to manage people, keys or roles, work only for a person, whatever the role says.
 - Every sensitive action records who did it, on whose behalf, and the request it belonged to.
 - An agent may act only where three things agree: the agent's own role and access, the role and access of the person it acts for, and the tool's policy.

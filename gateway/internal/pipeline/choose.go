@@ -19,36 +19,38 @@ const nothingSwitchedOn = 30 * time.Second
 //   - a route
 //   - anything else, such as "auto". That means the team's default route
 //
+// Which names a caller knows and may use is in their access list. A name that only another team knows is "anything else".
 // It notes in the story by which route and strategy it went.
 func (pipeline *Pipeline) choose(question Question, story *story) ([]*config.Model, *chat.Error) {
-	settings, team, name := question.Caller.Settings, question.Caller.Key.Team, question.Request.Model
-
-	named := settings.FindModel(name)
-	route := team.DefaultRoute
-	if named == nil {
-		if found := settings.FindRoute(team, name); found != nil {
-			route = found
-		}
-	}
+	caller, name, now := question.Caller.Key, question.Request.Model, time.Now()
+	permit, isKnown := caller.Access.Find(name)
+	named, route := permit.Model, cmp.Or(permit.Route, caller.Team.DefaultRoute)
 
 	story.route, story.strategy = route.Name, route.StrategyName
 	if named != nil {
 		story.strategy = direct
 	}
+	if isKnown && !permit.IsValid(now) {
+		return nil, notAllowed(name)
+	}
+	mayUseRoute := permit.Route != nil || caller.Access.MayUse(route, now)
+	if !mayUseRoute && named == nil {
+		return nil, notAllowed(route.Name)
+	}
 
 	needs := estimateNeeds(question.Request)
 	var models []*config.Model
 	if named != nil {
-		if !team.MayUse(named) {
-			return nil, notAllowed(name)
-		}
 		if needs.Tools && !named.Facts.SupportsTools {
 			return nil, chat.InvalidRequest("tools", fmt.Sprintf("The model %q cannot use tools.", name))
 		}
 		models = append(models, named)
 	}
 
-	allowed := allowedTargets(route, team)
+	var allowed []config.Target
+	if mayUseRoute {
+		allowed = route.TargetsFor(caller.Team, now)
+	}
 	for _, model := range pipeline.order(question, route.Strategy, allowed, needs) {
 		if model != named {
 			models = append(models, model)
@@ -69,17 +71,7 @@ func (pipeline *Pipeline) choose(question Question, story *story) ([]*config.Mod
 }
 
 func notAllowed(name string) *chat.Error {
-	return chat.PermissionDenied(fmt.Sprintf("Your team may not use %q.", name))
-}
-
-func allowedTargets(route *config.Route, team *config.Team) []config.Target {
-	var allowed []config.Target
-	for _, target := range route.Targets {
-		if team.MayUse(target.Model) {
-			allowed = append(allowed, target)
-		}
-	}
-	return allowed
+	return chat.PermissionDenied(fmt.Sprintf("You may not use %q. You can ask for access in the console.", name))
 }
 
 // order lets the route's strategy decide. It works on facts about the models, so we translate there and back.

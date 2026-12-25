@@ -30,7 +30,12 @@ def test_switching_an_application_off_stops_all_its_keys(console: ConsoleForTest
     keys = [console.ask(admin, "POST", f"/api/teams/{team_a.id}/keys", {"name": name, **form})[1] for name in "ab"]
 
     def switch(*, is_disabled: bool) -> int:
-        change = {"description": "Decides refunds", "owner_id": str(admin.id), "is_disabled": is_disabled}
+        change = {
+            "description": "Decides refunds",
+            "owner_id": str(admin.id),
+            "is_disabled": is_disabled,
+            "is_limited": False,
+        }
         return console.ask(admin, "PUT", f"{base}/{made['id']}", change)[0]
 
     assert switch(is_disabled=True) == 204
@@ -73,7 +78,7 @@ def test_another_team_can_neither_see_nor_use_nor_change_it(
     ravi = console.add_person("ravi", team_b.id, "Admin")
     base = f"/api/teams/{team_b.id}"
     assert str(team_a.application) not in {one["id"] for one in console.ask(ravi, "GET", f"{base}/applications")[1]}
-    form = {"description": "", "owner_id": None, "is_disabled": True}
+    form = {"description": "", "owner_id": None, "is_disabled": True, "is_limited": False}
     assert console.ask(ravi, "PUT", f"{base}/applications/{team_a.application}", form)[0] == 404
     key = {"name": "x", "environment": "staging", "role_id": str(team_b.role)}
     for application in (team_a.application, uuid.uuid4()):

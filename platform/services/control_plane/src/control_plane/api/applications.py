@@ -26,6 +26,7 @@ class ApplicationForm(BaseModel):
     description: Description
     owner_id: UUID | None
     is_disabled: bool
+    is_limited: bool  # it gets only what the team has chosen for it by name
 
 
 def create_router(rules: TeamRules) -> APIRouter:
@@ -47,7 +48,12 @@ def create_router(rules: TeamRules) -> APIRouter:
     ) -> None:
         """Switched off: none of its keys works, within a second. Switched on again: they work as before."""
         await applications.change_application(
-            visit, application_id, form.description, form.owner_id, is_disabled=form.is_disabled
+            visit,
+            application_id,
+            form.description,
+            form.owner_id,
+            is_disabled=form.is_disabled,
+            is_limited=form.is_limited,
         )
 
     return router

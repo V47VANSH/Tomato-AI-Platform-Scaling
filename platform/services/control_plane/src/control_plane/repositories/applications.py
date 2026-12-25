@@ -15,6 +15,7 @@ class Application(BaseModel):
     owner_id: UUID | None  # who answers for it
     owner: str | None
     is_disabled: bool
+    is_limited: bool  # it gets only what the team has chosen for it by name
     keys: int  # that still work, or would if it were switched on
     created_at: datetime
 
@@ -23,7 +24,7 @@ class Application(BaseModel):
 APPLICATIONS = """
 SELECT applications.id, applications.name, applications.description,
   members.user_id AS owner_id, owners.display_name AS owner,
-  applications.disabled_at IS NOT NULL AS is_disabled, applications.created_at,
+  applications.disabled_at IS NOT NULL AS is_disabled, applications.is_limited, applications.created_at,
   (SELECT count(*) FROM control.api_keys AS keys
    WHERE keys.application_id = applications.id AND keys.revoked_at IS NULL
      AND (keys.expires_at IS NULL OR keys.expires_at > now())) AS keys
@@ -48,7 +49,7 @@ RETURNING id
 # The first time stays: switching off twice must not move it.
 CHANGE_APPLICATION = """
 UPDATE control.applications
-SET description = :description, owner_user_id = :owner_id,
+SET description = :description, owner_user_id = :owner_id, is_limited = :is_limited,
   disabled_at = CASE WHEN :is_disabled THEN coalesce(disabled_at, now()) END
 WHERE team_id = :team_id AND id = :id
 """
@@ -99,6 +100,7 @@ async def change_application(
     owner_id: UUID | None,
     *,
     is_disabled: bool,
+    is_limited: bool,
 ) -> None:
     values = {
         "team_id": team_id,
@@ -106,5 +108,6 @@ async def change_application(
         "description": description,
         "owner_id": owner_id,
         "is_disabled": is_disabled,
+        "is_limited": is_limited,
     }
     await connection.execute(text(CHANGE_APPLICATION), values)

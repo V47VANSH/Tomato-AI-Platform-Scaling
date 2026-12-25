@@ -899,6 +899,379 @@
         }
       }
     },
+    "/api/teams/{team_id}/things": {
+      "get": {
+        "tags": [
+          "access"
+        ],
+        "summary": "List Things",
+        "description": "Everything that this team knows about: what I may use, why and until when, and what I can ask for.",
+        "operationId": "list_things_api_teams__team_id__things_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Thing"
+                  },
+                  "title": "Response List Things Api Teams  Team Id  Things Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/things/{thing_id}/access": {
+      "get": {
+        "tags": [
+          "access"
+        ],
+        "summary": "Read Access List",
+        "operationId": "read_access_list_api_teams__team_id__things__thing_id__access_get",
+        "parameters": [
+          {
+            "name": "thing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Thing Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "access"
+        ],
+        "summary": "Give Access",
+        "operationId": "give_access_api_teams__team_id__things__thing_id__access_post",
+        "parameters": [
+          {
+            "name": "thing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Thing Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewGrant"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "access"
+        ],
+        "summary": "Switch Access",
+        "operationId": "switch_access_api_teams__team_id__things__thing_id__access_put",
+        "parameters": [
+          {
+            "name": "thing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Thing Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Switches"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/things/{thing_id}/access/{grant_id}": {
+      "delete": {
+        "tags": [
+          "access"
+        ],
+        "summary": "Take Access Back",
+        "operationId": "take_access_back_api_teams__team_id__things__thing_id__access__grant_id__delete",
+        "parameters": [
+          {
+            "name": "thing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Thing Id"
+            }
+          },
+          {
+            "name": "grant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Grant Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/other-teams": {
+      "get": {
+        "tags": [
+          "access"
+        ],
+        "summary": "List Other Teams",
+        "description": "Their names, because one cannot share a thing with a team without naming it.",
+        "operationId": "list_other_teams_api_teams__team_id__other_teams_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OtherTeam"
+                  },
+                  "title": "Response List Other Teams Api Teams  Team Id  Other Teams Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/change-requests/access": {
+      "post": {
+        "tags": [
+          "access"
+        ],
+        "summary": "Ask For Access",
+        "operationId": "ask_for_access_api_teams__team_id__change_requests_access_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessWish"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/teams/{team_id}/keys": {
       "get": {
         "tags": [
@@ -1491,7 +1864,7 @@
           "routes"
         ],
         "summary": "List Models",
-        "description": "Those that this team can use, each with its newest price.",
+        "description": "Those that this team knows about, each with its newest price.",
         "operationId": "list_models_api_teams__team_id__models_get",
         "parameters": [
           {
@@ -1539,7 +1912,7 @@
           "routes"
         ],
         "summary": "List Routes",
-        "description": "The team's own, and those that all teams share.",
+        "description": "The team's own, those that all teams share, and those that other teams share with it.",
         "operationId": "list_routes_api_teams__team_id__routes_get",
         "parameters": [
           {
@@ -1925,13 +2298,70 @@
         }
       }
     },
+    "/api/teams/{team_id}/change-requests/access/{request_id}": {
+      "put": {
+        "tags": [
+          "change requests"
+        ],
+        "summary": "Decide On Access",
+        "description": "For whoever may manage the thing in this team.",
+        "operationId": "decide_on_access_api_teams__team_id__change_requests_access__request_id__put",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/change-requests": {
       "get": {
         "tags": [
           "change requests"
         ],
         "summary": "List All Requests",
-        "description": "Of all teams, those that wait first.",
+        "description": "Everything that the Platform team decides, those that wait first.",
         "operationId": "list_all_requests_api_platform_change_requests_get",
         "responses": {
           "200": {
@@ -3815,6 +4245,77 @@
   },
   "components": {
     "schemas": {
+      "AccessList": {
+        "properties": {
+          "thing": {
+            "$ref": "#/components/schemas/Thing"
+          },
+          "is_kept_itself": {
+            "type": "boolean",
+            "title": "Is Kept Itself"
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/Grant"
+            },
+            "type": "array",
+            "title": "Grants"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thing",
+          "is_kept_itself",
+          "grants"
+        ],
+        "title": "AccessList"
+      },
+      "AccessWish": {
+        "properties": {
+          "thing_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Thing Id"
+          },
+          "application_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 366.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thing_id",
+          "note"
+        ],
+        "title": "AccessWish"
+      },
       "Account": {
         "properties": {
           "id": {
@@ -3924,6 +4425,10 @@
             "type": "boolean",
             "title": "Is Disabled"
           },
+          "is_limited": {
+            "type": "boolean",
+            "title": "Is Limited"
+          },
           "keys": {
             "type": "integer",
             "title": "Keys"
@@ -3942,6 +4447,7 @@
           "owner_id",
           "owner",
           "is_disabled",
+          "is_limited",
           "keys",
           "created_at"
         ],
@@ -3969,13 +4475,18 @@
           "is_disabled": {
             "type": "boolean",
             "title": "Is Disabled"
+          },
+          "is_limited": {
+            "type": "boolean",
+            "title": "Is Limited"
           }
         },
         "type": "object",
         "required": [
           "description",
           "owner_id",
-          "is_disabled"
+          "is_disabled",
+          "is_limited"
         ],
         "title": "ApplicationForm"
       },
@@ -4197,6 +4708,15 @@
             "type": "string",
             "title": "Team"
           },
+          "decided_in_team_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Decided In Team Id"
+          },
+          "decided_in": {
+            "type": "string",
+            "title": "Decided In"
+          },
           "proposal": {
             "oneOf": [
               {
@@ -4204,12 +4724,16 @@
               },
               {
                 "$ref": "#/components/schemas/NewEndpoint"
+              },
+              {
+                "$ref": "#/components/schemas/MoreAccess"
               }
             ],
             "title": "Proposal",
             "discriminator": {
               "propertyName": "kind",
               "mapping": {
+                "access": "#/components/schemas/MoreAccess",
                 "budget_cap": "#/components/schemas/BiggerCap",
                 "endpoint": "#/components/schemas/NewEndpoint"
               }
@@ -4290,6 +4814,8 @@
           "id",
           "team_id",
           "team",
+          "decided_in_team_id",
+          "decided_in",
           "proposal",
           "note",
           "requested_by",
@@ -4676,6 +5202,144 @@
         ],
         "title": "Frame"
       },
+      "Grant": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "may": {
+            "type": "string",
+            "enum": [
+              "use",
+              "manage",
+              "approve"
+            ],
+            "title": "May"
+          },
+          "to_kind": {
+            "type": "string",
+            "enum": [
+              "everyone",
+              "team",
+              "role",
+              "person",
+              "application"
+            ],
+            "title": "To Kind"
+          },
+          "to_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Id"
+          },
+          "to_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Name"
+          },
+          "to_team_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Team Id"
+          },
+          "to_team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Team"
+          },
+          "is_ours": {
+            "type": "boolean",
+            "title": "Is Ours"
+          },
+          "is_from_owner": {
+            "type": "boolean",
+            "title": "Is From Owner"
+          },
+          "is_for_box": {
+            "type": "boolean",
+            "title": "Is For Box"
+          },
+          "given_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given By"
+          },
+          "given_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Given At"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "is_over": {
+            "type": "boolean",
+            "title": "Is Over"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "may",
+          "to_kind",
+          "to_id",
+          "to_name",
+          "to_team_id",
+          "to_team",
+          "is_ours",
+          "is_from_owner",
+          "is_for_box",
+          "given_by",
+          "given_at",
+          "ends_at",
+          "is_over"
+        ],
+        "title": "Grant",
+        "description": "One line of an access list."
+      },
       "Guardrails": {
         "properties": {
           "pii_mode": {
@@ -5034,6 +5698,14 @@
             "type": "boolean",
             "title": "Is Approved"
           },
+          "has_team": {
+            "type": "boolean",
+            "title": "Has Team"
+          },
+          "is_mine": {
+            "type": "boolean",
+            "title": "Is Mine"
+          },
           "supports_tools": {
             "type": "boolean",
             "title": "Supports Tools"
@@ -5082,6 +5754,8 @@
           "provider",
           "is_custom",
           "is_approved",
+          "has_team",
+          "is_mine",
           "supports_tools",
           "supports_json_schema",
           "context_window",
@@ -5275,6 +5949,77 @@
           "prices"
         ],
         "title": "ModelOfProvider"
+      },
+      "MoreAccess": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "access",
+            "title": "Kind",
+            "default": "access"
+          },
+          "thing_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Thing Id"
+          },
+          "thing_kind": {
+            "type": "string",
+            "enum": [
+              "provider",
+              "model",
+              "route"
+            ],
+            "title": "Thing Kind"
+          },
+          "thing": {
+            "type": "string",
+            "title": "Thing"
+          },
+          "to_kind": {
+            "type": "string",
+            "enum": [
+              "everyone",
+              "team",
+              "role",
+              "person",
+              "application"
+            ],
+            "title": "To Kind"
+          },
+          "to_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "To Id"
+          },
+          "to_name": {
+            "type": "string",
+            "title": "To Name"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thing_id",
+          "thing_kind",
+          "thing",
+          "to_kind",
+          "to_id",
+          "to_name",
+          "days"
+        ],
+        "title": "MoreAccess",
+        "description": "That somebody may use a thing. The names are for people, and stay as they were when somebody asked."
       },
       "NewAccount": {
         "properties": {
@@ -5492,6 +6237,72 @@
         ],
         "title": "NewEndpoint",
         "description": "A custom model that every team shall be able to use."
+      },
+      "NewGrant": {
+        "properties": {
+          "may": {
+            "type": "string",
+            "enum": [
+              "use",
+              "manage",
+              "approve"
+            ],
+            "title": "May",
+            "default": "use"
+          },
+          "to_kind": {
+            "type": "string",
+            "enum": [
+              "everyone",
+              "team",
+              "role",
+              "person",
+              "application"
+            ],
+            "title": "To Kind"
+          },
+          "to_team_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Team Id"
+          },
+          "to_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Id"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "to_kind"
+        ],
+        "title": "NewGrant"
       },
       "NewKey": {
         "properties": {
@@ -5736,6 +6547,31 @@
         ],
         "title": "Numbers"
       },
+      "OtherTeam": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name"
+        ],
+        "title": "OtherTeam",
+        "description": "All that others learn about a team."
+      },
       "Overview": {
         "properties": {
           "begin": {
@@ -5850,7 +6686,7 @@
           "members.manage",
           "application_keys.manage",
           "roles.manage",
-          "role_access.manage",
+          "access.manage",
           "platform.settings.read",
           "platform.usage.read",
           "platform.routes.prepare",
@@ -6227,9 +7063,28 @@
             "type": "boolean",
             "title": "Is Shared"
           },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
           "is_default": {
             "type": "boolean",
             "title": "Is Default"
+          },
+          "has_team": {
+            "type": "boolean",
+            "title": "Has Team"
+          },
+          "is_mine": {
+            "type": "boolean",
+            "title": "Is Mine"
           },
           "strategy": {
             "type": "string",
@@ -6254,7 +7109,10 @@
           "id",
           "name",
           "is_shared",
+          "owner",
           "is_default",
+          "has_team",
+          "is_mine",
           "strategy",
           "targets"
         ],
@@ -6295,6 +7153,24 @@
           "targets"
         ],
         "title": "RouteForm"
+      },
+      "Switches": {
+        "properties": {
+          "is_kept": {
+            "type": "boolean",
+            "title": "Is Kept"
+          },
+          "is_listed": {
+            "type": "boolean",
+            "title": "Is Listed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_kept",
+          "is_listed"
+        ],
+        "title": "Switches"
       },
       "Target": {
         "properties": {
@@ -6611,6 +7487,145 @@
           "team"
         ],
         "title": "TeamNumbers"
+      },
+      "Thing": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "provider",
+              "model",
+              "route"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "box": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Box"
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Owner Id"
+          },
+          "owner": {
+            "type": "string",
+            "title": "Owner"
+          },
+          "is_ours": {
+            "type": "boolean",
+            "title": "Is Ours"
+          },
+          "is_on": {
+            "type": "boolean",
+            "title": "Is On"
+          },
+          "is_approved": {
+            "type": "boolean",
+            "title": "Is Approved"
+          },
+          "is_listed": {
+            "type": "boolean",
+            "title": "Is Listed"
+          },
+          "has_team": {
+            "type": "boolean",
+            "title": "Has Team"
+          },
+          "team_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Until"
+          },
+          "is_kept": {
+            "type": "boolean",
+            "title": "Is Kept"
+          },
+          "is_mine": {
+            "type": "boolean",
+            "title": "Is Mine"
+          },
+          "mine_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mine Until"
+          },
+          "given_to": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "everyone",
+                "team",
+                "role",
+                "person",
+                "application"
+              ]
+            },
+            "type": "array",
+            "title": "Given To"
+          },
+          "is_asked_for": {
+            "type": "boolean",
+            "title": "Is Asked For"
+          },
+          "may_manage": {
+            "type": "boolean",
+            "title": "May Manage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "box",
+          "owner_id",
+          "owner",
+          "is_ours",
+          "is_on",
+          "is_approved",
+          "is_listed",
+          "has_team",
+          "team_until",
+          "is_kept",
+          "is_mine",
+          "mine_until",
+          "given_to",
+          "is_asked_for",
+          "may_manage"
+        ],
+        "title": "Thing",
+        "description": "Something that this team knows about, as this person sees it."
       },
       "Trace": {
         "properties": {

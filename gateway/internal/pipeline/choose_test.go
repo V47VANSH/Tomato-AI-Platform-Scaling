@@ -52,7 +52,6 @@ func TestNamesThatAreRefused(t *testing.T) {
 		status      int
 		reason      string
 	}{
-		{"a model for tests", "pretend", false, http.StatusForbidden, `"pretend"`},
 		{"a route for tests", "for-tests", false, http.StatusForbidden, `"for-tests"`},
 		{"a route without models", "empty", false, http.StatusServiceUnavailable, "switched on"},
 		{"tools for a model without", "a", true, http.StatusBadRequest, `model "a" cannot use tools`},
@@ -69,6 +68,58 @@ func TestNamesThatAreRefused(t *testing.T) {
 			t.Errorf("%s: %q and %v", testCase.name, got, problem)
 		}
 	}
+}
+
+func TestAModelThatSomebodyMayNotUse(t *testing.T) {
+	world := newWorld(t)
+	things := world.give("team", "a b", "default").Things
+	things[1].IsAllowed = false // "b": their team has it, and keeps it for others
+	got, problem := chosen(world, world.question("team", "b"))
+	if got != "" || problem == nil || problem.Status != http.StatusForbidden || !strings.Contains(problem.Message, `"b"`) {
+		t.Errorf("got %q and %v", got, problem)
+	}
+
+	// "c" is a model of another team. This caller must not even learn that it exists.
+	if got, problem := chosen(world, world.question("team", "c")); got != "a b c" || problem != nil {
+		t.Errorf("an unknown name: %q and %v", got, problem)
+	}
+}
+
+func TestACallerWithoutTheDefaultRoute(t *testing.T) {
+	world := newWorld(t)
+	world.give("team", "a b", "backwards")
+	for name, expected := range map[string]string{
+		"a":         "a", // nothing stands behind it
+		"backwards": "c b a",
+	} {
+		if got, problem := chosen(world, world.question("team", name)); got != expected || problem != nil {
+			t.Errorf("%s: got %q and %v", name, got, problem)
+		}
+	}
+	got, problem := chosen(world, world.question("team", "auto"))
+	if got != "" || problem == nil || problem.Status != http.StatusForbidden || !strings.Contains(problem.Message, `"default"`) {
+		t.Errorf("got %q and %v", got, problem)
+	}
+}
+
+func TestAccessThatEnds(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		world := newWorld(t)
+		inAMinute := time.Now().Add(time.Minute)
+		world.give("team", "a", "default").Things[0].EndsAt = &inAMinute
+		world.document.Routes[0].Targets[1].EndsAt = &inAMinute // the team of the route loses "b"
+		question := world.question("team", "a")
+		if got, problem := chosen(world, question); got != "a b c" || problem != nil {
+			t.Errorf("before the end: %q and %v", got, problem)
+		}
+		time.Sleep(time.Minute)
+		if got, problem := chosen(world, question); problem == nil || problem.Status != http.StatusForbidden {
+			t.Errorf("after the end: %q and %v", got, problem)
+		}
+		if got, problem := chosen(world, world.question("team", "auto")); got != "a c" || problem != nil {
+			t.Errorf("the route after the end: %q and %v", got, problem)
+		}
+	})
 }
 
 func TestARefusalAlsoComesFromAsk(t *testing.T) {

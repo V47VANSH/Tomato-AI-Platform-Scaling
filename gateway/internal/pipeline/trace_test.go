@@ -56,7 +56,7 @@ func TestTheTraceAndTheBillOfAPerson(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		world := newWorld(t)
 		world.expensive()
-		world.document.Members = []config.MemberDocument{{TeamID: "team", PersonID: "asha", RoleID: world.document.Roles[0].ID}}
+		world.document.Members = []config.MemberDocument{{TeamID: "team", PersonID: "asha", RoleID: world.document.Roles[0].ID, Access: 1}}
 		question := world.question("team", "auto")
 		question.Caller.Key = question.Caller.Settings.FindMember("team", "asha")
 		answer, problem := world.ask(question)

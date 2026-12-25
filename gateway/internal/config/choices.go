@@ -1,11 +1,12 @@
 package config
 
 import (
-	"cmp"
+	"maps"
 	"slices"
+	"time"
 )
 
-// Choice is a name that a team may ask for.
+// Choice is a name that a caller may ask for.
 type Choice struct {
 	Name  string
 	Owner string // the provider of a model, or "tomato" for a route
@@ -27,26 +28,20 @@ func (settings *Settings) ProvidersBehind(sharedRoute string) []string {
 	return names
 }
 
-// ChoicesFor lists the models and routes that a team may use, sorted by name.
-func (settings *Settings) ChoicesFor(team *Team) []Choice {
-	choices := map[string]Choice{}
-	for _, routes := range []map[string]*Route{settings.sharedRoutes, team.ownRoutes} {
-		for name, route := range routes {
-			if slices.ContainsFunc(route.Targets, func(target Target) bool { return team.MayUse(target.Model) }) {
-				choices[name] = Choice{Name: name, Owner: routesBelongTo}
-			}
+// Choices lists the models and routes that a caller may use now, sorted by name.
+func (key *Key) Choices(now time.Time) []Choice {
+	names := slices.Concat(slices.Collect(maps.Keys(key.Access.everyone)), slices.Collect(maps.Keys(key.Access.own)))
+	slices.Sort(names)
+	var choices []Choice
+	for _, name := range slices.Compact(names) { // without doubles
+		permit, _ := key.Access.Find(name)
+		switch {
+		case !permit.IsValid(now):
+		case permit.Model != nil:
+			choices = append(choices, Choice{Name: name, Owner: permit.Model.Facts.Provider})
+		case len(permit.Route.TargetsFor(key.Team, now)) > 0:
+			choices = append(choices, Choice{Name: name, Owner: routesBelongTo})
 		}
 	}
-	for name, model := range settings.models { // last, because a model wins over a route with the same name
-		if team.MayUse(model) {
-			choices[name] = Choice{Name: name, Owner: model.Facts.Provider}
-		}
-	}
-
-	var sorted []Choice
-	for _, choice := range choices {
-		sorted = append(sorted, choice)
-	}
-	slices.SortFunc(sorted, func(a, b Choice) int { return cmp.Compare(a.Name, b.Name) })
-	return sorted
+	return choices
 }

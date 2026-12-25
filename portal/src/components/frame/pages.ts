@@ -5,6 +5,7 @@ import {
   FileClock,
   GitPullRequestArrow,
   KeyRound,
+  KeySquare,
   ListTree,
   type LucideIcon,
   MessageSquareText,
@@ -23,6 +24,7 @@ export const PAGES: Group[] = [
     group: "Home",
     pages: [
       { path: "overview", name: "Overview", Icon: ChartLine },
+      { path: "access", name: "My access", Icon: KeySquare },
       { path: "change-requests", name: "Change requests", Icon: GitPullRequestArrow },
     ],
   },

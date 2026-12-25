@@ -35,6 +35,9 @@ request of somebody else, or give a right that they do not have. Other tests che
 | GET | `/api/teams/{team_id}/requests` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/requests/{request_id}` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/requests/{request_id}/text` | | x | x | x | | | | |
+| GET | `/api/teams/{team_id}/things` | x | x | x | x | | | | |
+| GET | `/api/teams/{team_id}/things/{thing_id}/access` | x | x | x | x | | | | |
+| GET | `/api/teams/{team_id}/other-teams` | | | | x | | | | |
 
 ## A team: changing
 
@@ -63,6 +66,16 @@ request of somebody else, or give a right that they do not have. Other tests che
 | PUT | `/api/teams/{team_id}/default-route` | | | x | x | | | | |
 | POST | `/api/teams/{team_id}/change-requests/bigger-caps` | | | x | x | | | | |
 | DELETE | `/api/teams/{team_id}/change-requests/{request_id}` | x | x | x | x | | | | |
+
+Access lists let everybody of the team in, because somebody can manage one single thing without a right for all of them. Behind the door, everybody else is refused ([test_access.py](test_access.py)).
+
+| | Address | Viewer | Developer | Manager | Admin | Platform Viewer | Platform Developer | Platform Manager | Platform Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| POST | `/api/teams/{team_id}/things/{thing_id}/access` | x | x | x | x | | | | |
+| PUT | `/api/teams/{team_id}/things/{thing_id}/access` | x | x | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/things/{thing_id}/access/{grant_id}` | x | x | x | x | | | | |
+| POST | `/api/teams/{team_id}/change-requests/access` | x | x | x | x | | | | |
+| PUT | `/api/teams/{team_id}/change-requests/access/{request_id}` | x | x | x | x | | | | |
 
 ## All teams: looking
 

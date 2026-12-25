@@ -1,15 +1,17 @@
 """Read everything a gateway needs, in the form of contracts/settings.v1.schema.json.
 
-Each query returns exactly the fields of the contract. What must not be used is left out here, so a gateway
-cannot use it by mistake.
+Each query returns the fields of the contract. What must not be used is left out here, so a gateway cannot use it by
+mistake. Who may use what is worked out in access_for_gateways.py.
 """
 
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from control_plane.domain.keys import PER_MINUTE_OF_A_PERSON
+from control_plane.repositories.access_for_gateways import add_access
 
 READ_VERSION = "SELECT version FROM control.settings_version"
 
@@ -60,16 +62,26 @@ WHERE teams.status = 'active' AND coalesce(teams.default_route_id, shared.id) IS
 ORDER BY teams.id
 """
 
+# A route contains only what its own team has got at this moment. Whoever may use the route needs no access to it.
+# Models that only pretend are for nobody but teams of a test, so the Platform team has not got them. All the same, it
+# has prepared the routes with them.
 ROUTES = f"""
-WITH usable_teams AS ({TEAMS}), usable AS ({USABLE_MODELS})
+WITH usable_teams AS ({TEAMS}), usable AS ({USABLE_MODELS}), got AS (
+  SELECT owners.id AS team_id, opened.*
+  FROM (SELECT DISTINCT coalesce(team_id, control.platform_team()) AS id FROM control.routes) AS owners
+  CROSS JOIN LATERAL control.opened_things(owners.id) AS opened
+)
 SELECT routes.id, routes.team_id, routes.name, routes.strategy, coalesce(
-  jsonb_agg(jsonb_build_object('model', usable.name, 'weight', targets.weight) ORDER BY targets.position)
-    FILTER (WHERE usable.id IS NOT NULL),
+  jsonb_agg(
+    jsonb_build_object('model', usable.name, 'weight', targets.weight, 'ends_at', got.ends_at) ORDER BY targets.position
+  ) FILTER (WHERE usable.id IS NOT NULL AND (got.thing_id IS NOT NULL OR (routes.team_id IS NULL AND things.is_test))),
   '[]'
 ) AS targets
 FROM control.routes
 LEFT JOIN control.route_targets AS targets ON targets.route_id = routes.id
 LEFT JOIN usable ON usable.id = targets.model_id
+LEFT JOIN control.things ON things.id = targets.model_id
+LEFT JOIN got ON got.thing_id = targets.model_id AND got.team_id = coalesce(routes.team_id, control.platform_team())
 WHERE routes.team_id IS NULL OR routes.team_id IN (SELECT id FROM usable_teams)
 GROUP BY routes.id
 ORDER BY routes.id
@@ -84,12 +96,12 @@ ORDER BY roles.id
 """
 
 # A person's key has the role which that person has in the team now. No longer a member, or disabled: no key. The same
-# for an application that is switched off.
+# for an application that is switched off. application_id is only for add_access, which takes it out again.
 KEYS = f"""
 WITH usable_teams AS ({TEAMS})
 SELECT keys.id, keys.key_hash AS hash, keys.team_id, coalesce(keys.role_id, members.role_id) AS role_id,
   keys.owner_kind, CASE WHEN keys.owner_kind = 'person' THEN keys.owner_user_id ELSE keys.id END AS actor_id,
-  keys.application, keys.environment, keys.uses, keys.rpm_limit, keys.expires_at
+  keys.application, keys.environment, keys.uses, keys.rpm_limit, keys.expires_at, keys.application_id
 FROM control.api_keys AS keys
 JOIN usable_teams ON usable_teams.id = keys.team_id
 LEFT JOIN control.users AS owners ON owners.id = keys.owner_user_id
@@ -130,10 +142,11 @@ async def read_version(connection: AsyncConnection) -> UUID:
     return version
 
 
-async def read_snapshot(connection: AsyncConnection) -> dict[str, object]:
+async def read_snapshot(connection: AsyncConnection) -> dict[str, Any]:
     """Read the version and all lists. They fit together only if the transaction shows one single moment."""
-    snapshot: dict[str, object] = {"v": 1, "version": await read_version(connection)}
+    snapshot: dict[str, Any] = {"v": 1, "version": await read_version(connection)}
     for name, query in LISTS.items():
         rows = await connection.execute(text(query))
         snapshot[name] = [dict(row) for row in rows.mappings()]
+    await add_access(connection, snapshot)
     return snapshot

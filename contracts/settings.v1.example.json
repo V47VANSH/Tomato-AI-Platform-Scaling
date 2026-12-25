@@ -3,57 +3,117 @@
   "version": "5f3c3d7e-0b52-4d2a-9a55-3f1b8a4b7c10",
   "providers": [
     {
-      "name": "groq", "base_url": "https://api.groq.com/openai/v1", "credential_env": "GROQ_API_KEY", "credential_sealed": null,
-      "is_test": false, "is_custom": false, "only_team_id": null
+      "name": "groq",
+      "base_url": "https://api.groq.com/openai/v1",
+      "credential_env": "GROQ_API_KEY",
+      "credential_sealed": null,
+      "is_test": false,
+      "is_custom": false,
+      "only_team_id": null
     },
     {
-      "name": "gemini", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai", "credential_env": "GEMINI_API_KEY", "credential_sealed": null,
-      "is_test": false, "is_custom": false, "only_team_id": null
+      "name": "gemini",
+      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "credential_env": "GEMINI_API_KEY",
+      "credential_sealed": null,
+      "is_test": false,
+      "is_custom": false,
+      "only_team_id": null
     },
     {
-      "name": "mock-a", "base_url": "http://mock-provider:8900/v1", "credential_env": null, "credential_sealed": null,
-      "is_test": true, "is_custom": false, "only_team_id": null
+      "name": "mock-a",
+      "base_url": "http://mock-provider:8900/v1",
+      "credential_env": null,
+      "credential_sealed": null,
+      "is_test": true,
+      "is_custom": false,
+      "only_team_id": null
     },
     {
-      "name": "own-server", "base_url": "https://models.example/v1", "credential_env": null,
+      "name": "own-server",
+      "base_url": "https://models.example/v1",
+      "credential_env": null,
       "credential_sealed": "5e318f8c.b/k5NjnAoKDDvBsjDTz/osM/kukl1YgofyN2S5CgDUv4keaqU+0OwT3SuD9X7YQ=",
-      "is_test": false, "is_custom": true, "only_team_id": "01900000-0000-7000-8000-000000000501"
+      "is_test": false,
+      "is_custom": true,
+      "only_team_id": "01900000-0000-7000-8000-000000000501"
     }
   ],
   "models": [
     {
-      "id": "01900000-0000-7000-8000-000000000101", "name": "groq-large", "provider": "groq", "upstream_name": "large-model",
-      "supports_tools": true, "supports_json_schema": true, "context_window": 131072, "price_id": "01900000-0000-7000-8000-000000000201",
-      "input_price": 13000000, "output_price": 52000000, "quality": 0.8
+      "id": "01900000-0000-7000-8000-000000000101",
+      "name": "groq-large",
+      "provider": "groq",
+      "upstream_name": "large-model",
+      "supports_tools": true,
+      "supports_json_schema": true,
+      "context_window": 131072,
+      "price_id": "01900000-0000-7000-8000-000000000201",
+      "input_price": 13000000,
+      "output_price": 52000000,
+      "quality": 0.8
     },
     {
-      "id": "01900000-0000-7000-8000-000000000102", "name": "gemini-small", "provider": "gemini", "upstream_name": "small-model",
-      "supports_tools": false, "supports_json_schema": false, "context_window": 32768, "price_id": "01900000-0000-7000-8000-000000000202",
-      "input_price": 9000000, "output_price": 36000000, "quality": null
+      "id": "01900000-0000-7000-8000-000000000102",
+      "name": "gemini-small",
+      "provider": "gemini",
+      "upstream_name": "small-model",
+      "supports_tools": false,
+      "supports_json_schema": false,
+      "context_window": 32768,
+      "price_id": "01900000-0000-7000-8000-000000000202",
+      "input_price": 9000000,
+      "output_price": 36000000,
+      "quality": null
     },
     {
-      "id": "01900000-0000-7000-8000-000000000103", "name": "mock-a-ok", "provider": "mock-a", "upstream_name": "mock-ok",
-      "supports_tools": true, "supports_json_schema": true, "context_window": 32768, "price_id": "01900000-0000-7000-8000-000000000203",
-      "input_price": 1000000, "output_price": 2000000, "quality": 0.5
+      "id": "01900000-0000-7000-8000-000000000103",
+      "name": "mock-a-ok",
+      "provider": "mock-a",
+      "upstream_name": "mock-ok",
+      "supports_tools": true,
+      "supports_json_schema": true,
+      "context_window": 32768,
+      "price_id": "01900000-0000-7000-8000-000000000203",
+      "input_price": 1000000,
+      "output_price": 2000000,
+      "quality": 0.5
     },
     {
-      "id": "01900000-0000-7000-8000-000000000104", "name": "own-server", "provider": "own-server", "upstream_name": "llama-of-our-own",
-      "supports_tools": false, "supports_json_schema": false, "context_window": 8192, "price_id": "01900000-0000-7000-8000-000000000204",
-      "input_price": 500000, "output_price": 500000, "quality": null
+      "id": "01900000-0000-7000-8000-000000000104",
+      "name": "own-server",
+      "provider": "own-server",
+      "upstream_name": "llama-of-our-own",
+      "supports_tools": false,
+      "supports_json_schema": false,
+      "context_window": 8192,
+      "price_id": "01900000-0000-7000-8000-000000000204",
+      "input_price": 500000,
+      "output_price": 500000,
+      "quality": null
     }
   ],
   "routes": [
     {
-      "id": "01900000-0000-7000-8000-000000000301", "team_id": null, "name": "default", "strategy": "cheapest",
-      "targets": [{ "model": "groq-large", "weight": 1 }, { "model": "gemini-small", "weight": 1 }]
+      "id": "01900000-0000-7000-8000-000000000301",
+      "team_id": null,
+      "name": "default",
+      "strategy": "cheapest",
+      "targets": [{ "model": "groq-large", "weight": 1, "ends_at": null }, { "model": "gemini-small", "weight": 1, "ends_at": null }]
     },
     {
-      "id": "01900000-0000-7000-8000-000000000302", "team_id": null, "name": "test", "strategy": "weighted",
-      "targets": [{ "model": "mock-a-ok", "weight": 1 }]
+      "id": "01900000-0000-7000-8000-000000000302",
+      "team_id": null,
+      "name": "test",
+      "strategy": "weighted",
+      "targets": [{ "model": "mock-a-ok", "weight": 1, "ends_at": null }]
     },
     {
-      "id": "01900000-0000-7000-8000-000000000303", "team_id": "01900000-0000-7000-8000-000000000501", "name": "support-chat", "strategy": "best_quality",
-      "targets": [{ "model": "gemini-small", "weight": 1 }, { "model": "groq-large", "weight": 1 }]
+      "id": "01900000-0000-7000-8000-000000000303",
+      "team_id": "01900000-0000-7000-8000-000000000501",
+      "name": "support-chat",
+      "strategy": "best_quality",
+      "targets": [{ "model": "gemini-small", "weight": 1, "ends_at": null }, { "model": "groq-large", "weight": 1, "ends_at": null }]
     }
   ],
   "roles": [
@@ -62,41 +122,100 @@
   ],
   "teams": [
     {
-      "id": "01900000-0000-7000-8000-000000000501", "default_route_id": "01900000-0000-7000-8000-000000000301", "is_test": false,
+      "id": "01900000-0000-7000-8000-000000000501",
+      "default_route_id": "01900000-0000-7000-8000-000000000301",
+      "is_test": false,
       "budgets": [
         { "period": "day", "limit_micro_inr": 500000000, "limit_tokens": null },
         { "period": "month", "limit_micro_inr": 9000000000, "limit_tokens": 40000000 }
       ],
-      "pii_mode": "block", "blocked_topics": ["politics", "medical advice"], "schema_repair": false
+      "pii_mode": "block",
+      "blocked_topics": ["politics", "medical advice"],
+      "schema_repair": false
     },
     {
-      "id": "01900000-0000-7000-8000-000000000502", "default_route_id": "01900000-0000-7000-8000-000000000302", "is_test": true,
+      "id": "01900000-0000-7000-8000-000000000502",
+      "default_route_id": "01900000-0000-7000-8000-000000000302",
+      "is_test": true,
       "budgets": [{ "period": "total", "limit_micro_inr": 0, "limit_tokens": null }],
-      "pii_mode": "redact", "blocked_topics": [], "schema_repair": true
+      "pii_mode": "redact",
+      "blocked_topics": [],
+      "schema_repair": true
+    }
+  ],
+  "everyone": [
+    { "kind": "route", "id": "01900000-0000-7000-8000-000000000301", "name": "default" },
+    { "kind": "model", "id": "01900000-0000-7000-8000-000000000102", "name": "gemini-small" },
+    { "kind": "model", "id": "01900000-0000-7000-8000-000000000101", "name": "groq-large" }
+  ],
+  "access": [
+    {
+      "id": 1,
+      "things": [
+        { "kind": "model", "id": "01900000-0000-7000-8000-000000000104", "name": "own-server", "is_allowed": true, "ends_at": null },
+        { "kind": "route", "id": "01900000-0000-7000-8000-000000000303", "name": "support-chat", "is_allowed": true, "ends_at": null }
+      ]
+    },
+    {
+      "id": 2,
+      "things": [
+        { "kind": "model", "id": "01900000-0000-7000-8000-000000000103", "name": "mock-a-ok", "is_allowed": true, "ends_at": null },
+        { "kind": "route", "id": "01900000-0000-7000-8000-000000000302", "name": "test", "is_allowed": true, "ends_at": null }
+      ]
+    },
+    {
+      "id": 3,
+      "things": [
+        { "kind": "model", "id": "01900000-0000-7000-8000-000000000102", "name": "gemini-small", "is_allowed": true, "ends_at": "2099-01-01T00:00:00Z" },
+        { "kind": "model", "id": "01900000-0000-7000-8000-000000000101", "name": "groq-large", "is_allowed": false, "ends_at": null },
+        { "kind": "route", "id": "01900000-0000-7000-8000-000000000303", "name": "support-chat", "is_allowed": false, "ends_at": null }
+      ]
     }
   ],
   "keys": [
     {
-      "id": "01900000-0000-7000-8000-000000000601", "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "team_id": "01900000-0000-7000-8000-000000000501", "role_id": "01900000-0000-7000-8000-000000000401",
-      "owner_kind": "application", "actor_id": "01900000-0000-7000-8000-000000000601",
-      "application": "support-chat", "environment": "production", "uses": ["models"], "rpm_limit": 600, "expires_at": null
+      "id": "01900000-0000-7000-8000-000000000601",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "team_id": "01900000-0000-7000-8000-000000000501",
+      "role_id": "01900000-0000-7000-8000-000000000401",
+      "owner_kind": "application",
+      "actor_id": "01900000-0000-7000-8000-000000000601",
+      "application": "support-chat",
+      "environment": "production",
+      "uses": ["models"],
+      "rpm_limit": 600,
+      "expires_at": null,
+      "access": 1
     },
     {
-      "id": "01900000-0000-7000-8000-000000000602", "hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-      "team_id": "01900000-0000-7000-8000-000000000502", "role_id": "01900000-0000-7000-8000-000000000402",
-      "owner_kind": "person", "actor_id": "01900000-0000-7000-8000-000000000701",
-      "application": "trying things", "environment": "development", "uses": ["models"], "rpm_limit": null, "expires_at": "2099-01-01T00:00:00Z"
+      "id": "01900000-0000-7000-8000-000000000602",
+      "hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "team_id": "01900000-0000-7000-8000-000000000502",
+      "role_id": "01900000-0000-7000-8000-000000000402",
+      "owner_kind": "person",
+      "actor_id": "01900000-0000-7000-8000-000000000701",
+      "application": "trying things",
+      "environment": "development",
+      "uses": ["models"],
+      "rpm_limit": null,
+      "expires_at": "2099-01-01T00:00:00Z",
+      "access": 2
     }
   ],
   "members": [
     {
-      "team_id": "01900000-0000-7000-8000-000000000501", "person_id": "01900000-0000-7000-8000-000000000701",
-      "role_id": "01900000-0000-7000-8000-000000000401", "rpm_limit": 60
+      "team_id": "01900000-0000-7000-8000-000000000501",
+      "person_id": "01900000-0000-7000-8000-000000000701",
+      "role_id": "01900000-0000-7000-8000-000000000401",
+      "rpm_limit": 60,
+      "access": 3
     },
     {
-      "team_id": "01900000-0000-7000-8000-000000000502", "person_id": "01900000-0000-7000-8000-000000000701",
-      "role_id": "01900000-0000-7000-8000-000000000402", "rpm_limit": 60
+      "team_id": "01900000-0000-7000-8000-000000000502",
+      "person_id": "01900000-0000-7000-8000-000000000701",
+      "role_id": "01900000-0000-7000-8000-000000000402",
+      "rpm_limit": 60,
+      "access": 2
     }
   ],
   "pass_keys": [{ "id": "81ebc23c", "public_key": "GSBMjDuoW6BZzRiskBe9AqGNpdEMaPt3mjS+Q+8Gd5E=" }]

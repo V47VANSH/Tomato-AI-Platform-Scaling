@@ -12,6 +12,7 @@ from control_plane.domain.permissions import Permission
 from control_plane.repositories import routes as rows
 from control_plane.repositories.routes import Strategy
 from control_plane.services import routes
+from control_plane.services.access import look_as
 from control_plane.services.routes import RouteWish
 from control_plane.services.visit import Visit
 
@@ -43,13 +44,13 @@ def create_router(rules: TeamRules) -> APIRouter:
 
     @router.get("/models")
     async def list_models(visit: Annotated[Visit, rules.may_look]) -> list[rows.Model]:
-        """Those that this team can use, each with its newest price."""
-        return await rows.list_models(visit.connection, visit.team_id)
+        """Those that this team knows about, each with its newest price."""
+        return await rows.list_models(visit.connection, look_as(visit))
 
     @router.get("/routes")
     async def list_routes(visit: Annotated[Visit, rules.may_look]) -> list[rows.Route]:
-        """The team's own, and those that all teams share."""
-        return await rows.list_routes(visit.connection, visit.team_id)
+        """The team's own, those that all teams share, and those that other teams share with it."""
+        return await rows.list_routes(visit.connection, look_as(visit))
 
     @router.post("/routes", status_code=201)
     async def create_route(visit: Annotated[Visit, may_edit], form: RouteForm) -> Created:

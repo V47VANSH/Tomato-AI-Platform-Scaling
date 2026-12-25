@@ -45,40 +45,6 @@ func TestAProviderWithoutCredentialGetsNoKey(t *testing.T) {
 	}
 }
 
-func TestATeamFindsItsOwnRoutesAndTheSharedOnes(t *testing.T) {
-	settings := prepareExample(t)
-	owner := settings.FindKey(realKey).Team
-	other := settings.FindKey(personsKey).Team
-
-	if route := settings.FindRoute(owner, "support-chat"); route == nil || names(route) != "gemini-small groq-large" {
-		t.Errorf("its own route is %+v", route)
-	}
-	if route := settings.FindRoute(owner, "default"); route == nil || route != owner.DefaultRoute {
-		t.Errorf("the shared route is %+v", route)
-	}
-	if route := settings.FindRoute(other, "support-chat"); route != nil {
-		t.Error("another team can use the route")
-	}
-	if settings.FindRoute(owner, "auto") != nil || settings.FindModel("auto") != nil {
-		t.Error("an unknown name was found")
-	}
-}
-
-func TestATeamsOwnRouteHidesASharedOneWithTheSameName(t *testing.T) {
-	document := readExample(t)
-	document.Routes[2].Name = "default"
-	settings, err := prepareWithAllKeys(document)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if route := settings.FindRoute(settings.FindKey(realKey).Team, "default"); route.ID != document.Routes[2].ID {
-		t.Errorf("got the route %s", route.ID)
-	}
-	if route := settings.FindRoute(settings.FindKey(personsKey).Team, "default"); route.ID != document.Routes[0].ID {
-		t.Errorf("another team got the route %s", route.ID)
-	}
-}
-
 func TestWhatAKeyMayDo(t *testing.T) {
 	document, settings := readExample(t), prepareExample(t)
 	application, person := settings.FindKey(realKey), settings.FindKey(personsKey)
@@ -187,19 +153,6 @@ func TestTheRequestsPerMinuteOfAKey(t *testing.T) {
 	}
 }
 
-func TestOnlyTestTeamsMayUseTestModels(t *testing.T) {
-	settings := prepareExample(t)
-	realOne, testOne := settings.FindKey(realKey).Team, settings.FindKey(personsKey).Team
-	pretend, genuine := settings.FindModel("mock-a-ok"), settings.FindModel("groq-large")
-
-	if realOne.MayUse(pretend) {
-		t.Error("a real team would get pretended answers")
-	}
-	if !testOne.MayUse(pretend) || !testOne.MayUse(genuine) || !realOne.MayUse(genuine) {
-		t.Error("a team is kept from a model it may use")
-	}
-}
-
 func TestACustomModelBringsItsKey(t *testing.T) {
 	model := prepareExample(t).FindModel("own-server")
 	if expected := (pretendProvider{"own-server", "https://models.example/v1", "invented-credential"}); model.Provider != expected {
@@ -215,27 +168,6 @@ func TestACustomModelIsConnectedCarefully(t *testing.T) {
 	})
 	if err != nil || !custom["own-server"] || custom["groq"] || custom["mock-a"] {
 		t.Errorf("got %v and %v", custom, err)
-	}
-}
-
-func TestACustomModelThatNobodyApprovedIsOnlyForOneTeam(t *testing.T) {
-	document := readExample(t)
-	settings, err := prepareWithAllKeys(document)
-	if err != nil {
-		t.Fatal(err)
-	}
-	owner, other := settings.FindKey(realKey).Team, settings.FindKey(personsKey).Team
-	if model := settings.FindModel("own-server"); !owner.MayUse(model) || other.MayUse(model) {
-		t.Errorf("the team that prepares it: %v. Another one: %v", owner.MayUse(model), other.MayUse(model))
-	}
-
-	document.Providers[3].OnlyTeamID = nil // approved
-	settings, err = prepareWithAllKeys(document)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !settings.FindKey(personsKey).Team.MayUse(settings.FindModel("own-server")) {
-		t.Error("it was approved, and another team may still not use it")
 	}
 }
 
@@ -272,6 +204,9 @@ func TestAProviderWhoseKeyIsMissingIsSwitchedOff(t *testing.T) {
 	if names(team.DefaultRoute) != "gemini-small" {
 		t.Errorf("the route asks %q", names(team.DefaultRoute))
 	}
+	if _, isKnown := settings.FindKey(realKey).Access.Find("groq-large"); isKnown {
+		t.Error("it is still in the access list")
+	}
 }
 
 func TestSettingsThatDoNotFitTogetherAreRefused(t *testing.T) {
@@ -293,6 +228,10 @@ func TestSettingsThatDoNotFitTogetherAreRefused(t *testing.T) {
 		{"key with an unknown role", func(document *Document) { document.Keys[0].RoleID = stranger }, "unknown role " + stranger},
 		{"member of an unknown team", func(document *Document) { document.Members[0].TeamID = stranger }, "unknown team " + stranger},
 		{"member with an unknown role", func(document *Document) { document.Members[0].RoleID = stranger }, "unknown role " + stranger},
+		{"key with an unknown access list, as in an old copy", func(document *Document) { document.Keys[0].Access = 0 }, "unknown access list 0"},
+		{"member with an unknown access list", func(document *Document) { document.Members[0].Access = 9 }, "unknown access list 9"},
+		{"access to an unknown thing", func(document *Document) { document.Access[0].Things[0].ID = stranger }, "unknown model own-server"},
+		{"access with a name for two things", func(document *Document) { document.Everyone[0].Name = "groq-large" }, "the name groq-large twice"},
 		{"half a pass key", func(document *Document) { document.PassKeys[0].PublicKey = document.PassKeys[0].PublicKey[:16] }, "81ebc23c has 16 bytes"},
 	}
 	for _, testCase := range cases {

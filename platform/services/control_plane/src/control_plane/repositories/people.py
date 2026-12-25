@@ -30,7 +30,7 @@ SESSION_IS_OVER = """
 # Everything that decides about a request, in one question. A team that is disabled has no members any more.
 READ_STANDING = f"""
 SELECT users.disabled_at IS NOT NULL AS is_disabled, users.must_change_password, {SESSION_IS_OVER} AS is_over,
-  CASE WHEN members.role_id IS NOT NULL THEN ARRAY(
+  members.role_id, CASE WHEN members.role_id IS NOT NULL THEN ARRAY(
     SELECT permission FROM control.role_permissions WHERE role_id = members.role_id
   ) END AS permissions
 FROM control.users
@@ -60,7 +60,8 @@ class Standing:
     is_over: bool  # the session, not the account
     is_disabled: bool
     must_change_password: bool
-    permissions: list[str] | None  # None: not a member of this team
+    role_id: UUID | None  # None: not a member of this team
+    permissions: list[str] | None  # the same
 
 
 async def set_identity(connection: AsyncConnection, team_id: UUID | None, person_id: UUID) -> None:

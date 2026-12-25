@@ -129,7 +129,7 @@ The aim is a product a real client could run, not a demo. These apply to everyth
 ### Beyond the brief: console features modelled on TrueFoundry
 
 **One idea holds them together.** Everything a team can use has an owner and an access list, is switched on or off one by one, and can be put into an own mix under one name
-([0041](decisions/0041-one-way-to-give-access-v1.md)). Whoever has learned it for models knows it for tools, knowledge, guardrails, prompts and agents.
+([0041](decisions/0041-one-way-to-give-access-v2.md)). Whoever has learned it for models knows it for tools, knowledge, guardrails, prompts and agents.
 
 | | The box, with its access list | In it, each one on or off | Your own mix under one name |
 |---|---|---|---|

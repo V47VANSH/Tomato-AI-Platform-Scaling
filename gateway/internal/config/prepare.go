@@ -26,8 +26,10 @@ func Prepare(document Document, credentials Credentials, connect Connect) (*Sett
 			passKeys:     map[string]*PassKey{},
 		},
 		switchedOff: map[string]bool{},
+		models:      map[string]*Model{},
 		routes:      map[string]*Route{},
 		teams:       map[string]*Team{},
+		access:      map[int]*Access{},
 		permissions: map[string]map[string]bool{},
 	}
 
@@ -36,6 +38,7 @@ func Prepare(document Document, credentials Credentials, connect Connect) (*Sett
 	work.addTeams(document.Teams)
 	work.addRoutes(document.Routes)
 	work.connectDefaultRoutes(document.Teams)
+	work.addAccess(document.Everyone, document.Access)
 	work.addRoles(document.Roles)
 	work.addKeys(document.Keys)
 	work.addMembers(document.Members)
@@ -49,9 +52,11 @@ func Prepare(document Document, credentials Credentials, connect Connect) (*Sett
 // preparation is what the steps share.
 type preparation struct {
 	settings    *Settings
-	switchedOff map[string]bool // models of providers whose key we do not have
+	switchedOff map[string]bool   // models of providers whose key we do not have, by name and by id
+	models      map[string]*Model // this and the next ones by id
 	routes      map[string]*Route
 	teams       map[string]*Team
+	access      map[int]*Access
 	permissions map[string]map[string]bool // of each role
 	problem     error                      // the first one
 }
@@ -81,10 +86,10 @@ func (work *preparation) addModels(document Document, credentials Credentials, c
 		}
 		connection := connections[model.Provider]
 		if connection == nil {
-			work.switchedOff[model.Name] = true
+			work.switchedOff[model.Name], work.switchedOff[model.ID] = true, true
 			continue
 		}
-		work.settings.models[model.Name] = &Model{
+		ready := &Model{
 			ID: model.ID, Name: model.Name, UpstreamName: model.UpstreamName, PriceID: model.PriceID,
 			IsTest: provider.IsTest, OnlyTeam: textOrNothing(provider.OnlyTeamID), Provider: connection,
 			Facts: routing.Candidate{
@@ -93,6 +98,7 @@ func (work *preparation) addModels(document Document, credentials Credentials, c
 				InputPrice: model.InputPrice, OutputPrice: model.OutputPrice, Quality: model.Quality,
 			},
 		}
+		work.settings.models[model.Name], work.models[model.ID] = ready, ready
 	}
 }
 
@@ -104,7 +110,7 @@ func (work *preparation) addTeams(teams []TeamDocument) {
 			work.refuse("team %s has the unknown mode %q for personal data", team.ID, team.PIIMode)
 		}
 		work.teams[team.ID] = &Team{
-			ID: team.ID, IsTest: team.IsTest, ownRoutes: map[string]*Route{},
+			ID: team.ID, IsTest: team.IsTest,
 			Budgets: work.readBudgets(team), PersonalData: mode, BlockedTopics: team.BlockedTopics, RepairsSchema: team.SchemaRepair,
 		}
 	}
@@ -135,12 +141,9 @@ func (work *preparation) addRoutes(routes []RouteDocument) {
 			work.settings.sharedRoutes[document.Name] = route
 			continue
 		}
-		team := work.teams[*document.TeamID]
-		if team == nil {
+		if work.teams[*document.TeamID] == nil {
 			work.refuse("route %s belongs to the unknown team %s", document.Name, *document.TeamID)
-			continue
 		}
-		team.ownRoutes[document.Name] = route
 	}
 }
 
@@ -155,7 +158,7 @@ func (work *preparation) readTargets(route RouteDocument) []Target {
 			work.refuse("route %s names the unknown model %s", route.Name, target.Model)
 			continue
 		}
-		targets = append(targets, Target{Model: model, Weight: target.Weight})
+		targets = append(targets, Target{Model: model, Weight: target.Weight, endsAt: target.EndsAt})
 	}
 	return targets
 }
@@ -168,6 +171,35 @@ func (work *preparation) connectDefaultRoutes(teams []TeamDocument) {
 		}
 		work.teams[team.ID].DefaultRoute = route
 	}
+}
+
+func (work *preparation) addAccess(everyone []NameDocument, lists []AccessDocument) {
+	shared := map[string]Permit{}
+	for _, name := range everyone {
+		work.addPermit(shared, name, Permit{isAllowed: true})
+	}
+	for _, list := range lists {
+		own := map[string]Permit{}
+		for _, thing := range list.Things {
+			work.addPermit(own, thing.NameDocument, Permit{isAllowed: thing.IsAllowed, endsAt: thing.EndsAt})
+		}
+		work.access[list.ID] = &Access{own: own, everyone: shared}
+	}
+}
+
+// addPermit connects a name with the model or route that it stands for.
+func (work *preparation) addPermit(permits map[string]Permit, name NameDocument, permit Permit) {
+	if work.switchedOff[name.ID] {
+		return
+	}
+	permit.Model, permit.Route = work.models[name.ID], work.routes[name.ID]
+	if permit.Model == nil && permit.Route == nil {
+		work.refuse("an access list names the unknown %s %s", name.Kind, name.Name)
+	}
+	if _, isTaken := permits[name.Name]; isTaken {
+		work.refuse("an access list has the name %s twice", name.Name)
+	}
+	permits[name.Name] = permit
 }
 
 func (work *preparation) addRoles(roles []RoleDocument) {
@@ -186,10 +218,15 @@ func (work *preparation) addKeys(keys []KeyDocument) {
 		if !exists {
 			work.refuse("key %s has the unknown role %s", key.ID, key.RoleID)
 		}
+		access := work.access[key.Access]
+		if access == nil {
+			// Also a copy from before there were access lists. Guessing could open something.
+			work.refuse("key %s has the unknown access list %d", key.ID, key.Access)
+		}
 		work.settings.keys[key.Hash] = &Key{
 			ID: &key.ID, CountsAs: key.ID, Team: team, OwnerKind: key.OwnerKind, ActorID: key.ActorID,
 			Application: key.Application, Environment: key.Environment, ExpiresAt: key.ExpiresAt, PerMinute: key.RPMLimit,
-			uses: asSet(key.Uses), permissions: permissions,
+			Access: access, uses: asSet(key.Uses), permissions: permissions,
 		}
 	}
 }
@@ -204,10 +241,14 @@ func (work *preparation) addMembers(members []MemberDocument) {
 		if !exists {
 			work.refuse("somebody in team %s has the unknown role %s", member.TeamID, member.RoleID)
 		}
+		access := work.access[member.Access]
+		if access == nil {
+			work.refuse("somebody in team %s has the unknown access list %d", member.TeamID, member.Access)
+		}
 		work.settings.members[membership{member.TeamID, member.PersonID}] = &Key{
 			CountsAs: member.TeamID + "/" + member.PersonID, Team: team, OwnerKind: OwnedByPerson, ActorID: member.PersonID,
 			Application: "playground", Environment: "development", PerMinute: member.RPMLimit,
-			uses: map[string]bool{"models": true}, permissions: permissions,
+			Access: access, uses: map[string]bool{"models": true}, permissions: permissions,
 		}
 	}
 }

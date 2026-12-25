@@ -98,7 +98,7 @@ def keys(story: Story, asha: Person, team: str) -> None:
     viewer = str(story.console.find_role(uuid.UUID(team), "Viewer"))
     about = {"name": "support-chat", "description": "Answers customers"}
     chat = story.do(asha, f"POST {TEAM}/applications", about, "application.created", team=team)["id"]
-    off = {"description": "Answers customers", "owner_id": str(asha.id), "is_disabled": True}
+    off = {"description": "Answers customers", "owner_id": str(asha.id), "is_disabled": True, "is_limited": False}
     address = f"PUT {TEAM}/applications/{{application}}"
     story.do(asha, address, off, "application.changed", team=team, application=chat)
     form = {"name": "Chat", "application_id": chat, "environment": "production", "role_id": viewer}
@@ -126,6 +126,24 @@ def limits_and_routes(story: Story, asha: Person, team: str, model: str) -> None
     story.do(asha, f"PUT {TEAM}/default-route", {"route_id": route}, "route.default_chosen", team=team)
     story.console.ask(asha, "PUT", f"/api/teams/{team}/default-route", {"route_id": None})
     story.do(asha, f"DELETE {TEAM}/routes/{{route}}", None, "route.removed", **place)
+
+
+def who_may_use_it(story: Story, asha: Person, team: str, model: str) -> None:
+    """The team keeps a model for its managers, and then somebody else asks for it."""
+    ravi = story.console.add_person("ravi", uuid.UUID(team), "Developer")
+    place = {"team": team, "thing": model}
+    address = f"{TEAM}/things/{{thing}}/access"
+    story.do(asha, f"PUT {address}", {"is_kept": True, "is_listed": False}, "access.changed", **place)
+    manager = str(story.console.find_role(uuid.UUID(team), "Manager"))
+    form = {"to_kind": "role", "to_id": manager}
+    grant = story.do(asha, f"POST {address}", form, "access.given", **place)["id"]
+    story.do(asha, f"DELETE {address}/{{grant}}", None, "access.taken_back", **place, grant=grant)
+
+    ask = f"POST {TEAM}/change-requests/access"
+    wish = {"thing_id": model, "days": 30, "note": "For the new menu"}
+    request = story.do(ravi, ask, wish, "request.created", team=team)["id"]
+    decide = f"PUT {TEAM}/change-requests/access/{{id}}"
+    story.do(asha, decide, {"is_approved": True}, "access.given", "request.approved", team=team, id=request)
 
 
 def a_bigger_cap(story: Story, asha: Person, team: str) -> None:
@@ -191,6 +209,7 @@ def test_every_change_leaves_its_line(console: ConsoleForTests) -> None:
     a_bigger_cap(story, asha, team)
     model = a_model_of_our_own(story)
     limits_and_routes(story, asha, team, model)
+    who_may_use_it(story, asha, team, model)
     for_all_teams(story, model)
 
     app = console.client.app

@@ -22,7 +22,7 @@ import (
 func (world *world) expensive() {
 	for position := range world.document.Models {
 		model := &world.document.Models[position]
-		model.ID, model.PriceID = "model "+model.Name, "price of "+model.Name
+		model.PriceID = "price of " + model.Name
 		model.InputPrice, model.OutputPrice = int64(position+1)*1_000_000, int64(position+1)*10_000_000
 	}
 }

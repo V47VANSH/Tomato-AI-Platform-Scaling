@@ -28,6 +28,7 @@ export async function changeApplication(
   const body = {
     description: text(form, "description"),
     owner_id: text(form, "owner_id") || null,
+    is_limited: form.has("is_limited"),
     is_disabled: form.has("is_disabled"),
   };
   return change((await controlPlane()).PUT("/api/teams/{team_id}/applications/{application_id}", { params, body }));

@@ -6,6 +6,7 @@ from uuid import UUID
 from control_plane.domain.problems import Conflict, Invalid, NotFound
 from control_plane.repositories import routes as rows
 from control_plane.repositories.routes import Route, Strategy
+from control_plane.services.access import look_as
 from control_plane.services.visit import Visit
 
 # The route of every team that has chosen none (repositories/snapshot.py). Without it those teams could ask nothing.
@@ -51,11 +52,11 @@ async def remove_route(visit: Visit, owner: UUID | None, route_id: UUID) -> None
 
 async def choose_default(visit: Visit, route_id: UUID | None) -> None:
     """None: go back to the one that all teams share."""
-    routes = await rows.list_routes(visit.connection, visit.team_id)
+    routes = await rows.list_routes(visit.connection, look_as(visit))
     old = next((route.name for route in routes if route.is_default), None)
-    new = next((route.name for route in routes if route.id == route_id), None)
+    new = next((route.name for route in routes if route.id == route_id and route.has_team), None)
     if route_id is not None and new is None:
-        raise NotFound("There is no such route in this team.")
+        raise NotFound("Your team has no such route.")
     await rows.set_default_route(visit.connection, visit.team_id, route_id)
     before, after = {"default_route": old}, {"default_route": new}
     await visit.record("route.default_chosen", "teams", visit.team_id, before=before, after=after)
@@ -66,7 +67,7 @@ async def find_route(visit: Visit, owner: UUID | None, route_id: UUID) -> Route:
         if owner is None:
             routes = await rows.list_shared_routes(visit.connection)
         else:
-            routes = await rows.list_routes(visit.connection, owner)
+            routes = await rows.list_routes(visit.connection, look_as(visit))
         return next(route for route in routes if route.id == route_id)
     raise NotFound("There is no such route here.")
 
@@ -74,17 +75,22 @@ async def find_route(visit: Visit, owner: UUID | None, route_id: UUID) -> Route:
 async def check_wish(
     visit: Visit, owner: UUID | None, wish: RouteWish, except_for: UUID | None = None
 ) -> dict[UUID, str]:
-    """Return the names of all models that this owner can use."""
+    """Return the names of all models that this owner can put into a route."""
     if await rows.is_name_taken(visit.connection, owner, wish.name, except_for):
         raise Conflict(f'There is a route with the name "{wish.name}" already.')
     if await rows.is_model(visit.connection, wish.name):
         raise Conflict(f'"{wish.name}" is the name of a model. Callers could not say which of the two they mean.')
-    models = {model.id: model.name for model in await rows.list_models(visit.connection, owner)}
+    # What nobody has approved yet must not reach all teams through a route that they share.
+    models = {
+        model.id: model.name
+        for model in await rows.list_models(visit.connection, look_as(visit))
+        if model.has_team and (model.is_approved or owner is not None)
+    }
     chosen = [model for model, _ in wish.targets]
     if len(set(chosen)) < len(chosen):
         raise Invalid("Each model can be in a route only once.")
     if not set(chosen) <= set(models):
-        raise Invalid("One of these models does not exist or is switched off.")
+        raise Invalid("One of these models does not exist, is switched off, or is not for your whole team.")
     if wish.strategy == "weighted" and not any(weight for _, weight in wish.targets):
         raise Invalid("At least one model needs a weight above 0.")
     return models

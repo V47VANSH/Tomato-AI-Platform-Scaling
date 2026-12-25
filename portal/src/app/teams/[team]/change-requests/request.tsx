@@ -3,9 +3,9 @@ import { Badge, type Tone } from "@/components/badge";
 import { FormDialog } from "@/components/dialog";
 import { Facts } from "@/components/facts";
 import { TextArea } from "@/components/field";
-import type { Rights } from "@/control-plane/frame";
 import type { ChangeRequest, NewEndpoint } from "@/control-plane/schema";
 import { count, exactRupees, rupees } from "@/words/numbers";
+import { wishOf } from "@/words/things";
 import { moment } from "@/words/times";
 
 const TONES: Record<ChangeRequest["status"], Tone> = {
@@ -16,10 +16,15 @@ const TONES: Record<ChangeRequest["status"], Tone> = {
 };
 const PERIODS = { day: "each day", month: "each month", total: "in total" };
 
-type Parts = { request: ChangeRequest; me: string; rights: Rights; withTeam: boolean };
+type Parts = {
+  request: ChangeRequest;
+  me: string;
+  mayDecide: boolean;
+  team: string; // whose page this is
+};
 
-export function Request({ request, me, rights, withTeam }: Parts) {
-  const { proposal, team, note, requester, requested_at, status, decider, decided_at, reason } = request;
+export function Request({ request, me, mayDecide, team: here }: Parts) {
+  const { proposal, team, team_id, note, requester, requested_at, status, decider, decided_at, reason } = request;
   const title = nameOf(request);
   return (
     <li className="grid gap-3 px-5 py-4" aria-label={title}>
@@ -29,17 +34,18 @@ export function Request({ request, me, rights, withTeam }: Parts) {
             {title} <Badge tone={TONES[status]}>{status}</Badge>
           </h3>
           <p className="text-muted mt-0.5 text-xs">
-            {withTeam && proposal.kind === "budget_cap" && `${team}: `}
+            {team_id !== here && `${team}: `}
             {requester ?? "somebody who left"}, {moment(requested_at)}
           </p>
         </div>
-        {status === "waiting" && <Decision request={request} title={title} me={me} rights={rights} />}
+        {status === "waiting" && <Decision request={request} title={title} me={me} mayDecide={mayDecide} />}
       </div>
       <blockquote className="border-line border-l-2 pl-3 break-words whitespace-pre-line">{note}</blockquote>
       {proposal.kind === "endpoint" && <Model model={proposal} />}
       {decided_at && status !== "withdrawn" && (
         <p className="text-muted break-words">
-          {status === "approved" ? "Approved" : "Refused"} by {decider ?? "the Platform team"}, {moment(decided_at)}
+          {status === "approved" ? "Approved" : "Refused"} by {decider ?? `the team ${request.decided_in}`},{" "}
+          {moment(decided_at)}
           {reason && `: ${reason}`}
         </p>
       )}
@@ -49,6 +55,7 @@ export function Request({ request, me, rights, withTeam }: Parts) {
 
 function nameOf({ proposal }: ChangeRequest): string {
   if (proposal.kind === "endpoint") return `The model ${proposal.name} for all teams`;
+  if (proposal.kind === "access") return wishOf(proposal);
   const { period, from_micro_inr, to_micro_inr } = proposal;
   return `A cap of ${rupees(to_micro_inr)} ${PERIODS[period]}, instead of ${rupees(from_micro_inr)}`;
 }
@@ -58,14 +65,14 @@ function Decision({
   request,
   title,
   me,
-  rights,
+  mayDecide,
 }: {
   request: ChangeRequest;
   title: string;
   me: string;
-  rights: Rights;
+  mayDecide: boolean;
 }) {
-  const { id, team_id, proposal, requested_by } = request;
+  const { id, team_id, decided_in_team_id, decided_in, proposal, requested_by } = request;
   if (requested_by === me) {
     return (
       <FormDialog
@@ -79,8 +86,7 @@ function Decision({
       />
     );
   }
-  const needed = proposal.kind === "budget_cap" ? "platform.budget_caps.approve" : "platform.endpoints.approve";
-  if (!rights.has(needed)) return null;
+  if (!mayDecide) return <span className="text-muted text-xs">{decided_in} decides</span>;
   return (
     <div className="flex gap-1">
       <FormDialog
@@ -90,7 +96,7 @@ function Decision({
         isSmall
         title="Approve this?"
         about={`${title}. It counts at once.`}
-        change={decide.bind(null, proposal.kind, id, true)}
+        change={decide.bind(null, proposal.kind, decided_in_team_id, id, true)}
         submit="Approve"
       >
         <TextArea label="A word to them" name="reason" rows={2} maxLength={1000} hint="Can stay empty." />
@@ -102,7 +108,7 @@ function Decision({
         isSmall
         title="Refuse this?"
         about={`${title}.`}
-        change={decide.bind(null, proposal.kind, id, false)}
+        change={decide.bind(null, proposal.kind, decided_in_team_id, id, false)}
         submit="Refuse"
         isDanger
       >

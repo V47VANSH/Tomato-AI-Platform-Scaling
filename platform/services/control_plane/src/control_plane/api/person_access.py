@@ -106,7 +106,9 @@ async def read_access(connection: AsyncConnection, person: SignedIn, team_id: UU
         raise NoAccount("Your account is disabled. A platform admin can enable it again.")
     if standing.must_change_password:
         raise PasswordChangeNeeded("Please choose a password of your own first.")
-    return None if standing.permissions is None else Access(team_id, frozenset(standing.permissions))
+    if standing.permissions is None:
+        return None
+    return Access(team_id, frozenset(standing.permissions), standing.role_id)
 
 
 class PersonAccess:

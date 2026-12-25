@@ -63,7 +63,8 @@ export function Applications({ team, applications, people, mayManage }: Parts) {
               <Cell>{one.owner ?? <Badge tone="warning">nobody</Badge>}</Cell>
               <Cell isNumber>{one.is_disabled ? 0 : one.keys}</Cell>
               <Cell>
-                {one.is_disabled ? <Badge tone="warning">switched off</Badge> : <Badge tone="good">works</Badge>}
+                {one.is_disabled ? <Badge tone="warning">switched off</Badge> : <Badge tone="good">works</Badge>}{" "}
+                {one.is_limited && <Badge tone="info">only what was chosen</Badge>}
               </Cell>
               {mayManage && (
                 <Cell>
@@ -77,6 +78,12 @@ export function Applications({ team, applications, people, mayManage }: Parts) {
                       submit="Save"
                     >
                       <About people={people} application={one} />
+                      <CheckBox
+                        label="Only what was chosen for it"
+                        name="is_limited"
+                        defaultChecked={one.is_limited}
+                        hint="It may use nothing except the models and routes that were given to it by name."
+                      />
                       <CheckBox
                         label="Switched off"
                         name="is_disabled"

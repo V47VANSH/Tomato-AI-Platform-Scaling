@@ -23,7 +23,7 @@ MANAGER = DEVELOPER | {
     "routes.edit",
     "budgets.edit",
 }
-ADMIN = MANAGER | {"members.manage", "application_keys.manage", "roles.manage", "role_access.manage"}
+ADMIN = MANAGER | {"members.manage", "application_keys.manage", "roles.manage", "access.manage"}
 
 PLATFORM_VIEWER = {"platform.settings.read", "platform.usage.read"}
 PLATFORM_DEVELOPER = PLATFORM_VIEWER | {

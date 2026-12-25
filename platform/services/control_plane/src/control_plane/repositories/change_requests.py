@@ -7,13 +7,16 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from control_plane.domain.change_requests import BiggerCap, NewEndpoint, Proposal, Status
+from control_plane.domain.change_requests import NewEndpoint, Proposal, Status
+from control_plane.repositories.people import PLATFORM_TEAM
 
 
 class ChangeRequest(BaseModel):
     id: UUID
-    team_id: UUID
+    team_id: UUID  # who asks
     team: str
+    decided_in_team_id: UUID
+    decided_in: str
     proposal: Proposal
     note: str  # why they need it
     requested_by: UUID
@@ -31,11 +34,14 @@ class ChangeRequest(BaseModel):
 
 
 READ = """
-SELECT requests.id, requests.team_id, teams.name AS team, requests.proposal, requests.note, requests.requested_by,
-  askers.display_name AS requester, requests.created_at AS requested_at, requests.status,
+SELECT requests.id, requests.team_id, control.name_of('team', requests.team_id) AS team, requests.decided_in_team_id,
+  control.name_of('team', requests.decided_in_team_id) AS decided_in, requests.proposal, requests.note,
+  requests.requested_by, requests.created_at AS requested_at, requests.status,
+  -- A team cannot see the people of another one. But whoever decides has to know who is asking.
+  CASE WHEN requests.kind = 'access' THEN control.name_of('person', requests.requested_by)
+    ELSE askers.display_name END AS requester,
   deciders.display_name AS decider, requests.decided_at, requests.reason
 FROM control.change_requests AS requests
-JOIN control.teams ON teams.id = requests.team_id
 LEFT JOIN control.users AS askers ON askers.id = requests.requested_by
 LEFT JOIN control.users AS deciders ON deciders.id = requests.decided_by
 """
@@ -43,14 +49,15 @@ LEFT JOIN control.users AS deciders ON deciders.id = requests.decided_by
 # What still waits comes first.
 SORTED = "ORDER BY requests.status <> 'waiting', requests.id DESC LIMIT 200"
 
-LIST_OF_TEAM = f"{READ} WHERE requests.team_id = :team_id {SORTED}"
-LIST_OF_ALL = f"{READ} {SORTED}"
+LIST_OF_TEAM = f"""{READ}
+WHERE requests.team_id = :team_id OR (requests.kind = 'access' AND requests.decided_in_team_id = :team_id) {SORTED}"""
+LIST_OF_ALL = f"{READ} WHERE requests.decided_in_team_id = control.platform_team() {SORTED}"
 READ_ONE = f"{READ} WHERE requests.id = :request_id"
 
 # Nothing comes back if the same thing was asked for already and still waits.
 ADD = """
-INSERT INTO control.change_requests (team_id, kind, subject, proposal, note, requested_by)
-VALUES (:team_id, :kind, :subject, cast(:proposal AS jsonb), :note, :requested_by)
+INSERT INTO control.change_requests (team_id, kind, subject, proposal, note, requested_by, decided_in_team_id)
+VALUES (:team_id, :kind, :subject, cast(:proposal AS jsonb), :note, :requested_by, :decided_in)
 ON CONFLICT (team_id, kind, subject) WHERE status = 'waiting' DO NOTHING
 RETURNING id
 """
@@ -68,11 +75,13 @@ WHERE id = :request_id AND status = 'waiting' RETURNING id
 
 
 async def list_of_team(connection: AsyncConnection, team_id: UUID) -> list[ChangeRequest]:
+    """What this team asked for, and what it has to decide for others."""
     rows = await connection.execute(text(LIST_OF_TEAM), {"team_id": team_id})
     return [ChangeRequest(**row) for row in rows.mappings()]
 
 
 async def list_of_all_teams(connection: AsyncConnection) -> list[ChangeRequest]:
+    """What the Platform team has to decide."""
     return [ChangeRequest(**row) for row in (await connection.execute(text(LIST_OF_ALL))).mappings()]
 
 
@@ -82,9 +91,15 @@ async def read_request(connection: AsyncConnection, request_id: UUID) -> ChangeR
 
 
 async def add_request(
-    connection: AsyncConnection, team_id: UUID, requested_by: UUID, proposal: BiggerCap | NewEndpoint, note: str
+    connection: AsyncConnection,
+    team_id: UUID,
+    requested_by: UUID,
+    proposal: Proposal,
+    note: str,
+    *,
+    decided_in: UUID = PLATFORM_TEAM,
 ) -> UUID | None:
-    """Return None if the same thing was asked for already and nobody has decided yet."""
+    """Return None if the same thing was asked for already and nobody has decided yet. decided_in: a team."""
     values = {
         "team_id": team_id,
         "kind": proposal.kind,
@@ -92,6 +107,7 @@ async def add_request(
         "proposal": proposal.model_dump_json(),
         "note": note,
         "requested_by": requested_by,
+        "decided_in": decided_in,
     }
     request_id: UUID | None = (await connection.execute(text(ADD), values)).scalar_one_or_none()
     return request_id

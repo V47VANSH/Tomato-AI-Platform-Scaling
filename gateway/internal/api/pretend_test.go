@@ -94,17 +94,22 @@ func (world *world) FetchSettings(context.Context, string) (*config.Document, er
 		Format: 1, Version: "1",
 		Providers: []config.ProviderDocument{{Name: "one"}, {Name: "two"}},
 		Models: []config.ModelDocument{
-			{Name: "model-one", Provider: "one", ContextWindow: 1000, InputPrice: 1},
-			{Name: "model-two", Provider: "two", ContextWindow: 1000, InputPrice: 2},
+			{ID: "1", Name: "model-one", Provider: "one", ContextWindow: 1000, InputPrice: 1},
+			{ID: "2", Name: "model-two", Provider: "two", ContextWindow: 1000, InputPrice: 2},
 		},
 		Routes: []config.RouteDocument{
 			{ID: "route", Name: "default", Strategy: "cheapest", Targets: []config.TargetDocument{{Model: "model-one"}, {Model: "model-two"}}},
 			{ID: "by weight", Name: "shared-by-weight", Strategy: "weighted", Targets: []config.TargetDocument{{Model: "model-one", Weight: 1}, {Model: "model-two", Weight: 1}}},
 		},
-		Roles:    []config.RoleDocument{{ID: "role", Permissions: []string{"development_keys.create"}}},
-		Teams:    []config.TeamDocument{{ID: "the-team", DefaultRouteID: "route", PIIMode: "redact", Budgets: world.team.Budgets, BlockedTopics: world.team.BlockedTopics}},
-		Keys:     []config.KeyDocument{{ID: "the-key", Hash: hex.EncodeToString(digest[:]), TeamID: "the-team", RoleID: "role", Uses: []string{"models"}, RPMLimit: world.perMinute}},
-		Members:  []config.MemberDocument{{TeamID: "the-team", PersonID: "asha", RoleID: "role"}},
+		Roles:   []config.RoleDocument{{ID: "role", Permissions: []string{"development_keys.create"}}},
+		Teams:   []config.TeamDocument{{ID: "the-team", DefaultRouteID: "route", PIIMode: "redact", Budgets: world.team.Budgets, BlockedTopics: world.team.BlockedTopics}},
+		Keys:    []config.KeyDocument{{ID: "the-key", Hash: hex.EncodeToString(digest[:]), TeamID: "the-team", RoleID: "role", Uses: []string{"models"}, RPMLimit: world.perMinute, Access: 1}},
+		Members: []config.MemberDocument{{TeamID: "the-team", PersonID: "asha", RoleID: "role", Access: 1}},
+		Everyone: []config.NameDocument{
+			{Kind: "model", ID: "1", Name: "model-one"}, {Kind: "model", ID: "2", Name: "model-two"},
+			{Kind: "route", ID: "route", Name: "default"}, {Kind: "route", ID: "by weight", Name: "shared-by-weight"},
+		},
+		Access:   []config.AccessDocument{{ID: 1}},
 		PassKeys: []config.PassKeyDocument{{ID: "signer", PublicKey: signer.Public().(ed25519.PublicKey)}},
 	}, nil
 }

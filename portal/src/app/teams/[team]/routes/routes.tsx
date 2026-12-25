@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { STRATEGIES } from "@/app/teams/[team]/routes/strategies";
 import { TargetFields } from "@/app/teams/[team]/routes/target-fields";
 import { Badge } from "@/components/badge";
@@ -17,6 +19,7 @@ type Actions = {
 };
 
 type Parts = Actions & {
+  team: string;
   title: string;
   about: string;
   routes: Route[];
@@ -25,7 +28,7 @@ type Parts = Actions & {
   isOfThePlatform?: boolean; // these routes belong to all teams, and are changed here
 };
 
-export function Routes({ title, about, routes, models, mayEdit, isOfThePlatform = false, ...actions }: Parts) {
+export function Routes({ team, title, about, routes, models, mayEdit, isOfThePlatform = false, ...actions }: Parts) {
   // The models of the pretend provider are not in the list, so such a route could not be saved again.
   const isForTests = ({ targets }: Route) =>
     targets.some((target) => target.is_usable && !models.some((model) => model.id === target.model_id));
@@ -47,21 +50,29 @@ export function Routes({ title, about, routes, models, mayEdit, isOfThePlatform 
           {routes.map((route) => (
             <Row key={route.id}>
               <Cell>
-                <code className="font-medium">{route.name}</code>{" "}
+                <Link
+                  href={`/teams/${team}/things/${route.id}`}
+                  prefetch={false}
+                  className="font-mono font-medium underline-offset-4 hover:underline"
+                >
+                  {route.name}
+                </Link>{" "}
                 {actions.choose && route.is_default && <Badge tone="accent">used for “auto”</Badge>}{" "}
-                {route.is_shared && !isOfThePlatform && <Badge>for all teams</Badge>}
+                {route.is_shared && !isOfThePlatform && <Badge>for all teams</Badge>}{" "}
+                {route.owner && <Badge>from {route.owner}</Badge>}{" "}
+                {!route.is_mine && <Badge tone="warning">not for you yet</Badge>}{" "}
                 {isForTests(route) && <Badge>only for teams of tests</Badge>}
                 <span className="text-muted block text-xs">{STRATEGIES[route.strategy].name}</span>
               </Cell>
               <Cell isWide>
-                <Targets route={route} />
+                {route.owner ? <span className="text-muted">chosen by {route.owner}</span> : <Targets route={route} />}
               </Cell>
               {mayEdit && (
                 <Cell>
                   <Changes
                     route={route}
                     models={models}
-                    isOurs={route.is_shared === isOfThePlatform && !isForTests(route)}
+                    isOurs={route.is_shared === isOfThePlatform && !route.owner && !isForTests(route)}
                     {...actions}
                   />
                 </Cell>
@@ -99,7 +110,7 @@ function Changes({
 }: Actions & { route: Route; models: Model[]; isOurs: boolean }) {
   return (
     <div className="flex justify-end gap-1">
-      {choose && !route.is_default && (
+      {choose && route.has_team && !route.is_default && (
         <FormDialog
           open="Use for auto"
           of={route.name}

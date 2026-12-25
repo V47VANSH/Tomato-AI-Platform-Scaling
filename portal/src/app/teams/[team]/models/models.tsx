@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { ConnectionTest } from "@/app/teams/[team]/models/connection-test";
 import { Badge } from "@/components/badge";
 import { ButtonLink } from "@/components/button";
@@ -12,12 +14,12 @@ import { day } from "@/words/times";
 export function Models({ team, models, mayAsk }: { team: string; models: Model[]; mayAsk: boolean }) {
   return (
     <Card
-      title="Models this team can use"
-      about="A caller writes the name of a model, or better of a route. Prices are for a million tokens."
+      title="Models"
+      about="A caller writes the name of a model, or better of a route. Prices are for a million tokens. The name leads to who may use it."
       isFlush
     >
       {models.length === 0 ? (
-        <NothingHere title="No model is switched on" />
+        <NothingHere title="No model is switched on for this team" />
       ) : (
         <Table
           label="Models"
@@ -34,8 +36,16 @@ export function Models({ team, models, mayAsk }: { team: string; models: Model[]
           {models.map((model) => (
             <Row key={model.id}>
               <Cell>
-                <code className="font-medium">{model.name}</code> {model.is_custom && <Badge>custom</Badge>}{" "}
-                {!model.is_approved && <Badge tone="info">only for this team</Badge>}
+                <Link
+                  href={`/teams/${team}/things/${model.id}`}
+                  prefetch={false}
+                  className="font-mono font-medium underline-offset-4 hover:underline"
+                >
+                  {model.name}
+                </Link>{" "}
+                {model.is_custom && <Badge>custom</Badge>}{" "}
+                {!model.is_approved && <Badge tone="info">only for this team</Badge>}{" "}
+                {!model.is_mine && <Badge tone="warning">not for you yet</Badge>}
                 {!model.is_custom && <span className="text-muted block text-xs">{model.provider}</span>}
               </Cell>
               <Cell>
@@ -52,19 +62,31 @@ export function Models({ team, models, mayAsk }: { team: string; models: Model[]
               </Cell>
               {mayAsk && (
                 <Cell>
-                  <ConnectionTest
-                    team={team}
-                    model={model.name}
-                    beside={
+                  {model.is_mine ? (
+                    <ConnectionTest
+                      team={team}
+                      model={model.name}
+                      beside={
+                        <ButtonLink
+                          href={`/teams/${team}/playground?model=${encodeURIComponent(model.name)}`}
+                          isSmall
+                          aria-label={`Try it: ${model.name}`}
+                        >
+                          Try it
+                        </ButtonLink>
+                      }
+                    />
+                  ) : (
+                    <div className="flex justify-end">
                       <ButtonLink
-                        href={`/teams/${team}/playground?model=${encodeURIComponent(model.name)}`}
+                        href={`/teams/${team}/things/${model.id}`}
                         isSmall
-                        aria-label={`Try it: ${model.name}`}
+                        aria-label={`Ask for access: ${model.name}`}
                       >
-                        Try it
+                        Ask for access
                       </ButtonLink>
-                    }
-                  />
+                    </div>
+                  )}
                 </Cell>
               )}
             </Row>

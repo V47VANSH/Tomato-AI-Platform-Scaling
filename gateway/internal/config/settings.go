@@ -48,6 +48,7 @@ type Route struct {
 type Target struct {
 	Model  *Model
 	Weight int
+	endsAt *time.Time // when the team of the route loses this model. nil: never
 }
 
 // Team is who pays for a request.
@@ -55,7 +56,6 @@ type Team struct {
 	ID           string
 	IsTest       bool
 	DefaultRoute *Route
-	ownRoutes    map[string]*Route
 
 	Budgets       []Budget // a request must fit into all of them. None: nothing is limited
 	PersonalData  PersonalDataMode
@@ -101,6 +101,7 @@ type Key struct {
 	Environment string
 	ExpiresAt   *time.Time // nil: never
 	PerMinute   *int       // requests in any 60 seconds. nil: no limit
+	Access      *Access    // which models and routes they may use
 	uses        map[string]bool
 	permissions map[string]bool
 }
@@ -131,18 +132,9 @@ func (settings *Settings) FindPassKey(id string) *PassKey {
 	return settings.passKeys[id]
 }
 
-// FindModel returns nil if there is no such model.
+// FindModel returns nil if there is no such model. It does not ask who may use it.
 func (settings *Settings) FindModel(name string) *Model {
 	return settings.models[name]
-}
-
-// FindRoute looks at the team's own routes first, then at the shared ones. It returns nil if there is none. A route of
-// another team is not found, as if it did not exist.
-func (settings *Settings) FindRoute(team *Team, name string) *Route {
-	if route := team.ownRoutes[name]; route != nil {
-		return route
-	}
-	return settings.sharedRoutes[name]
 }
 
 // MayBeUsedFor says whether the key was made for this purpose, such as "models".
@@ -155,9 +147,16 @@ func (key *Key) Allows(permission string) bool {
 	return key.permissions[permission]
 }
 
-// MayUse says whether a team may use a model at all. A real team never gets the answers of a pretend provider, and a custom
-// model that nobody has approved yet can only be tried by the team that prepares it.
-func (team *Team) MayUse(model *Model) bool {
-	isForAll := model.OnlyTeam == "" || model.OnlyTeam == team.ID
-	return isForAll && (!model.IsTest || team.IsTest)
+// TargetsFor returns the models of a route that a team may get now. It is a second lock behind the access lists: a real
+// team never gets the answers of a pretend provider, and a custom model that nobody has approved yet can only be tried by
+// the team that prepares it.
+func (route *Route) TargetsFor(team *Team, now time.Time) []Target {
+	var usable []Target
+	for _, target := range route.Targets {
+		isForAll := target.Model.OnlyTeam == "" || target.Model.OnlyTeam == team.ID
+		if isForAll && (!target.Model.IsTest || team.IsTest) && !isOver(target.endsAt, now) {
+			usable = append(usable, target)
+		}
+	}
+	return usable
 }

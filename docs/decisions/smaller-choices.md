@@ -127,6 +127,22 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | A team finds a person of another team by the exact email address, and learns only an id | It has to add colleagues without being able to list them | `sql_0007` |
 | A test takes back every migration alone, not only all of them together | After a bad release only the newest one goes back | `test_migrations.py` |
 
+## Access lists
+
+| Choice | Why | Where |
+|---|---|---|
+| Triggers keep the list of things, not the services | A new way to make a model or a route cannot forget it | `migrations/versions/sql_0015/1_things.sql` |
+| An approved provider account and a route of the Platform team are given to everyone at once, by a trigger | So it was before there were access lists. Whoever wants it otherwise takes that grant back | `sql_0015/2_grants.sql` |
+| Which things a team knows, what is opened for it, and what one caller may use are three functions, one built on the other | Each fits on a page. A page about what exists must not need the rule about who may use it | `sql_0015/3_the_rule.sql` |
+| A team can ask these functions only about itself | They see all teams. A mistake in one page must not be able to show another team's list | `sql_0015/3_the_rule.sql` |
+| What a team decided for a thing itself counts more than what it decided for its box | One model of an account can then be open to all while the rest is kept for some | `sql_0015/3_the_rule.sql` |
+| Giving the same access again changes only its end | Two grants that differ in their end date would raise the question which one counts | `services/access.py` |
+| A decision about access is recorded in the team that decides | Its people look for it there. The team that asked sees the answer on its request | `services/change_requests.py` |
+| Another team's route shows its name and its owner, not its models | Whoever may use the door needs to know nothing about the room | `repositories/routes.py` |
+| The settings hold once what everyone may use, and for each caller only what differs | 100 teams with 2,500 people and 400 models: 1 MB in 0.6 s. With full lists it was 10.7 MB in 3.5 s | `repositories/access_for_gateways.py` |
+| Callers with the same list share it, by a number | Most people of a team may use the same things | `repositories/access_for_gateways.py` |
+| A model wins over a route of the same name, and what belongs to the team over what others gave it | A name must mean one thing, and nobody else can change what a team's own name means | `repositories/access_for_gateways.py` |
+
 ## Login
 
 | Choice | Why | Where |

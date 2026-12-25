@@ -300,6 +300,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/things": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Things
+         * @description Everything that this team knows about: what I may use, why and until when, and what I can ask for.
+         */
+        get: operations["list_things_api_teams__team_id__things_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/things/{thing_id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Access List */
+        get: operations["read_access_list_api_teams__team_id__things__thing_id__access_get"];
+        /** Switch Access */
+        put: operations["switch_access_api_teams__team_id__things__thing_id__access_put"];
+        /** Give Access */
+        post: operations["give_access_api_teams__team_id__things__thing_id__access_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/things/{thing_id}/access/{grant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take Access Back */
+        delete: operations["take_access_back_api_teams__team_id__things__thing_id__access__grant_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/other-teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Other Teams
+         * @description Their names, because one cannot share a thing with a team without naming it.
+         */
+        get: operations["list_other_teams_api_teams__team_id__other_teams_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/change-requests/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask For Access */
+        post: operations["ask_for_access_api_teams__team_id__change_requests_access_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/keys": {
         parameters: {
             query?: never;
@@ -461,7 +554,7 @@ export interface paths {
         };
         /**
          * List Models
-         * @description Those that this team can use, each with its newest price.
+         * @description Those that this team knows about, each with its newest price.
          */
         get: operations["list_models_api_teams__team_id__models_get"];
         put?: never;
@@ -481,7 +574,7 @@ export interface paths {
         };
         /**
          * List Routes
-         * @description The team's own, and those that all teams share.
+         * @description The team's own, those that all teams share, and those that other teams share with it.
          */
         get: operations["list_routes_api_teams__team_id__routes_get"];
         put?: never;
@@ -582,6 +675,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/change-requests/access/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Decide On Access
+         * @description For whoever may manage the thing in this team.
+         */
+        put: operations["decide_on_access_api_teams__team_id__change_requests_access__request_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/change-requests": {
         parameters: {
             query?: never;
@@ -591,7 +704,7 @@ export interface paths {
         };
         /**
          * List All Requests
-         * @description Of all teams, those that wait first.
+         * @description Everything that the Platform team decides, those that wait first.
          */
         get: operations["list_all_requests_api_platform_change_requests_get"];
         put?: never;
@@ -1128,6 +1241,28 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccessList */
+        AccessList: {
+            thing: components["schemas"]["Thing"];
+            /** Is Kept Itself */
+            is_kept_itself: boolean;
+            /** Grants */
+            grants: components["schemas"]["Grant"][];
+        };
+        /** AccessWish */
+        AccessWish: {
+            /**
+             * Thing Id
+             * Format: uuid
+             */
+            thing_id: string;
+            /** Application Id */
+            application_id?: string | null;
+            /** Days */
+            days?: number | null;
+            /** Note */
+            note: string;
+        };
         /** Account */
         Account: {
             /**
@@ -1178,6 +1313,8 @@ export interface components {
             owner: string | null;
             /** Is Disabled */
             is_disabled: boolean;
+            /** Is Limited */
+            is_limited: boolean;
             /** Keys */
             keys: number;
             /**
@@ -1194,6 +1331,8 @@ export interface components {
             owner_id: string | null;
             /** Is Disabled */
             is_disabled: boolean;
+            /** Is Limited */
+            is_limited: boolean;
         };
         /**
          * Attempt
@@ -1286,8 +1425,15 @@ export interface components {
             team_id: string;
             /** Team */
             team: string;
+            /**
+             * Decided In Team Id
+             * Format: uuid
+             */
+            decided_in_team_id: string;
+            /** Decided In */
+            decided_in: string;
             /** Proposal */
-            proposal: components["schemas"]["BiggerCap"] | components["schemas"]["NewEndpoint"];
+            proposal: components["schemas"]["BiggerCap"] | components["schemas"]["NewEndpoint"] | components["schemas"]["MoreAccess"];
             /** Note */
             note: string;
             /**
@@ -1436,6 +1582,52 @@ export interface components {
             /** Admins From The Platform */
             admins_from_the_platform: components["schemas"]["AdminFromThePlatform"][];
         };
+        /**
+         * Grant
+         * @description One line of an access list.
+         */
+        Grant: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * May
+             * @enum {string}
+             */
+            may: "use" | "manage" | "approve";
+            /**
+             * To Kind
+             * @enum {string}
+             */
+            to_kind: "everyone" | "team" | "role" | "person" | "application";
+            /** To Id */
+            to_id: string | null;
+            /** To Name */
+            to_name: string | null;
+            /** To Team Id */
+            to_team_id: string | null;
+            /** To Team */
+            to_team: string | null;
+            /** Is Ours */
+            is_ours: boolean;
+            /** Is From Owner */
+            is_from_owner: boolean;
+            /** Is For Box */
+            is_for_box: boolean;
+            /** Given By */
+            given_by: string | null;
+            /**
+             * Given At
+             * Format: date-time
+             */
+            given_at: string;
+            /** Ends At */
+            ends_at: string | null;
+            /** Is Over */
+            is_over: boolean;
+        };
         /** Guardrails */
         Guardrails: {
             /**
@@ -1575,6 +1767,10 @@ export interface components {
             is_custom: boolean;
             /** Is Approved */
             is_approved: boolean;
+            /** Has Team */
+            has_team: boolean;
+            /** Is Mine */
+            is_mine: boolean;
             /** Supports Tools */
             supports_tools: boolean;
             /** Supports Json Schema */
@@ -1667,6 +1863,43 @@ export interface components {
             /** Prices */
             prices: components["schemas"]["Price"][];
         };
+        /**
+         * MoreAccess
+         * @description That somebody may use a thing. The names are for people, and stay as they were when somebody asked.
+         */
+        MoreAccess: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "access";
+            /**
+             * Thing Id
+             * Format: uuid
+             */
+            thing_id: string;
+            /**
+             * Thing Kind
+             * @enum {string}
+             */
+            thing_kind: "provider" | "model" | "route";
+            /** Thing */
+            thing: string;
+            /**
+             * To Kind
+             * @enum {string}
+             */
+            to_kind: "everyone" | "team" | "role" | "person" | "application";
+            /**
+             * To Id
+             * Format: uuid
+             */
+            to_id: string;
+            /** To Name */
+            to_name: string;
+            /** Days */
+            days: number | null;
+        };
         /** NewAccount */
         NewAccount: {
             /** Email */
@@ -1755,6 +1988,26 @@ export interface components {
              * Format: uuid
              */
             provider_id: string;
+        };
+        /** NewGrant */
+        NewGrant: {
+            /**
+             * May
+             * @default use
+             * @enum {string}
+             */
+            may: "use" | "manage" | "approve";
+            /**
+             * To Kind
+             * @enum {string}
+             */
+            to_kind: "everyone" | "team" | "role" | "person" | "application";
+            /** To Team Id */
+            to_team_id?: string | null;
+            /** To Id */
+            to_id?: string | null;
+            /** Ends At */
+            ends_at?: string | null;
         };
         /** NewKey */
         NewKey: {
@@ -1871,6 +2124,21 @@ export interface components {
             /** P99 Ms */
             p99_ms: number | null;
         };
+        /**
+         * OtherTeam
+         * @description All that others learn about a team.
+         */
+        OtherTeam: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+        };
         /** Overview */
         Overview: {
             /**
@@ -1909,7 +2177,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "usage.read" | "tools.use" | "knowledge.use" | "report_keys.create" | "development_keys.create" | "messages.read" | "prompts.edit" | "agents.edit" | "knowledge.edit" | "evals.run" | "releases.publish" | "releases.approve" | "tool_calls.approve" | "refunds.approve" | "guardrails.edit" | "cache.edit" | "routes.edit" | "budgets.edit" | "members.manage" | "application_keys.manage" | "roles.manage" | "role_access.manage" | "platform.settings.read" | "platform.usage.read" | "platform.routes.prepare" | "platform.models.prepare" | "platform.mcp_servers.prepare" | "platform.budget_caps.approve" | "platform.tools.approve" | "platform.endpoints.approve" | "platform.providers.manage" | "platform.prices.manage" | "platform.teams.manage" | "platform.budget_caps.manage" | "platform.people.manage" | "platform.team_admins.assign";
+        Permission: "usage.read" | "tools.use" | "knowledge.use" | "report_keys.create" | "development_keys.create" | "messages.read" | "prompts.edit" | "agents.edit" | "knowledge.edit" | "evals.run" | "releases.publish" | "releases.approve" | "tool_calls.approve" | "refunds.approve" | "guardrails.edit" | "cache.edit" | "routes.edit" | "budgets.edit" | "members.manage" | "application_keys.manage" | "roles.manage" | "access.manage" | "platform.settings.read" | "platform.usage.read" | "platform.routes.prepare" | "platform.models.prepare" | "platform.mcp_servers.prepare" | "platform.budget_caps.approve" | "platform.tools.approve" | "platform.endpoints.approve" | "platform.providers.manage" | "platform.prices.manage" | "platform.teams.manage" | "platform.budget_caps.manage" | "platform.people.manage" | "platform.team_admins.assign";
         /** PermissionMeaning */
         PermissionMeaning: {
             name: components["schemas"]["Permission"];
@@ -2065,8 +2333,14 @@ export interface components {
             name: string;
             /** Is Shared */
             is_shared: boolean;
+            /** Owner */
+            owner: string | null;
             /** Is Default */
             is_default: boolean;
+            /** Has Team */
+            has_team: boolean;
+            /** Is Mine */
+            is_mine: boolean;
             /**
              * Strategy
              * @enum {string}
@@ -2086,6 +2360,13 @@ export interface components {
             strategy: "cheapest" | "fastest" | "best_quality" | "weighted";
             /** Targets */
             targets: components["schemas"]["TargetForm"][];
+        };
+        /** Switches */
+        Switches: {
+            /** Is Kept */
+            is_kept: boolean;
+            /** Is Listed */
+            is_listed: boolean;
         };
         /** Target */
         Target: {
@@ -2231,6 +2512,57 @@ export interface components {
             team_id: string;
             /** Team */
             team: string;
+        };
+        /**
+         * Thing
+         * @description Something that this team knows about, as this person sees it.
+         */
+        Thing: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "provider" | "model" | "route";
+            /** Name */
+            name: string;
+            /** Box */
+            box: string | null;
+            /**
+             * Owner Id
+             * Format: uuid
+             */
+            owner_id: string;
+            /** Owner */
+            owner: string;
+            /** Is Ours */
+            is_ours: boolean;
+            /** Is On */
+            is_on: boolean;
+            /** Is Approved */
+            is_approved: boolean;
+            /** Is Listed */
+            is_listed: boolean;
+            /** Has Team */
+            has_team: boolean;
+            /** Team Until */
+            team_until: string | null;
+            /** Is Kept */
+            is_kept: boolean;
+            /** Is Mine */
+            is_mine: boolean;
+            /** Mine Until */
+            mine_until: string | null;
+            /** Given To */
+            given_to: ("everyone" | "team" | "role" | "person" | "application")[];
+            /** Is Asked For */
+            is_asked_for: boolean;
+            /** May Manage */
+            may_manage: boolean;
         };
         /**
          * Trace
@@ -2418,6 +2750,8 @@ export interface components {
     headers: never;
     pathItems: never;
 }
+export type AccessList = components['schemas']['AccessList'];
+export type AccessWish = components['schemas']['AccessWish'];
 export type Account = components['schemas']['Account'];
 export type AdminFromThePlatform = components['schemas']['AdminFromThePlatform'];
 export type Application = components['schemas']['Application'];
@@ -2437,6 +2771,7 @@ export type DefaultRoute = components['schemas']['DefaultRoute'];
 export type EndpointWish = components['schemas']['EndpointWish'];
 export type Entry = components['schemas']['Entry'];
 export type Frame = components['schemas']['Frame'];
+export type Grant = components['schemas']['Grant'];
 export type Guardrails = components['schemas']['Guardrails'];
 export type HttpValidationError = components['schemas']['HTTPValidationError'];
 export type Key = components['schemas']['Key'];
@@ -2448,11 +2783,13 @@ export type Model = components['schemas']['Model'];
 export type ModelForm = components['schemas']['ModelForm'];
 export type ModelLine = components['schemas']['ModelLine'];
 export type ModelOfProvider = components['schemas']['ModelOfProvider'];
+export type MoreAccess = components['schemas']['MoreAccess'];
 export type NewAccount = components['schemas']['NewAccount'];
 export type NewApplication = components['schemas']['NewApplication'];
 export type NewApplicationKey = components['schemas']['NewApplicationKey'];
 export type NewCredential = components['schemas']['NewCredential'];
 export type NewEndpoint = components['schemas']['NewEndpoint'];
+export type NewGrant = components['schemas']['NewGrant'];
 export type NewKey = components['schemas']['NewKey'];
 export type NewMember = components['schemas']['NewMember'];
 export type NewOwnKey = components['schemas']['NewOwnKey'];
@@ -2461,6 +2798,7 @@ export type NewPassword = components['schemas']['NewPassword'];
 export type NewPrice = components['schemas']['NewPrice'];
 export type NewTeam = components['schemas']['NewTeam'];
 export type Numbers = components['schemas']['Numbers'];
+export type OtherTeam = components['schemas']['OtherTeam'];
 export type Overview = components['schemas']['Overview'];
 export type OwnPassword = components['schemas']['OwnPassword'];
 export type Page = components['schemas']['Page'];
@@ -2475,6 +2813,7 @@ export type RoleForm = components['schemas']['RoleForm'];
 export type RoleInUse = components['schemas']['RoleInUse'];
 export type Route = components['schemas']['Route'];
 export type RouteForm = components['schemas']['RouteForm'];
+export type Switches = components['schemas']['Switches'];
 export type Target = components['schemas']['Target'];
 export type TargetForm = components['schemas']['TargetForm'];
 export type Team = components['schemas']['Team'];
@@ -2482,6 +2821,7 @@ export type TeamForm = components['schemas']['TeamForm'];
 export type TeamLine = components['schemas']['TeamLine'];
 export type TeamName = components['schemas']['TeamName'];
 export type TeamNumbers = components['schemas']['TeamNumbers'];
+export type Thing = components['schemas']['Thing'];
 export type Trace = components['schemas']['Trace'];
 export type TraceLine = components['schemas']['TraceLine'];
 export type TracePage = components['schemas']['TracePage'];
@@ -3121,6 +3461,236 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_things_api_teams__team_id__things_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Thing"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_access_list_api_teams__team_id__things__thing_id__access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thing_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    switch_access_api_teams__team_id__things__thing_id__access_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thing_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Switches"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    give_access_api_teams__team_id__things__thing_id__access_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thing_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewGrant"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_access_back_api_teams__team_id__things__thing_id__access__grant_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thing_id: string;
+                grant_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_other_teams_api_teams__team_id__other_teams_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtherTeam"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_for_access_api_teams__team_id__change_requests_access_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessWish"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -3789,6 +4359,40 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_on_access_api_teams__team_id__change_requests_access__request_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Decision"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

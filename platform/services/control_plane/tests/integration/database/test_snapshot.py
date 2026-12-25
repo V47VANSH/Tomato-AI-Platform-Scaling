@@ -182,7 +182,7 @@ def test_models_and_shared_routes(client: TestClient) -> None:
     assert (model["input_price"], model["output_price"]) == (4, 8)  # the newer of its two prices
     [default] = [route for route in snapshot["routes"] if route["team_id"] is None]
     assert (default["name"], default["strategy"]) == ("default", "cheapest")
-    assert default["targets"] == [{"model": "large", "weight": 5}]
+    assert default["targets"] == [{"model": "large", "weight": 5, "ends_at": None}]
 
 
 @pytest.mark.parametrize(
@@ -229,7 +229,7 @@ def test_a_model_without_a_price_is_left_out(client: TestClient, database: Datab
 
     assert [model["name"] for model in snapshot["models"]] == ["large"]
     [default] = [route for route in snapshot["routes"] if route["team_id"] is None]
-    assert default["targets"] == [{"model": "large", "weight": 5}]
+    assert default["targets"] == [{"model": "large", "weight": 5, "ends_at": None}]
 
 
 def test_targets_keep_the_order_of_the_team(client: TestClient, database: Database, team_a: Team) -> None:
@@ -368,7 +368,10 @@ def test_an_applications_key(client: TestClient, database: Database, team_a: Tea
     with database.transaction("control_app", team_a.id) as app:
         key = insert_key(app, team_a.id, role_id=team_a.role, key_hash=digest, uses=["models", "tools"])
 
-    assert find(read(client)["keys"], key) == {
+    found = find(read(client)["keys"], key)
+    assert found is not None
+    assert found.pop("access") > 0  # which list it is says nothing (test_access.py)
+    assert found == {
         "id": str(key),
         "hash": digest,
         "team_id": str(team_a.id),
@@ -437,7 +440,8 @@ def test_who_may_come_with_a_pass(client: TestClient, database: Database, team_a
     """With the role of this moment. Without it, a colleague who left would keep the playground."""
 
     def find_member(team: Team) -> list[dict[str, Any]]:
-        return [one for one in read(client)["members"] if (one["person_id"], one["team_id"]) == (person, str(team.id))]
+        found = [one for one in read(client)["members"] if (one["person_id"], one["team_id"]) == (person, str(team.id))]
+        return [{name: value for name, value in one.items() if name != "access"} for one in found]
 
     person = str(team_a.person)
     expected = {"team_id": str(team_a.id), "person_id": person, "role_id": str(team_a.role), "rpm_limit": 60}
@@ -473,3 +477,37 @@ def test_without_a_default_route_nothing_half_finished_is_sent(
     assert find(snapshot["teams"], team_a.id) is None
     assert find(snapshot["keys"], team_a.key) is None
     assert find(snapshot["routes"], team_a.route) is None
+
+
+# Keep this the last one: it leaves its model behind, because a price can never be deleted.
+def test_a_route_of_the_pretend_provider_has_its_models_and_only_test_teams_may_use_it(
+    client: TestClient, database: Database, team_a: Team
+) -> None:
+    with database.transaction("control_platform") as platform:
+        provider = insert(
+            platform,
+            """INSERT INTO control.providers (name, kind, base_url, is_test)
+               VALUES ('mock', 'openai_format', 'http://mock-provider:8900/v1', true) RETURNING id""",
+        )
+        model = insert(
+            platform,
+            """INSERT INTO control.models (provider_id, alias, upstream_name, context_window)
+               VALUES (%s, 'mock-ok', 'mock-ok', 1000) RETURNING id""",
+            provider,
+        )
+        platform.execute(
+            """INSERT INTO control.model_prices (model_id, input_micro_inr_per_mtok, output_micro_inr_per_mtok,
+                 usd_inr_rate, source_url, effective_from)
+               VALUES (%s, 1, 1, 90, 'https://mock.example', now())""",
+            (model,),
+        )
+        route = insert(platform, "INSERT INTO control.routes (name, strategy) VALUES ('test', 'cheapest') RETURNING id")
+        platform.execute(
+            "INSERT INTO control.route_targets (route_id, model_id, weight, position) VALUES (%s, %s, 1, 1)",
+            (route, model),
+        )
+    snapshot = read(client)
+
+    [test] = [route for route in snapshot["routes"] if route["name"] == "test"]
+    assert [target["model"] for target in test["targets"]] == ["mock-ok"]
+    assert not {"test", "mock-ok"} & {thing["name"] for thing in snapshot["everyone"]}

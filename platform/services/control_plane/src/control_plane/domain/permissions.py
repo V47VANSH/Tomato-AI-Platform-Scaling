@@ -32,7 +32,7 @@ class Permission(StrEnum):
     MEMBERS_MANAGE = "members.manage"
     APPLICATION_KEYS_MANAGE = "application_keys.manage"
     ROLES_MANAGE = "roles.manage"
-    ROLE_ACCESS_MANAGE = "role_access.manage"  # which tools and knowledge each role gets
+    ACCESS_MANAGE = "access.manage"  # who may use what the team has (docs/decisions/0041)
 
     # Across all teams
     PLATFORM_SETTINGS_READ = "platform.settings.read"
@@ -82,7 +82,7 @@ MEANINGS = {
     Permission.MEMBERS_MANAGE: "Add and remove people, and choose their role",
     Permission.APPLICATION_KEYS_MANAGE: "Make applications, switch them off, and manage their keys",
     Permission.ROLES_MANAGE: "Make and change custom roles",
-    Permission.ROLE_ACCESS_MANAGE: "Choose which tools and knowledge each role gets",
+    Permission.ACCESS_MANAGE: "Decide who may use what the team has, and share it with other teams",
     Permission.PLATFORM_SETTINGS_READ: "Read the settings of all teams",
     Permission.PLATFORM_USAGE_READ: "See usage, cost and traces of all teams, never the text of messages",
     Permission.PLATFORM_ROUTES_PREPARE: "Change the routes that all teams share",

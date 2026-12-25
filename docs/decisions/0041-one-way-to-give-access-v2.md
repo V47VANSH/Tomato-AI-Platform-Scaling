@@ -1,6 +1,6 @@
 # 0041. One way to give access to everything
 
-- **Version:** 1
+- **Version:** 2
 - **Status:** Accepted
 
 ## Context
@@ -34,8 +34,12 @@ the route can only put models into it that it has got itself.
 
 **Asking.** "My access" shows what I may use, why, and until when. Whoever sees a thing that they may not use can ask for it. Somebody who manages the thing decides, never the one who asked. Yes writes the grant.
 
+**What a refusal says.** A name that the caller's own team knows is refused clearly: "You may not use this. You can ask for access in the console." A name that only another team knows looks as if it did not exist.
+So nobody searches for a mistake in their program when they only lack access, and nobody learns by guessing what other teams have.
+
 **One place answers.** One function in the database, `control.usable_things`, holds the rule. The console, the settings of the gateways and the search in documents all ask it. A gateway does not know the rule:
-its settings hold the finished list for each key and person, with the end date of each entry, so a request costs one look into memory and an end date counts to the second.
+its settings hold the finished lists, with the end date of each entry, so a request costs one look into memory and an end date counts to the second. What everyone may use is there once. The list of a key or a
+person holds only what is different for them, because 2,500 full lists of 400 models would be ten times as large and slow down every change.
 
 ## Alternatives considered
 
@@ -48,7 +52,8 @@ its settings hold the finished list for each key and person, with the end date o
 ## Consequences
 
 - What every team could use before stays given to everyone. New custom models are given to chosen teams or to everyone, and the second person who approves them sees to whom.
-- A thing that a caller may not use looks as if it did not exist, also in its errors. Whoever lost access to a model reads the same as somebody who mistyped its name.
+- The refusal tells somebody that their own team has a thing which they do not have. That is no secret: the console shows it to them too, so that they can ask.
 - The names of teams are visible to whoever may share something, because one cannot give a thing to a team without naming it.
 - Settings grow with the number of different lists, not with the number of keys: keys with the same access share one list.
+- Whoever may not use the default route gets no fallback for a model asked by name, and is refused when they write `auto`. Falling back to something they were not given would go around the list.
 - A grant to a role or a person counts in one team. Somebody in two teams may have a model in one and not in the other, because each team pays for its own requests.

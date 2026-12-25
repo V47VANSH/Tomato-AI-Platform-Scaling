@@ -18,7 +18,7 @@ The design changed several times before any code. The reasons matter as much as 
 | Dashboard over raw traces, in the main database | Summaries, separate database ([0021](0021-telemetry-at-scale-v1.md), [0023](0023-separate-telemetry-database-v1.md)) | Slow, and able to block keys and money |
 | Semantic cache on for everyone | Off until chosen ([0009](0009-semantic-cache-safety-v1.md)) | No similarity threshold is safe alone |
 | Platform and team roles, then eight roles | Four roles in every team ([0015](0015-roles-and-permissions-v2.md)) | Simpler to explain, and custom roles cover the rest |
-| A list for each kind of thing: tools for roles, knowledge for roles, servers for teams | One access list for everything ([0041](0041-one-way-to-give-access-v1.md)) | Seven kinds of things would have needed seven ways, and models had none |
+| A list for each kind of thing: tools for roles, knowledge for roles, servers for teams | One access list for everything ([0041](0041-one-way-to-give-access-v2.md)) | Seven kinds of things would have needed seven ways, and models had none |
 | Customer chat as a console page | A separate public page ([0027](0027-customers-and-employees-v1.md)) | The console is for employees only |
 | MCP gateway in Python | Go ([0002](0002-go-python-typescript-v1.md)) | It does the same checks as the LLM gateway, so the security code is written once |
 | Capacity of 5 requests a second | 17 ([operations](../operations-v2.md#capacity-plan)) | The brief's test size was mistaken for a traffic forecast |
@@ -67,6 +67,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0038](0038-records-enter-through-functions-v1.md) | Usage and traces enter the database only through functions | Accepted |
 | [0039](0039-what-happens-after-lost-records-v1.md) | After Redis lost something, the ledger fills the counters and the journal fills the ledger | Accepted |
 | [0040](0040-related-words-for-common-topics-v1.md) | Common topics bring their related words, and meaning stays off | Accepted |
-| [0041](0041-one-way-to-give-access-v1.md) | One way to give access to everything | Accepted |
+| [0041](0041-one-way-to-give-access-v2.md) | One way to give access to everything | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

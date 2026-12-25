@@ -154,7 +154,7 @@ func newWorld(t *testing.T) *world {
 	for position, name := range []string{"a", "b", "c", "pretend"} {
 		world.document.Providers = append(world.document.Providers, config.ProviderDocument{Name: "p-" + name, IsTest: name == "pretend"})
 		world.document.Models = append(world.document.Models, config.ModelDocument{
-			Name: name, Provider: "p-" + name, UpstreamName: "upstream-" + name, SupportsTools: name != "a",
+			ID: "model " + name, Name: name, Provider: "p-" + name, UpstreamName: "upstream-" + name, SupportsTools: name != "a",
 			ContextWindow: 1000, InputPrice: int64(position + 1), OutputPrice: int64(position + 1),
 		})
 		world.says(name, answers)
@@ -176,7 +176,27 @@ func newWorld(t *testing.T) *world {
 	for _, team := range []string{"team", "test-team"} {
 		world.document.Keys = append(world.document.Keys, config.KeyDocument{ID: "key of " + team, Hash: team, TeamID: team, RoleID: "role"})
 	}
+	world.give("team", "a b c", "default backwards for-tests mixed without-tools empty")
+	world.give("test-team", "a b c pretend", "default for-tests mixed without-tools empty")
 	return world
+}
+
+// give replaces what the key of a team may use: these models and routes, and nothing else.
+func (world *world) give(team, models, routes string) *config.AccessDocument {
+	list := config.AccessDocument{ID: len(world.document.Access) + 1}
+	for _, name := range strings.Fields(models) {
+		list.Things = append(list.Things, config.ThingDocument{NameDocument: config.NameDocument{Kind: "model", ID: "model " + name, Name: name}, IsAllowed: true})
+	}
+	for _, name := range strings.Fields(routes) {
+		list.Things = append(list.Things, config.ThingDocument{NameDocument: config.NameDocument{Kind: "route", ID: name, Name: name}, IsAllowed: true})
+	}
+	world.document.Access = append(world.document.Access, list)
+	for position := range world.document.Keys {
+		if key := &world.document.Keys[position]; key.TeamID == team {
+			key.Access = list.ID
+		}
+	}
+	return &world.document.Access[len(world.document.Access)-1]
 }
 
 func (world *world) usePlaces(perModel int) {

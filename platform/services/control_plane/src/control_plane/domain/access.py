@@ -14,6 +14,7 @@ class Access:
 
     team_id: UUID
     permissions: frozenset[str]  # of the one role that the person has there
+    role_id: UUID | None = None  # None: somebody of the Platform team who only looks
 
     def allows(self, permission: Permission) -> bool:
         return permission in self.permissions

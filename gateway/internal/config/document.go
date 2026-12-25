@@ -19,6 +19,8 @@ type Document struct {
 	Routes    []RouteDocument    `json:"routes"`
 	Roles     []RoleDocument     `json:"roles"`
 	Teams     []TeamDocument     `json:"teams"`
+	Everyone  []NameDocument     `json:"everyone"` // what every caller may use
+	Access    []AccessDocument   `json:"access"`
 	Keys      []KeyDocument      `json:"keys"`
 	Members   []MemberDocument   `json:"members"`
 	PassKeys  []PassKeyDocument  `json:"pass_keys"`
@@ -57,8 +59,9 @@ type RouteDocument struct {
 }
 
 type TargetDocument struct {
-	Model  string `json:"model"`
-	Weight int    `json:"weight"`
+	Model  string     `json:"model"`
+	Weight int        `json:"weight"`
+	EndsAt *time.Time `json:"ends_at"` // when the team of the route loses this model. nil: never
 }
 
 type RoleDocument struct {
@@ -83,6 +86,26 @@ type BudgetDocument struct {
 	Tokens      *int64 `json:"limit_tokens"`    // the same for tokens
 }
 
+// NameDocument says what a name in a request means.
+type NameDocument struct {
+	Kind string `json:"kind"` // "model" or "route"
+	ID   string `json:"id"`
+	Name string `json:"name"` // what the caller writes. A route of another team begins with that team's name
+}
+
+// AccessDocument is what a caller has besides, or instead of, what everyone has. Many callers have the same, so keys and
+// members name one of these.
+type AccessDocument struct {
+	ID     int             `json:"id"`
+	Things []ThingDocument `json:"things"`
+}
+
+type ThingDocument struct {
+	NameDocument
+	IsAllowed bool       `json:"is_allowed"` // false: their team knows it, but they may not use it
+	EndsAt    *time.Time `json:"ends_at"`
+}
+
 type KeyDocument struct {
 	ID          string     `json:"id"`
 	Hash        string     `json:"hash"`
@@ -95,6 +118,7 @@ type KeyDocument struct {
 	Uses        []string   `json:"uses"`
 	RPMLimit    *int       `json:"rpm_limit"` // requests per minute. nil: no limit
 	ExpiresAt   *time.Time `json:"expires_at"`
+	Access      int        `json:"access"`
 }
 
 // MemberDocument is a person in a team. They need no API key if they come with a pass from the console.
@@ -103,6 +127,7 @@ type MemberDocument struct {
 	PersonID string `json:"person_id"`
 	RoleID   string `json:"role_id"`
 	RPMLimit *int   `json:"rpm_limit"` // as for a key
+	Access   int    `json:"access"`
 }
 
 // PassKeyDocument checks who signed a pass. Everybody may know it: signing needs the other half, which only the control
