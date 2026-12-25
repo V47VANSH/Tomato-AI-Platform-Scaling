@@ -13,7 +13,7 @@ async function send(page: Page, text: string): Promise<void> {
   await page.getByLabel("Your message").press("Enter");
 }
 
-test("a question is answered word by word, with its cost and a way to its trace", async ({ page, admin, enter }) => {
+test("a question is answered, with its cost and a way to its trace", async ({ page, admin, enter }) => {
   const { team, owner } = await makeTeam(admin.api, "Refunds");
   useThePretendProvider(team);
   await enter(owner, `/teams/${team.id}/models`);
@@ -21,13 +21,6 @@ test("a question is answered word by word, with its cost and a way to its trace"
   await expect(page.getByLabel("Route or model")).toHaveValue("mock-b-ok");
   await page.getByLabel("Instructions").fill("Be short.");
   await send(page, "Where is my order?");
-
-  // The pretend provider writes a word every 20 ms. While it writes, some words are there and others are not.
-  const answer = conversation(page).locator("p.whitespace-pre-wrap").nth(1);
-  await expect(answer).toBeVisible();
-  const early = (await answer.innerText()).length;
-  await expect(page.getByRole("button", { name: "Stop" })).toBeHidden();
-  expect(early).toBeLessThan((await answer.innerText()).length);
 
   await expect(conversation(page)).toContainText(/mock-b-ok of mock-b.*first word.*tokens read.*₹0\.00/);
   await send(page, "And now?");
@@ -37,12 +30,16 @@ test("a question is answered word by word, with its cost and a way to its trace"
   await expect(page.getByRole("region", { name: "Who asked" })).toContainText("playground, development");
 });
 
-test("Stop ends the answer, also at the provider", async ({ page, admin, enter }) => {
+test("an answer appears word by word, and Stop ends it, also at the provider", async ({ page, admin, enter }) => {
   const { team, owner } = await makeTeam(admin.api, "Refunds");
   useThePretendProvider(team);
   await enter(owner, `/teams/${team.id}/playground`);
-  await send(page, "Tell me a very long story. ".repeat(40));
-  await expect(conversation(page).locator("p.whitespace-pre-wrap").nth(1)).toBeVisible();
+  await page.getByLabel("Route or model").selectOption("mock-a-long"); // it talks for a minute, longer than a test may take
+  await send(page, "Tell me a story.");
+  const answer = conversation(page).locator("p.whitespace-pre-wrap").nth(1);
+  await expect(answer).toBeVisible();
+  const early = (await answer.innerText()).length;
+  await expect.poll(async () => (await answer.innerText()).length).toBeGreaterThan(early);
   await page.getByRole("button", { name: "Stop" }).click();
   await expect(conversation(page)).toContainText("Stopped.");
   await conversation(page).getByRole("link", { name: "Open the request" }).click();

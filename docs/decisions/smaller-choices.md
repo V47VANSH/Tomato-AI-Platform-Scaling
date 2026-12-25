@@ -347,6 +347,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | It compares the smaller of the last two rounds with the second one | One buffer more or less is no leak. A leak makes every later round bigger | `tests/gateway/memory_test.go` |
 | It looks ten times in the two seconds after each round, and the smallest number counts | On a busy computer something may still be finishing. That once looked like a leak of 114 KB, and over 15 rounds there was none | `tests/gateway/memory_test.go` |
 | A mock provider, although real ones exist | Real ones do not fail on command, and their free quota is small | `internal/mockprovider` |
+| The mock has an answer that lasts a minute | A test presses Stop and must find it talking. The usual nine words last 0.36 seconds, and a busy computer was slower than that | `internal/mockprovider` |
 | The mock has its own copy of OpenAI's shapes | A shared mistake would be invisible | `internal/mockprovider` |
 | The mock's list of requests has no upper limit | A list that forgets could "prove" something false | `internal/mockprovider/request_log.go` |
 | The mock times every word from the arrival of the request | Small delays would add up, and a load test would blame the gateway | `internal/mockprovider/timing.go` |

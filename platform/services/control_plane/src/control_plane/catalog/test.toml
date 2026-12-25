@@ -17,6 +17,14 @@ context_window = 131072
 price = { input_usd = 0.10, output_usd = 0.20, source = "invented" }
 
 [[providers.models]]
+name = "mock-a-long"
+upstream_name = "mock-long"
+supports_tools = true
+supports_json_schema = true
+context_window = 131072
+price = { input_usd = 0.10, output_usd = 0.20, source = "invented" }
+
+[[providers.models]]
 name = "mock-a-tool-call"
 upstream_name = "mock-tool-call"
 supports_tools = true

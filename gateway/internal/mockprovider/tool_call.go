@@ -16,7 +16,7 @@ var toolArgumentPieces = []string{`{"mock_`, `argument": "mo`, `ck value`, `"}`}
 func (provider *mockProvider) answerWithTool(response http.ResponseWriter, request *http.Request, chat chatRequest, receivedAt time.Time) {
 	lastMessage := chat.Messages[len(chat.Messages)-1]
 	if lastMessage.Role == "tool" {
-		provider.sendAnswer(response, request, chat, answerInWords(chat, receivedAt))
+		provider.sendAnswer(response, request, chat, answerInWords(chat, answerText, receivedAt))
 		return
 	}
 	if len(chat.Tools) == 0 {

@@ -245,7 +245,7 @@ Tests are in `gateway/internal/guardrails/`.
 | The messages | The token count | `answer_test.go`: text, parts, none |
 | `stream`, `include_usage` | The form of the answer | `streamed_answer_test.go` |
 | The tools, or none, or a tool's result | A tool call, a refusal, or words | `tool_call_test.go` |
-| The moment it arrived | When each word leaves | `streamed_answer_test.go` with a pretend clock; program over a real network |
+| The moment it arrived | When each word leaves, also of an answer that lasts a minute | `streamed_answer_test.go` with a pretend clock; program over a real network |
 | The caller's leaving | Every wait | `timing_test.go`, `plain_answer_test.go`, `streamed_answer_test.go`, program |
 | A connection that dies | Each of the twelve events of a stream | `sending_test.go` |
 | The body, by many callers at once | The list of requests | `request_log_test.go`, with the race detector |
@@ -698,6 +698,6 @@ and `test_hooks_test.go`.
 | An answer cut every 1, 2, 3, 7, 64 bytes: ₹, Hindi, an emoji, empty lines; without an end; with an error in the middle | Reading an answer word by word | `portal/src/gateway/events.test.ts` |
 | Origins: ours, behind a proxy, five others | Who may ask | `portal/src/session/our-page.test.ts` |
 | A message with both kinds of quotes, `$HOME`, backslashes and a line break | Bash and Node read the code and must find exactly this message | `portal/src/words/snippets.test.ts` |
-| Two questions; one that is stopped; a blocked topic; a model that breaks off; a phone number | What the page shows, and what the trace says | browser: `a_question_is_answered`, `Stop_ends`, `what_goes_wrong` |
+| Two questions; one that is stopped; a blocked topic; a model that breaks off; a phone number | What the page shows, and what the trace says | browser: `a_question_is_answered`, `an_answer_appears`, `what_goes_wrong` |
 | The three codes as they stand on the page, with a real key | They run and get an answer. Python with OpenAI's own library | browser: `the_code_on_the_page` |
 | Without a session, from another website, as a Viewer | Refused | browser: `no_other_website` |

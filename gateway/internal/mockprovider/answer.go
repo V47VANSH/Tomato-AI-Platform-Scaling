@@ -6,8 +6,12 @@ import (
 	"time"
 )
 
-// answerText is what the mock provider always says.
+// answerText is what the mock provider says, whatever it is asked.
 const answerText = "This is a fixed answer from the mock provider."
+
+// longText is the same again and again. With the usual delays it lasts about a minute, which is longer than any test
+// waits. So whoever interrupts it always finds it talking.
+var longText = answerText + strings.Repeat(" "+answerText, 349) // 3,150 words
 
 // answer is what the mock provider says. How it is sent is decided elsewhere.
 type answer struct {
@@ -23,9 +27,8 @@ type answer struct {
 	usage        tokenUsage
 }
 
-// answerInWords prepares the fixed answer. One word counts as one token, so a test can work out the usage itself.
-func answerInWords(chat chatRequest, receivedAt time.Time) answer {
-	text := answerText
+// answerInWords prepares an answer. One word counts as one token, so a test can work out the usage itself.
+func answerInWords(chat chatRequest, text string, receivedAt time.Time) answer {
 	pieces := splitIntoPieces(text)
 	return answer{
 		id:           newAnswerID(),

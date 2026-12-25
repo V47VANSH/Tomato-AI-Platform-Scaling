@@ -16,6 +16,7 @@ The model name in the request chooses the behaviour, so tests can run at the sam
 | Model | Behaviour |
 |---|---|
 | `mock-ok` | Says "This is a fixed answer from the mock provider." |
+| `mock-long` | Says the same 350 times, which takes about a minute. For tests that interrupt an answer |
 | `mock-tool-call` | Calls the first tool in the request with the arguments `{"mock_argument": "mock value"}`. When the last message is a tool's result, it answers in words, so an agent's loop ends |
 | `mock-error-429` | "Too many requests", with `Retry-After: 1` |
 | `mock-error-500` | "Internal error" |

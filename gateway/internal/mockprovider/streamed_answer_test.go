@@ -113,6 +113,29 @@ func TestEveryWordLeavesOnTime(t *testing.T) {
 	})
 }
 
+func TestALongAnswerIsLongerThanAnyTestWaits(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		provider := NewServer(Settings{FirstWordDelay: 200 * time.Millisecond, WordDelay: 20 * time.Millisecond})
+		recorder := httptest.NewRecorder()
+		request := strings.Replace(streamedRequestWithUsage, "mock-ok", "mock-long", 1)
+
+		start := time.Now()
+		provider.ServeHTTP(recorder, httptest.NewRequest("POST", chatAddress, strings.NewReader(request)))
+
+		if took := time.Since(start); took < time.Minute {
+			t.Errorf("it took only %s", took)
+		}
+		chunks, isComplete := readChunks(t, recorder.Body.String())
+		usage := chunks[len(chunks)-1].Usage
+		if words := 350 * 9; !isComplete || usage == nil || usage.CompletionTokens != words || len(chunks) != words+2 {
+			t.Errorf("got %d chunks, usage %+v, complete: %v", len(chunks), usage, isComplete)
+		}
+		if first := chunks[0].Choices[0].Delta.Content + chunks[1].Choices[0].Delta.Content; first != "This is " {
+			t.Errorf("it begins with %q", first)
+		}
+	})
+}
+
 func TestAStreamStopsWhenTheCallerLeaves(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		provider := NewServer(Settings{WordDelay: time.Second})
