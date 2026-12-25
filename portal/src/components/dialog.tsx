@@ -9,7 +9,7 @@ import { Secret } from "@/components/secret";
 
 type Parts = {
   open: ReactNode; // what is written on the button that opens it
-  openLabel?: string; // the same for a screen reader, when the button shows only a picture or a short word
+  of?: string; // what the button is about, for a screen reader: "Remove: Ravi" and not ten times "Remove"
   look?: "main" | "plain" | "danger" | "quiet";
   isSmall?: boolean;
   title: string;
@@ -22,7 +22,7 @@ type Parts = {
 };
 
 /** A button, and the small window with a form that it opens. */
-export function FormDialog({ open, openLabel, look, isSmall, title, about, secretName, children, ...form }: Parts) {
+export function FormDialog({ open, of, look, isSmall, title, about, secretName, children, ...form }: Parts) {
   const window = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [round, setRound] = useState(0); // a new number makes a new, empty form
@@ -36,7 +36,7 @@ export function FormDialog({ open, openLabel, look, isSmall, title, about, secre
 
   return (
     <>
-      <Button look={look} isSmall={isSmall} onClick={show} aria-label={openLabel}>
+      <Button look={look} isSmall={isSmall} onClick={show} aria-label={of && `${open}: ${of}`}>
         {open}
       </Button>
       <dialog

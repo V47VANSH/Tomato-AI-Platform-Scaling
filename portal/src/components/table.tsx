@@ -8,7 +8,7 @@ type Column = string | { name: string; isNumber?: boolean; isHidden?: boolean };
  */
 export function Table({ label, columns, children }: { label: string; columns: Column[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Table: ${label}`}>
+    <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label={`Table: ${label}`}>
       <table className="w-full border-collapse text-left">
         <thead>
           <tr className="border-line text-muted border-b text-xs">

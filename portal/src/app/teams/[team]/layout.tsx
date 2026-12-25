@@ -48,11 +48,6 @@ export default async function TeamLayout({ params, children }: TeamPage & { chil
             team, so you cannot change its settings or read the text of its messages.
           </Notice>
         )}
-        {frame.admins_from_the_platform.map(({ person, by, at }) => (
-          <Notice key={person + at} kind="warning">
-            {person} was made an admin of this team by {by} of the Platform team.
-          </Notice>
-        ))}
         {children}
       </main>
     </div>

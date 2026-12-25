@@ -12,7 +12,7 @@ export function Card({ title, about, actions, children, isFlush }: Parts) {
         >
           <div className="min-w-0">
             {title && <h2 className="font-semibold">{title}</h2>}
-            {about && <p className="text-muted mt-0.5 max-w-2xl">{about}</p>}
+            {about && <p className="text-muted mt-0.5 max-w-3xl text-pretty">{about}</p>}
           </div>
           {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
         </header>

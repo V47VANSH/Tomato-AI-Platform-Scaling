@@ -637,3 +637,19 @@ and `test_hooks_test.go`.
 | Four requests: good, as a stream, with a failing first model, refused by a guardrail | Overview, the list with a filter, one request, its attempts | browser: `a_team_sees_its_requests` |
 | The text of a request: with the right, without, from the Platform team, from another team | Who reads it | browser: `who_may_see_what_of_a_request` |
 | Messages as a caller can send them: text, parts, tools, seven kinds of nonsense | The page of a request | `words/messages.test.ts` |
+
+## What people change in the console
+
+`browser` is `portal/e2e/govern.spec.ts`. It clicks and types what a person would, against the whole platform.
+
+| Set | Used | Test |
+|---|---|---|
+| A new employee: account, temporary password, team, admin | Two pages of the Platform team, then their own first sign-in | browser: `a_new_employee` |
+| An unknown address, a new role, a removal, the last admin of the team | People | browser: `an_admin_adds_somebody` |
+| A role with one right, then two, then removed | Roles | browser: `a_role_of_one's_own` |
+| A key with "many" requests a minute, then 600. The gateway is asked before and within two seconds after revoking | Keys | browser: `a_key_is_shown_once` |
+| Rupees: "much", more than the cap, "30,000.50" | Budgets | browser: `a_team_sets_its_budget` |
+| Two blocked topics between empty lines and spaces. The gateway is asked before and after | Guardrails | browser: `guardrails_are_saved` |
+| Whole numbers: zero, a million written in two ways, five kinds of nonsense | Every number in a form | `words/form-values.test.ts` |
+| A Viewer and a Developer | Which buttons they do not have | browser: `a_Viewer`, `a_developer` |
+| Every page of the menu, 360 points wide, for a team and for the Platform team | No page moves sideways on a phone | `portal/e2e/sign-in.spec.ts`: `no_page_is_wider` |

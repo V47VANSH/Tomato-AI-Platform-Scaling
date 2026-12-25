@@ -1,4 +1,4 @@
-import { ChartLine, ListTree, type LucideIcon } from "lucide-react";
+import { ChartLine, KeyRound, ListTree, type LucideIcon, ShieldCheck, UsersRound, Wallet } from "lucide-react";
 
 export type Page = { path: string; name: string; Icon: LucideIcon };
 
@@ -9,6 +9,18 @@ export const PAGES: { group: string; pages: Page[] }[] = [
     pages: [
       { path: "overview", name: "Overview", Icon: ChartLine },
       { path: "traces", name: "Traces", Icon: ListTree },
+    ],
+  },
+  {
+    group: "Gateway",
+    pages: [{ path: "guardrails", name: "Guardrails", Icon: ShieldCheck }],
+  },
+  {
+    group: "Govern",
+    pages: [
+      { path: "people", name: "People and roles", Icon: UsersRound },
+      { path: "keys", name: "Teams and keys", Icon: KeyRound },
+      { path: "budgets", name: "Budgets and limits", Icon: Wallet },
     ],
   },
 ];

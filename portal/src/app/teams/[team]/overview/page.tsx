@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { ByModel, ByTeam } from "@/app/teams/[team]/overview/tables";
 import { nameSteps } from "@/app/teams/[team]/overview/steps";
 import type { TeamPage } from "@/app/teams/[team]/layout";
+import { AdminsFromThePlatform } from "@/components/admins-from-the-platform";
 import { Card } from "@/components/card";
 import { TimeChart } from "@/components/charts/time-chart";
 import { Choices } from "@/components/choices";
@@ -25,7 +26,8 @@ const IN_ORDER: Span[] = ["hour", "day", "week", "month"];
 
 export default async function OverviewPage({ params, searchParams }: TeamPage & { searchParams: Promise<Search> }) {
   const [{ team: id }, search] = [await params, await searchParams];
-  const [{ team, permissions }, platform] = await Promise.all([readFrame(id), readPlatformRights()]);
+  const [frame, platform] = await Promise.all([readFrame(id), readPlatformRights()]);
+  const { team, permissions } = frame;
   const isForAll = team.is_platform && platform.has("platform.usage.read");
   if (!isForAll && !new Rights(permissions).has("usage.read") && !platform.has("platform.usage.read")) {
     return <NoRight needed="See usage, cost and traces" />;
@@ -37,6 +39,7 @@ export default async function OverviewPage({ params, searchParams }: TeamPage & 
   const link = (changes: Search) => withSearch(`/teams/${id}/overview`, search, changes as Record<string, string>);
   return (
     <>
+      <AdminsFromThePlatform frame={frame} />
       <PageHead
         title="Overview"
         about={isForAll ? "All teams together." : `What ${team.name} asked, what it cost, and how it went.`}

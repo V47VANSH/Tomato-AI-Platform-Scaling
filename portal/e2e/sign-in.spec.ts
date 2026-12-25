@@ -118,7 +118,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.goto("/sign-in");
     await expectEverybodyCanUse(page);
     await enter(admin);
-    await expect(page.getByRole("navigation")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Pages" })).toBeVisible();
     await expectEverybodyCanUse(page);
   });
 }
@@ -126,10 +126,26 @@ for (const colorScheme of ["light", "dark"] as const) {
 test("on a phone the menu is behind a button", async ({ page, admin, enter }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await enter(admin);
-  await expect(page.getByRole("navigation")).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "Pages" })).toBeHidden();
   await page.getByRole("button", { name: "Open the menu" }).click();
-  await expect(page.getByRole("navigation")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Pages" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
+});
+
+test("no page is wider than a phone", async ({ page, admin, enter }) => {
+  const { owner } = await makeTeam(admin.api, "Refunds");
+  for (const person of [owner, admin]) {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await enter(person);
+    const menu = page.getByRole("navigation", { name: "Pages" }).getByRole("link");
+    const pages = await menu.evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href));
+    expect(pages.length).toBeGreaterThan(3);
+    await page.setViewportSize({ width: 360, height: 800 });
+    for (const address of pages) {
+      await page.goto(address);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), address).toBe(360);
+    }
+  }
 });
 
 test("the chosen colours stay", async ({ page, admin, enter }) => {

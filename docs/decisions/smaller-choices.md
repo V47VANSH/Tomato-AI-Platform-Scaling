@@ -394,3 +394,8 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | A little is never shown as nothing: `<0.01%`, and nearly all never as all | One failed request in a million is not "0%" | `words/numbers.ts` |
 | The messages of a request are loaded only when somebody asks for them | Reading them is written into the audit log. Whoever looks at the delay has not read them | `traces/[request]/conversation.tsx` |
 | A search is written in the address | It can be sent to a colleague, and the Back button works | `traces/filters.tsx` |
+| One menu for every team. The Platform team finds its part on the same pages | Somebody who looks for keys goes to the page with keys, whoever they are. No second console to learn | `app/teams/[team]` |
+| A new key and a temporary password appear only in the window that made them | They are never part of an address, of the browser's history or of a page that is opened again | `components/dialog.tsx` |
+| A button in a line says for a screen reader whom it is about: "Remove: Ravi" | Ten buttons called "Remove" cannot be told apart by ear | `components/dialog.tsx` |
+| A refused form keeps what was typed | Nobody types an address twice because the role was wrong. By itself, React empties the form | `components/form.tsx` |
+| The team's own pages say for 30 days that the Platform team gave it an admin | Nobody can prevent it, so at least nobody can miss it | `components/admins-from-the-platform.tsx` |
