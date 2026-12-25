@@ -3,7 +3,7 @@
 Two separate things in one project: the internal **console** for employees, and later the public support chat for customers
 ([ADR 0027](../docs/decisions/0027-customers-and-employees-v1.md)). Only the console is built.
 
-The console is modelled on the TrueFoundry AI Gateway console and adapted for Tomato. Its pages: [architecture](../docs/architecture-v3.md#console-pages).
+The console is modelled on the TrueFoundry AI Gateway console and adapted for Tomato. Its pages: [architecture](../docs/architecture-v4.md#console-pages).
 
 **Try it:** `docker compose --env-file .env --env-file tests/pretend-login.env up -d --wait` in the main folder, then open <http://localhost:3000>. The email and the password of
 the first admin are in [tests/pretend-login.env](../tests/pretend-login.env). With an account at Supabase, leave the second file out.
@@ -61,5 +61,5 @@ Start no container while the browser tests run, so also no tests with a database
 ## Known limits
 
 - **A stolen copy of somebody's session works until its token ends, an hour at most, also after they sign out.** The control plane checks tokens without asking the login service
-  ([ADR 0014](../docs/decisions/0014-supabase-login-v2.md)). Disabling the account stops it at the next click.
+  ([ADR 0014](../docs/decisions/0014-supabase-login-v3.md)). Disabling the account stops it at the next click.
 - The login service counts wrong passwords for each address on the internet, and all of the console's come from the console. So many wrong ones from one stranger could make signing in slow for everybody.

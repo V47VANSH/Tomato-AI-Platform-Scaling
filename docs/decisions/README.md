@@ -13,14 +13,15 @@ The design changed several times before any code. The reasons matter as much as 
 | First idea | Replaced by | Why |
 |---|---|---|
 | Embeddings from Gemini | Our own small model ([0004](0004-local-embedding-model-v1.md)) | A network call on every request |
-| Admin and viewer passwords in the environment | Supabase login ([0014](0014-supabase-login-v2.md)) | Shared passwords cannot separate 40 teams |
+| Admin and viewer passwords in the environment | Supabase login ([0014](0014-supabase-login-v3.md)) | Shared passwords cannot separate 40 teams |
 | Refuse all requests when Redis is down | Limited service ([0019](0019-redis-outage-v1.md)) | Would have repeated the outage we were asked to fix |
 | Dashboard over raw traces, in the main database | Summaries, separate database ([0021](0021-telemetry-at-scale-v1.md), [0023](0023-separate-telemetry-database-v1.md)) | Slow, and able to block keys and money |
 | Semantic cache on for everyone | Off until chosen ([0009](0009-semantic-cache-safety-v1.md)) | No similarity threshold is safe alone |
-| Platform and team roles, then eight roles | Four roles in every team ([0015](0015-roles-and-permissions-v1.md)) | Simpler to explain, and custom roles cover the rest |
+| Platform and team roles, then eight roles | Four roles in every team ([0015](0015-roles-and-permissions-v2.md)) | Simpler to explain, and custom roles cover the rest |
+| A list for each kind of thing: tools for roles, knowledge for roles, servers for teams | One access list for everything ([0041](0041-one-way-to-give-access-v1.md)) | Seven kinds of things would have needed seven ways, and models had none |
 | Customer chat as a console page | A separate public page ([0027](0027-customers-and-employees-v1.md)) | The console is for employees only |
 | MCP gateway in Python | Go ([0002](0002-go-python-typescript-v1.md)) | It does the same checks as the LLM gateway, so the security code is written once |
-| Capacity of 5 requests a second | 17 ([operations](../operations-v1.md#capacity-plan)) | The brief's test size was mistaken for a traffic forecast |
+| Capacity of 5 requests a second | 17 ([operations](../operations-v2.md#capacity-plan)) | The brief's test size was mistaken for a traffic forecast |
 
 ## Index
 
@@ -39,8 +40,8 @@ The design changed several times before any code. The reasons matter as much as 
 | [0011](0011-custom-models-and-mcp-v1.md) | Custom models use the normal pipeline; MCP gets its own service | Accepted |
 | [0012](0012-settings-refresh-v1.md) | Settings snapshot in memory, refreshed by message and by timer | Accepted |
 | [0013](0013-console-hosting-v1.md) | Console on Vercel, reached through its own server side | Accepted |
-| [0014](0014-supabase-login-v2.md) | Supabase Auth for login only | Accepted |
-| [0015](0015-roles-and-permissions-v1.md) | Four roles, the same in every team, and custom roles when needed | Accepted |
+| [0014](0014-supabase-login-v3.md) | Supabase Auth for login only | Accepted |
+| [0015](0015-roles-and-permissions-v2.md) | Four roles, the same in every team, and custom roles when needed | Accepted |
 | [0016](0016-database-location-v1.md) | Keep our own Postgres; Supabase remains an option for deployment | Accepted |
 | [0017](0017-managed-knowledge-v1.md) | Knowledge bases owned by teams, searched as a tool | Accepted |
 | [0018](0018-agents-and-approvals-v1.md) | Agents are saved configurations; risky actions wait for a person | Accepted |
@@ -49,7 +50,7 @@ The design changed several times before any code. The reasons matter as much as 
 | [0021](0021-telemetry-at-scale-v1.md) | Partitioned traces, separate bodies, ready-made summaries | Accepted |
 | [0022](0022-usage-journal-v1.md) | Write usage to disk as well as Redis | Accepted |
 | [0023](0023-separate-telemetry-database-v1.md) | Traces in their own database, money beside teams and keys | Accepted |
-| [0024](0024-identities-and-audit-v1.md) | Agents and services have their own identities | Accepted |
+| [0024](0024-identities-and-audit-v2.md) | Agents and services have their own identities | Accepted |
 | [0025](0025-fast-access-checks-v1.md) | Opaque keys and short passes, checked in memory | Accepted |
 | [0026](0026-logging-and-tracking-v1.md) | Four kinds of record, each with its own rules | Accepted |
 | [0027](0027-customers-and-employees-v1.md) | Customers use a separate chat, never the console | Accepted |
@@ -66,5 +67,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0038](0038-records-enter-through-functions-v1.md) | Usage and traces enter the database only through functions | Accepted |
 | [0039](0039-what-happens-after-lost-records-v1.md) | After Redis lost something, the ledger fills the counters and the journal fills the ledger | Accepted |
 | [0040](0040-related-words-for-common-topics-v1.md) | Common topics bring their related words, and meaning stays off | Accepted |
+| [0041](0041-one-way-to-give-access-v1.md) | One way to give access to everything | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

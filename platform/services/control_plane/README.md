@@ -41,7 +41,7 @@ Owns all settings: teams, people, keys, models, routes. It gives the gateways th
 | [`src/control_plane/database/`](src/control_plane/database/README.md) | The tables, the rules that keep teams apart, and the database users |
 
 The code is in layers: `api` (HTTP) → `services` (one piece of work each) → `domain` (rules without any database). `repositories` holds the SQL. Each layer calls only to the right, as the
-[architecture](../../../docs/architecture-v3.md#python-and-console-structure) describes.
+[architecture](../../../docs/architecture-v4.md#python-and-console-structure) describes.
 
 ## Two ports
 

@@ -1,6 +1,6 @@
 # Architecture
 
-**Version:** 3
+**Version:** 4
 
 ## The short version
 
@@ -44,7 +44,7 @@ flowchart LR
   MCP --> CP
 ```
 
-Customers see only the support chat; employees see only the console. [Who uses what](product-v1.md) lists every user and the demo.
+Customers see only the support chat; employees see only the console. [Who uses what](product-v2.md) lists every user and the demo.
 
 Telemetry is its own database. The other Postgres boxes are separate schemas in the main one.
 
@@ -62,6 +62,7 @@ Telemetry is its own database. The other Postgres boxes are separate schemas in 
 | `agent-runtime` | Python | 8200 | Run saved agents, index and search knowledge; the refund agent is the first | Agents stop; LLM requests continue |
 | `portal` | TypeScript | 3000 | The console for employees; separately, the support chat for customers | No screens; the APIs continue |
 | `mock-provider` | Go | 8900 | Predictable fake provider for tests and load tests | Test use only, never in a real team's route |
+| `mock-login` | Python | 8901 | Pretend login service with the addresses of Supabase Auth that we use | Test use only |
 
 Local Postgres is on 5433 and Redis on 6380, so they do not clash with a Postgres already using 5432.
 
@@ -83,7 +84,8 @@ docs/                    the design: these documents, their decisions, older ver
 compose.yaml             starts everything on one computer
 ```
 
-`portal/` holds only a README until its first code arrives. Unit tests sit beside the code they test.
+Inside `portal/src`: `app/` has a folder for each page, `control-plane/` the client made from the API, `session/` the sign-in, `components/` and `words/` what the pages share. `portal/e2e/` holds the tests
+in a real browser. Unit tests sit beside the code they test.
 
 ## One request, step by step
 
@@ -289,6 +291,24 @@ A gateway only ever asks "is there something newer than what I have?", and does 
 For a start while the control plane is down, there is a copy in Redis and one on each gateway's disk. Both are sealed, so that nobody can read them or add a key
 ([ADR 0033](decisions/0033-copies-of-the-settings-v1.md)). See also [ADR 0012](decisions/0012-settings-refresh-v1.md).
 
+### One way to manage everything
+
+Everything a team can use is a **thing** with one owner and one access list. Models sit in a provider account, tools in an MCP server, documents in a knowledge base: access to the box gives what is in it.
+A route, a virtual server or a combined knowledge base is a team's own mix under one name.
+
+```mermaid
+flowchart LR
+  W[Caller:<br/>team, role, person,<br/>application, agent] --> Q1{Own team's, or given<br/>by the owner, and<br/>not ended?}
+  Q1 -->|no| X[Looks as if it<br/>did not exist]
+  Q1 -->|yes| Q2{Does the team keep it<br/>for chosen callers?}
+  Q2 -->|"no, or the caller is one"| Y[May use it]
+  Q2 -->|yes, others| X
+```
+
+One function in the database holds this rule, and it answers the console, the gateways' settings and the search in documents. A gateway gets the finished list for each key and each person with the settings, with
+the end date of every entry, and only looks it up. Every thing has the same page in the console: Overview, Settings, Access, Try it, How to use it, Usage, History.
+See [ADR 0041](decisions/0041-one-way-to-give-access-v1.md).
+
 ### Custom models and MCP
 
 A custom model is stored as a provider with `is_custom` set, and uses the same adapter and pipeline as the built-in ones.
@@ -322,22 +342,24 @@ See [ADR 0017](decisions/0017-managed-knowledge-v1.md) and [ADR 0018](decisions/
 
 ## Console pages
 
-For employees only. The customer chat is not one of them ([ADR 0027](decisions/0027-customers-and-employees-v1.md)).
+For employees only. The customer chat is not one of them ([ADR 0027](decisions/0027-customers-and-employees-v1.md)). Models, tools, knowledge, guardrails, prompts and agents have the same
+page for one thing, with the same tab for access.
 
 | Group | Page | Purpose |
 |---|---|---|
-| Observe | Executive summary | Value, spend against budget, cost per resolved case, incidents ([metrics](operations-v1.md#metrics)) |
+| Observe | Executive summary | Value, spend against budget, cost per resolved case, incidents ([metrics](operations-v2.md#metrics)) |
 | | Overview | p50, p95, p99, error rate, spend by team, hit rate |
 | | Traces | Search requests; open one to see every attempt |
 | | Provider health | Breaker states, recent failures, quota used |
 | | System health | CPU, memory, connections, queues and copies per service; time until a limit is reached |
+| | My access | What I may use, why and until when. Ask for more |
 | Gateway | Playground | Send a request and get the matching code snippet |
-| | Models | Built-in and custom models, prices, connection test |
+| | Models | Provider accounts, built-in and custom models, prices, connection test |
 | | Routes | Strategy, order, weights, shadow model |
-| | Guardrails | PII and blocked topics per team |
-| Govern | People and roles | Open a team, add a person, pick one role. Make custom roles; choose tools and knowledge per role |
-| | Change requests | Budget caps, new tools and releases waiting for a second person |
-| | Teams and keys | Create, revoke; a key is shown once |
+| | Guardrails | Groups of guardrails, and the policies that say where they run |
+| Govern | People and roles | Open a team, add a person, pick one role. Make custom roles |
+| | Applications and keys | Applications with their owner and access. Create and revoke keys; a key is shown once |
+| | Change requests | Access, budget caps, new tools and releases waiting for a second person |
 | | Budgets and limits | ₹, tokens, requests per minute |
 | | Audit log | Who changed what |
 | Prompts | Prompts | Versions, differences, promote |
@@ -351,27 +373,26 @@ For employees only. The customer chat is not one of them ([ADR 0027](decisions/0
 
 ## Who may do what
 
-Every employee, application and agent has **one role in a team**. Customers have none. The role says what they may do, and which of the team's tools and
-knowledge they may use.
+Every employee, application and agent has **one role in a team**. Customers have none. The role says what they may do. What they may do it with is in the [access lists](#one-way-to-manage-everything).
 
 | Default role | In short |
 |---|---|
-| Viewer | Look, and use what the role is given |
+| Viewer | Look, and use what they are given |
 | Developer | Build and test |
 | Manager | Release, decide customers' refunds, set budgets within the cap |
-| Admin | Also manage people, keys and roles |
+| Admin | Also manage people, applications, keys, roles and access |
 
 Custom roles can be made in the console. The built-in **Platform team** uses the same four roles and runs providers and all teams.
-It sets each team's budget cap. An employee cannot approve their own request, such as a bigger cap. Details: [ADR 0015](decisions/0015-roles-and-permissions-v1.md).
+It sets each team's budget cap. An employee cannot approve their own request, such as a bigger cap. Details: [ADR 0015](decisions/0015-roles-and-permissions-v2.md).
 
-These callers are kept apart ([ADR 0024](decisions/0024-identities-and-audit-v1.md)):
+These callers are kept apart ([ADR 0024](decisions/0024-identities-and-audit-v2.md)):
 
 | Caller | Proves identity with | Checked by |
 |---|---|---|
 | Customer in the support chat | A 5-minute customer pass, for their own orders only | Agent runtime |
 | Employee in the console | Supabase login | Control plane |
 | Employee using the playground or an agent | A 5-minute pass from the control plane | Gateway, MCP gateway, agent runtime |
-| Application | Team API key | Gateway, MCP gateway, agent runtime |
+| Application | One of its API keys | Gateway, MCP gateway, agent runtime |
 | Employee's own code | Personal development key | Gateway, MCP gateway, agent runtime |
 | Employee's AI assistant | Personal report key, read only | MCP gateway, control plane |
 | Agent | Its own key, plus the pass of whoever it acts for | MCP gateway, agent runtime |
@@ -390,8 +411,8 @@ flowchart LR
   CP[Control plane] -->|changes, within 1 second| M
 ```
 
-The whole check uses memory only, so it adds no waiting and works while the database is down. A revoked key or changed role takes effect
-within a second normally and ten at most. Details: [ADR 0025](decisions/0025-fast-access-checks-v1.md).
+The whole check uses memory only, so it adds no waiting and works while the database is down. A revoked key, a changed role or a taken-back access takes effect
+within a second normally and ten at most. A pass is signed with a key that only the control plane and the gateways have, and the role of this moment counts, not the one from when the pass was made. Details: [ADR 0025](decisions/0025-fast-access-checks-v1.md).
 
 ## Records we keep
 
@@ -409,12 +430,13 @@ The audit log can only be added to, and an entry is saved together with the chan
 
 - API keys are stored as SHA-256 hashes and shown once. They are long random values, so a slow password hash adds nothing.
 - A key works only for the uses it was made for, such as LLM requests or spend reports.
-- Each service has its own database user, and the database itself keeps teams apart ([how](database-v2.md#keeping-teams-apart)).
+- Each service has its own database user, and the database itself keeps teams apart ([how](database-v3.md#keeping-teams-apart)).
 - Provider and MCP credentials are encrypted with AES-GCM; the encryption key exists only in the environment.
 - Custom model and MCP addresses are checked against private and cloud-metadata network ranges when saved and when
   connecting. Local addresses need an explicit development flag.
 - People sign in through Supabase Auth, on the console's server side, so page scripts cannot read the session. The control
-  plane checks every token and then looks up the user's roles in our own database.
+  plane checks every token and then looks up the user's roles in our own database. Whoever signs out ends the session here too, so a stolen copy of it stops at once.
+- Every address of the control plane names the right that it needs. If one names none, the service does not start.
 - Evaluators get an ordinary account with the Viewer role in the Platform team.
 - The test hooks can create teams without a login, as the contract requires. The gateway receives them and the control plane creates the team.
   They are off by default, and limited while on ([ADR 0028](decisions/0028-test-hooks-v1.md)).
@@ -423,7 +445,7 @@ The audit log can only be added to, and an entry is saved together with the chan
 ## Scale and failure
 
 Targets, the capacity plan, behaviour in each outage and what breaks first at 10 times the traffic are in
-[operations](operations-v1.md).
+[operations](operations-v2.md).
 
 ## Glossary
 
@@ -469,6 +491,9 @@ they may do, which our control plane does.
 **RBAC.** Role-based access control: permissions belong to roles, and each person has one role in a team. We have four: Viewer,
 Developer, Manager and Admin.
 
+**Thing, box, grant.** A thing is what one can be given access to, such as a model or a document. A box holds things: a provider account, a knowledge base. A grant is one line of an access list: who may use,
+manage or approve it, and until when.
+
 **Pass.** A signed note that lasts five minutes and says which person is acting in which team. It lets the gateway trust a console user
 without asking anyone. A customer pass does the same for a customer in the support chat, for their own orders only.
 
@@ -489,7 +514,7 @@ subset of tools from several real servers, presented as one.
 **RAG.** Retrieval-augmented generation: find relevant passages in our own documents and give them to the model with the
 question, so that it answers from them and can cite them.
 
-**Knowledge base.** A team's set of documents prepared for that search.
+**Knowledge base.** A set of documents prepared for that search, with an owner and an access list.
 
 **Custom agent.** A saved choice of prompt, model, tools and knowledge bases that our runtime runs. It is not uploaded code.
 

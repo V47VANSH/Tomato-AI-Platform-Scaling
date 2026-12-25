@@ -28,4 +28,4 @@ customer chat as a page inside the console, and described refunds and internal r
 
 - Showing a conversation beside its trace now takes two windows. The console's Agent sessions page shows the trace.
 - Tests check that a customer pass is refused everywhere in the console and control plane, and that an employee login is not accepted as a customer.
-- [Who uses what](../product-v1.md) describes every user and the demo.
+- [Who uses what](../product-v2.md) describes every user and the demo.

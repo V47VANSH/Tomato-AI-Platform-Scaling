@@ -29,7 +29,7 @@ an admin and a viewer password in environment variables. A proven service is saf
 - Signing in needs the internet, even in development. LLM traffic does not: team API keys never involve Supabase.
 - If Supabase is down, people already signed in continue until their token expires; nobody new can sign in.
 - Sydney is far from India. One request took 0.4 s, asked from a PC in India with a new connection (median of 7). A person notices that when signing in, and nowhere else: the control plane checks tokens itself, and LLM requests never go there.
-- [A region cannot be changed later](https://supabase.com/docs/guides/platform/regions). If our database ever moves to Supabase ([0016](0016-database-location-v1.md)), it needs a project of its own near the gateways.
+- [A region cannot be changed later](https://supabase.com/docs/guides/platform/regions). If our database ever moves to Supabase ([0016](../../decisions/0016-database-location-v1.md)), it needs a project of its own near the gateways.
 - Supabase's own mail service sends only [2 emails an hour](https://supabase.com/docs/guides/auth/rate-limits), so new accounts get a temporary password from the admin and not an email invitation.
 - [Free projects pause after a week without activity](https://supabase.com/pricing). After that nobody could sign in. A daily check signs in with a viewer account, and we confirm it keeps the project active.
 - The Supabase secret key can manage all users. Only the control plane holds it.

@@ -59,7 +59,7 @@ LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
     telemetry.drop_old_days('trace_bodies', telemetry.keep_bodies());
 $$;
 
--- For how many days after today everything is prepared. Below 2, somebody should look (docs/operations-v1.md).
+-- For how many days after today everything is prepared. Below 2, somebody should look (docs/operations-v2.md).
 CREATE FUNCTION telemetry.days_ready() RETURNS integer
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
   SELECT count(*)::integer

@@ -1,4 +1,4 @@
-"""Every permission there is (docs/decisions/0015-roles-and-permissions-v1.md).
+"""Every permission there is (docs/decisions/0015-roles-and-permissions-v2.md).
 
 Which role has which of them is in the database, because custom roles can be made while we run. A test compares the
 names here with the names there.

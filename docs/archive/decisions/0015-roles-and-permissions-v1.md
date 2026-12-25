@@ -5,7 +5,7 @@
 
 ## Context
 
-Forty teams of employees share one console. Customers never use it and have no role ([0027](0027-customers-and-employees-v1.md)). A team must not see another team's keys, spend or prompts. The aim is to keep it simple: four default roles that are the same in every team, one role per person per team, and custom roles that can be made in the
+Forty teams of employees share one console. Customers never use it and have no role ([0027](../../decisions/0027-customers-and-employees-v1.md)). A team must not see another team's keys, spend or prompts. The aim is to keep it simple: four default roles that are the same in every team, one role per person per team, and custom roles that can be made in the
 console. The main difference between roles is which tools and knowledge a person can use in that team. This replaces two earlier
 drafts, one of them with eight roles.
 
@@ -54,9 +54,9 @@ it off. A customer's refund is different: the customer asks, and one Manager or 
 - Another team's record returns 404, so its existence is not revealed.
 - Every table that belongs to a team also uses Postgres row-level security, so a forgotten filter returns nothing. With no team set, nothing is returned.
 - Each service has its own database user, limited to its schemas. None can skip those rules.
-- The Platform team's view across teams uses a separate user that has no right to message text or documents. Users and rules: [database](../database-v2.md#keeping-teams-apart).
+- The Platform team's view across teams uses a separate user that has no right to message text or documents. Users and rules: [database](../../database-v3.md#keeping-teams-apart).
 
-How a role is found and checked quickly is [0025](0025-fast-access-checks-v1.md).
+How a role is found and checked quickly is [0025](../../decisions/0025-fast-access-checks-v1.md).
 
 ## Alternatives considered
 

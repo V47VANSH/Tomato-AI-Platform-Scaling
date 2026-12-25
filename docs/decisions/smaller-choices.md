@@ -176,7 +176,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | The shared route "default" can be changed, but not removed or renamed | Every team that has chosen none uses it | `services/routes.py` |
 | Real teams do not see the models and routes of the mock provider | The gateway would refuse them anyway, so a team would only wonder why | `repositories/routes.py` |
 | A new price begins at once and leaves the old one | Old costs can still be explained | `services/models.py` |
-| Everything the platform does to a team stands in that team's audit log, and an admin from the platform is shown at the top of the team's pages for 30 days | It cannot be prevented ([0015](0015-roles-and-permissions-v1.md)), so the team has to learn of it | `services/platform_teams.py`, `api/teams.py` |
+| Everything the platform does to a team stands in that team's audit log, and an admin from the platform is shown at the top of the team's pages for 30 days | It cannot be prevented ([0015](0015-roles-and-permissions-v2.md)), so the team has to learn of it | `services/platform_teams.py`, `api/teams.py` |
 | No answer of the console's API may be stored by a program in between | Each depends on who is asking, and one of them holds a new key | `apps.py` |
 
 ## Requests that need a second person, and the audit log

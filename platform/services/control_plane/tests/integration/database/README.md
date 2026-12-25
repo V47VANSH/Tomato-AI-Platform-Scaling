@@ -9,7 +9,7 @@ not touched.
 |---|---|
 | `test_team_isolation.py` | A team sees and changes only its own, even when our code forgets to filter |
 | `test_rights.py` | A team keeps an admin, a revoked key stays revoked, and nobody changes the default roles |
-| `test_default_roles.py` | The default roles say what [the decision](../../../../../../docs/decisions/0015-roles-and-permissions-v1.md) says |
+| `test_default_roles.py` | The default roles say what [the decision](../../../../../../docs/decisions/0015-roles-and-permissions-v2.md) says |
 | `test_audit_log.py` | The audit log can only grow, and every later change shows |
 | `test_settings_version.py` | Every change to a setting gives a new version, and a team cannot pass its cap |
 | `test_usage_ledger.py` | Every usage record counts exactly once, and nobody can change what is written |

@@ -1,4 +1,4 @@
-"""Supabase Auth, or the pretend one in tests. It alone knows passwords (docs/decisions/0014-supabase-login-v2.md)."""
+"""Supabase Auth, or the pretend one in tests. It alone knows passwords (docs/decisions/0014-supabase-login-v3.md)."""
 
 from uuid import UUID
 

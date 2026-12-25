@@ -23,7 +23,7 @@ type Reaction struct {
 	Outcome Outcome // what the circuit breaker learns
 }
 
-// reactions is the table of docs/architecture-v3.md, "Routing and resilience", one line for each kind.
+// reactions is the table of docs/architecture-v4.md, "Routing and resilience", one line for each kind.
 var reactions = map[providers.FailureKind]Reaction{
 	providers.Unreachable:  {SameModelAgain, Failed},
 	providers.ServerError:  {SameModelAgain, Failed},

@@ -104,7 +104,7 @@ CI runs the same checks, validates the contracts, starts everything with the one
 `docs/` holds the agreed design. Code may change every day; these documents should not. Treat a change to them as a change to the
 agreement.
 
-- **The file name carries the version.** Every document starts at `v1`, such as `docs/architecture-v3.md`. Only the current version is in
+- **The file name carries the version.** Every document starts at `v1`, such as `docs/architecture-v4.md`. Only the current version is in
   `docs/`.
 - **A document changes only when** the design has changed, a measurement has replaced an estimate, or something in it is wrong or
   misleading. "It could be nicer" is not a reason.
@@ -117,7 +117,7 @@ Start a new version with the script, then edit the new file. It archives the old
 adds the change log row:
 
 ```
-python scripts/new_doc_version.py docs/database-v2.md --what "Added the invoices table" --why "Finance checks bills each month"
+python scripts/new_doc_version.py docs/database-v3.md --what "Added the invoices table" --why "Finance checks bills each month"
 ```
 
 `python scripts/check_docs.py` checks names, versions, links and the change log. CI runs it on every pull request and on `main`.
@@ -125,7 +125,7 @@ python scripts/new_doc_version.py docs/database-v2.md --what "Added the invoices
 ## Done means
 
 1. The behaviour has a test that fails without the change, and its values are in the [data flows](tests/data-flow.md).
-2. The matching row in the [requirements](docs/product-v1.md#requirements) points to that test.
+2. The matching row in the [requirements](docs/product-v2.md#requirements) points to that test.
 3. A new design choice has a [decision record](docs/decisions/README.md), and a changed design has a new document version. Every smaller choice has a
    row, with its reason, in [smaller choices](docs/decisions/smaller-choices.md).
 4. A change to an API or event format changes [contracts](contracts/README.md) first.

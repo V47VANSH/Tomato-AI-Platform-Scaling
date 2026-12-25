@@ -29,7 +29,7 @@ type TimeLimits struct {
 	Whole     time.Duration
 }
 
-// DefaultTimeLimits are those of docs/architecture-v3.md, "One request, step by step".
+// DefaultTimeLimits are those of docs/architecture-v4.md, "One request, step by step".
 var DefaultTimeLimits = TimeLimits{FirstWord: 10 * time.Second, Whole: 60 * time.Second}
 
 // largestRefusal protects our memory from an error answer that never stops.

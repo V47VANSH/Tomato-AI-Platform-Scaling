@@ -3,7 +3,7 @@
 **Version:** 2
 
 Two Postgres 17 databases: `tomato` for everything the business depends on, and `tomato_telemetry` for traces
-([why](decisions/0023-separate-telemetry-database-v1.md)). They are divided into eight schemas, and pgvector is used in the first. A schema has exactly one service that
+([why](../decisions/0023-separate-telemetry-database-v1.md)). They are divided into eight schemas, and pgvector is used in the first. A schema has exactly one service that
 changes its structure, so ownership is never in doubt.
 
 | Schema | Holds | Written by | Read by |
@@ -44,7 +44,7 @@ The application filters by team. The database checks again with row-level securi
 - **If no team is set, no row matches.** Reading returns nothing and writing fails.
 - Rows shared by all teams, such as default roles and shared routes, have no team. Every team can read them; only the Platform team's code can change them.
 - `users` has no team either. A person can be read by themselves and by the teams they belong to.
-- `demo` is not divided by team. It is divided by customer ([ADR 0018](decisions/0018-agents-and-approvals-v1.md)).
+- `demo` is not divided by team. It is divided by customer ([ADR 0018](../decisions/0018-agents-and-approvals-v1.md)).
 
 **The database users**
 
@@ -55,7 +55,7 @@ The application filters by team. The database checks again with row-level securi
 | `control_platform` | Control plane, after checking a Platform role | All teams' settings, spend, traces and audit entries. Can change teams, caps, memberships and shared settings. **Has no right to the tables with message text or documents** |
 | `control_snapshot` | Control plane, to prepare the gateway's settings and to find an unknown key | All teams, read only, `control` only |
 | `gateway` | Gateway | `cache` only, one team at a time |
-| `ingester` | Ingester | `billing` and `telemetry`, all teams, because one batch holds many teams. It has no right to any table and only calls a few functions, such as the one that adds usage ([ADR 0038](decisions/0038-records-enter-through-functions-v1.md)). It accepts no calls from outside |
+| `ingester` | Ingester | `billing` and `telemetry`, all teams, because one batch holds many teams. It has no right to any table and only calls a few functions, such as the one that adds usage ([ADR 0038](../decisions/0038-records-enter-through-functions-v1.md)). It accepts no calls from outside |
 | `eval_runner` | Eval runner | Prompts, data sets and its own runs, one team at a time |
 | `agent_runtime` | Agent runtime | `knowledge`, `agents` and `demo`. The first two one team at a time |
 
@@ -157,7 +157,7 @@ erDiagram
 | `mcp_grants` | `team_id`, `server_id` | No row means no access for the whole team. `role_tools` divides what is granted |
 | `change_requests` | `id`, `team_id`, `kind` (`release`, `budget_cap`, `tool`, `endpoint`), `proposal` jsonb, `requested_by`, `status`, `decided_by`, `decided_at`, `reason` | A `CHECK` refuses `decided_by` equal to `requested_by`, except for releases in teams that turned approval off |
 | `value_assumptions` | `team_id`, `human_cost_per_case_micro_inr`, `source`, `effective_from`, `entered_by` | The human figure behind "value" reports, with where it came from |
-| `settings_version` | `only_row`, `version`, `changed_by` | A single row. Every change to any setting gives it a new random version, so the gateway can tell whether it is current ([ADR 0031](decisions/0031-one-settings-version-v1.md)) |
+| `settings_version` | `only_row`, `version`, `changed_by` | A single row. Every change to any setting gives it a new random version, so the gateway can tell whether it is current ([ADR 0031](../decisions/0031-one-settings-version-v1.md)) |
 
 ## `audit`
 
@@ -168,7 +168,7 @@ erDiagram
 
 No service can write to these tables directly. They call one function, `append`, inside the transaction that makes the change. The function
 fills in the time, the hashes and `written_by`, which is the database user that called, so a service cannot sign as another. It also refuses
-actions that are not on that service's list, and a team other than the one the transaction has set ([ADR 0026](decisions/0026-logging-and-tracking-v1.md)).
+actions that are not on that service's list, and a team other than the one the transaction has set ([ADR 0026](../decisions/0026-logging-and-tracking-v1.md)).
 
 ## `control`: agent definitions
 
@@ -218,7 +218,7 @@ Usage and traces are separate because they need different guarantees. A trace ma
 record may not, so it is written to Redis in the same script that settles the budget.
 
 The dashboard reads the summaries. Traffic comes from `traffic_minute`, money always from the ledger or `usage_hour`. See
-[ADR 0021](decisions/0021-telemetry-at-scale-v1.md).
+[ADR 0021](../decisions/0021-telemetry-at-scale-v1.md).
 
 ## `cache`
 
@@ -252,7 +252,7 @@ The unique `idempotency_key` means an agent that repeats itself cannot refund tw
 | `tomato:resv:{team}` | sorted set | The team's open reservations, by the time they end | None |
 | `tomato:resv:{team}:<request_id>` | hash | One open reservation | Swept after 5 min if the gateway crashed |
 | `tomato:resv:{team}:<request_id>:settled` | string | This request is settled, so a second time changes nothing | 1 hour |
-| `tomato:limits:ready` | string | The counters are right. It is missing after Redis has lost its data ([ADR 0039](decisions/0039-what-happens-after-lost-records-v1.md)) | Stays |
+| `tomato:limits:ready` | string | The counters are right. It is missing after Redis has lost its data ([ADR 0039](../decisions/0039-what-happens-after-lost-records-v1.md)) | Stays |
 | `tomato:limits:check` | string | A gateway writes it to see whether Redis is back | 1 min |
 | `tomato:stream:usage` | stream | Usage to the ingester, never dropped | Removed after it is stored |
 | `tomato:stream:traces` | stream | Traces to the ingester, on the queue Redis | At most 5,000; the oldest are dropped first and counted |

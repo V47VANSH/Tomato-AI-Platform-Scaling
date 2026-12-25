@@ -1,6 +1,6 @@
 # Product: who uses it, how it is shown, and what must be true
 
-**Version:** 1
+**Version:** 2
 
 Two groups of people meet this software and never share a screen. **Tomato's customers** talk to the refund agent in a support chat.
 **Tomato's employees** run everything behind it in the console, which is an internal tool. Product teams' own apps use the gateway.
@@ -23,20 +23,20 @@ means choosing one of them. In real use, Tomato's app signs the customer in and 
 |---|---|---|
 | Platform Admin | Head of the AI platform | Add providers and teams, set each team's **budget cap** |
 | Platform Manager | Platform lead | Approve requests for a bigger cap or a new tool |
-| Team Admin | Head of customer support | Add people and keys, choose what each role may use, set budgets within the cap |
+| Team Admin | Head of customer support | Add people, applications and keys, decide who may use what the team has, set budgets within the cap |
 | Team Manager | Support shift lead | **Decide large customer refunds**, set budgets within the cap, release new prompt versions |
 | Team Developer | Engineer in the support team | Build and test the refund agent, its prompts and documents |
 | Team Viewer | Analyst | See usage and cost |
 
-A Platform role gives no right to decide a team's refunds. Full list: [ADR 0015](decisions/0015-roles-and-permissions-v1.md).
+A Platform role gives no right to decide a team's refunds. Full list: [ADR 0015](decisions/0015-roles-and-permissions-v2.md).
 
 ## Two kinds of approval
 
 | | Customer refund | Internal request |
 |---|---|---|
 | Asked by | A customer, in the chat | An employee, in the console |
-| Example | ₹740 back for a cold order | Raise the support team's cap from ₹20,000 to ₹30,000; release a new prompt |
-| Decided by | The rules in code up to ₹500; above that, one Manager or Admin of the support team | Caps and new tools: a Manager or Admin of the Platform team. Releases and an agent's tool calls: a Manager or Admin of the employee's own team |
+| Example | ₹740 back for a cold order | Raise the support team's cap from ₹20,000 to ₹30,000; use a model of another team; release a new prompt |
+| Decided by | The rules in code up to ₹500; above that, one Manager or Admin of the support team | Caps and new tools: a Manager or Admin of the Platform team. Access: whoever manages the thing. Releases and an agent's tool calls: a Manager or Admin of the employee's own team |
 | Extra rule | A hard ceiling that nobody can approve | Not the employee who asked. A team can switch this off for releases only |
 
 ## Demo, start to finish
@@ -62,7 +62,7 @@ switched off; it is on by default.
 
 ## Requirements
 
-IDs M1 to M8 and G1 to G3 are those of the project brief. X1 to X8 and P1 to P11 are our own additions.
+IDs M1 to M8 and G1 to G3 are those of the project brief. X1 to X20 and P1 to P11 are our own additions.
 
 ### Fixed contract
 
@@ -115,7 +115,7 @@ The aim is a product a real client could run, not a demo. These apply to everyth
 | ID | Requirement | Done when |
 |---|---|---|
 | P1 | Limits stay correct with several gateways | The rate-limit and budget tests pass against two copies at once |
-| P2 | No single internal failure stops LLM traffic | Every row of the [failure table](operations-v1.md#when-something-fails) passes under load |
+| P2 | No single internal failure stops LLM traffic | Every row of the [failure table](operations-v2.md#when-something-fails) passes under load |
 | P3 | Teams are isolated | For every team-owned record, another team's key and login get nothing, also with the application filter removed |
 | P4 | Overload is refused quickly and fairly | At twice the allowed load, other teams keep their speed and refusals take under 50 ms |
 | P5 | Releases do not drop requests | Replacing gateways one at a time under load gives zero failed requests |
@@ -128,7 +128,19 @@ The aim is a product a real client could run, not a demo. These apply to everyth
 
 ### Beyond the brief: console features modelled on TrueFoundry
 
-These follow what the TrueFoundry console offers, based on
+**One idea holds them together.** Everything a team can use has an owner and an access list, is switched on or off one by one, and can be put into an own mix under one name
+([0041](decisions/0041-one-way-to-give-access-v1.md)). Whoever has learned it for models knows it for tools, knowledge, guardrails, prompts and agents.
+
+| | The box, with its access list | In it, each one on or off | Your own mix under one name |
+|---|---|---|---|
+| Models | Provider account | Model | Route |
+| Tools | MCP server | Tool | Virtual server |
+| Knowledge | Knowledge base | Document | Combined knowledge base |
+| Guardrails | Group | Guardrail | Policy |
+| Prompts and skills | Folder | Prompt, skill | |
+| Agents | | Agent | |
+
+They follow what the TrueFoundry console offers, based on
 [self-hosted models](https://www.truefoundry.com/docs/ai-gateway/self-hosted-models),
 [virtual models](https://www.truefoundry.com/docs/ai-gateway/virtual-model),
 [MCP gateway](https://www.truefoundry.com/docs/ai-gateway/mcp/mcp-overview) and
@@ -141,9 +153,21 @@ These follow what the TrueFoundry console offers, based on
 | X3 | **Virtual MCP servers.** Chosen tools from several servers appear as one | A tool left out of the selection is neither listed nor callable |
 | X4 | **Accounts and roles.** Supabase login. Four default roles, the same in every team; custom roles; tools and knowledge chosen per role; a built-in Platform team | Every role is tested against every action. A role change or revoked key takes effect within 1 second, 10 at most. No employee can approve their own request, no customer can reach the console, and a member of one team gets 404 for another team's records |
 | X5 | **Refund-policy knowledge.** The refund agent looks up the policy and cites it | The cited passage supports the decision in every refund scenario |
-| X6 | **Managed knowledge bases.** Teams upload and manage documents in the console and choose which agents may read them | A document answers a question for its own team, and a search by another team never returns it |
+| X6 | **Managed knowledge bases.** Teams upload and manage documents, for themselves or for the whole company: versions, a second person for a new one, an end date, Markdown, text, PDF and Word | A document answers a question for those who were given it, and a search by anybody else never returns it. A company policy is quoted by another team's agent. An old version is not found any more |
 | X7 | **Custom agents.** A team saves an agent as a prompt, a model or route, MCP tools with approval rules, knowledge bases and limits. It can be tested, published, called by API and taken back a version | A new agent made only in the console answers through the gateway; a tool it was not given is refused; an approval for one call does not allow a different one |
 | X8 | **System health and capacity.** Live resources, queues and provider quota, with alerts and time until a limit | Stopping a service or filling a queue shows on the page and raises its alert |
+| X9 | **Access lists.** One way to say who may use, manage or approve a thing, until when. "My access", and "Ask for access" | A model given to one team can neither be seen nor called by another. An approved request works within a second, and an end date counts to the second |
+| X10 | **Applications.** Each has an owner, keys, a role, an access list and an off switch | Switching one off stops all its keys within a second |
+| X11 | **Provider accounts.** Several for one provider, added in the console, from a list of known models with prices. A team can bring its own. Also embeddings, OpenAI's responses, Anthropic's messages, re-ranking, moderation, and any other web service behind the company's key | A second account for the same provider works without a restart. A coding assistant that speaks Anthropic's format works through the gateway |
+| X12 | **Routes in detail.** A fixed order; for each model its tries, the errors that go on to the next one, other settings and headers, and a condition; a slow model moves back; a conversation stays with its model | The console shows which model would answer now, and why. A model that becomes slow is asked last, and comes back by itself |
+| X13 | **Guardrail policies.** Guardrails in groups, and policies that say for whom, for what and where they run: question, answer, before and after a tool, and passages from documents. Tried on past requests before they count | A company rule stops a secret in the question, in a streamed answer and around a tool, and no team can remove it |
+| X14 | **Limits for anybody.** Budgets and rate limits for the company, a team, a person, an application, an agent or a model; refuse or only warn; exceptions; messages on the way | A person's budget warns at 75% and stops at 100%, also with 50 requests at once |
+| X15 | **Tools with one's own login.** Each person signs in at the other system, and an agent acts there under that person's name | Two people use the same server, and each sees only their own data |
+| X16 | **Data levels.** Public, internal, confidential, restricted: for knowledge, tools and models. The level of a conversation is the highest of what is in it | A confidential document cannot reach a model that is not allowed for it, also not three turns later |
+| X17 | **Skills, timetables, memory and helpers for agents**, and agents that run elsewhere, with an owner, access and an off switch | An agent made only in the console runs every morning. One that runs elsewhere is stopped within a second |
+| X18 | **Who reads what, and what is kept.** Rules for reading other people's requests, for keeping texts, downloads, feedback, and sending everything on to another system | An auditor sees all numbers and no text |
+| X19 | **Settings as a file.** Everything can go out as a file, be changed, checked and applied. Keys that renew themselves, security rules, first steps for a new company | A file that was not changed changes nothing. A file with a mistake changes nothing either, and says where it is |
+| X20 | **Given but never used.** What somebody may use and has not used for weeks, to be taken back with one click | A grant without use for 30 days is on the list |
 
-Left out on purpose: company single sign-on and per-user OAuth to MCP servers, hosting of MCP servers, image, audio and batch
-APIs, and model deployment. They are large, and the brief does not ask for them.
+Left out on purpose: running models on own graphics cards, and MCP servers that run on ours. Both would be products of their own, and what runs elsewhere can be connected. Company login
+(SAML, SCIM), images, audio, batch and fine-tuning, and running code for agents wait for a client who needs them.

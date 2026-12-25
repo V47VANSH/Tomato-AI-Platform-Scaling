@@ -1,4 +1,4 @@
-"""What somebody asks for, when nobody may do it alone (docs/decisions/0015-roles-and-permissions-v1.md)."""
+"""What somebody asks for, when nobody may do it alone (docs/decisions/0015-roles-and-permissions-v2.md)."""
 
 from typing import Annotated, Literal
 from uuid import UUID

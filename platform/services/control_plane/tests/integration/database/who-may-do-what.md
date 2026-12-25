@@ -1,6 +1,6 @@
 # Who may do what
 
-Every address of the console's API, and which of the default roles may use it. The table is written by hand from [ADR 0015](../../../../../../docs/decisions/0015-roles-and-permissions-v1.md) and not made
+Every address of the console's API, and which of the default roles may use it. The table is written by hand from [ADR 0015](../../../../../../docs/decisions/0015-roles-and-permissions-v2.md) and not made
 from the code. [test_who_may_do_what.py](test_who_may_do_what.py) reads it: it asks every address with every role, and fails if an address is missing here.
 
 "x": may use it. The first four columns are roles in the team that the address names, the last four are roles in the Platform team. An "x" does not say that everything there is allowed: nobody can withdraw the

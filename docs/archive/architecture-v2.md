@@ -44,7 +44,7 @@ flowchart LR
   MCP --> CP
 ```
 
-Customers see only the support chat; employees see only the console. [Who uses what](../product-v1.md) lists every user and the demo.
+Customers see only the support chat; employees see only the console. [Who uses what](../product-v2.md) lists every user and the demo.
 
 Telemetry is its own database. The other Postgres boxes are separate schemas in the main one.
 
@@ -326,7 +326,7 @@ For employees only. The customer chat is not one of them ([ADR 0027](../decision
 
 | Group | Page | Purpose |
 |---|---|---|
-| Observe | Executive summary | Value, spend against budget, cost per resolved case, incidents ([metrics](../operations-v1.md#metrics)) |
+| Observe | Executive summary | Value, spend against budget, cost per resolved case, incidents ([metrics](../operations-v2.md#metrics)) |
 | | Overview | p50, p95, p99, error rate, spend by team, hit rate |
 | | Traces | Search requests; open one to see every attempt |
 | | Provider health | Breaker states, recent failures, quota used |
@@ -362,9 +362,9 @@ knowledge they may use.
 | Admin | Also manage people, keys and roles |
 
 Custom roles can be made in the console. The built-in **Platform team** uses the same four roles and runs providers and all teams.
-It sets each team's budget cap. An employee cannot approve their own request, such as a bigger cap. Details: [ADR 0015](../decisions/0015-roles-and-permissions-v1.md).
+It sets each team's budget cap. An employee cannot approve their own request, such as a bigger cap. Details: [ADR 0015](../decisions/0015-roles-and-permissions-v2.md).
 
-These callers are kept apart ([ADR 0024](../decisions/0024-identities-and-audit-v1.md)):
+These callers are kept apart ([ADR 0024](../decisions/0024-identities-and-audit-v2.md)):
 
 | Caller | Proves identity with | Checked by |
 |---|---|---|
@@ -409,7 +409,7 @@ The audit log can only be added to, and an entry is saved together with the chan
 
 - API keys are stored as SHA-256 hashes and shown once. They are long random values, so a slow password hash adds nothing.
 - A key works only for the uses it was made for, such as LLM requests or spend reports.
-- Each service has its own database user, and the database itself keeps teams apart ([how](../database-v2.md#keeping-teams-apart)).
+- Each service has its own database user, and the database itself keeps teams apart ([how](../database-v3.md#keeping-teams-apart)).
 - Provider and MCP credentials are encrypted with AES-GCM; the encryption key exists only in the environment.
 - Custom model and MCP addresses are checked against private and cloud-metadata network ranges when saved and when
   connecting. Local addresses need an explicit development flag.
@@ -423,7 +423,7 @@ The audit log can only be added to, and an entry is saved together with the chan
 ## Scale and failure
 
 Targets, the capacity plan, behaviour in each outage and what breaks first at 10 times the traffic are in
-[operations](../operations-v1.md).
+[operations](../operations-v2.md).
 
 ## Glossary
 
