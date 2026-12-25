@@ -13,6 +13,7 @@ type Meaning = {
   finds: string; // "1 × key or password"
   canHide?: boolean;
   values?: { label: string; example: string; hint?: string };
+  asks?: "moderation" | "service"; // the kind of model that does the check
 };
 
 export const CHECKS: Record<CheckKind, Meaning> = {
@@ -75,6 +76,23 @@ export const CHECKS: Record<CheckKind, Meaning> = {
     finds: "missing label",
     values: { label: "Labels", example: "region", hint: "One in each line." },
   },
+  harmful: {
+    name: "Harmful content",
+    about: "A moderation model reads the text. Each check is paid like any other request, and takes its time.",
+    finds: "harmful text",
+    asks: "moderation",
+    values: {
+      label: "Only these kinds of harm",
+      example: "violence\nself-harm",
+      hint: "The names that the model uses, one in each line. Empty: whatever it finds harmful.",
+    },
+  },
+  web: {
+    name: "Own check, as a web service",
+    about: 'Your program gets the text without personal data, and says {"allowed": true} or false within five seconds.',
+    finds: "text that your own check refused",
+    asks: "service",
+  },
 };
 
 export const ACTIONS: Record<Action, string> = {
@@ -96,9 +114,25 @@ export const PLACES: Record<Place, { name: string; about: string; where: string 
 };
 
 /** The fields of one check in the form. */
-export type CheckTexts = { kind: CheckKind; when_found: Action; values: string; patterns: string; longest: string };
+export type CheckTexts = {
+  kind: CheckKind;
+  when_found: Action;
+  values: string;
+  patterns: string;
+  longest: string;
+  model_id: string;
+  if_it_fails: GuardrailCheck["if_it_fails"];
+};
 
-export const NEW_CHECK: CheckTexts = { kind: "secrets", when_found: "refuse", values: "", patterns: "", longest: "" };
+export const NEW_CHECK: CheckTexts = {
+  kind: "secrets",
+  when_found: "refuse",
+  values: "",
+  patterns: "",
+  longest: "",
+  model_id: "",
+  if_it_fails: "refuse",
+};
 
 export function readCheck({
   kind,
@@ -106,23 +140,51 @@ export function readCheck({
   values,
   patterns,
   longest,
+  model_id,
+  if_it_fails,
 }: CheckTexts): GuardrailCheck | { problem: string } {
   const letters = kind === "length" ? readWhole(longest.trim()) : 0;
   if (letters === null) return { problem: "The longest text is a whole number of letters." };
+  const { asks } = CHECKS[kind];
+  if (asks && !model_id) return { problem: `Choose who does the check “${CHECKS[kind].name}”.` };
   return {
     kind,
     when_found: CHECKS[kind].canHide || when_found !== "hide" ? when_found : "refuse",
-    if_it_fails: "refuse",
+    if_it_fails: asks ? if_it_fails : "refuse",
+    model_id: asks ? model_id : null,
     values: CHECKS[kind].values ? partsOf(values, "\n") : [],
     patterns: kind === "words" ? partsOf(patterns, "\n") : [],
     longest: letters,
   };
 }
 
-export function writeCheck({ kind, when_found, values, patterns, longest }: GuardrailCheck): CheckTexts {
-  const letters = longest ? String(longest) : "";
-  return { kind, when_found, values: values.join("\n"), patterns: patterns.join("\n"), longest: letters };
+export function writeCheck(check: GuardrailCheck): CheckTexts {
+  return {
+    ...check,
+    values: check.values.join("\n"),
+    patterns: check.patterns.join("\n"),
+    longest: check.longest ? String(check.longest) : "",
+    model_id: check.model_id ?? "",
+  };
 }
+
+/** "key or password in the answer, hidden" */
+export function describeFinding({ kind, place, action }: { kind: string; place: string; action: string }): string {
+  const what = FOUND_ALWAYS[kind] ?? CHECKS[kind as CheckKind]?.finds ?? kind;
+  const where = PLACES[place as Place]?.where;
+  const done = action === "failed" ? "could not be checked" : action;
+  return `${what}${where ? ` ${where}` : ""}${done ? `, ${done}` : ""}`;
+}
+
+/** What is looked for without any policy. */
+export const FOUND_ALWAYS: Record<string, string> = {
+  phone: "phone number",
+  email: "email address",
+  aadhaar: "Aadhaar number",
+  pan: "PAN",
+  blocked_topic: "blocked topic",
+  schema_repair: "answer brought into the asked form",
+};
 
 /** "Keys and passwords: hide" */
 export function describeCheck({ kind, when_found }: GuardrailCheck): string {

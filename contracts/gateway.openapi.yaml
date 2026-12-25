@@ -241,6 +241,61 @@ paths:
           description: The same status codes and errors as `/v1/chat/completions`, for a key or a body that is wrong
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
 
+  /v1/guardrails/try:
+    post:
+      operationId: tryChecks
+      summary: Say what checks would find in texts. Nobody is asked, and nothing is written down. Free
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [checks, texts]
+              properties:
+                checks:
+                  type: array
+                  maxItems: 20
+                  description: As in the settings, `settings.v1.schema.json`
+                  items: { type: object, required: [kind, when_found] }
+                texts:
+                  type: array
+                  maxItems: 5000
+                  items:
+                    type: object
+                    required: [role, text]
+                    properties:
+                      role: { type: string, description: 'As in a chat. `answer`: what the model said. `call`: what it gave to a tool' }
+                      text: { type: string }
+      responses:
+        '200':
+          description: One entry for each check that found something in a text
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, found, not_tried]
+                properties:
+                  object: { const: guardrail.trial }
+                  found:
+                    type: array
+                    items:
+                      type: object
+                      required: [text, place, kind, action, count]
+                      properties:
+                        text: { type: integer, description: Its place in the list, from 0 }
+                        place: { enum: [question, answer, before_tool, after_tool] }
+                        kind: { type: string }
+                        action: { enum: [refuse, hide, note] }
+                        count: { type: integer }
+                  not_tried:
+                    type: array
+                    items: { type: string }
+                    description: Kinds that ask a model or a web service, or that look at labels
+        default:
+          description: The same status codes and errors as `/v1/chat/completions`, for a key or a body that is wrong
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
   /v1/models:
     get:
       operationId: listModels

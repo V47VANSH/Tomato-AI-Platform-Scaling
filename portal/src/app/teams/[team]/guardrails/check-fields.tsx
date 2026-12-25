@@ -10,8 +10,11 @@ import { ACTIONS, CHECKS, type CheckKind, type CheckTexts, NEW_CHECK, writeCheck
 
 const MOST_CHECKS = 20;
 
+/** A model or a web service that can do a check. */
+export type Askable = { id: string; name: string; kind: string };
+
 /** The checks of a group. Lines can be added and removed. */
-export function CheckFields({ checks }: { checks: GuardrailCheck[] }) {
+export function CheckFields({ checks, askable }: { checks: GuardrailCheck[]; askable: Askable[] }) {
   const [lines, setLines] = useState(() =>
     (checks.length > 0 ? checks.map(writeCheck) : [NEW_CHECK]).map((texts, key) => ({ key, texts })),
   );
@@ -25,7 +28,7 @@ export function CheckFields({ checks }: { checks: GuardrailCheck[] }) {
       <ol className="grid gap-2">
         {lines.map(({ key, texts }, place) => (
           <li key={key} className="border-line grid gap-3 rounded-lg border p-3">
-            <CheckField number={place + 1} texts={texts} onChange={(values) => change(key, values)} />
+            <CheckField number={place + 1} texts={texts} askable={askable} onChange={(values) => change(key, values)} />
             {lines.length > 1 && (
               <Button isSmall look="quiet" onClick={() => setLines(lines.filter((line) => line.key !== key))}>
                 <X className="size-4" aria-hidden="true" /> Remove check {place + 1}
@@ -48,9 +51,14 @@ export function CheckFields({ checks }: { checks: GuardrailCheck[] }) {
   );
 }
 
-type Parts = { number: number; texts: CheckTexts; onChange: (texts: Partial<CheckTexts>) => void };
+type Parts = {
+  number: number;
+  texts: CheckTexts;
+  askable: Askable[];
+  onChange: (texts: Partial<CheckTexts>) => void;
+};
 
-function CheckField({ number, texts, onChange }: Parts) {
+function CheckField({ number, texts, askable, onChange }: Parts) {
   const meaning = CHECKS[texts.kind];
   const canHide = meaning.canHide ?? false;
   return (
@@ -83,6 +91,37 @@ function CheckField({ number, texts, onChange }: Parts) {
             ))}
         </Choice>
       </div>
+      {meaning.asks && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Choice
+            label="Who does the check"
+            value={texts.model_id}
+            onChange={({ target }) => onChange({ model_id: target.value })}
+            hint={
+              meaning.asks === "service"
+                ? "Add it under “Provider accounts” as a web service, with a call like POST /check."
+                : "Moderation models that this team may use."
+            }
+          >
+            <option value="">Please choose</option>
+            {askable
+              .filter(({ kind }) => kind === meaning.asks)
+              .map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+          </Choice>
+          <Choice
+            label="If it does not answer"
+            value={texts.if_it_fails}
+            onChange={({ target }) => onChange({ if_it_fails: target.value as CheckTexts["if_it_fails"] })}
+          >
+            <option value="refuse">Refuse the text</option>
+            <option value="pass">Let it pass, and write it down</option>
+          </Choice>
+        </div>
+      )}
       {meaning.values && (
         <TextArea
           label={meaning.values.label}

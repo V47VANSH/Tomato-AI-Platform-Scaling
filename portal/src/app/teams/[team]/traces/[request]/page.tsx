@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Attempts } from "@/app/teams/[team]/traces/[request]/attempts";
 import { Conversation } from "@/app/teams/[team]/traces/[request]/conversation";
+import { PolicyFindings } from "@/app/teams/[team]/traces/[request]/policy-findings";
 import { Result } from "@/app/teams/[team]/traces/lines";
 import { ButtonLink } from "@/components/button";
 import { Card } from "@/components/card";
@@ -70,6 +71,7 @@ export default async function TracePage({ params, searchParams }: Parts) {
           />
         </Card>
       </div>
+      <PolicyFindings path={path} trace={trace} mayJudge={mayRead} />
       <Attempts attempts={trace.attempts} />
       <Card title="Who asked">
         <Facts

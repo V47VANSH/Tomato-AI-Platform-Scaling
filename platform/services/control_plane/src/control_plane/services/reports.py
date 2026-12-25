@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from control_plane.domain.problems import NotFound, Unavailable
 from control_plane.domain.reports import Overview, Span, choose_window, put_together
 from control_plane.repositories import reports, traces
+from control_plane.repositories.findings import read_marks
 from control_plane.repositories.people import set_identity
 from control_plane.repositories.traces import Place, Search, Trace, TraceLine, TraceText
 from control_plane.services.visit import Visit
@@ -60,6 +61,7 @@ async def show_request(visit: Visit, request_id: UUID) -> Trace:
     if trace is None:
         raise NotFound("There is no such request. They are kept for 90 days.")
     await add_names(visit, [trace], {})
+    trace.false_alarms = await read_marks(visit.connection, visit.team_id, request_id)
     return trace
 
 

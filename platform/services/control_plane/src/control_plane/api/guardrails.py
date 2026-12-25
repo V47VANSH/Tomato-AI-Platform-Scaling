@@ -10,9 +10,11 @@ from control_plane.api.forms import Created, Name, Slug
 from control_plane.api.team_access import TeamRules
 from control_plane.domain.checks import Conditions, Covers, GuardrailCheck, Place
 from control_plane.domain.permissions import Permission
+from control_plane.domain.reports import Span
 from control_plane.repositories import guardrails as rows
 from control_plane.repositories.guardrails import NewGroup, NewPolicy
-from control_plane.services import guardrails
+from control_plane.services import findings, guardrails
+from control_plane.services.findings import Findings, PastRequest
 from control_plane.services.visit import Visit
 
 
@@ -85,5 +87,25 @@ def create_router(rules: TeamRules) -> APIRouter:
     @router.delete("/policies/{policy_id}", status_code=204)
     async def remove_policy(visit: Annotated[Visit, may_edit], policy_id: UUID) -> None:
         await guardrails.remove_policy(visit, policy_id)
+
+    @router.get("/guardrail-findings")
+    async def show_findings(visit: Annotated[Visit, rules.may_see_usage], span: Span = "week") -> Findings:
+        """How often each policy found something, and how often that was wrong."""
+        return await findings.show_findings(visit, span)
+
+    @router.get("/past-requests")
+    async def read_past_requests(visit: Annotated[Visit, rules.may(Permission.MESSAGES_READ)]) -> list[PastRequest]:
+        """The texts of the newest 500, to try checks on them. It stands in the audit log."""
+        return await findings.read_past_requests(visit)
+
+    may_judge = rules.may(Permission.MESSAGES_READ)  # only who can read the text knows whether a policy was wrong
+
+    @router.put("/requests/{request_id}/false-alarms/{policy_id}", status_code=204)
+    async def mark(visit: Annotated[Visit, may_judge], request_id: UUID, policy_id: UUID) -> None:
+        await findings.mark_false_alarm(visit, request_id, policy_id)
+
+    @router.delete("/requests/{request_id}/false-alarms/{policy_id}", status_code=204)
+    async def unmark(visit: Annotated[Visit, may_judge], request_id: UUID, policy_id: UUID) -> None:
+        await findings.unmark_false_alarm(visit, request_id, policy_id)
 
     return router

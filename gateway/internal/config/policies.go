@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"slices"
 
 	"tomato-ai-platform/gateway/internal/guardrails"
@@ -28,8 +29,11 @@ type PolicyCheck struct {
 	PassesIfFailed bool     // when the check itself cannot work. Otherwise the request is refused
 	Labels         []string // for the kind Labels: those that a request must have
 
-	// IsBroken: somebody wrote a pattern that Go cannot read. The console refuses those. If one arrives all the same, only
-	// this check fails, and not the settings of the whole company.
+	Model      *Model   // whom to ask, for the kinds Harmful and Web
+	Categories []string // of a moderation model. None: whatever it finds harmful
+
+	// IsBroken: somebody wrote a pattern that Go cannot read, or the model to ask is switched off. Only this check fails then,
+	// and not the settings of the whole company.
 	IsBroken bool
 }
 
@@ -65,6 +69,16 @@ func (policy *Policy) AppliesTo(situation Situation) bool {
 		}
 	}
 	return !slices.ContainsFunc(policy.except, func(condition Condition) bool { return condition.holds(situation) })
+}
+
+// AsksOutside says whether the policy has a check that somebody else does.
+func (policy *Policy) AsksOutside() bool {
+	return slices.ContainsFunc(policy.Checks, PolicyCheck.AsksOutside)
+}
+
+// AsksOutside says whether a model or a web service does this check.
+func (check PolicyCheck) AsksOutside() bool {
+	return check.Kind == guardrails.Harmful || check.Kind == guardrails.Web
 }
 
 // LooksAt says whether the policy looks at this place.
@@ -154,8 +168,24 @@ func (work *preparation) readPolicy(document PolicyDocument) *Policy {
 }
 
 func (work *preparation) readCheck(group GuardrailGroupDocument, document CheckDocument) PolicyCheck {
+	check, err := ReadCheck(document)
+	if err != nil {
+		work.refuse("group %s: %v", group.Name, err)
+		return check
+	}
+	if check.AsksOutside() {
+		check.Model = work.models[document.ModelID]
+		check.IsBroken = check.Model == nil || check.Model.Kind != kindsToAsk[check.Kind]
+	}
+	return check
+}
+
+var kindsToAsk = map[guardrails.CheckKind]ModelKind{guardrails.Harmful: Moderation, guardrails.Web: Service}
+
+// ReadCheck prepares one check, without the model that it may need.
+func ReadCheck(document CheckDocument) (PolicyCheck, error) {
 	check := PolicyCheck{
-		WhenFound: Action(document.WhenFound), PassesIfFailed: document.IfItFails == "pass", Labels: document.List,
+		WhenFound: Action(document.WhenFound), PassesIfFailed: document.IfItFails == "pass", Labels: document.List, Categories: document.List,
 	}
 	switch check.WhenFound {
 	case Refuse, Note:
@@ -164,15 +194,14 @@ func (work *preparation) readCheck(group GuardrailGroupDocument, document CheckD
 			check.WhenFound = Refuse
 		}
 	default:
-		work.refuse("group %s has a check with the unknown action %q", group.Name, document.WhenFound)
+		return check, fmt.Errorf("there is no action %q", document.WhenFound)
 	}
 	ready, err := guardrails.NewCheck(guardrails.Rule{
 		Kind: guardrails.CheckKind(document.Kind), List: document.List, Patterns: document.Patterns, Longest: document.Longest,
 	})
 	if ready == nil {
-		work.refuse("group %s: %v", group.Name, err)
-		return check
+		return check, err
 	}
 	check.Check, check.IsBroken = ready, err != nil
-	return check
+	return check, nil
 }

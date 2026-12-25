@@ -1,6 +1,6 @@
 /** The words of the gateway about a request, in the words of a person. */
 
-import { type CheckKind, CHECKS, type Place, PLACES } from "@/words/checks";
+import { type CheckKind, CHECKS, FOUND_ALWAYS, type Place, PLACES } from "@/words/checks";
 import type { Tone } from "@/components/badge";
 import type { Attempt, Trace, TraceLine } from "@/control-plane/schema";
 
@@ -40,15 +40,6 @@ export const CACHE: Record<string, string> = {
   bypass: "Not used for this request",
 };
 
-const GUARDS: Record<string, string> = {
-  phone: "phone number",
-  email: "email address",
-  aadhaar: "Aadhaar number",
-  pan: "PAN",
-  blocked_topic: "blocked topic",
-  schema_repair: "answer brought into the asked form",
-};
-
 /** "2 × phone number, 1 × key or password in the answer (hidden by “No secrets”)" */
 export function describeGuards({ guardrail_actions: found }: Pick<Trace, "guardrail_actions">): string {
   if (found.length === 0) return "Nothing found";
@@ -56,7 +47,7 @@ export function describeGuards({ guardrail_actions: found }: Pick<Trace, "guardr
 }
 
 function describeGuard({ kind, count, policy, place, action }: Trace["guardrail_actions"][number]): string {
-  const what = `${count} × ${GUARDS[String(kind)] ?? CHECKS[kind as CheckKind]?.finds ?? kind}`;
+  const what = `${count} × ${FOUND_ALWAYS[String(kind)] ?? CHECKS[kind as CheckKind]?.finds ?? kind}`;
   if (!policy) return what;
   const where = PLACES[place as Place]?.where ?? "";
   return `${what} ${where} (${DONE[String(action)] ?? action} “${policy}”)`;

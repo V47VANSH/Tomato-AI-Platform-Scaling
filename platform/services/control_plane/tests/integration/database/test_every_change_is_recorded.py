@@ -8,6 +8,9 @@ from control_plane.api.person_access import list_addresses
 from fastapi import FastAPI
 
 from .console import PLATFORM, ConsoleForTests, Person
+from .test_traces import add as add_traces
+from .test_traces import trace
+from .throwaway_server import Database
 
 RUPEE = 1_000_000
 TEAM = "/api/teams/{team}"
@@ -225,7 +228,18 @@ def for_all_teams(story: Story, model: str) -> None:
     story.do(maker, "DELETE /api/platform/routes/{id}", None, "route.removed", id=made)
 
 
-def test_every_change_leaves_its_line(console: ConsoleForTests) -> None:
+def a_false_alarm(story: Story, asha: Person, team: str, telemetry: Database) -> None:
+    policy = str(uuid.uuid4())
+    finding = {"kind": "secrets", "count": 1, "policy_id": policy, "policy": "x", "place": "answer", "action": "noted"}
+    sent = trace(team, guardrail_actions=[finding])
+    add_traces(telemetry, sent)
+    address = f"{TEAM}/requests/{{request}}/false-alarms/{{policy}}"
+    ids = {"team": team, "request": sent["request_id"], "policy": policy}
+    story.do(asha, f"PUT {address}", None, "guardrail.false_alarm_marked", **ids)
+    story.do(asha, f"DELETE {address}", None, "guardrail.false_alarm_unmarked", **ids)
+
+
+def test_every_change_leaves_its_line(console: ConsoleForTests, telemetry: Database) -> None:
     story = Story(console)
     asha = accounts(story)
     team = a_team(story, asha)
@@ -236,6 +250,7 @@ def test_every_change_leaves_its_line(console: ConsoleForTests) -> None:
     limits_and_routes(story, asha, team, model)
     who_may_use_it(story, asha, team, model)
     for_all_teams(story, model)
+    a_false_alarm(story, asha, team, telemetry)
 
     app = console.client.app
     assert isinstance(app, FastAPI)

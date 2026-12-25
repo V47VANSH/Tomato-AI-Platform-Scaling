@@ -36,9 +36,11 @@ request of somebody else, or give a right that they do not have. Other tests che
 | GET | `/api/teams/{team_id}/audit-log` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/audit-log/check` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/overview` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/guardrail-findings` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/requests` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/requests/{request_id}` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/requests/{request_id}/text` | | x | x | x | | | | |
+| GET | `/api/teams/{team_id}/past-requests` | | x | x | x | | | | |
 | GET | `/api/teams/{team_id}/things` | x | x | x | x | | | | |
 | GET | `/api/teams/{team_id}/things/{thing_id}/access` | x | x | x | x | | | | |
 | GET | `/api/teams/{team_id}/other-teams` | | | | x | | | | |
@@ -70,6 +72,8 @@ request of somebody else, or give a right that they do not have. Other tests che
 | POST | `/api/teams/{team_id}/policies` | | | x | x | | | | |
 | PUT | `/api/teams/{team_id}/policies/{policy_id}` | | | x | x | | | | |
 | DELETE | `/api/teams/{team_id}/policies/{policy_id}` | | | x | x | | | | |
+| PUT | `/api/teams/{team_id}/requests/{request_id}/false-alarms/{policy_id}` | | x | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/requests/{request_id}/false-alarms/{policy_id}` | | x | x | x | | | | |
 | POST | `/api/teams/{team_id}/routes` | | | x | x | | | | |
 | PUT | `/api/teams/{team_id}/routes/{route_id}` | | | x | x | | | | |
 | DELETE | `/api/teams/{team_id}/routes/{route_id}` | | | x | x | | | | |
@@ -102,6 +106,7 @@ Access lists let everybody of the team in, because somebody can manage one singl
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | GET | `/api/platform/overview` | | | | | x | x | x | x |
 | GET | `/api/platform/requests` | | | | | x | x | x | x |
+| GET | `/api/platform/guardrail-findings` | | | | | x | x | x | x |
 | GET | `/api/platform/teams` | | | | | x | x | x | x |
 | GET | `/api/platform/accounts` | | | | | x | x | x | x |
 | GET | `/api/platform/roles` | | | | | x | x | x | x |

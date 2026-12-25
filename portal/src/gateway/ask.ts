@@ -18,6 +18,9 @@ export type Question = {
 /** For a model that does not chat. */
 export type Task = { model: string; input?: string; query?: string; documents?: string[] };
 
+/** Checks of guardrails, and texts to try them on. */
+export type Trial = { checks: object[]; texts: { role: string; text: string }[] };
+
 /**
  * A question to the gateway, in the name of whoever is signed in. They have no key. The control plane gives a pass for
  * this one question if their role allows it, and the pass never reaches the browser.
@@ -27,7 +30,7 @@ export type Task = { model: string; input?: string; query?: string; documents?: 
 export async function askGateway(
   session: Session,
   team: string,
-  question: Question | Task,
+  question: Question | Task | Trial,
   signal: AbortSignal,
   headers: Record<string, string> = {},
   address = "/v1/chat/completions",

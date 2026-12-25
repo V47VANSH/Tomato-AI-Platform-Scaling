@@ -15,6 +15,7 @@ The gateway's face to the outside: addresses, headers and bytes. What to do with
 | `streamed.go` | Passes an answer on word by word |
 | `trace.go` | Adds the status and the times to the trace of a request |
 | `explain.go` | `POST /v1/explain`: which models a request would go to, and why |
+| `try_checks.go` | What checks would find in texts, without asking anybody |
 | `models.go` | `GET /v1/models` |
 | `test_hooks.go` | The evaluators' two addresses, which exist only when they are switched on |
 

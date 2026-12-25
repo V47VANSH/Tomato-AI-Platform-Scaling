@@ -47,7 +47,7 @@ test("a team hides words in answers and refuses keys in questions", async ({ pag
     expect([status, text.includes("[REMOVED]"), text.includes("mock provider")]).toEqual([200, true, false]);
     await waitForTrace(owner, team, id);
     await enter(owner, `/teams/${team.id}/traces/${id}`);
-    await expect(page.getByText("1 × blocked word in the answer (hidden by “No keys”)")).toBeVisible();
+    await expect(page.getByText("1 × blocked word in the answer (hidden by “No keys”)")).toHaveCount(2);
   }
 });
 
@@ -82,4 +82,51 @@ test("a rule of the company counts in a team that cannot remove it", async ({ pa
 
   const [seen] = [await admin.api.GET("/api/teams/{team_id}/policies", { params: { path: { team_id: other.id } } })];
   expect(must(seen).companys.map(({ name }) => name)).not.toContain(policy);
+});
+
+test("a group is tried on past requests, a moderation model checks, and somebody marks a false alarm", async ({
+  page,
+  admin,
+  enter,
+}) => {
+  const { team, owner } = await makeTeam(admin.api, "Refunds");
+  useThePretendProvider(team);
+  const key = await makeKey(owner, team);
+  for (const question of ["Who will attack the castle?", "Where is my order?"]) {
+    await waitForTrace(owner, team, (await ask(key, { question })).id);
+  }
+  await enter(owner, `/teams/${team.id}/guardrails`);
+  await page.getByRole("button", { name: "New group" }).click();
+  await dialog(page).getByLabel("Name").fill("castle");
+  await dialog(page).getByLabel("Check 1: look for").selectOption("Own words");
+  await dialog(page).getByLabel("Words", { exact: true }).fill("castle");
+  await dialog(page).getByRole("button", { name: "Add a check" }).click();
+  await dialog(page).getByLabel("Check 2: look for").selectOption("Harmful content");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(dialog(page).getByRole("alert")).toContainText("Choose who does the check");
+  await dialog(page).getByLabel("Who does the check").selectOption("mock-a-moderation");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(row(page, "castle")).toContainText("Harmful content: refuse");
+
+  await page.getByRole("button", { name: "Try it" }).click();
+  await expect(page.getByText("Of 2 requests it would have refused 1")).toBeVisible();
+  await expect(page.getByText("Not tried: Harmful content")).toBeVisible();
+
+  await page.getByRole("button", { name: "New policy" }).click();
+  await dialog(page).getByLabel("Name").fill("No attacks");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  let refused = { status: 0, id: "" };
+  await expect(async () => {
+    refused = await ask(key, { question: "Plan the attack" }); // only the model can know that this is harmful
+    expect(refused.status).toBe(400);
+  }).toPass({ timeout: 3_000 });
+  await waitForTrace(owner, team, refused.id);
+
+  await enter(owner, `/teams/${team.id}/traces/${refused.id}`);
+  await page.getByRole("button", { name: "It was wrong here: No attacks" }).click();
+  await dialog(page).getByRole("button", { name: "Mark as false alarm" }).click();
+  await expect(page.getByText("false alarm", { exact: true })).toBeVisible();
+  await enter(owner, `/teams/${team.id}/guardrails`);
+  await expect(row(page, "harmful text in the question, refused")).toContainText("No attacks");
+  await expectEverybodyCanUse(page);
 });

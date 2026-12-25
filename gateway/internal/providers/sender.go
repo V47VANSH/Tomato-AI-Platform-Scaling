@@ -47,11 +47,11 @@ const (
 	longestGoodbye = time.Second
 )
 
-// The reasons why we end a request ourselves. context.Cause tells later which one it was.
-var (
-	errNoFirstWord = errors.New("no first word in time")
-	errTooLong     = errors.New("the answer took too long")
-)
+// ErrTooLong is the reason to give a context if a provider has only a certain time. Its failure is a TimedOut then, and not
+// a CallerLeft.
+var ErrTooLong = errors.New("the answer took too long")
+
+var errNoFirstWord = errors.New("no first word in time")
 
 var errEndedEarly = errors.New("the stream ended before the answer did")
 
@@ -127,7 +127,7 @@ func (sender *sender) explain(ctx context.Context, err error, otherwise FailureK
 	case nil:
 	case errNoFirstWord:
 		kind = TooSlow
-	case errTooLong:
+	case ErrTooLong:
 		kind = TimedOut
 	default:
 		kind = CallerLeft
@@ -160,7 +160,7 @@ type openAnswer struct {
 // open sends the question. All time limits begin now. Whoever has seen the first word must call hasBegun.
 func (sender *sender) open(ctx context.Context, request chat.Request, path string, body []byte, headers map[string]string) (*openAnswer, error) {
 	ctx, stop := context.WithCancelCause(ctx)
-	whole := time.AfterFunc(sender.limits.Whole, func() { stop(errTooLong) })
+	whole := time.AfterFunc(sender.limits.Whole, func() { stop(ErrTooLong) })
 	context.AfterFunc(ctx, func() { whole.Stop() }) // no timer stays behind when the answer is closed
 
 	firstWord := time.AfterFunc(cmp.Or(request.FirstWord, sender.limits.FirstWord), func() { stop(errNoFirstWord) })
@@ -180,7 +180,7 @@ func (sender *sender) open(ctx context.Context, request chat.Request, path strin
 func (answer *openAnswer) hasBegun() {
 	answer.firstWord.Stop()
 	if limit := answer.sender.limits.Silence; limit > 0 {
-		answer.silence = time.AfterFunc(limit, func() { answer.stop(errTooLong) })
+		answer.silence = time.AfterFunc(limit, func() { answer.stop(ErrTooLong) })
 	}
 }
 

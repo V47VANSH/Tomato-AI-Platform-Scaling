@@ -54,6 +54,11 @@ def create_team(database: Database) -> Team:
                VALUES (%s, 'Usual', %s, '{question}', false)""",
             [team, group],
         )
+        app.execute(
+            """INSERT INTO control.false_alarms (team_id, request_id, policy_id, marked_by)
+               VALUES (%s, %s, %s, %s)""",
+            [team, uuid.uuid4(), uuid.uuid4(), person],
+        )
     return Team(team, person, role, route, application, key)
 
 

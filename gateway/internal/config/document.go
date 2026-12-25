@@ -142,6 +142,7 @@ type CheckDocument struct {
 	List      []string `json:"values"`
 	Patterns  []string `json:"patterns"`
 	Longest   int      `json:"longest"`
+	ModelID   string   `json:"model_id,omitzero"` // whom to ask, for "harmful" and "web"
 }
 
 // PolicyDocument says when a group runs, and for whom.

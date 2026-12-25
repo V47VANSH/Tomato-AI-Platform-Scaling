@@ -28,6 +28,7 @@ def test_every_table_of_settings_is_watched(database: Database) -> None:
                  AND relname NOT IN ('settings_version', 'alembic_version')
                  AND relname <> 'change_requests' -- a wish is no setting. What it changes is in another table
                  AND relname <> 'ended_sessions' -- about people in the console, and no gateway knows them
+                 AND relname <> 'false_alarms' -- what people think about a request that is over
                  AND NOT EXISTS (SELECT FROM pg_trigger WHERE tgrelid = pg_class.oid AND tgname = 'settings_change')"""
         ).fetchall()
     assert forgotten == []

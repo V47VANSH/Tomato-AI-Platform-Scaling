@@ -2252,6 +2252,224 @@
         }
       }
     },
+    "/api/teams/{team_id}/guardrail-findings": {
+      "get": {
+        "tags": [
+          "guardrails"
+        ],
+        "summary": "Show Findings",
+        "description": "How often each policy found something, and how often that was wrong.",
+        "operationId": "show_findings_api_teams__team_id__guardrail_findings_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "span",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hour",
+                "day",
+                "week",
+                "month"
+              ],
+              "type": "string",
+              "default": "week",
+              "title": "Span"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Findings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/past-requests": {
+      "get": {
+        "tags": [
+          "guardrails"
+        ],
+        "summary": "Read Past Requests",
+        "description": "The texts of the newest 500, to try checks on them. It stands in the audit log.",
+        "operationId": "read_past_requests_api_teams__team_id__past_requests_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PastRequest"
+                  },
+                  "title": "Response Read Past Requests Api Teams  Team Id  Past Requests Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/requests/{request_id}/false-alarms/{policy_id}": {
+      "put": {
+        "tags": [
+          "guardrails"
+        ],
+        "summary": "Mark",
+        "operationId": "mark_api_teams__team_id__requests__request_id__false_alarms__policy_id__put",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "policy_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Policy Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "guardrails"
+        ],
+        "summary": "Unmark",
+        "operationId": "unmark_api_teams__team_id__requests__request_id__false_alarms__policy_id__delete",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "policy_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Policy Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/teams/{team_id}/models": {
       "get": {
         "tags": [
@@ -3717,6 +3935,66 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TracePage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/guardrail-findings": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Show Findings Of All",
+        "description": "For each team, so that somebody sees where a rule of the company is in the way.",
+        "operationId": "show_findings_of_all_api_platform_guardrail_findings_get",
+        "parameters": [
+          {
+            "name": "span",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hour",
+                "day",
+                "week",
+                "month"
+              ],
+              "type": "string",
+              "default": "week",
+              "title": "Span"
+            }
+          },
+          {
+            "name": "are_test_teams",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Are Test Teams"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Findings"
                 }
               }
             }
@@ -6085,6 +6363,115 @@
         "title": "Entry",
         "description": "Who did what, and what it was before."
       },
+      "FalseAlarms": {
+        "properties": {
+          "team_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Team Id"
+          },
+          "policy_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Policy Id"
+          },
+          "marked": {
+            "type": "integer",
+            "title": "Marked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id",
+          "policy_id",
+          "marked"
+        ],
+        "title": "FalseAlarms"
+      },
+      "Finding": {
+        "properties": {
+          "team_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Team Id"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
+          },
+          "policy_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "place": {
+            "type": "string",
+            "title": "Place"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id",
+          "team",
+          "policy_id",
+          "kind",
+          "place",
+          "action",
+          "requests"
+        ],
+        "title": "Finding",
+        "description": "In how many requests one policy found one kind of thing at one place."
+      },
+      "Findings": {
+        "properties": {
+          "found": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "type": "array",
+            "title": "Found"
+          },
+          "false_alarms": {
+            "items": {
+              "$ref": "#/components/schemas/FalseAlarms"
+            },
+            "type": "array",
+            "title": "False Alarms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "found",
+          "false_alarms"
+        ],
+        "title": "Findings"
+      },
       "Frame": {
         "properties": {
           "team": {
@@ -6308,7 +6695,9 @@
               "code",
               "links",
               "length",
-              "labels"
+              "labels",
+              "harmful",
+              "web"
             ],
             "title": "Kind"
           },
@@ -6359,6 +6748,18 @@
             "minimum": 0.0,
             "title": "Longest",
             "default": 0
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
           }
         },
         "additionalProperties": false,
@@ -8422,6 +8823,46 @@
         ],
         "title": "Page"
       },
+      "PastRequest": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          },
+          "texts": {
+            "items": {
+              "$ref": "#/components/schemas/PastText"
+            },
+            "type": "array",
+            "title": "Texts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request_id",
+          "texts"
+        ],
+        "title": "PastRequest"
+      },
+      "PastText": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "text"
+        ],
+        "title": "PastText"
+      },
       "Permission": {
         "type": "string",
         "enum": [
@@ -10178,6 +10619,15 @@
             },
             "type": "array",
             "title": "Attempts"
+          },
+          "false_alarms": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "False Alarms",
+            "default": []
           }
         },
         "type": "object",
@@ -10215,7 +10665,8 @@
           "data_level",
           "labels",
           "overhead_ms",
-          "attempts"
+          "attempts",
+          "false_alarms"
         ],
         "title": "Trace",
         "description": "Everything about one request, except its text."

@@ -45,9 +45,14 @@ type pretendProviders struct {
 	asked   []string
 	got     []chat.Request
 	closed  int
+
+	outsider *outsider // does the checks that ask somebody else
 }
 
 func (all *pretendProviders) connect(document config.ProviderDocument, _ config.Secrets) providers.Provider {
+	if document.Name == "outside" {
+		return all.outsider
+	}
 	return &pretendProvider{name: document.Name, all: all}
 }
 

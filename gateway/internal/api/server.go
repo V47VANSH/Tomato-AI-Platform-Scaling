@@ -71,6 +71,7 @@ func (server *Server) Handler() http.Handler {
 	handle("POST /v1/moderations", server.answerTask(chat.Moderation))
 	handle("POST /v1/messages/count_tokens", server.countTokens)
 	handle("POST /v1/explain", server.explain)
+	handle("POST /v1/guardrails/try", server.tryChecks)
 	handle("GET /v1/models", server.listModels)
 	handle("GET /v1/services", server.listServices)
 	handle("/v1/services/{account}/{call}", server.callService) // whichever method: the approved call decides

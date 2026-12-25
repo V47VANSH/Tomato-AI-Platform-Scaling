@@ -124,6 +124,15 @@ UPDATE control.policies SET name = :name, group_id = :group_id, covers = :covers
   message = :message
 WHERE id = :id AND team_id = :team_id
 """
+# Whom a check can ask: an approved model or call that this team may use. A call must be able to carry a text.
+WHO_CAN_CHECK = """
+SELECT models.id, models.kind
+FROM control.models JOIN control.providers ON providers.id = models.provider_id
+WHERE models.id IN (SELECT thing_id FROM control.opened_things(:team_id))
+  AND models.is_approved AND providers.is_approved
+  AND (models.kind = 'moderation' OR (models.kind = 'service' AND models.upstream_name ~ '^(POST|PUT) .*[^/]$'))
+"""
+
 REMOVE_POLICY = "DELETE FROM control.policies WHERE id = :id AND team_id = :team_id"
 
 
@@ -160,6 +169,12 @@ async def list_company_policies(connection: AsyncConnection, team_id: UUID) -> l
     """Those that cover this team and that are switched on."""
     rows = await connection.execute(text(LIST_COMPANY_POLICIES), {"team_id": team_id})
     return [CompanyPolicy(**row) for row in rows.mappings()]
+
+
+async def read_who_can_check(connection: AsyncConnection, team_id: UUID) -> dict[UUID, str]:
+    """The ids of models and web services, with their kinds."""
+    rows = await connection.execute(text(WHO_CAN_CHECK), {"team_id": team_id})
+    return {row.id: row.kind for row in rows}
 
 
 async def add_policy(connection: AsyncConnection, team_id: UUID, policy: NewPolicy) -> UUID:

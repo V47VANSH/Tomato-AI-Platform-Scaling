@@ -623,6 +623,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/guardrail-findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show Findings
+         * @description How often each policy found something, and how often that was wrong.
+         */
+        get: operations["show_findings_api_teams__team_id__guardrail_findings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/past-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Past Requests
+         * @description The texts of the newest 500, to try checks on them. It stands in the audit log.
+         */
+        get: operations["read_past_requests_api_teams__team_id__past_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/requests/{request_id}/false-alarms/{policy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark */
+        put: operations["mark_api_teams__team_id__requests__request_id__false_alarms__policy_id__put"];
+        post?: never;
+        /** Unmark */
+        delete: operations["unmark_api_teams__team_id__requests__request_id__false_alarms__policy_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/models": {
         parameters: {
             query?: never;
@@ -1004,6 +1062,26 @@ export interface paths {
         };
         /** List Requests Of All */
         get: operations["list_requests_of_all_api_platform_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/guardrail-findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show Findings Of All
+         * @description For each team, so that somebody sees where a rule of the company is in the way.
+         */
+        get: operations["show_findings_of_all_api_platform_guardrail_findings_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1790,6 +1868,51 @@ export interface components {
             /** Request Id */
             request_id: string | null;
         };
+        /** FalseAlarms */
+        FalseAlarms: {
+            /**
+             * Team Id
+             * Format: uuid
+             */
+            team_id: string;
+            /**
+             * Policy Id
+             * Format: uuid
+             */
+            policy_id: string;
+            /** Marked */
+            marked: number;
+        };
+        /**
+         * Finding
+         * @description In how many requests one policy found one kind of thing at one place.
+         */
+        Finding: {
+            /**
+             * Team Id
+             * Format: uuid
+             */
+            team_id: string;
+            /** Team */
+            team: string | null;
+            /** Policy Id */
+            policy_id: string | null;
+            /** Kind */
+            kind: string;
+            /** Place */
+            place: string;
+            /** Action */
+            action: string;
+            /** Requests */
+            requests: number;
+        };
+        /** Findings */
+        Findings: {
+            /** Found */
+            found: components["schemas"]["Finding"][];
+            /** False Alarms */
+            false_alarms: components["schemas"]["FalseAlarms"][];
+        };
         /** Frame */
         Frame: {
             team: components["schemas"]["Team"];
@@ -1864,7 +1987,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "personal_data" | "secrets" | "words" | "topics" | "hidden_instructions" | "sql" | "code" | "links" | "length" | "labels";
+            kind: "personal_data" | "secrets" | "words" | "topics" | "hidden_instructions" | "sql" | "code" | "links" | "length" | "labels" | "harmful" | "web";
             /**
              * When Found
              * @default refuse
@@ -1892,6 +2015,8 @@ export interface components {
              * @default 0
              */
             longest: number;
+            /** Model Id */
+            model_id?: string | null;
         };
         /** GuardrailGroup */
         GuardrailGroup: {
@@ -2708,6 +2833,23 @@ export interface components {
             /** Has More */
             has_more: boolean;
         };
+        /** PastRequest */
+        PastRequest: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Texts */
+            texts: components["schemas"]["PastText"][];
+        };
+        /** PastText */
+        PastText: {
+            /** Role */
+            role: string;
+            /** Text */
+            text: string;
+        };
         /**
          * Permission
          * @enum {string}
@@ -3405,6 +3547,11 @@ export interface components {
             overhead_ms: number;
             /** Attempts */
             attempts: components["schemas"]["Attempt"][];
+            /**
+             * False Alarms
+             * @default []
+             */
+            false_alarms: string[];
         };
         /**
          * TraceLine
@@ -3552,6 +3699,9 @@ export type Created = components['schemas']['Created'];
 export type Decision = components['schemas']['Decision'];
 export type DefaultRoute = components['schemas']['DefaultRoute'];
 export type Entry = components['schemas']['Entry'];
+export type FalseAlarms = components['schemas']['FalseAlarms'];
+export type Finding = components['schemas']['Finding'];
+export type Findings = components['schemas']['Findings'];
 export type Frame = components['schemas']['Frame'];
 export type Grant = components['schemas']['Grant'];
 export type GroupForm = components['schemas']['GroupForm'];
@@ -3596,6 +3746,8 @@ export type OtherTeam = components['schemas']['OtherTeam'];
 export type Overview = components['schemas']['Overview'];
 export type OwnPassword = components['schemas']['OwnPassword'];
 export type Page = components['schemas']['Page'];
+export type PastRequest = components['schemas']['PastRequest'];
+export type PastText = components['schemas']['PastText'];
 export type Permission = components['schemas']['Permission'];
 export type PermissionMeaning = components['schemas']['PermissionMeaning'];
 export type Place = components['schemas']['Place'];
@@ -5149,6 +5301,132 @@ export interface operations {
             };
         };
     };
+    show_findings_api_teams__team_id__guardrail_findings_get: {
+        parameters: {
+            query?: {
+                span?: "hour" | "day" | "week" | "month";
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Findings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_past_requests_api_teams__team_id__past_requests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PastRequest"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_api_teams__team_id__requests__request_id__false_alarms__policy_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+                policy_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unmark_api_teams__team_id__requests__request_id__false_alarms__policy_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+                policy_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_models_api_teams__team_id__models_get: {
         parameters: {
             query?: never;
@@ -5883,6 +6161,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TracePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_findings_of_all_api_platform_guardrail_findings_get: {
+        parameters: {
+            query?: {
+                span?: "hour" | "day" | "week" | "month";
+                are_test_teams?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Findings"];
                 };
             };
             /** @description Validation Error */

@@ -26,6 +26,7 @@ Checks what goes to a provider and what comes back.
 | `check.go` | One check: what it finds, and what stands in its place. **Start here** |
 | `shapes.go` | How keys, attempts to change the instructions, database commands and program code look |
 | `watched_text.go` | At which places of a request and an answer the checks look |
+| `trial.go` | The same checks on texts from old traces |
 | `held_stream.go` | Holds the end of a streamed text back until somebody can decide about it |
 
 ## Topics and formats

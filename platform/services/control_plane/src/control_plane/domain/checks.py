@@ -5,6 +5,7 @@ The gateway does the checking, in internal/guardrails/check.go. Here we make sur
 
 import re
 from typing import Annotated, Any, Literal, Self
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
@@ -21,6 +22,8 @@ CheckKind = Literal[
     "links",
     "length",
     "labels",
+    "harmful",  # a moderation model decides
+    "web",  # a web service of the company decides
 ]
 Action = Literal["refuse", "hide", "note"]
 Place = Literal["question", "answer", "before_tool", "after_tool", "passage"]
@@ -33,7 +36,9 @@ Pattern = Annotated[str, StringConstraints(min_length=1, max_length=300)]
 # The others are about a text as a whole, and no part of it could be taken out.
 CAN_HIDE = {"personal_data", "secrets", "words", "links"}
 NEEDS_VALUES = {"topics", "labels"}
-HAS_VALUES = NEEDS_VALUES | {"personal_data", "words", "links"}
+HAS_VALUES = NEEDS_VALUES | {"personal_data", "words", "links", "harmful"}
+# Which kind of model does the check. Both are in the list of models, with their approval, their price and their key.
+ASKS = {"harmful": "moderation", "web": "service"}
 PERSONAL_DATA = {"phone", "email", "aadhaar", "pan"}
 WEBSITE = re.compile(r"([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}")
 
@@ -54,6 +59,7 @@ class GuardrailCheck(BaseModel):
     values: Annotated[list[Value], Field(max_length=200)] = []  # topics, words, allowed websites, labels, or kinds
     patterns: Annotated[list[Pattern], Field(max_length=20)] = []  # only for words
     longest: Annotated[int, Field(ge=0, le=10_000_000)] = 0  # letters, only for the length
+    model_id: UUID | None = None  # whom to ask, for "harmful" and "web"
 
     @field_validator("patterns")
     @classmethod
@@ -76,6 +82,8 @@ class GuardrailCheck(BaseModel):
             raise ValueError("Write at least one word or one pattern.")
         if (self.kind == "length") != (self.longest > 0):
             raise ValueError("Say how many letters are allowed if the check is about the length, and only then.")
+        if (self.kind in ASKS) != (self.model_id is not None):
+            raise ValueError("Choose who does the check if a model or a web service does it, and only then.")
         if self.kind == "personal_data" and not set(self.values) <= PERSONAL_DATA:
             raise ValueError(f"The kinds of personal data are {', '.join(sorted(PERSONAL_DATA))}.")
         if self.kind == "links" and not all(WEBSITE.fullmatch(website.lower()) for website in self.values):

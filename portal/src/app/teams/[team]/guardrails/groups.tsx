@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { removeGroup, saveGroup } from "@/app/teams/[team]/guardrails/actions";
-import { CheckFields } from "@/app/teams/[team]/guardrails/check-fields";
+import { type Askable, CheckFields } from "@/app/teams/[team]/guardrails/check-fields";
 import { Badge } from "@/components/badge";
 import { Card } from "@/components/card";
 import { FormDialog } from "@/components/dialog";
@@ -11,17 +11,17 @@ import { Cell, Row, Table } from "@/components/table";
 import type { GuardrailGroup } from "@/control-plane/schema";
 import { describeCheck, describeKinds } from "@/words/checks";
 
-type Parts = { team: string; groups: GuardrailGroup[]; mayEdit: boolean };
+type Parts = { team: string; groups: GuardrailGroup[]; askable: Askable[]; mayEdit: boolean };
 
 /** What can be checked. A group does nothing until a policy uses it. */
-export function Groups({ team, groups, mayEdit }: Parts) {
+export function Groups({ team, groups, askable, mayEdit }: Parts) {
   const columns = ["Name", "Checks", "Policies", ...(mayEdit ? [{ name: "Actions", isHidden: true }] : [])];
   return (
     <Card
       title="Guardrail groups"
       about="Checks that belong together. A group does nothing by itself: a policy says when it runs."
       isFlush
-      actions={mayEdit && <GroupDialog team={team} />}
+      actions={mayEdit && <GroupDialog team={team} askable={askable} />}
     >
       {groups.length === 0 ? (
         <NothingHere title="No group yet">Make one for keys and passwords first. It is the most useful.</NothingHere>
@@ -47,7 +47,7 @@ export function Groups({ team, groups, mayEdit }: Parts) {
                 <Cell>
                   {!group.owner && (
                     <div className="flex justify-end gap-1">
-                      <GroupDialog team={team} group={group} />
+                      <GroupDialog team={team} askable={askable} group={group} />
                       <FormDialog
                         open="Remove"
                         of={group.name}
@@ -71,7 +71,7 @@ export function Groups({ team, groups, mayEdit }: Parts) {
   );
 }
 
-function GroupDialog({ team, group }: { team: string; group?: GuardrailGroup }) {
+function GroupDialog({ team, askable, group }: { team: string; askable: Askable[]; group?: GuardrailGroup }) {
   return (
     <FormDialog
       open={group ? "Change" : "New group"}
@@ -94,7 +94,7 @@ function GroupDialog({ team, group }: { team: string; group?: GuardrailGroup }) 
         required
       />
       <Field label="What it is for" name="description" defaultValue={group?.description} maxLength={500} />
-      <CheckFields checks={group?.checks ?? []} />
+      <CheckFields checks={group?.checks ?? []} askable={askable} />
     </FormDialog>
   );
 }

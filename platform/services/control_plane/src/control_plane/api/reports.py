@@ -13,7 +13,8 @@ from control_plane.domain.problems import Invalid
 from control_plane.domain.reports import Overview, Span, choose_window
 from control_plane.repositories.reports import read_names
 from control_plane.repositories.traces import Only, Place, Search, Trace, TraceText
-from control_plane.services import reports
+from control_plane.services import findings, reports
+from control_plane.services.findings import Findings
 from control_plane.services.reports import TracePage
 from control_plane.services.visit import Visit
 
@@ -84,5 +85,13 @@ def create_router(rules: TeamRules, access: PersonAccess) -> APIRouter:
     ) -> TracePage:
         names = await read_names(visit.connection, are_test_teams=are_test_teams)
         return await reports.find_requests(visit, search, names)
+
+    @router.get("/platform/guardrail-findings")
+    async def show_findings_of_all(
+        visit: Annotated[Visit, may_see_usage_of_all], span: Span = "week", are_test_teams: bool = False
+    ) -> Findings:
+        """For each team, so that somebody sees where a rule of the company is in the way."""
+        names = await read_names(visit.connection, are_test_teams=are_test_teams)
+        return await findings.show_findings(visit, span, names)
 
     return router

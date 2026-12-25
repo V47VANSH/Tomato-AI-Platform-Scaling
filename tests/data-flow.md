@@ -224,6 +224,9 @@ Tests are in `gateway/internal/guardrails/`.
 | A word that the policy refuses, in a stream that has begun | The last event, the code in the trace | `api/trace_test.go`: `AStreamThatAPolicyStops` |
 | By a team, by the Platform team for all and for chosen teams; by a team for others | The settings of the gateways, or a refusal | `test_guardrails.py`, `test_snapshot.py` |
 | Patterns that Go cannot read, and lists that do not belong to a check | Refused in the form | `test_checks.py`, `words/checks.test.ts` |
+| A moderation model and a web service that find "attack" bad; one that is too slow, talks nonsense, is gone, or may not get such data | Question and streamed answer; refused or let through, as the check says | `pipeline/outside_checks_test.go` |
+| Texts from old traces, by a user, an instruction, a model and a tool | What a group would have done | `api/try_checks_test.go`, `words/trial.test.ts`, browser: `guardrails.spec.ts` |
+| Findings of two teams, one trace sent twice, a mark for a false alarm by the wrong team | The page of the team, the page of the Platform team | `test_findings.py` |
 | An invented key, and a pattern for "mock provider" | Question, whole and streamed answer, the page of the trace; a team under a rule of the company | browser: `guardrails.spec.ts` |
 
 ## A JSON schema of a caller

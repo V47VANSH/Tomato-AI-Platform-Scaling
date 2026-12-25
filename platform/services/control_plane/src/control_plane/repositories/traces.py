@@ -74,6 +74,7 @@ class Trace(TraceLine):
     labels: dict[str, str] | None  # what the caller said about it
     overhead_ms: float  # our own part of the time
     attempts: list[Attempt]
+    false_alarms: list[UUID] = []  # the policies that were wrong here, as somebody has marked them
 
 
 class TraceText(BaseModel):

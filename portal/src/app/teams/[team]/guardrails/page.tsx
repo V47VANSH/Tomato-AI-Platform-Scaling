@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 
 import { setGuardrails } from "@/app/teams/[team]/guardrails/actions";
+import { WhatTheyFound } from "@/app/teams/[team]/guardrails/findings";
 import { Groups } from "@/app/teams/[team]/guardrails/groups";
 import { CompanyPolicies, Policies } from "@/app/teams/[team]/guardrails/policies";
+import { TryGroup } from "@/app/teams/[team]/guardrails/try-group";
 import type { TeamPage } from "@/app/teams/[team]/layout";
 import { Card } from "@/components/card";
 import { CheckBox, TextArea } from "@/components/field";
@@ -11,6 +13,7 @@ import { SavedForm } from "@/components/saved-form";
 import { look } from "@/control-plane/answers";
 import { controlPlane } from "@/control-plane/client";
 import { readFrame, readPlatformRights, Rights } from "@/control-plane/frame";
+import type { Findings } from "@/control-plane/schema";
 
 export const metadata: Metadata = { title: "Guardrails" };
 
@@ -27,17 +30,22 @@ export default async function GuardrailsPage({ params }: TeamPage) {
   const { team: id } = await params;
   const path = { params: { path: { team_id: id } } };
   const api = await controlPlane();
-  const [{ team, permissions }, platform, guardrails, groups, policies, members] = await Promise.all([
+  const [{ team, permissions }, platform, guardrails, groups, policies, members, models] = await Promise.all([
     readFrame(id),
     readPlatformRights(),
     look(api.GET("/api/teams/{team_id}/guardrails", path)),
     look(api.GET("/api/teams/{team_id}/guardrail-groups", path)),
     look(api.GET("/api/teams/{team_id}/policies", path)),
     look(api.GET("/api/teams/{team_id}/members", path)),
+    look(api.GET("/api/teams/{team_id}/models", path)),
   ]);
-  const mayEdit = new Rights(permissions).has("guardrails.edit");
+  const rights = new Rights(permissions);
+  const mayEdit = rights.has("guardrails.edit");
   const mayRuleAll = team.is_platform && platform.has("platform.guardrails.manage");
   const allTeams = mayRuleAll ? await look(api.GET("/api/platform/teams")) : undefined;
+  const ofAll = team.is_platform && platform.has("platform.usage.read");
+  const findings = !ofAll && !rights.has("usage.read") ? null : await readFindings(id, ofAll);
+  const own = groups.filter((group) => !group.owner);
   return (
     <>
       <PageHead
@@ -92,7 +100,31 @@ export default async function GuardrailsPage({ params }: TeamPage) {
         allTeams={allTeams?.map((one) => ({ id: one.id, name: one.name }))}
         mayEdit={mayEdit}
       />
-      <Groups team={id} groups={groups} mayEdit={mayEdit} />
+      <Groups
+        team={id}
+        groups={groups}
+        askable={models.filter((one) => one.has_team && one.is_approved)}
+        mayEdit={mayEdit}
+      />
+      {mayEdit && rights.has("messages.read") && own.length > 0 && (
+        <TryGroup team={id} groups={own.map((group) => ({ id: group.id, name: group.name }))} />
+      )}
+      {findings && (
+        <WhatTheyFound
+          findings={findings}
+          policies={Object.fromEntries([...policies.own, ...policies.companys].map((one) => [one.id, one.name]))}
+          hasTeams={ofAll}
+        />
+      )}
     </>
   );
+}
+
+/** Null: the traces cannot be read at the moment. Everything else on the page works without them. */
+async function readFindings(team_id: string, ofAll: boolean): Promise<Findings | null> {
+  const api = await controlPlane();
+  const answer = ofAll
+    ? await api.GET("/api/platform/guardrail-findings")
+    : await api.GET("/api/teams/{team_id}/guardrail-findings", { params: { path: { team_id } } });
+  return answer.data ?? null;
 }

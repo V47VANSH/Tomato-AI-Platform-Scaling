@@ -1,10 +1,11 @@
 """Groups of checks, and the policies that say when they run."""
 
+from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
 
-from control_plane.domain.checks import to_store
+from control_plane.domain.checks import ASKS, GuardrailCheck, to_store
 from control_plane.domain.permissions import Permission
 from control_plane.domain.problems import Conflict, Invalid, NotFound
 from control_plane.repositories import guardrails as rows
@@ -14,6 +15,7 @@ from control_plane.services.visit import Visit
 
 async def create_group(visit: Visit, wish: NewGroup) -> UUID:
     await check_group_name(visit, wish.name)
+    await check_who_is_asked(visit, wish.checks)
     group_id = await rows.add_group(visit.connection, visit.team_id, wish)
     await visit.record("guardrail.group_created", "guardrail_groups", group_id, after=describe_group(wish))
     return group_id
@@ -22,6 +24,7 @@ async def create_group(visit: Visit, wish: NewGroup) -> UUID:
 async def change_group(visit: Visit, group_id: UUID, wish: NewGroup) -> None:
     old = await find_own_group(visit, group_id)
     await check_group_name(visit, wish.name, except_for=group_id)
+    await check_who_is_asked(visit, wish.checks, old.checks or [])
     await rows.change_group(visit.connection, visit.team_id, group_id, wish)
     before = describe_group(NewGroup(old.name, old.description, old.checks or []))
     await visit.record(
@@ -50,6 +53,21 @@ async def check_group_name(visit: Visit, name: str, except_for: UUID | None = No
     for group in await rows.list_groups(visit.connection, visit.team_id):
         if group.owner is None and group.name == name and group.id != except_for:
             raise Conflict(f'There is a group with the name "{name}" already.')
+
+
+async def check_who_is_asked(visit: Visit, checks: list[GuardrailCheck], old: Sequence[GuardrailCheck] = ()) -> None:
+    """The texts of the team go there. So it must be a model or service that was approved, and that the team may use."""
+    known = {check.model_id for check in old}  # one that was taken back since may stay
+    new = [check for check in checks if check.model_id and check.model_id not in known]
+    if not new:
+        return
+    can_check = await rows.read_who_can_check(visit.connection, visit.team_id)
+    for check in new:
+        if check.model_id is None or can_check.get(check.model_id) != ASKS[check.kind]:
+            raise Invalid(
+                "A check can ask a moderation model, or a web service that takes a text with POST or PUT. "
+                "It must be approved, and your team must be allowed to use it."
+            )
 
 
 async def create_policy(visit: Visit, wish: NewPolicy) -> UUID:

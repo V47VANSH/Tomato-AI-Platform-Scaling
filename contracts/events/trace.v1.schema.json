@@ -294,7 +294,9 @@
               "code",
               "links",
               "length",
-              "labels"
+              "labels",
+              "harmful",
+              "web"
             ]
           },
           "count": {

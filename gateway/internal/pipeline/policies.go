@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"tomato-ai-platform/gateway/internal/chat"
@@ -35,6 +36,7 @@ type guard struct {
 	isService bool // it is for a web service, and not for a model
 	findings  []PolicyFinding
 	removal   guardrails.Removal // what has to go out of the text
+	waited    time.Duration      // for checks that ask somebody else
 }
 
 // newGuard returns the policies that are meant for this request. Conditions about models are looked at with all models that
@@ -115,6 +117,9 @@ func (guard *guard) hasWork(places ...guardrails.Place) bool {
 
 // checkTexts lets one check look at the texts of one place.
 func (guard *guard) checkTexts(policy *config.Policy, check config.PolicyCheck, place guardrails.Place, texts []string) *chat.Error {
+	if check.AsksOutside() {
+		return nil // outside_checks.go does that, when these here are done
+	}
 	if check.IsBroken {
 		return guard.checkHasFailed(policy, check, place)
 	}
@@ -317,4 +322,6 @@ var reasons = map[guardrails.CheckKind]string{
 	guardrails.Code:               "it has program code",
 	guardrails.Links:              "it has a link to a website that is not allowed",
 	guardrails.Length:             "it is too long",
+	guardrails.Harmful:            "a moderation model found it harmful",
+	guardrails.Web:                "a check of the company refused it",
 }

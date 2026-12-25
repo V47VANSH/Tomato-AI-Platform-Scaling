@@ -294,12 +294,13 @@
       "required": ["kind", "when_found", "if_it_fails", "values", "patterns", "longest"],
       "additionalProperties": false,
       "properties": {
-        "kind": { "enum": ["personal_data", "secrets", "words", "topics", "hidden_instructions", "sql", "code", "links", "length", "labels"] },
+        "kind": { "enum": ["personal_data", "secrets", "words", "topics", "hidden_instructions", "sql", "code", "links", "length", "labels", "harmful", "web"] },
         "when_found": { "enum": ["refuse", "hide", "note"], "description": "hide puts a sign in its place" },
         "if_it_fails": { "enum": ["refuse", "pass"], "description": "What happens to a request that could not be checked" },
-        "values": { "type": "array", "items": { "type": "string" }, "description": "Topics, words, allowed websites, labels that must be there, or kinds of personal data" },
+        "values": { "type": "array", "items": { "type": "string" }, "description": "Topics, words, allowed websites, labels that must be there, kinds of personal data, or categories of a moderation model" },
         "patterns": { "type": "array", "items": { "type": "string" }, "description": "Regular expressions, only for words" },
-        "longest": { "type": "integer", "minimum": 0, "description": "Letters, only for the length" }
+        "longest": { "type": "integer", "minimum": 0, "description": "Letters, only for the length" },
+        "model_id": { "type": ["string", "null"], "format": "uuid", "description": "Whom to ask, for harmful (a moderation model) and web (a web service)" }
       }
     },
     "conditions": {

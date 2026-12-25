@@ -350,6 +350,11 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Patterns may not look ahead or behind | Go cannot do it, and for that every text is searched in a time that grows only with its length | `domain/checks.py` |
 | A check that cannot hide a part refuses, if it was told to hide | "Hide" asks for protection. Letting the text pass would be the opposite | `config/policies.go` |
 | A refused stream counts as a success of the provider, and is charged | The provider worked. If refusals counted as failures, one policy could switch a healthy model off | `pipeline/policies.go` |
+| The checks to try come with the request, and not the name of a group | Somebody can try a group before any policy uses it, and the gateway keeps nothing | `api/try_checks.go` |
+| Who takes past texts to try checks stands in the audit log, once for all of them | Taking 500 texts is reading 500 texts | `services/findings.py` |
+| Findings are added up by hour when a trace is saved | Counting them in the traces of a month would take seconds each time somebody opens the page | `telemetry/sql_0004` |
+| A false alarm can only be marked where the policy did find something, and by who may read the text | Otherwise the numbers would say nothing, and nobody can judge a text that they have not read | `services/findings.py` |
+| The time of such a check counts as waiting for others | Our own added time would otherwise look 300 ms longer, and nobody would find the reason | `pipeline/outside_checks.go` |
 
 ## When Redis is away
 

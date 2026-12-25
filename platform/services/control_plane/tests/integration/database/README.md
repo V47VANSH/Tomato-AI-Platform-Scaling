@@ -35,6 +35,7 @@ not touched.
 | `test_console_passes.py` | Only who may use models here gets a pass for the playground |
 | `test_policies.py` | Budgets and guardrails reach the gateway as they were set |
 | `test_guardrails.py` | Groups and policies: who may make them, for whom they count, and what other teams see of them |
+| `test_findings.py` | What the guardrails found is counted once, false alarms can be marked, and a check asks only who was approved |
 | `test_console_routes.py` | A route that would not work is refused, and routes of others cannot be used |
 | `test_platform_teams.py` | The Platform team runs teams, caps, shared roles and routes, and models |
 | `test_change_requests.py`, `test_provider_accounts.py` | A bigger cap and a provider account need a second person, whoever the first one is, and what was approved stays |

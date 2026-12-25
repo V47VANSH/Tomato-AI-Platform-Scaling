@@ -99,7 +99,10 @@ def test_a_custom_role_opens_only_what_it_names(console: ConsoleForTests, team_a
     guardrails = {
         (line.method, line.path) for line in TABLE if line.path.split("/")[4:5] and line.path.split("/")[4] in pages
     }
-    usage = [f"/api/teams/{{team_id}}/{page}" for page in ("overview", "requests", "requests/{request_id}")]
+    usage = [
+        f"/api/teams/{{team_id}}/{page}"
+        for page in ("overview", "guardrail-findings", "requests", "requests/{request_id}")
+    ]
     for_everybody = {
         (line.method, line.path) for line in TABLE if line.in_team == set(ROLES) and line.path not in usage
     }

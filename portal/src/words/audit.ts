@@ -41,6 +41,7 @@ const ACTIONS: Record<string, string> = {
   "member.removed": "removed from the team",
   "member.role_changed": "role of a person changed",
   "message.read": "messages of a request read",
+  "message.read_many": "messages of many requests read, to try checks",
   "provider.approval_taken_back": "approval of a provider account taken back",
   "provider.changed": "provider account changed",
   "provider.credential_replaced": "key of a provider account replaced",

@@ -33,7 +33,7 @@ func (service *WebService) Stream(context.Context, chat.Request) (Stream, error)
 
 // Work sends the call once. An answer that refuses the call is an answer too: the caller knows the service and can read it.
 func (service *WebService) Work(ctx context.Context, request chat.Request) (chat.Completion, error) {
-	ctx, stop := context.WithTimeoutCause(ctx, longestCall, errTooLong)
+	ctx, stop := context.WithTimeoutCause(ctx, longestCall, ErrTooLong)
 	defer stop()
 	call, err := service.prepare(ctx, request)
 	if err != nil {

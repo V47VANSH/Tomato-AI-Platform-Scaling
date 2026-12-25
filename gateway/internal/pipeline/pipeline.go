@@ -168,7 +168,13 @@ func (pipeline *Pipeline) answer(ctx context.Context, question Question, answer 
 	if problem := pipeline.applyPolicies(&question, &request, choices, answer); problem != nil {
 		return problem
 	}
+	if answer.guard.asksOutside() {
+		question.Request.Stream = false
+	}
 	if problem := pipeline.openBill(ctx, question, choices[0], answer); problem != nil {
+		return problem
+	}
+	if problem := pipeline.checkQuestionOutside(ctx, question, answer.guard); problem != nil {
 		return problem
 	}
 	if problem := pipeline.askModels(ctx, question, choices, answer); problem != nil {
@@ -187,6 +193,9 @@ func (pipeline *Pipeline) answer(ctx context.Context, question Question, answer 
 	}
 	whole, problem := answer.guard.guardAnswer(*answer.Whole, answer.Model.Name)
 	if problem != nil {
+		return problem
+	}
+	if problem := pipeline.checkAnswerOutside(ctx, question, answer.guard, whole); problem != nil {
 		return problem
 	}
 	if question.Request.Task != chat.Embedding { // which has thousands of numbers and no text
@@ -312,6 +321,9 @@ func (question Question) wantsToFail(model *config.Model) bool {
 // WaitedForProviders is the part of the time that is not ours.
 func (answer Answer) WaitedForProviders() time.Duration {
 	var together time.Duration
+	if answer.guard != nil {
+		together = answer.guard.waited
+	}
 	for _, attempt := range answer.Attempts {
 		together += attempt.Took
 	}

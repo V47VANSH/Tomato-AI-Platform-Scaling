@@ -16,6 +16,7 @@ ask the models:  for each, in order:  may it be asked?  ->  ask it  ->  learn fr
 | `pipeline.go` | `Ask`: the steps above. **Start here** |
 | `inspect.go` | What must not leave: blocked topics, and personal data |
 | `policies.go` | Runs the checks of the policies on question, answer and tools ([decision](../../../docs/decisions/0050-guardrail-groups-and-policies-v1.md)) |
+| `outside_checks.go` | The checks that a moderation model or a web service does ([decision](../../../docs/decisions/0051-checks-that-ask-somebody-v1.md)) |
 | `choose.go` | What the name in a request means, and which models follow from it |
 | `rules.go` | What a route says about one of its models: settings, headers, tries ([decision](../../../docs/decisions/0046-rules-of-routes-v1.md)) |
 | `explain.go` | Says which models a request would go to and why, without asking one ([decision](../../../docs/decisions/0048-explain-v1.md)) |
