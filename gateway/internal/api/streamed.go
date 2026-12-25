@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"io"
 	"net/http"
@@ -60,6 +61,11 @@ func (exchange *exchange) sendEventJSON(value any) (isDelivered bool) {
 		return false
 	}
 	return exchange.sendEvent(text)
+}
+
+// sendNamedEvent sends an event with its kind on a line of its own, as the newer formats want it.
+func (exchange *exchange) sendNamedEvent(kind string, data jsontext.Value) (isDelivered bool) {
+	return exchange.write([]byte("event: " + kind + "\ndata: " + string(data) + "\n\n"))
 }
 
 func (exchange *exchange) sendEvent(data []byte) (isDelivered bool) {

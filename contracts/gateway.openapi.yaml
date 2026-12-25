@@ -67,6 +67,37 @@ paths:
           description: '`all_providers_failed`, or `service_unavailable` when limits or a key cannot be checked, or the gateway is full. A key we could not check is never reported as invalid'
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
 
+  /v1/responses:
+    post:
+      operationId: createResponse
+      summary: The same in OpenAI's newer Responses format, for programs such as Codex
+      description: >
+        Any model or route can be named. Nothing is stored: send the whole conversation in `input`. `previous_response_id`,
+        `conversation`, `prompt` and `background` are refused. Tools that run at OpenAI are left out, and `tools` in the answer
+        lists those that the model had.
+      parameters:
+        - $ref: '#/components/parameters/Chaos'
+        - $ref: '#/components/parameters/Session'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResponseRequest' }
+      responses:
+        '200':
+          description: >
+            A response. With `stream: true` the body is server-sent events with names, from `response.created` to
+            `response.completed`, `response.incomplete` or `response.failed`. The `X-Tomato-` headers are those of
+            `/v1/chat/completions`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Response' }
+            text/event-stream:
+              schema: { type: string }
+        default:
+          description: The same status codes and errors as `/v1/chat/completions`
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
   /v1/messages:
     post:
       operationId: createMessage
@@ -269,6 +300,36 @@ components:
                 label: { type: string, default: production }
                 version: { type: integer, description: Overrides `label` }
                 variables: { type: object, additionalProperties: { type: string } }
+    ResponseRequest:
+      type: object
+      description: OpenAI's Responses format. Fields that are not listed are ignored.
+      required: [model, input]
+      additionalProperties: true
+      properties:
+        model: { type: string }
+        input: { description: 'A text, or a list of items: messages, calls of tools and their results' }
+        instructions: { type: string }
+        stream: { type: boolean, default: false }
+        tools: { type: array, items: { type: object }, description: Of the types `function` and `custom` }
+        tool_choice: { description: '`auto`, `none`, `required` or one tool' }
+        parallel_tool_calls: { type: boolean, default: true }
+        max_output_tokens: { type: integer, minimum: 1 }
+        temperature: { type: number, minimum: 0, maximum: 2 }
+        top_p: { type: number }
+        reasoning: { type: object, properties: { effort: { type: string } } }
+        text: { type: object, properties: { format: { type: object } } }
+    Response:
+      type: object
+      required: [id, object, created_at, status, model, output, usage]
+      additionalProperties: true
+      properties:
+        id: { type: string }
+        object: { const: response }
+        created_at: { type: integer }
+        status: { enum: [completed, incomplete, failed, in_progress] }
+        model: { type: string }
+        output: { type: array, items: { type: object } }
+        usage: { type: [object, 'null'] }
     MessageRequest:
       type: object
       description: Anthropic's format. `max_tokens` is needed for an answer, and not for a count.

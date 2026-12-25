@@ -5,6 +5,7 @@ The official OpenAI Python SDK, unchanged, against any service that speaks its f
 | File | Job |
 |---|---|
 | `test_chat_completions.py` | OpenAI's format: plain and streamed answers, plain and streamed tool calls, and the answer after a tool's result |
+| `test_responses.py` | OpenAI's newer format, with the SDK's strict check of types |
 | `test_gateway.py` | What the brief asks beyond that: unknown models, failing providers, clear errors |
 | `test_limits_and_guardrails.py` | Requests per minute, budgets, blocked topics, personal data and JSON schemas, each with a team of its own |
 | `conftest.py` | The address, key and model names. pytest reads it by itself |

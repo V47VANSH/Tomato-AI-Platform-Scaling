@@ -53,22 +53,19 @@ func (exchange *exchange) sendMessageStream(answer pipeline.Answer) {
 			return
 		}
 		if err != nil {
-			exchange.sendNamedEvent(anthropic.ErrorEvent(exchange.noteBreak(err), exchange.id))
+			event := anthropic.ErrorEvent(exchange.noteBreak(err), exchange.id)
+			exchange.sendNamedEvent(event.Type, event.Data)
 			return
 		}
 		if piece.Usage != nil {
 			exchange.noteUsage(*piece.Usage)
 		}
 		for _, event := range writer.Write(piece) {
-			if !exchange.sendNamedEvent(event) {
+			if !exchange.sendNamedEvent(event.Type, event.Data) {
 				return
 			}
 		}
 	}
-}
-
-func (exchange *exchange) sendNamedEvent(event anthropic.Event) (isDelivered bool) {
-	return exchange.write([]byte("event: " + event.Type + "\ndata: " + string(event.Data) + "\n\n"))
 }
 
 func anthropicCount(exchange *exchange, body []byte) (chat.Request, *chat.Error) {
