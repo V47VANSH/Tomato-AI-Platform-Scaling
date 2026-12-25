@@ -32,6 +32,15 @@ supports_json_schema = true
 context_window = 131072
 price = { input_usd = 0.10, output_usd = 0.20, source = "invented" }
 
+# Plays the support agent, with its tools for orders and refunds.
+[[providers.models]]
+name = "mock-a-support"
+upstream_name = "mock-support"
+supports_tools = true
+supports_json_schema = true
+context_window = 131072
+price = { input_usd = 0.10, output_usd = 0.20, source = "invented" }
+
 [[providers.models]]
 name = "mock-a-error-429"
 upstream_name = "mock-error-429"

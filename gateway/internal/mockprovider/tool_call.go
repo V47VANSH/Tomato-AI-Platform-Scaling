@@ -24,13 +24,12 @@ func (provider *mockProvider) answerWithTool(response http.ResponseWriter, reque
 			"mock-tool-call needs at least one tool in the request")
 		return
 	}
-	provider.sendAnswer(response, request, chat, answerWithToolCall(chat, receivedAt))
+	provider.sendAnswer(response, request, chat, answerWithToolCall(chat, chat.Tools[0].Function.Name, toolArgumentPieces, receivedAt))
 }
 
-// answerWithToolCall prepares an answer that calls the first tool the request offers.
-func answerWithToolCall(chat chatRequest, receivedAt time.Time) answer {
+// answerWithToolCall prepares an answer that calls one tool. The pieces, joined together, are its arguments.
+func answerWithToolCall(chat chatRequest, toolName string, argumentPieces []string, receivedAt time.Time) answer {
 	callID := "call_mock_" + rand.Text()
-	toolName := chat.Tools[0].Function.Name
 
 	// The first piece names the tool. The pieces after it only add to the arguments.
 	pieces := []messagePiece{{
@@ -40,7 +39,7 @@ func answerWithToolCall(chat chatRequest, receivedAt time.Time) answer {
 		},
 	}}
 	allArguments := ""
-	for _, argumentPiece := range toolArgumentPieces {
+	for _, argumentPiece := range argumentPieces {
 		allArguments += argumentPiece
 		pieces = append(pieces, messagePiece{
 			ToolCalls: []toolCallPiece{{Index: 0, Function: functionPiece{Arguments: argumentPiece}}},

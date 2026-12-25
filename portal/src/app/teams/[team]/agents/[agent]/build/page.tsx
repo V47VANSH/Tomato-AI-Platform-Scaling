@@ -73,7 +73,7 @@ export default async function BuildPage({ params, searchParams }: AgentAddress &
           title="What it can use"
           about="Only what is ticked. For a person it does no more than this person may do too, and what needs an approval waits for it."
         >
-          <Usable choices={inside.choices} before={before} />
+          <Usable choices={inside.choices} before={before} mayServe={inside.may_serve_customers} />
         </Card>
         <Card title="When it has to stop" about="So a mistake stays cheap. The limits of your team count too.">
           <div className="grid gap-4 sm:grid-cols-3">
@@ -138,7 +138,9 @@ function ModelChoice({ names, chosen }: { names: string[]; chosen?: string }) {
   );
 }
 
-function Usable({ choices, before }: { choices: AgentThing[]; before?: AgentVersion }) {
+type UsableParts = { choices: AgentThing[]; before?: AgentVersion; mayServe: boolean };
+
+function Usable({ choices, before, mayServe }: UsableParts) {
   return (
     <div className="grid gap-6">
       {USABLE.map(({ kind, title }) => {
@@ -167,6 +169,14 @@ function Usable({ choices, before }: { choices: AgentThing[]; before?: AgentVers
         defaultChecked={before?.remembers}
         hint="For the next conversation with the same person. Without personal data, and each person can see and remove them."
       />
+      {mayServe && (
+        <CheckBox
+          label="It serves customers of Tomato"
+          name="serves_customers"
+          defaultChecked={before?.serves_customers}
+          hint="In the support chat it can read the orders of the customer it talks to, and ask for refunds. Our rules decide about each one, and large ones wait for a person."
+        />
+      )}
     </div>
   );
 }

@@ -167,6 +167,8 @@ Access lists let everybody of the team in, because somebody can manage one singl
 | PUT | `/api/teams/{team_id}/tool-rules/{rule_id}` | | | x | x | | | | |
 | DELETE | `/api/teams/{team_id}/tool-rules/{rule_id}` | | | x | x | | | | |
 | PUT | `/api/teams/{team_id}/tool-calls/{call_id}` | | | x | x | | | | |
+| PUT | `/api/teams/{team_id}/refunds/{refund_id}` | | | x | x | | | | |
+| GET | `/api/teams/{team_id}/refunds` | | | x | x | | | | |
 | POST | `/api/teams/{team_id}/agents/{agent_id}/sessions` | x | x | x | x | | | | |
 | POST | `/api/teams/{team_id}/agents/{agent_id}/sessions/{session_id}/questions` | x | x | x | x | | | | |
 | POST | `/api/teams/{team_id}/agents/{agent_id}/sessions/{session_id}/runs/{run_id}/stop` | x | x | x | x | | | | |
@@ -245,6 +247,8 @@ Access lists let everybody of the team in, because somebody can manage one singl
 | PUT | `/api/platform/key-rules` | | | | | | | | x |
 | PUT | `/api/platform/teams/{team_id}/admins/{person_id}` | | | | | | | | x |
 | PUT | `/api/platform/teams/{team_id}/caps/{period}` | | | | | | | | x |
+| PUT | `/api/platform/teams/{team_id}/refund-rules` | | | | | | | | x |
+| DELETE | `/api/platform/teams/{team_id}/refund-rules` | | | | | | | | x |
 | POST | `/api/platform/roles` | | | | | | | | x |
 | PUT | `/api/platform/roles/{role_id}` | | | | | | | | x |
 | DELETE | `/api/platform/roles/{role_id}` | | | | | | | | x |

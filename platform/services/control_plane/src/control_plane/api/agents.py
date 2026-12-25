@@ -15,6 +15,7 @@ from control_plane.domain.permissions import Permission
 from control_plane.domain.problems import Unavailable
 from control_plane.repositories import agent_runs as run_rows
 from control_plane.repositories import agents as rows
+from control_plane.repositories import refunds
 from control_plane.repositories.agents import NewAgentVersion, ScheduleWish
 from control_plane.services import agents, applications
 from control_plane.services.access import look_as
@@ -51,6 +52,7 @@ class AgentVersionForm(BaseModel):
     model: ModelName  # or a route
     things: Annotated[list[UUID], Field(max_length=100)] = []
     remembers: bool = False
+    serves_customers: bool = False  # it reads the orders of the customer it talks to, and asks for refunds
     most_steps: Annotated[int, Field(ge=1, le=100)] = 20
     most_seconds: Annotated[int, Field(ge=5, le=3600)] = 300
     most_tokens: Annotated[int, Field(ge=1000, le=10_000_000)] = 200_000
@@ -62,6 +64,7 @@ class AgentVersionForm(BaseModel):
             model=self.model,
             things=list(dict.fromkeys(self.things)),
             remembers=self.remembers,
+            serves_customers=self.serves_customers,
             most_steps=self.most_steps,
             most_seconds=self.most_seconds,
             most_tokens=self.most_tokens,
@@ -76,6 +79,7 @@ class AgentInside(BaseModel):
     versions: list[rows.AgentVersion]  # the newest first
     schedules: list[rows.AgentSchedule]
     choices: list[rows.AgentThing]  # what it could use now
+    may_serve_customers: bool  # the Platform team allows this team to refund
 
 
 class LiveVersion(BaseModel):
@@ -144,6 +148,7 @@ def create_router(rules: TeamRules, runs: AgentRuns) -> APIRouter:
             versions=await rows.list_versions(visit.connection, visit.team_id, agent_id),
             schedules=await rows.list_schedules(visit.connection, visit.team_id, agent_id),
             choices=await rows.list_things(visit.connection, visit.team_id, agent_id, role_id),
+            may_serve_customers=await refunds.read_rules(visit.connection, visit.team_id) is not None,
         )
 
     @router.put(one, status_code=204)

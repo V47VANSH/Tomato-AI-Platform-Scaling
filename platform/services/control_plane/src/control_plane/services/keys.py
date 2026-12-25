@@ -34,9 +34,14 @@ class KeyWish:
     expires_at: datetime | None = None
 
 
-async def create_key(connection: AsyncConnection, actor: Actor, team_id: UUID, wish: KeyWish) -> tuple[UUID, NewKey]:
-    """Return its id and the key. The secret exists only here: show it to its owner once."""
-    key = make_key()
+async def create_key(
+    connection: AsyncConnection, actor: Actor, team_id: UUID, wish: KeyWish, key: NewKey | None = None
+) -> tuple[UUID, NewKey]:
+    """Return its id and the key. The secret exists only here: show it to its owner once.
+
+    key: one that its owner has already, from a setting. Everybody else gets a new one.
+    """
+    key = key or make_key()
     details: dict[str, object] = {
         **vars(wish),
         "name": wish.name or wish.application,

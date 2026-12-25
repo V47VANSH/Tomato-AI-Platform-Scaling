@@ -10,6 +10,7 @@ from tomato_common.redaction import Redactor
 from agent_runtime.agents import storage
 from agent_runtime.agents.engine import Engine, make_title
 from agent_runtime.agents.storage import Run
+from agent_runtime.customers import storage as customers
 
 logger = logging.getLogger(__name__)
 
@@ -84,6 +85,7 @@ class Timetable:
                 async with self._database.begin() as connection:
                     await storage.tidy_up(connection)
                     await storage.forget_old(connection)
+                    await customers.forget_old(connection)
             except Exception:
                 logger.exception("the timetables could not be read")
             await asyncio.sleep(TIDY_EVERY_SECONDS)

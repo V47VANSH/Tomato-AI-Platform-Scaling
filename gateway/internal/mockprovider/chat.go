@@ -39,6 +39,8 @@ func (provider *mockProvider) answerChat(response http.ResponseWriter, request *
 		provider.sendAnswer(response, request, chat, answerInWords(chat, longText, receivedAt))
 	case "mock-tool-call":
 		provider.answerWithTool(response, request, chat, receivedAt)
+	case "mock-support":
+		provider.sendAnswer(response, request, chat, helpCustomer(chat, receivedAt))
 	case "mock-error-429":
 		failWithTooManyRequests(response)
 	case "mock-error-500":

@@ -872,3 +872,14 @@ The pretend shop in `gateway/internal/mockprovider/tools.go` answers. Its custom
 | A pass for a comparison that waits, runs and was stopped | `test_evaluations.py`, `contracts/pass.v1.example.json` | Given only while it runs |
 | A table with a comma and quotes in a cell, and a file with a JSON object in each line | `evaluations.test.ts`, `evaluations.spec.ts` | Questions from a file |
 | Three questions, and two pretend models that always say the same | `evaluations.spec.ts` | Two of three right, for all four |
+
+## Refunds and the support chat
+
+| Value | Where it comes from | Where it is used |
+|---|---|---|
+| Refunds of ₹500, ₹501, ₹5,000 and ₹5,001, and deliveries exactly two days ago and a second earlier | Invented in `agent_runtime/tests/unit/test_refunds.py` | Paid, waits, waits, refused. The older delivery is refused |
+| Small refunds that together pass the limit of an order, a customer or an agent, and two at the same moment | `test_refunds.py`, both of them | The one that passes it waits for a person |
+| A payment above the limit, written past our code | `test_refunds.py` in the control plane | The database refuses it |
+| The number of an order of somebody else | `test_refunds.py`, `conversations.toml` | "Not found", as for a number that does not exist |
+| A pass that has ended, a changed one, and the keys for other uses and of another team | `test_refunds.py`, both of them | None opens the chat |
+| Twelve conversations | [`tests/support`](support/README.md) | The refunds afterwards, with real models |

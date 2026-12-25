@@ -122,6 +122,7 @@ jobs:
       - name: Start everything
         run: >
           docker compose --env-file .env --env-file tests/test-hooks.env --env-file tests/pretend-login.env
+          --env-file tests/pretend-support.env
           up --detach --wait
       - name: The databases have the designed layout
         run: python3 scripts/check_databases.py

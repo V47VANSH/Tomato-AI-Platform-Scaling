@@ -31,6 +31,8 @@ Owns all settings: teams, people, keys, models, routes. It gives the gateways th
 | `src/control_plane/api/knowledge.py`, `services/knowledge.py`, `repositories/knowledge.py`, `domain/knowledge.py` | Documents and their versions ([decision](../../../docs/decisions/0057-knowledge-for-the-company-v1.md)). The [agent runtime](../agent_runtime/README.md) reads them and searches |
 | `src/control_plane/api/agents.py`, `services/agents.py`, `repositories/agents.py`, `api/skills.py`, `services/skills.py`, `repositories/skills.py` | **Agents**: who they are, their versions and timetables, and skills ([decision](../../../docs/decisions/0059-agents-are-applications-v1.md)). The [agent runtime](../agent_runtime/README.md) runs them |
 | `src/control_plane/services/agent_runs.py`, `repositories/agent_runs.py` | Conversations with agents: ask, read, stop |
+| `src/control_plane/api/refunds.py`, `services/refunds.py`, `repositories/refunds.py`, `domain/refunds.py` | Refunds that wait for a person, and the limits of a team ([decision](../../../docs/decisions/0067-refunds-for-customers-v1.md)) |
+| `src/control_plane/support_chat/` | Prepares the team, the refund policy and the agent of the support chat. `instructions.md` is what the agent is told |
 | `src/control_plane/api/prompts.py`, `services/prompts.py`, `repositories/prompts.py`, `domain/prompts.py` | Saved prompts, their versions and labels, and what goes into production ([decision](../../../docs/decisions/0065-saved-prompts-v1.md)) |
 | `src/control_plane/api/evaluations.py`, `services/evaluations.py`, `repositories/evaluations.py`, `domain/evaluations.py` | Data sets and comparisons ([decision](../../../docs/decisions/0066-evaluations-v1.md)). The [eval runner](../eval_runner/README.md) asks the questions |
 | `src/control_plane/services/alerts.py`, `repositories/alerts.py`, `repositories/alerts_in_redis.py`, `clients/channels.py` | **Alerts**: takes them out of Redis, writes them down, and sends them to the channels of the team |
@@ -77,9 +79,10 @@ docker compose exec control-plane python -m control_plane.operate create-team su
 docker compose exec control-plane python -m control_plane.operate create-key support --application support-chat
 docker compose exec control-plane python -m control_plane.operate revoke-key support tmt_Zk3v
 docker compose exec control-plane python -m control_plane.operate report --from 2026-12-01
+docker compose exec control-plane python -m control_plane.operate prepare-support
 ```
 
-A key is printed once and stored only as a hash. A revoked key never works again.
+A key is printed once and stored only as a hash. A revoked key never works again. The last command prepares the support chat; it can run again and changes only what is different.
 
 ## Settings
 
@@ -97,6 +100,7 @@ A key is printed once and stored only as a hash. A revoked key never works again
 | `TOMATO_ALLOW_PRIVATE_URLS` | `0`. With `1`, custom models may be on this computer and in its network. Development only |
 | `REDIS_LIMITS_URL` | The Redis of `compose.yaml`: `redis://127.0.0.1:6380/0` |
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Empty: nobody can sign in, and everything else works. The secret key can manage every account, so only this service has it |
+| `TOMATO_SUPPORT_KEY` | Empty: no support chat. The key with which its page asks the agent runtime |
 | `TOMATO_FIRST_ADMIN_EMAIL` | Empty. Whoever signs in with this address becomes the first admin, while there is none |
 | `TOMATO_EVAL_HOOKS`, `TOMATO_EVAL_ROUTE` | `0`: no test hook. The shared route of its teams: `default`. The gateway needs the same two |
 | `CONTROL_PLANE_EVAL_TEAMS_PER_MINUTE`, `_PER_DAY`, `_PER_DAY_IN_TOTAL` | `60` and `300` from one address, `1000` in total |

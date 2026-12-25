@@ -342,7 +342,7 @@ See [ADR 0017](decisions/0017-managed-knowledge-v1.md) and [ADR 0018](decisions/
 
 ## Console pages
 
-For employees only. The customer chat is not one of them ([ADR 0027](decisions/0027-customers-and-employees-v1.md)). Models, tools, knowledge, guardrails, prompts and agents have the same
+For employees only. The customer chat is not one of them ([ADR 0027](decisions/0027-customers-and-employees-v2.md)). Models, tools, knowledge, guardrails, prompts and agents have the same
 page for one thing, with the same tab for access.
 
 | Group | Page | Purpose |

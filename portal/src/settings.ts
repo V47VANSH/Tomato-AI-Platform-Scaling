@@ -30,6 +30,18 @@ export const settings = {
   get loginKey() {
     return read("SUPABASE_PUBLISHABLE_KEY");
   },
+  /** False where nobody has set up the chat for customers (docs/decisions/0067). */
+  get hasSupportChat() {
+    return !!process.env.TOMATO_SUPPORT_KEY;
+  },
+  /** With it the chat asks the platform, as every other app does. */
+  get supportKey() {
+    return read("TOMATO_SUPPORT_KEY");
+  },
+  /** The name of the agent that answers there. */
+  get supportAgent() {
+    return read("TOMATO_SUPPORT_AGENT");
+  },
 };
 
 function readAddress(name: string): string {

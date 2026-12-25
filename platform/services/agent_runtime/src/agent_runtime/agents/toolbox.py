@@ -9,6 +9,7 @@ from typing import Any, Literal
 
 from agent_runtime.agents.gateway import Gateway, ToolDescription
 from agent_runtime.agents.storage import Run, Thing
+from agent_runtime.customers import desk
 
 LONGEST_NAME = 64  # providers refuse longer ones
 READ_SKILL = "read_skill"
@@ -20,8 +21,8 @@ ASK = "ask"  # the beginning of the name of a helper
 class Action:
     """What stands behind the name of a function."""
 
-    kind: Literal["tool", "helper", "skill", "memory"]
-    server: str = ""  # only for a tool
+    kind: Literal["tool", "helper", "skill", "memory", "customer"]
+    server: str = ""  # only for a tool that the gateway calls
     tool: str = ""
     helper: Thing | None = None
 
@@ -47,6 +48,9 @@ async def open_toolbox(gateway: Gateway, run: Run, things: Sequence[Thing]) -> T
         for tool in await gateway.list_tools(run, server):
             if tool.name in chosen:
                 add(name_function(server, tool.name), Action("tool", server, tool.name), *describe(tool))
+    if run.customer_id is not None and run.serves_customers:
+        for tool_name, (words, schema) in desk.FUNCTIONS.items():
+            add(tool_name, Action("customer", tool=tool_name), words, schema)
     for thing in things:
         if thing.kind == "agent":
             words = f"Ask another agent for help: {thing.description}. It knows nothing about this conversation."

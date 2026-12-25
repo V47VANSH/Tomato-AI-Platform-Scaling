@@ -17,7 +17,7 @@ when a key is revoked or a role changes.
 | Application, agent, service, person in code | API key: `tmt_` and 32 random bytes | Nothing readable. It is only a reference | Gateway, MCP gateway, agent runtime |
 | Person in the console | Supabase login token, up to 1 hour | Who they are | Control plane only |
 | Person using the playground or an agent from the console | A **pass**: signed token, 5 minutes | Person and team. **No role** | Gateway, MCP gateway, agent runtime |
-| Customer in the support chat | A **customer pass**: same kind of token, requested by the chat's server ([0027](0027-customers-and-employees-v1.md)) | Customer and team. No role, no console access | Agent runtime |
+| Customer in the support chat | A **customer pass**: same kind of token, requested by the chat's server ([0027](0027-customers-and-employees-v2.md)) | Customer and team. No role, no console access | Agent runtime |
 | Agent acting for someone | Its own key, plus that person's or customer's pass in `X-Tomato-On-Behalf-Of` | Both identities | MCP gateway, agent runtime; gateway records it |
 
 **How it is checked**

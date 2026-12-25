@@ -21,6 +21,7 @@ The model name in the request chooses the behaviour, so tests can run at the sam
 | `mock-ok` | Says "This is a fixed answer from the mock provider." |
 | `mock-long` | Says the same 350 times, which takes about a minute. For tests that interrupt an answer |
 | `mock-tool-call` | Calls the first tool in the request with the arguments `{"mock_argument": "mock value"}`. When the last message is a tool's result, it answers in words, so an agent's loop ends |
+| `mock-support` | Helps a customer of Tomato: it calls `read_orders`, then `refund` for the items that the customer names, and says what came out. For tests of the support chat |
 | `mock-error-429` | "Too many requests", with `Retry-After: 1` |
 | `mock-error-500` | "Internal error" |
 | `mock-timeout` | Says nothing until the caller gives up, so it works with any time limit |
@@ -42,6 +43,7 @@ replaced by `[hidden]`. The list grows until it is cleared: dropping old entries
 | `chat.go` | Reads a chat request and picks a behaviour from the model name |
 | `answer.go` | Prepares what is said, and counts tokens |
 | `tool_call.go` | Prepares an answer that calls a tool |
+| `support.go` | The pretend support agent |
 | `plain_answer.go` | Sends the whole answer at once |
 | `streamed_answer.go` | Sends the same answer word by word |
 | `failures.go` | The four ways to fail |

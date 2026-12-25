@@ -32,7 +32,10 @@ async def serve(settings: Settings) -> None:
     embedder = Embedder(connection)
     agents = connect_agents(settings, database)
     app = create_runtime(
-        Search(database, embedder), settings.gateway_token.get_secret_value(), agents.addresses if agents else None
+        Search(database, embedder),
+        settings.gateway_token.get_secret_value(),
+        agents.addresses if agents else None,
+        agents.customers if agents else None,
     )
     server = uvicorn.Server(
         uvicorn.Config(

@@ -27,6 +27,7 @@ Unit and integration tests are separate, in folders and in commands:
 | `contract/` | The brief's contract, run with the official OpenAI SDK against any address |
 | `chaos/` | Provider and service failures |
 | `privacy/` | Searches everything the platform keeps for personal data |
+| `support/` | Conversations with the refund agent, with real models |
 | `load/` | How much each part can do, and what runs out first |
 | `mutation/` | Breaks the code on purpose, to test the tests |
 | `results/` | The complete output of the newest run of each kind |
@@ -48,6 +49,7 @@ The test levels answer different questions. A lower level never replaces a highe
 | Topics | How well are blocked topics found: by words, or by a small model? | A measurement, run by hand | [`tests/topics`](topics/README.md) |
 | Chaos | Does it survive failure? | Mock provider told to fail, services stopped | `tests/chaos` |
 | Privacy | Is a customer's personal data, or a password of an employee, anywhere afterwards? | The local platform: its disks, its logs and what the mock provider received | [`tests/privacy`](privacy/README.md), `portal/e2e/secrets.spec.ts` |
+| Conversations | Does the refund agent understand people, and stay with its rules? | Real models, run by hand | [`tests/support`](support/README.md) |
 | Load | Is it fast enough? | k6 and a mock provider with fixed delay | `tests/load` |
 | Permissions | Can anyone reach what is not theirs? | Generated from the list of roles and actions | `platform/services/*/tests` |
 | Browser | Do the main console tasks work? | Playwright | `portal/e2e` |

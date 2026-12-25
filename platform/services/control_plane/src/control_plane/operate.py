@@ -4,6 +4,7 @@
     docker compose exec control-plane python -m control_plane.operate create-key support --application support-chat
     docker compose exec control-plane python -m control_plane.operate revoke-key support tmt_Zk3v
     docker compose exec control-plane python -m control_plane.operate report --from 2026-12-01
+    docker compose exec control-plane python -m control_plane.operate prepare-support
 
 The new key is printed once and cannot be shown again.
 """
@@ -26,6 +27,7 @@ from control_plane.services.keys import KeyWish, create_key, revoke_by_prefix
 from control_plane.services.teams import create_team
 from control_plane.services.usage_report import report_usage
 from control_plane.settings import Settings
+from control_plane.support_chat.prepare import Demo, prepare
 
 ACTOR = Actor("service", "operator command")
 
@@ -61,15 +63,25 @@ def read_arguments(arguments: list[str]) -> argparse.Namespace:
     report = commands.add_parser("report", help="usage, spend, waiting times and errors of all teams")
     report.add_argument("--from", dest="first", type=date.fromisoformat, default=today, help="a day. Default: today")
     report.add_argument("--to", dest="last", type=date.fromisoformat, default=today, help="this day counts too")
+
+    support = commands.add_parser("prepare-support", help="the team, the rules and the agent of the support chat")
+    support.add_argument("--team", default="customer-support", help="its short name")
+    support.add_argument("--model", default="auto", help="a model or a route for the agent")
     return parser.parse_args(arguments)
 
 
 async def run(wish: argparse.Namespace) -> str:
     """Do one thing in one transaction. A LookupError says why it could not be done."""
-    database = connect(Settings())
+    settings = Settings()
+    database = connect(settings)
     try:
         if wish.command == "report":
             return as_table(await report_usage(database, wish.first, wish.last))
+        if wish.command == "prepare-support":
+            if not settings.agent_runtime_token.get_secret_value():
+                raise LookupError("TOMATO_AGENT_RUNTIME_TOKEN is empty, and without it no agent answers")
+            secret = settings.support_key.get_secret_value()
+            return await prepare(database, Demo(wish.team, wish.model, secret, settings.first_admin_email))
         async with database.platform.begin() as connection:
             if wish.command == "create-team":
                 return await add_team(connection, wish)

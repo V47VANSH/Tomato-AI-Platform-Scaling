@@ -44,6 +44,7 @@ class AgentVersion(BaseModel):
     model: str
     things: list[UUID]
     remembers: bool
+    serves_customers: bool
     most_steps: int
     most_seconds: int
     most_tokens: int
@@ -74,6 +75,7 @@ class NewAgentVersion:
     model: str
     things: Sequence[UUID]
     remembers: bool
+    serves_customers: bool
     most_steps: int
     most_seconds: int
     most_tokens: int
@@ -125,18 +127,18 @@ READ_ROLE = "SELECT role_id, live_version_id FROM control.agents WHERE id = :age
 MAKE_LIVE = "UPDATE control.agents SET live_version_id = :version_id WHERE id = :agent_id AND team_id = :team_id"
 
 LIST_VERSIONS = """
-SELECT id, number, instructions, model, things, remembers, most_steps, most_seconds, most_tokens, note,
-  control.name_of('person', created_by) AS made_by, created_at
+SELECT id, number, instructions, model, things, remembers, serves_customers, most_steps, most_seconds,
+  most_tokens, note, control.name_of('person', created_by) AS made_by, created_at
 FROM control.agent_versions WHERE agent_id = :agent_id AND team_id = :team_id
 ORDER BY number DESC
 """
 ADD_VERSION = """
 INSERT INTO control.agent_versions (
-  agent_id, team_id, number, instructions, model, things, remembers, most_steps, most_seconds, most_tokens, note,
-  created_by
+  agent_id, team_id, number, instructions, model, things, remembers, serves_customers, most_steps, most_seconds,
+  most_tokens, note, created_by
 )
 SELECT :agent_id, :team_id, coalesce(max(number), 0) + 1, :instructions, :model, cast(:things AS uuid[]), :remembers,
-  :most_steps, :most_seconds, :most_tokens, :note, :person_id
+  :serves_customers, :most_steps, :most_seconds, :most_tokens, :note, :person_id
 FROM control.agent_versions WHERE agent_id = :agent_id
 RETURNING id, number
 """

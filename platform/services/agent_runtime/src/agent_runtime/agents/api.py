@@ -5,6 +5,7 @@ asks for the answer later.
 """
 
 import hashlib
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Annotated, Literal
 from uuid import UUID
@@ -21,6 +22,7 @@ from agent_runtime.agents.engine import make_title
 from agent_runtime.agents.networks import find_address, works_from
 from agent_runtime.agents.storage import Caller
 
+USES = {"agents": "agents", "customer_passes": "the chat with customers"}
 TYPES = {401: "authentication_error", 403: "permission_error", 429: "rate_limit_error"}
 
 
@@ -33,8 +35,12 @@ class RefusedCall(Exception):
         self.code = code
 
 
+# Postgres cannot store the letter with the number 0.
+STORABLE = r"^[^\x00]*$"
+
+
 class QuestionToAgent(BaseModel):
-    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20_000)]
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20_000, pattern=STORABLE)]
     session_id: UUID | None = None  # to go on with a conversation
 
 
@@ -55,6 +61,18 @@ class Proof:
     address: str
 
 
+async def find_caller(database: AsyncEngine, proof: Proof, use: Literal["agents", "customer_passes"]) -> Caller:
+    kind, _, key = proof.authorization.partition(" ")
+    if kind.lower() == "bearer" and key.startswith("tmt_"):
+        async with database.begin() as connection:
+            caller = await storage.find_caller(connection, hashlib.sha256(key.encode()).hexdigest(), use)
+        if caller is not None and not works_from(caller.networks, proof.address):
+            raise RefusedCall(403, "permission_denied", f"This API key does not work from {proof.address}.")
+        if caller is not None:
+            return caller
+    raise RefusedCall(401, "invalid_api_key", f"This key is wrong, has ended, or was not made for {USES[use]}.")
+
+
 class AgentAddresses:
     def __init__(self, database: AsyncEngine, conversations: Conversations, *, is_behind_proxy: bool = False) -> None:
         self.is_behind_proxy = is_behind_proxy
@@ -62,7 +80,7 @@ class AgentAddresses:
         self._conversations = conversations
 
     async def ask(self, proof: Proof, name: str, question: QuestionToAgent) -> AgentRunAnswer:
-        caller = await self._find_caller(proof)
+        caller = await find_caller(self._database, proof, "agents")
         async with self._database.begin() as connection:
             agent = await storage.find_agent(connection, caller, name)
             if agent is None:
@@ -91,7 +109,7 @@ class AgentAddresses:
         return AgentRunAnswer(id=run_id, session_id=session_id, status="queued")
 
     async def read(self, proof: Proof, run_id: UUID) -> AgentRunAnswer:
-        caller = await self._find_caller(proof)
+        caller = await find_caller(self._database, proof, "agents")
         async with self._database.begin() as connection:
             run = await storage.read_run(connection, caller, run_id)
         if run is None:
@@ -106,23 +124,18 @@ class AgentAddresses:
             waits_for_person=run.status == "waiting" and run.waits_for_call is not None,
         )
 
-    async def _find_caller(self, proof: Proof) -> Caller:
-        kind, _, key = proof.authorization.partition(" ")
-        if kind.lower() == "bearer" and key.startswith("tmt_"):
-            async with self._database.begin() as connection:
-                caller = await storage.find_caller(connection, hashlib.sha256(key.encode()).hexdigest())
-            if caller is not None and not works_from(caller.networks, proof.address):
-                raise RefusedCall(403, "permission_denied", f"This API key does not work from {proof.address}.")
-            if caller is not None:
-                return caller
-        raise RefusedCall(401, "invalid_api_key", "This key is wrong, has ended, or was not made for agents.")
+
+def proof_reader(*, is_behind_proxy: bool) -> Callable[..., Proof]:
+    def read_proof(request: Request, authorization: Annotated[str, Header()] = "") -> Proof:
+        return Proof(authorization, find_address(request, is_behind_proxy=is_behind_proxy))
+
+    return read_proof
 
 
 def create_router(addresses: AgentAddresses) -> APIRouter:
     router = APIRouter(prefix="/v1/agents")
 
-    def read_proof(request: Request, authorization: Annotated[str, Header()] = "") -> Proof:
-        return Proof(authorization, find_address(request, is_behind_proxy=addresses.is_behind_proxy))
+    read_proof = proof_reader(is_behind_proxy=addresses.is_behind_proxy)
 
     @router.post("/{name}/runs", status_code=202)
     async def ask_agent(

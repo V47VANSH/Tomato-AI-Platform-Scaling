@@ -50,7 +50,7 @@ def test_a_new_team_with_its_first_admin(console: ConsoleForTests, boss: Person)
     assert line == {
         **{"id": made["id"], "slug": slug, "name": "Dining", "is_platform": False, "is_test": False},
         **{"is_disabled": False, "members": 1, "admins": ["Ann"], "keys": 0, "month_spent_micro_inr": 0},
-        **{"month_limit_micro_inr": None, "month_cap_micro_inr": None},
+        **{"month_limit_micro_inr": None, "month_cap_micro_inr": None, "refund_rules": None},
     }
     assert [action for action, _, _ in console.read_changes(uuid.UUID(made["id"]), "team")] == ["team.created"]
 

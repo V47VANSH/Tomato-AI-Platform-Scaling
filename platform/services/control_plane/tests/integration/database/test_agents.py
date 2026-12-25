@@ -47,6 +47,8 @@ class Runtime:
         self.questions: list[dict[str, Any]] = []  # what it was asked
         self.passes: list[dict[str, Any]] = []  # for whom
         self.tool: Callable[[dict[str, Any]], dict[str, Any]] = lambda _: {"content": [text("delivered")]}
+        with database.transaction("postgres") as owner:  # what another test has asked, and nobody has answered
+            owner.execute("DELETE FROM agents.runs WHERE status = 'queued'")
 
     async def _answer(self, request: httpx2.Request) -> httpx2.Response:
         body = json.loads(request.read())

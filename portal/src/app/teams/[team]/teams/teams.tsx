@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { changeTeam, createTeam, giveAdmin, setMonthCap } from "@/app/teams/[team]/teams/actions";
+import { changeTeam, createTeam, giveAdmin, setMonthCap, setRefundRules } from "@/app/teams/[team]/teams/actions";
 import { Badge } from "@/components/badge";
 import { Card } from "@/components/card";
 import { FormDialog } from "@/components/dialog";
@@ -10,6 +10,7 @@ import { Cell, Row, Table } from "@/components/table";
 import type { Rights } from "@/control-plane/frame";
 import type { Account, TeamLine } from "@/control-plane/schema";
 import { rupees, typedRupees } from "@/words/numbers";
+import { USUAL_REFUND_RULES } from "@/words/refunds";
 
 /** All teams. Only for the Platform team. */
 export function Teams({ teams, people, rights }: { teams: TeamLine[]; people: Account[]; rights: Rights }) {
@@ -119,6 +120,7 @@ function Changes({ team, people, rights }: { team: TeamLine; people: Account[]; 
           />
         </FormDialog>
       )}
+      {rights.has("platform.budget_caps.manage") && !team.is_platform && <RefundRules team={team} />}
       {rights.has("platform.teams.manage") && !team.is_platform && (
         <FormDialog
           open="Change"
@@ -138,5 +140,53 @@ function Changes({ team, people, rights }: { team: TeamLine; people: Account[]; 
         </FormDialog>
       )}
     </div>
+  );
+}
+
+/** With this a team can give away money of the company, so the Platform team decides it. */
+function RefundRules({ team }: { team: TeamLine }) {
+  const rules = team.refund_rules ?? USUAL_REFUND_RULES;
+  const amounts = [
+    ["most_for_an_order", "For one order", rules.most_for_an_order_micro_inr],
+    ["most_for_a_customer", "For one customer in 24 hours", rules.most_for_a_customer_micro_inr],
+    ["most_for_an_agent", "From one agent in 24 hours", rules.most_for_an_agent_micro_inr],
+  ] as const;
+  return (
+    <FormDialog
+      open="Refunds"
+      of={team.name}
+      isSmall
+      title={`Refunds by agents of ${team.name}`}
+      about="Up to these amounts in ₹ an agent refunds without a person. Above any of them, somebody of the team decides."
+      change={setRefundRules.bind(null, team.id)}
+      submit="Save"
+    >
+      <CheckBox
+        label="This team serves customers of Tomato"
+        name="serves_customers"
+        defaultChecked={team.refund_rules !== null}
+        hint="Without it, its agents see no orders and refund nothing. The amounts below are kept only with it."
+      />
+      {amounts.map(([name, label, amount]) => (
+        <Field key={name} label={label} name={name} inputMode="decimal" defaultValue={typedRupees(amount)} required />
+      ))}
+      <Field
+        label="The most for one order"
+        name="ceiling"
+        inputMode="decimal"
+        defaultValue={typedRupees(rules.ceiling_micro_inr)}
+        hint="Nobody can approve more."
+        required
+      />
+      <Field
+        label="Days after the delivery"
+        name="days"
+        type="number"
+        min={1}
+        max={60}
+        defaultValue={rules.days}
+        required
+      />
+    </FormDialog>
   );
 }

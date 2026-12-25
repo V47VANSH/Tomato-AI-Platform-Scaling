@@ -42,6 +42,7 @@ export async function addVersion(path: OneAgent, _: Outcome, form: FormData): Pr
     model: text(form, "model"),
     things: form.getAll("things").map(String),
     remembers: form.has("remembers"),
+    serves_customers: form.has("serves_customers"),
     most_steps,
     most_seconds,
     most_tokens,

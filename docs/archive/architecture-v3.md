@@ -322,7 +322,7 @@ See [ADR 0017](../decisions/0017-managed-knowledge-v1.md) and [ADR 0018](../deci
 
 ## Console pages
 
-For employees only. The customer chat is not one of them ([ADR 0027](../decisions/0027-customers-and-employees-v1.md)).
+For employees only. The customer chat is not one of them ([ADR 0027](../decisions/0027-customers-and-employees-v2.md)).
 
 | Group | Page | Purpose |
 |---|---|---|

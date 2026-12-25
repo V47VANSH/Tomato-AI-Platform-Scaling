@@ -23,6 +23,7 @@ from agent_runtime.agents import storage
 from agent_runtime.agents.gateway import Gateway, ToolAnswer
 from agent_runtime.agents.storage import Message, Progress, Run, Step, Thing
 from agent_runtime.agents.toolbox import Action, Toolbox, open_toolbox
+from agent_runtime.customers.desk import Desk, NotPossible, Visitor
 
 logger = logging.getLogger(__name__)
 
@@ -77,6 +78,7 @@ class Engine:
         self._database = database
         self._gateway = gateway
         self._conversations = conversations
+        self._desk = Desk(database)
         self._redactor = Redactor()
 
     async def work_on(self, run: Run) -> None:
@@ -127,7 +129,9 @@ class Engine:
             things = await storage.list_things(connection, run)
             memories = await storage.list_memories(connection, run) if run.remembers else []
         toolbox = await open_toolbox(self._gateway, run, things)
-        system = {"role": "system", "content": write_instructions(run, toolbox, memories)}
+        visitor = visitor_of(run)
+        about_customer = await self._desk.introduce(visitor) if visitor else ""
+        system = {"role": "system", "content": write_instructions(run, toolbox, memories, about_customer)}
         while True:
             for call in open_calls(work.messages):
                 text, step = await self._do(run, work, toolbox, call)
@@ -162,12 +166,12 @@ class Engine:
             return text, Step("tool", name, 0, result=text, is_error=True)
         if arguments is None:
             text = "The arguments are not a JSON object. Please try again."
-            return text, Step(action.kind, name, 0, result=text, is_error=True)
+            return text, Step("tool", name, 0, result=text, is_error=True)
 
         answer = await self._perform(run, work, toolbox, action, arguments)
         text = answer.text if len(answer.text) <= LONGEST_RESULT else f"{answer.text[:LONGEST_RESULT]}\n[shortened]"
         step = Step(
-            kind=action.kind,
+            kind="tool" if action.kind == "customer" else action.kind,
             name=describe(action, arguments),
             took_ms=since(begin),
             arguments=self._show(json.dumps(arguments, ensure_ascii=False)),
@@ -190,6 +194,8 @@ class Engine:
                         raise Failed("Nobody has decided about a call of a tool in time.")
                     raise Waits(call=answer.waiting_call)
                 return answer
+            case "customer":
+                return await self._serve(run, action.tool, arguments)
             case "skill":
                 return await self._read_skill(toolbox, str(arguments.get("name", "")))
             case "memory":
@@ -199,6 +205,15 @@ class Engine:
                 if work.helper is not None:
                     return await self._read_help(work.helper)
                 raise Waits(helper=await self._ask_helper(run, action.helper, str(arguments.get("question", ""))))
+
+    async def _serve(self, run: Run, tool: str, arguments: dict[str, Any]) -> ToolAnswer:
+        """Done or not done, as one: if we stop in the middle, it can be asked again."""
+        visitor = visitor_of(run)
+        assert visitor is not None  # noqa: S101  the toolbox has these tools only then
+        try:
+            return ToolAnswer(await self._desk.perform(visitor, tool, arguments), is_error=False)
+        except NotPossible as problem:
+            return ToolAnswer(str(problem), is_error=True)
 
     async def _read_skill(self, toolbox: Toolbox, name: str) -> ToolAnswer:
         skill = toolbox.skills.get(name)
@@ -234,6 +249,7 @@ class Engine:
                 run.person_id,
                 f"agent {run.agent}",
                 make_title(shown),
+                run.customer_id,
             )
             sealed = self._conversations.seal(question, str(session_id))
             run_id = await storage.add_run(connection, session_id, helper.id, "helper", sealed, shown, run.id)
@@ -268,11 +284,20 @@ class Engine:
         return clean if len(clean) <= LONGEST_SHOWN else f"{clean[:LONGEST_SHOWN]}…"
 
 
-def write_instructions(run: Run, toolbox: Toolbox, memories: list[str]) -> str:
+def visitor_of(run: Run) -> Visitor | None:
+    """None: it talks to no customer, or this version was not made for that."""
+    if run.customer_id is None or not run.serves_customers:
+        return None
+    return Visitor(run.customer_id, run.team_id, run.agent_id, run.session_id)
+
+
+def write_instructions(run: Run, toolbox: Toolbox, memories: list[str], about_customer: str = "") -> str:
     """The words of its makers come first, and then what holds for all agents."""
     parts = [run.instructions, f"Today is {datetime.now(ZoneInfo('Asia/Kolkata')):%A, %d %B %Y}, in India."]
     if toolbox.functions:
         parts.append(ABOUT_TOOLS.strip())
+    if about_customer:
+        parts.append(about_customer)
     if toolbox.skills:
         lines = [f"- {skill.name}: {skill.description}" for skill in toolbox.skills.values()]
         parts.append("Skills that you can read:\n" + "\n".join(lines))
@@ -313,6 +338,8 @@ def describe(action: Action, arguments: dict[str, Any]) -> str:
     match action.kind:
         case "tool":
             return f"{action.server}/{action.tool}"
+        case "customer":
+            return f"customer/{action.tool}"
         case "helper":
             return action.helper.name if action.helper else ""
         case "skill":

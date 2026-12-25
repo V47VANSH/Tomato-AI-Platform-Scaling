@@ -3,8 +3,8 @@
 export const SIGN_IN = "/sign-in";
 
 export function isOpen(path: string): boolean {
-  // The last one tells tool servers who we are, when somebody signs in there.
-  return path === SIGN_IN || path === "/health" || path === "/tools/about-us.json";
+  // The third one tells tool servers who we are, when somebody signs in there. The last one is for Tomato's customers.
+  return [SIGN_IN, "/health", "/tools/about-us.json", "/support"].includes(path);
 }
 
 /**

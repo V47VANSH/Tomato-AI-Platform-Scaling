@@ -9,7 +9,7 @@ phone numbers leak into logs. This platform puts one controlled door in front of
 
 > **Status: the gateway and its console work.** Teams get keys, budgets, guardrails and routes in the console, try models
 > in its playground, and see what every request did and cost. One command starts all of it, with a mock LLM provider.
-> Prompts, evals and the cache are next. This section will carry the live links once they exist.
+> A refund agent talks to customers in a support chat. The newest parts still wait for their complete tests. This section will carry the live links once they exist.
 
 ## What is in it
 
@@ -90,6 +90,7 @@ This starts everything built so far, creates the tables, and waits until all of 
 | Address | What |
 |---|---|
 | `http://localhost:3000` | **The console**. [How to get in](#open-the-console) |
+| `http://localhost:3000/support` | **The support chat**, after [one command](#talk-to-the-refund-agent) |
 | `http://localhost:8090/v1` | **The gateway**, in OpenAI's format |
 | `http://localhost:8000/health` | Control plane |
 | `http://localhost:8900/v1` | [Mock provider](gateway/internal/mockprovider/README.md), a pretend LLM provider in OpenAI's format |
@@ -130,6 +131,16 @@ See who used and spent how much today:
 ```
 docker compose exec control-plane python -m control_plane.operate report
 ```
+
+### Talk to the refund agent
+
+Fill in `TOMATO_SUPPORT_KEY` and `TOMATO_AGENT_RUNTIME_TOKEN` in `.env` ([how](.env.example)), and prepare the team, its refund policy and its agent:
+
+```
+docker compose exec control-plane python -m control_plane.operate prepare-support
+```
+
+Then open `http://localhost:3000/support`, choose an invented customer, and write that something was missing. Up to ₹500 the agent pays at once. More waits for a person under "Approvals" of the team.
 
 Real answers need a free key of at least one provider in `.env`: Groq, Gemini or OpenRouter. The more of them, the more can fail without anybody noticing.
 Without any, [the contract tests](tests/contract/README.md#run-them) show the gateway with pretend providers.

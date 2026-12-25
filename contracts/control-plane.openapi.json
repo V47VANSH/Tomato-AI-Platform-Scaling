@@ -11778,6 +11778,185 @@
         }
       }
     },
+    "/api/teams/{team_id}/refunds": {
+      "get": {
+        "tags": [
+          "refunds"
+        ],
+        "summary": "List Refunds",
+        "operationId": "list_refunds_api_teams__team_id__refunds_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundsOfTeam"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/refunds/{refund_id}": {
+      "put": {
+        "tags": [
+          "refunds"
+        ],
+        "summary": "Decide About Refund",
+        "operationId": "decide_about_refund_api_teams__team_id__refunds__refund_id__put",
+        "parameters": [
+          {
+            "name": "refund_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Refund Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/teams/{team_id}/refund-rules": {
+      "put": {
+        "tags": [
+          "refunds"
+        ],
+        "summary": "Set Refund Rules",
+        "operationId": "set_refund_rules_api_platform_teams__team_id__refund_rules_put",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundRules"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "refunds"
+        ],
+        "summary": "Remove Refund Rules",
+        "operationId": "remove_refund_rules_api_platform_teams__team_id__refund_rules_delete",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/teams/{team_id}/settings-file": {
       "get": {
         "tags": [
@@ -12320,6 +12499,10 @@
             },
             "type": "array",
             "title": "Choices"
+          },
+          "may_serve_customers": {
+            "type": "boolean",
+            "title": "May Serve Customers"
           }
         },
         "type": "object",
@@ -12329,7 +12512,8 @@
           "live_version_id",
           "versions",
           "schedules",
-          "choices"
+          "choices",
+          "may_serve_customers"
         ],
         "title": "AgentInside"
       },
@@ -12377,7 +12561,8 @@
               "trial",
               "api",
               "timetable",
-              "helper"
+              "helper",
+              "customer"
             ],
             "title": "Began"
           },
@@ -12724,6 +12909,10 @@
             "type": "boolean",
             "title": "Remembers"
           },
+          "serves_customers": {
+            "type": "boolean",
+            "title": "Serves Customers"
+          },
           "most_steps": {
             "type": "integer",
             "title": "Most Steps"
@@ -12765,6 +12954,7 @@
           "model",
           "things",
           "remembers",
+          "serves_customers",
           "most_steps",
           "most_seconds",
           "most_tokens",
@@ -12801,6 +12991,11 @@
           "remembers": {
             "type": "boolean",
             "title": "Remembers",
+            "default": false
+          },
+          "serves_customers": {
+            "type": "boolean",
+            "title": "Serves Customers",
             "default": false
           },
           "most_steps": {
@@ -20883,6 +21078,234 @@
         ],
         "title": "RedisHealth"
       },
+      "Refund": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "waiting",
+              "refused"
+            ],
+            "title": "Status"
+          },
+          "amount_micro_inr": {
+            "type": "integer",
+            "title": "Amount Micro Inr"
+          },
+          "order_number": {
+            "type": "string",
+            "title": "Order Number"
+          },
+          "restaurant": {
+            "type": "string",
+            "title": "Restaurant"
+          },
+          "order_micro_inr": {
+            "type": "integer",
+            "title": "Order Micro Inr"
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "customer": {
+            "type": "string",
+            "title": "Customer"
+          },
+          "problem": {
+            "type": "string",
+            "enum": [
+              "missing",
+              "wrong",
+              "cold",
+              "damaged"
+            ],
+            "title": "Problem"
+          },
+          "words": {
+            "type": "string",
+            "title": "Words"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "amount_micro_inr",
+          "order_number",
+          "restaurant",
+          "order_micro_inr",
+          "items",
+          "customer",
+          "problem",
+          "words",
+          "why",
+          "agent_id",
+          "agent",
+          "session_id",
+          "decided_by",
+          "decided_at",
+          "note",
+          "created_at"
+        ],
+        "title": "Refund"
+      },
+      "RefundDecision": {
+        "properties": {
+          "is_approved": {
+            "type": "boolean",
+            "title": "Is Approved"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_approved"
+        ],
+        "title": "RefundDecision"
+      },
+      "RefundRules": {
+        "properties": {
+          "most_for_an_order_micro_inr": {
+            "type": "integer",
+            "maximum": 10000000000000.0,
+            "minimum": 0.0,
+            "title": "Most For An Order Micro Inr"
+          },
+          "most_for_a_customer_micro_inr": {
+            "type": "integer",
+            "maximum": 10000000000000.0,
+            "minimum": 0.0,
+            "title": "Most For A Customer Micro Inr"
+          },
+          "most_for_an_agent_micro_inr": {
+            "type": "integer",
+            "maximum": 10000000000000.0,
+            "minimum": 0.0,
+            "title": "Most For An Agent Micro Inr"
+          },
+          "ceiling_micro_inr": {
+            "type": "integer",
+            "maximum": 10000000000000.0,
+            "minimum": 0.0,
+            "title": "Ceiling Micro Inr"
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "most_for_an_order_micro_inr",
+          "most_for_a_customer_micro_inr",
+          "most_for_an_agent_micro_inr",
+          "ceiling_micro_inr",
+          "days"
+        ],
+        "title": "RefundRules",
+        "description": "Up to these sums the rules decide alone. Above any of them, a person of the team does."
+      },
+      "RefundsOfTeam": {
+        "properties": {
+          "rules": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefundRules"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refunds": {
+            "items": {
+              "$ref": "#/components/schemas/Refund"
+            },
+            "type": "array",
+            "title": "Refunds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rules",
+          "refunds"
+        ],
+        "title": "RefundsOfTeam"
+      },
       "Release": {
         "properties": {
           "kind": {
@@ -22193,6 +22616,16 @@
               }
             ],
             "title": "Month Cap Micro Inr"
+          },
+          "refund_rules": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefundRules"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -22208,7 +22641,8 @@
           "keys",
           "month_spent_micro_inr",
           "month_limit_micro_inr",
-          "month_cap_micro_inr"
+          "month_cap_micro_inr",
+          "refund_rules"
         ],
         "title": "TeamLine"
       },

@@ -40,7 +40,7 @@ export function TurnOfTalk({ team, turn }: { team: string; turn: Turn }) {
             ? "Somebody else has to decide, because it is for you. They find it here:"
             : "It is here:"}{" "}
           <Link href={`/teams/${team}/approvals`} prefetch={false} className="underline underline-offset-4">
-            Tool approvals
+            Approvals
           </Link>
         </Notice>
       )}

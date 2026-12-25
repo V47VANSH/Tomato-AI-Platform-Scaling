@@ -1,6 +1,6 @@
 # 0027. Customers use a separate chat, never the console
 
-- **Version:** 1
+- **Version:** 2
 - **Status:** Accepted
 
 ## Context
@@ -12,7 +12,7 @@ customer chat as a page inside the console, and described refunds and internal r
 
 - **The support chat is its own public page** with its own sign-in and no link to console pages. It is the example of what Tomato's customer app would contain.
 - A customer is not a user of the platform: no console account, no role, no API key. In the demo they choose an invented customer. In real use Tomato's app has already signed them in.
-- The chat's server uses an application key of the support team, made only for this use, to get a 5-minute **customer pass** from the control plane. The pass opens only that customer's own conversation and orders. The browser never sees a key.
+- The chat's server uses an application key of the support team, made only for this use, to get a 5-minute **customer pass** from the agent runtime ([0067](0067-refunds-for-customers-v1.md)). The pass opens only that customer's own conversation and orders. The browser never sees a key.
 - The chat and console share one Next.js project in `portal/`, with separate folders, layouts and sessions. Console code is not loaded in the chat.
 - **Refunds:** the customer asks, the rules in code decide up to the limit, and above it one Manager or Admin of the support team decides. The result appears in the customer's chat.
 - **Internal requests:** an employee asks for a bigger cap, a new tool, or a tool call through an agent they run themselves. Someone else must approve it.

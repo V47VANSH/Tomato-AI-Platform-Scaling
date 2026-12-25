@@ -66,7 +66,7 @@ export const PAGES: Group[] = [
     group: "Rules",
     pages: [
       { path: "guardrails", name: "Guardrails", Icon: ShieldCheck },
-      { path: "approvals", name: "Tool approvals", Icon: Hand },
+      { path: "approvals", name: "Approvals", Icon: Hand },
       { path: "budgets", name: "Budgets and limits", Icon: Wallet },
       { path: "cache", name: "Cache", Icon: DatabaseZap },
       { path: "kept", name: "What is kept", Icon: Archive },

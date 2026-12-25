@@ -6,6 +6,7 @@ record explains itself, so it needs no row here; a new version of one does.
 
 | Date | Document | Version | What changed | Why |
 |---|---|---|---|---|
+| 26 December 2026 | `0027-customers-and-employees` | 2 | The agent runtime makes the pass of a customer, and not the control plane | Only the agent runtime accepts such a pass. If the control plane signed it too, one key would open the door for customers and for employees, and the gateways would have to tell the two apart (record 0067) |
 | 25 December 2026 | `0043-anthropics-format` | 2 | Tokens from a provider's cache are charged at their own price | At the full price, a program such as Claude Code used up its budget several times too fast |
 | 25 December 2026 | `0042-provider-accounts` | 2 | Accounts with Anthropic's format work | The gateway speaks this format now (record 0043), so the sentence that such accounts stay switched off was no longer true |
 | 25 December 2026 | `0011-custom-models-and-mcp` | 2 | Models of one's own are now part of a provider account, which any team can add; the part about MCP stays | A custom model could only be added by the Platform team and had one model for each address, and a second account at the same provider needed a restart |

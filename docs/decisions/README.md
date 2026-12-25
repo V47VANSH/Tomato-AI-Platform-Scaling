@@ -19,7 +19,7 @@ The design changed several times before any code. The reasons matter as much as 
 | Semantic cache on for everyone | Off until chosen ([0009](0009-semantic-cache-safety-v1.md)) | No similarity threshold is safe alone |
 | Platform and team roles, then eight roles | Four roles in every team ([0015](0015-roles-and-permissions-v2.md)) | Simpler to explain, and custom roles cover the rest |
 | A list for each kind of thing: tools for roles, knowledge for roles, servers for teams | One access list for everything ([0041](0041-one-way-to-give-access-v2.md)) | Seven kinds of things would have needed seven ways, and models had none |
-| Customer chat as a console page | A separate public page ([0027](0027-customers-and-employees-v1.md)) | The console is for employees only |
+| Customer chat as a console page | A separate public page ([0027](0027-customers-and-employees-v2.md)) | The console is for employees only |
 | MCP gateway in Python | Go ([0002](0002-go-python-typescript-v1.md)) | It does the same checks as the LLM gateway, so the security code is written once |
 | Capacity of 5 requests a second | 17 ([operations](../operations-v2.md#capacity-plan)) | The brief's test size was mistaken for a traffic forecast |
 
@@ -53,7 +53,7 @@ The design changed several times before any code. The reasons matter as much as 
 | [0024](0024-identities-and-audit-v2.md) | Agents and services have their own identities | Accepted |
 | [0025](0025-fast-access-checks-v1.md) | Opaque keys and short passes, checked in memory | Accepted |
 | [0026](0026-logging-and-tracking-v1.md) | Four kinds of record, each with its own rules | Accepted |
-| [0027](0027-customers-and-employees-v1.md) | Customers use a separate chat, never the console | Accepted |
+| [0027](0027-customers-and-employees-v2.md) | Customers use a separate chat, never the console | Accepted |
 | [0028](0028-test-hooks-v1.md) | Test hooks enter through the gateway and are fenced in | Accepted |
 | [0029](0029-whole-answers-from-streams-v1.md) | Ask every provider for a stream, also for a whole answer | Accepted |
 | [0030](0030-judging-provider-failures-v1.md) | Judge a provider's failure by its meaning, not only by its status | Accepted |
@@ -93,5 +93,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0064](0064-a-judge-for-the-cache-v1.md) | Two questions share an answer only if a small logic model is sure that they ask the same | Accepted |
 | [0065](0065-saved-prompts-v1.md) | Prompts have versions and labels, and a second person approves what goes into production | Accepted |
 | [0066](0066-evaluations-v1.md) | The same questions for several versions and models, asked through the gateway behind live requests | Accepted |
+| [0067](0067-refunds-for-customers-v1.md) | The refund agent asks, and rules in code decide what is paid | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

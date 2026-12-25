@@ -8,7 +8,7 @@ from control_plane.domain.problems import Conflict, Invalid, NotFound
 from control_plane.domain.provider_accounts import name_in_company
 from control_plane.repositories import agents as rows
 from control_plane.repositories import applications as application_rows
-from control_plane.repositories import roles
+from control_plane.repositories import refunds, roles
 from control_plane.repositories import teams as team_rows
 from control_plane.repositories.agents import Agent, AgentVersion, NewAgentVersion, ScheduleWish
 from control_plane.services import applications
@@ -113,6 +113,8 @@ async def add_version(visit: Visit, agent_id: UUID, version: NewAgentVersion) ->
     known = {thing.id for thing in await rows.list_things(visit.connection, visit.team_id, agent_id, role_id)}
     if not known.issuperset(version.things):
         raise Invalid("The agent may not use everything that you have chosen. Please look at your choice again.")
+    if version.serves_customers and await refunds.read_rules(visit.connection, visit.team_id) is None:
+        raise Invalid("Your team does not serve customers. The Platform team can allow it.")
     version_id, number = await rows.add_version(visit.connection, visit.team_id, agent_id, visit.person.id, version)
     after = {"agent": agent.name, "number": number, **vars(version)}
     await visit.record("agent.version_added", "agent_versions", version_id, after=after)

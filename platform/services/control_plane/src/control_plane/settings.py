@@ -72,6 +72,9 @@ class Settings(BaseSettings):
     # What the eval runner proves itself with. Without one, comparisons wait for ever, and everything else works.
     eval_runner_token: SecretStr = Field(default=SecretStr(""), validation_alias="TOMATO_EVAL_RUNNER_TOKEN")
 
+    # What the support chat proves itself with. Only the command that prepares the chat reads it here.
+    support_key: SecretStr = Field(default=SecretStr(""), validation_alias="TOMATO_SUPPORT_KEY")
+
     # The gateway for tools, which looks at tool servers for us. The same token as above opens it.
     tool_gateway_address: str = Field(default="http://127.0.0.1:8100", validation_alias="TOMATO_TOOL_GATEWAY")
 

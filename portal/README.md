@@ -1,7 +1,7 @@
 # portal (Next.js)
 
-Two separate things in one project: the internal **console** for employees, and later the public support chat for customers
-([ADR 0027](../docs/decisions/0027-customers-and-employees-v1.md)). Only the console is built.
+Two separate things in one project: the internal **console** for employees, and the public **support chat** for customers at `/support`
+([ADR 0027](../docs/decisions/0027-customers-and-employees-v2.md)).
 
 The console is modelled on the TrueFoundry AI Gateway console and adapted for Tomato. Its pages: [architecture](../docs/architecture-v4.md#console-pages).
 
@@ -35,6 +35,7 @@ Read [proxy.ts](src/proxy.ts) first, then `src/app/teams/[team]/layout.tsx` and 
 | [src/control-plane/](src/control-plane) | `client.ts` the typed client, `answers.ts` what a refusal means for a page or a form, `frame.ts` who is signed in and what they may do, `schema.d.ts` made by a program |
 | [src/gateway/](src/gateway) | `ask.ts` asks a model in the name of whoever is signed in, with a pass that never reaches the browser. `events.ts` reads an answer word by word, `find-trace.ts` finds what was written down about it |
 | [src/app/api/playground/](src/app/api/playground) | The one address that a script of our pages calls. Everything else is a page or a form |
+| [src/support/](src/support), [src/app/support/](src/app/support) | **The support chat.** `visitor.ts` keeps which customer this browser is, in a signed cookie. `desk.ts` asks the agent runtime. No key and no pass reaches the browser |
 | [src/app/](src/app) | The pages. The folder is the address. `actions.ts` beside a page holds its changes; they run on the server side |
 | [src/components/](src/components) | What several pages use. `frame/` is the menu around every page |
 | [src/components/charts/](src/components/charts) | `time-chart.tsx` the one kind of chart we need, `scale.ts` its sums |

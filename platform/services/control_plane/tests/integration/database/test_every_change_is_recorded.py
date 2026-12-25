@@ -46,6 +46,20 @@ class Story:
             return platform.execute("SELECT action, actor_kind, actor_id FROM audit.audit_log ORDER BY id").fetchall()
 
 
+ADD_WAITING_REFUND = """
+WITH customer AS (INSERT INTO demo.customers (name, visitor) VALUES ('Ravi', 'x') RETURNING id),
+ordered AS (
+  INSERT INTO demo.orders (customer_id, number, restaurant, status, ordered_at, delivered_at)
+  SELECT id, 'TOM-' || right(id::text, 12), 'Dosa Point', 'delivered', now(), now()
+  FROM customer RETURNING id, customer_id
+),
+item AS (INSERT INTO demo.order_items (order_id, name, price_micro_inr) SELECT id, 'Dosa', 1000000 FROM ordered)
+INSERT INTO demo.refunds (team_id, agent_id, customer_id, order_id, amount_micro_inr, problem, words, status, why)
+SELECT agents.team_id, agents.id, ordered.customer_id, ordered.id, 1000000, 'cold', '', 'waiting', ''
+FROM control.agents, ordered WHERE agents.team_id = %s LIMIT 1 RETURNING id
+"""
+
+
 def strange_forms(form: object) -> Iterator[Any]:
     """The same form several times, each with the letter that Postgres cannot store in another one of its texts."""
     if isinstance(form, str):
@@ -417,6 +431,21 @@ def evaluations(story: Story, database: Database, asha: Person, team: str) -> No
     story.do(asha, f"DELETE {one}", None, "dataset.removed", **ids)
 
 
+def refunds(story: Story, database: Database, asha: Person, team: str) -> None:
+    rules = {f"most_for_{whom}_micro_inr": 10**9 for whom in ("an_order", "a_customer", "an_agent")}
+    allow = "PUT /api/platform/teams/{team}/refund-rules"
+    changed = "team.refund_rules_changed"
+    story.do(story.boss, allow, rules | {"ceiling_micro_inr": 10**9, "days": 2}, changed, team=team)
+    for is_approved in (True, False):
+        with database.transaction("postgres") as owner:
+            row = owner.execute(ADD_WAITING_REFUND, [team]).fetchone()
+        assert row is not None
+        action = "refund.approved" if is_approved else "refund.refused"
+        form = {"is_approved": is_approved, "note": "We looked at it"}
+        story.do(asha, f"PUT {TEAM}/refunds/{{refund}}", form, action, team=team, refund=row[0])
+    story.do(story.boss, "DELETE /api/platform/teams/{team}/refund-rules", None, changed, team=team)
+
+
 def for_all_teams(story: Story, model: str) -> None:
     boss, maker = story.boss, story.maker
     role = {"name": f"Night {uuid.uuid4().hex[:8]}", "permissions": ["usage.read"]}
@@ -464,6 +493,7 @@ def test_every_change_leaves_its_line(console: ConsoleForTests, telemetry: Datab
     agents(story, console.database, asha, team)
     saved_prompts(story, console.database, asha, team)
     evaluations(story, console.database, asha, team)
+    refunds(story, console.database, asha, team)
     for_all_teams(story, model)
     a_false_alarm(story, asha, team, telemetry)
 

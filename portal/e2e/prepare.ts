@@ -4,7 +4,7 @@
  */
 
 import { run } from "./database";
-import { apiOf, FIRST_ADMIN, signIn, TEST_DOMAIN, TEST_SLUG } from "./platform";
+import { apiOf, FIRST_ADMIN, signIn, SUPPORT_TEAM, TEST_DOMAIN, TEST_SLUG } from "./platform";
 
 export default async function prepare(): Promise<() => void> {
   const { session, id } = await signIn(FIRST_ADMIN.email, FIRST_ADMIN.password);
@@ -36,6 +36,10 @@ export default async function prepare(): Promise<() => void> {
 function tidyUp(): void {
   run(`
     DELETE FROM knowledge.bases WHERE name LIKE '${TEST_SLUG}%'; -- with all that is in them
+    DELETE FROM demo.customers WHERE id IN ( -- with their orders and refunds
+      SELECT customer_id FROM agents.sessions JOIN control.teams ON teams.id = sessions.team_id
+      WHERE teams.slug = '${SUPPORT_TEAM}'
+    );
     BEGIN;
     -- No console can take the last admin from a team. This switches such rules off, for this moment only.
     SET LOCAL session_replication_role = replica;

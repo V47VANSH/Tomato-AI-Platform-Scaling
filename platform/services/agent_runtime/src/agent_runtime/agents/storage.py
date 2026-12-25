@@ -3,6 +3,7 @@
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -28,6 +29,7 @@ class Run:
     team_id: UUID  # whose agent it is. This team pays
     role_id: UUID
     person_id: UUID | None  # for whom it works
+    customer_id: UUID | None  # or for this customer of Tomato
     asked_by_team: UUID
     is_new: bool  # False: it goes on after it has waited
     question: bytes
@@ -41,6 +43,7 @@ class Run:
     model: str
     things: list[UUID]
     remembers: bool
+    serves_customers: bool
     most_steps: int
     most_seconds: int
     most_tokens: int
@@ -86,7 +89,7 @@ class HelperAnswer:
 
 
 # A run that waits comes back when the person has decided, when it is too late for that, or when the helper is finished.
-# No team gets all the workers.
+# No team gets all the workers. Nothing is remembered about customers: notes without a person are one list for all.
 TAKE = """
 WITH next AS (
   SELECT id, alive_at IS NULL AS is_new FROM agents.runs
@@ -109,9 +112,11 @@ WITH next AS (
   RETURNING runs.*, next.is_new
 )
 SELECT taken.id, taken.session_id, taken.agent_id, agents.name AS agent, taken.team_id, agents.role_id,
-  sessions.person_id, sessions.asked_by_team, taken.is_new, taken.question, sessions.messages, taken.waits_for_call,
-  taken.waits_for_run, taken.steps, taken.tokens, taken.worked_ms, versions.instructions, versions.model,
-  versions.things, versions.remembers, versions.most_steps, versions.most_seconds, versions.most_tokens
+  sessions.person_id, sessions.customer_id, sessions.asked_by_team, taken.is_new, taken.question, sessions.messages,
+  taken.waits_for_call, taken.waits_for_run, taken.steps, taken.tokens, taken.worked_ms,
+  versions.instructions, versions.model,
+  versions.things, versions.remembers AND sessions.customer_id IS NULL AS remembers, versions.serves_customers,
+  versions.most_steps, versions.most_seconds, versions.most_tokens
 FROM taken
 JOIN agents.sessions ON sessions.id = taken.session_id
 JOIN control.agents ON agents.id = taken.agent_id
@@ -151,8 +156,8 @@ WHERE status = 'running' AND alive_at < now() - interval '2 minutes'
 """
 
 ADD_SESSION = """
-INSERT INTO agents.sessions (agent_id, team_id, asked_by_team, person_id, application, title)
-VALUES (:agent_id, :team_id, :asked_by_team, :person_id, :application, :title) RETURNING id
+INSERT INTO agents.sessions (agent_id, team_id, asked_by_team, person_id, application, title, customer_id)
+VALUES (:agent_id, :team_id, :asked_by_team, :person_id, :application, :title, :customer_id) RETURNING id
 """
 ADD_RUN = """
 INSERT INTO agents.runs (session_id, agent_id, team_id, version_id, began, parent_run_id, question, question_shown)
@@ -197,7 +202,7 @@ RETURNING schedules.agent_id, schedules.team_id, schedules.name, schedules.quest
 """
 FORGET_OLD = f"DELETE FROM agents.sessions WHERE last_at < now() - interval '{KEEP_DAYS} days'"  # noqa: S608
 
-FIND_CALLER = "SELECT * FROM control.find_caller_of_agents(:key_hash)"
+FIND_CALLER = "SELECT * FROM control.find_caller(:key_hash, :use)"
 FIND_AGENT = """
 SELECT agents.id, agents.team_id FROM control.agents
 JOIN control.usable_things(:team_id, :role_id, :person_id, :application_id) AS usable ON usable.thing_id = agents.id
@@ -324,6 +329,7 @@ async def add_session(
     person_id: UUID | None,
     application: str,
     title: str,
+    customer_id: UUID | None = None,
 ) -> UUID:
     values = {
         "agent_id": agent_id,
@@ -332,6 +338,7 @@ async def add_session(
         "person_id": person_id,
         "application": application,
         "title": title,
+        "customer_id": customer_id,
     }
     session_id: UUID = (await connection.execute(text(ADD_SESSION), values)).scalar_one()
     return session_id
@@ -341,7 +348,7 @@ async def add_run(
     connection: AsyncConnection,
     session_id: UUID,
     agent_id: UUID,
-    began: Literal["api", "timetable", "helper"],
+    began: Literal["api", "timetable", "helper", "customer"],
     question: bytes,
     question_shown: str,
     parent_run_id: UUID | None = None,
@@ -390,8 +397,11 @@ async def take_due(connection: AsyncConnection) -> DueTask | None:
     return None if row is None else DueTask(**row)
 
 
-async def find_caller(connection: AsyncConnection, key_hash: str) -> Caller | None:
-    row = (await connection.execute(text(FIND_CALLER), {"key_hash": key_hash})).mappings().one_or_none()
+async def find_caller(
+    connection: AsyncConnection, key_hash: str, use: Literal["agents", "customer_passes"]
+) -> Caller | None:
+    values = {"key_hash": key_hash, "use": use}
+    row = (await connection.execute(text(FIND_CALLER), values)).mappings().one_or_none()
     return None if row is None else Caller(**row)
 
 
@@ -414,6 +424,64 @@ async def is_session_of(connection: AsyncConnection, caller: Caller, agent_id: U
 async def read_run(connection: AsyncConnection, caller: Caller, run_id: UUID) -> RunFacts | None:
     row = (await connection.execute(text(READ_RUN), {**vars(caller), "run_id": run_id})).mappings().one_or_none()
     return None if row is None else RunFacts(**row)
+
+
+# The conversation of one customer with one agent. There is one for each, so an app needs to keep no id.
+FIND_CHAT = """
+SELECT id FROM agents.sessions
+WHERE agent_id = :agent_id AND customer_id = :customer_id AND application = :application ORDER BY created_at DESC
+LIMIT 1
+"""
+LIST_TURNS = """
+SELECT id, question, answer, status, created_at, finished_at FROM agents.runs
+WHERE session_id = :session_id ORDER BY created_at, id
+"""
+COUNT_QUESTIONS = """
+SELECT count(*) FROM agents.runs JOIN agents.sessions ON sessions.id = runs.session_id
+WHERE sessions.customer_id = :customer_id AND runs.began = 'customer' AND runs.created_at > now() - interval '1 hour'
+"""
+# The chat is closed if the agent is off, if its live version serves nobody, or if its team may not serve customers.
+READ_AGENT_FOR_CUSTOMERS = """
+SELECT agents.team_id FROM control.agents
+JOIN control.things ON things.id = agents.id AND things.is_on
+JOIN control.agent_versions AS versions ON versions.id = agents.live_version_id AND versions.serves_customers
+JOIN control.refund_rules AS allowed ON allowed.team_id = agents.team_id
+WHERE agents.id = :agent_id
+"""
+
+
+@dataclass(frozen=True)
+class Turn:
+    id: UUID
+    question: bytes
+    answer: bytes | None
+    status: Literal["queued", "running", "waiting", "done", "failed", "stopped"]
+    created_at: datetime
+    finished_at: datetime | None
+
+
+async def find_chat(connection: AsyncConnection, agent_id: UUID, customer_id: UUID, application: str) -> UUID | None:
+    values = {"agent_id": agent_id, "customer_id": customer_id, "application": application}
+    session_id: UUID | None = (await connection.execute(text(FIND_CHAT), values)).scalar_one_or_none()
+    return session_id
+
+
+async def list_turns(connection: AsyncConnection, session_id: UUID) -> list[Turn]:
+    rows = await connection.execute(text(LIST_TURNS), {"session_id": session_id})
+    return [Turn(**row) for row in rows.mappings()]
+
+
+async def count_questions(connection: AsyncConnection, customer_id: UUID) -> int:
+    """Of this customer, in the last hour."""
+    count: int = (await connection.execute(text(COUNT_QUESTIONS), {"customer_id": customer_id})).scalar_one()
+    return count
+
+
+async def read_team_that_serves(connection: AsyncConnection, agent_id: UUID) -> UUID | None:
+    """None: this agent does not talk to customers at the moment."""
+    values = {"agent_id": agent_id}
+    team_id: UUID | None = (await connection.execute(text(READ_AGENT_FOR_CUSTOMERS), values)).scalar_one_or_none()
+    return team_id
 
 
 def write_messages(messages: Sequence[Message]) -> str:

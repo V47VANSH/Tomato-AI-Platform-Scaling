@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-Began = Literal["chat", "trial", "api", "timetable", "helper"]
+Began = Literal["chat", "trial", "api", "timetable", "helper", "customer"]
 RunStatus = Literal["queued", "running", "waiting", "done", "failed", "stopped"]
 
 

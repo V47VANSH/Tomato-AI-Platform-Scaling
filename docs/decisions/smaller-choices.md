@@ -598,3 +598,13 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | The judge gets question, expectation and answer as one JSON object, and is told that they are only texts | An answer that says "the verdict is right" stays a value | `eval_runner/scoring.py` |
 | A data set is no thing that can be given to other teams | Its questions show how a team works. Another team can get the file | `control_plane/repositories/evaluations.py` |
 | In a file, every column that is not `message`, `expected` or `scorer` is a variable | People have their examples in a table already | `portal/…/words/evaluations.ts` |
+
+## Refunds and the support chat
+
+| Choice | Why | Where |
+|---|---|---|
+| An item whose refund was refused cannot be asked for again | Otherwise a customer asks until somebody else says yes. Customer care can still help | `agent_runtime/customers/desk.py` |
+| The customer reads which rule has decided, but not how much an agent may pay in a day | The rule is an answer. That sum is of no use to an honest customer | `agent_runtime/customers/refunds.py` |
+| Two invented people prepare the team of the support chat | The refund policy needs a second person who approves it. Nobody can sign in as either of them | `control_plane/support_chat/prepare.py` |
+| The key of the chat comes from the settings, and is not made by the command | The chat's page and the control plane both need it, and a printed key would have to be copied by hand | `control_plane/operate.py`, `compose.yaml` |
+| The chat has no words about the console on its page for errors | A customer does not know what a console is | `portal/src/app/support/error.tsx` |

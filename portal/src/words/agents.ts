@@ -29,6 +29,7 @@ export const BEGAN: Record<AgentRun["began"], string> = {
   api: "a program",
   timetable: "its timetable",
   helper: "another agent",
+  customer: "a customer",
 };
 
 export const STEPS: Record<AgentStep["kind"], string> = {

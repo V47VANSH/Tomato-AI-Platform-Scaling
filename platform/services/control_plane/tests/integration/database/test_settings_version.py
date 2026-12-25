@@ -36,6 +36,7 @@ def test_every_table_of_settings_is_watched(database: Database) -> None:
                  AND relname NOT IN ('tool_sign_ins', 'tool_sign_ins_begun', 'tool_calls')
                  -- only for the agent runtime. The gateways know the agents themselves
                  AND relname NOT IN ('agent_versions', 'agent_schedules', 'skills')
+                 AND relname <> 'refund_rules' -- the agent runtime asks for them at each refund
                  -- only for the eval runner, whose requests come to the gateways like all others
                  AND relname NOT IN ('datasets', 'dataset_items', 'eval_runs', 'eval_variants', 'eval_results')
                  AND NOT EXISTS (SELECT FROM pg_trigger WHERE tgrelid = pg_class.oid AND tgname = 'settings_change')"""

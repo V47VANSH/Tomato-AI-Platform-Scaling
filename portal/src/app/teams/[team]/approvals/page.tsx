@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Call } from "@/app/teams/[team]/approvals/call";
+import { Refunds } from "@/app/teams/[team]/approvals/refunds";
 import { CompanyRules, Rules } from "@/app/teams/[team]/approvals/rules";
 import type { TeamPage } from "@/app/teams/[team]/layout";
 import { Card } from "@/components/card";
@@ -12,7 +13,7 @@ import { controlPlane } from "@/control-plane/client";
 import { readFrame, readPlatformRights, Rights } from "@/control-plane/frame";
 import type { WaitingCall } from "@/control-plane/schema";
 
-export const metadata: Metadata = { title: "Tool approvals" };
+export const metadata: Metadata = { title: "Approvals" };
 
 export default async function ApprovalsPage({ params }: TeamPage) {
   const { team: id } = await params;
@@ -27,14 +28,14 @@ export default async function ApprovalsPage({ params }: TeamPage) {
   const rights = new Rights(permissions);
   const mayDecide = rights.has("tool_calls.approve");
   const calls = role ? await look(api.GET("/api/teams/{team_id}/tool-calls", path)) : null; // only for members
+  const mayRefund = rights.has("refunds.approve");
+  const refunds = mayRefund ? await look(api.GET("/api/teams/{team_id}/refunds", path)) : null;
   const mayCoverOthers = team.is_platform && platform.has("platform.guardrails.manage");
   const allTeams = mayCoverOthers ? await look(api.GET("/api/platform/teams")) : undefined;
   return (
     <>
-      <PageHead
-        title="Tool approvals"
-        about="Some calls of tools wait until a person has looked at exactly these values. An approval counts once, for a day."
-      />
+      <PageHead title="Approvals" about="What agents and programs may do only after a person has looked at it." />
+      {refunds && (refunds.rules || refunds.refunds.length > 0) && <Refunds team={id} {...refunds} />}
       {calls && <Calls team={id} calls={calls} mayDecide={mayDecide} />}
       {rules.companys.length > 0 && <CompanyRules rules={rules.companys} />}
       <Rules
@@ -67,7 +68,15 @@ function Calls({ team, calls, mayDecide }: { team: string; calls: WaitingCall[];
   );
   return (
     <>
-      <Card title="Waiting" about={mayDecide ? undefined : "What you have asked for yourself."} isFlush>
+      <Card
+        title="Calls of tools that wait"
+        about={
+          mayDecide
+            ? "An approval counts once, for exactly these values, within a day."
+            : "What you have asked for yourself."
+        }
+        isFlush
+      >
         {waiting.length > 0 ? (
           list(waiting)
         ) : (
@@ -77,7 +86,7 @@ function Calls({ team, calls, mayDecide }: { team: string; calls: WaitingCall[];
         )}
       </Card>
       {decided.length > 0 && (
-        <Card title="Decided" isFlush>
+        <Card title="Decided calls" isFlush>
           {list(decided)}
         </Card>
       )}

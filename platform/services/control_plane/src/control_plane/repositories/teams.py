@@ -7,6 +7,8 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from control_plane.domain.refunds import RefundRules
+
 ADD_TEAM = """
 INSERT INTO control.teams (slug, name, default_route_id, is_eval)
 VALUES (:slug, :name, :default_route_id, :is_test)
@@ -101,6 +103,7 @@ class TeamLine(Team):
     month_spent_micro_inr: int
     month_limit_micro_inr: int | None
     month_cap_micro_inr: int | None
+    refund_rules: RefundRules | None  # None: it serves no customers
 
 
 # Test teams come only if somebody asks for them: a day of evaluations can make a thousand.
@@ -120,7 +123,8 @@ SELECT teams.id, teams.slug, teams.name, teams.is_platform, teams.is_eval AS is_
     SELECT sum(usage.cost_micro_inr) FROM billing.usage_hour AS usage
     WHERE usage.team_id = teams.id AND usage.hour >= date_trunc('month', now(), 'Asia/Kolkata')
   ), 0)::bigint AS month_spent_micro_inr,
-  budgets.limit_micro_inr AS month_limit_micro_inr, budgets.ceiling_micro_inr AS month_cap_micro_inr
+  budgets.limit_micro_inr AS month_limit_micro_inr, budgets.ceiling_micro_inr AS month_cap_micro_inr,
+  (SELECT to_jsonb(rules) FROM control.refund_rules AS rules WHERE rules.team_id = teams.id) AS refund_rules
 FROM control.teams
 LEFT JOIN control.budgets ON budgets.team_id = teams.id AND budgets.period = 'month'
 WHERE teams.is_eval = :are_test_teams

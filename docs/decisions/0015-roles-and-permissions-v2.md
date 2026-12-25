@@ -5,7 +5,7 @@
 
 ## Context
 
-Forty teams of employees share one console. Customers never use it and have no role ([0027](0027-customers-and-employees-v1.md)). A team must not see another team's keys, spend or prompts. The aim is to keep it simple: four default roles that are the same in every team, one role per person per team, and custom roles that can be made in the
+Forty teams of employees share one console. Customers never use it and have no role ([0027](0027-customers-and-employees-v2.md)). A team must not see another team's keys, spend or prompts. The aim is to keep it simple: four default roles that are the same in every team, one role per person per team, and custom roles that can be made in the
 console. This replaces two earlier drafts, one of them with eight roles.
 
 ## Decision

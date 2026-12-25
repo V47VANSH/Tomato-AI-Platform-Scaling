@@ -19,6 +19,7 @@ export const PASSWORD = "four easy little words";
 // By these two, the tests find what they have made, and remove it at the end.
 export const TEST_DOMAIN = "e2e.tomato.example";
 export const TEST_SLUG = "e2e-";
+export const SUPPORT_TEAM = "support-in-tests"; // of tests/pretend-support.env
 
 export type Role = "Viewer" | "Developer" | "Manager" | "Admin";
 export type Person = {

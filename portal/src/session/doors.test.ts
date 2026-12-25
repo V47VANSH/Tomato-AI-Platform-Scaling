@@ -2,9 +2,11 @@ import { expect, test } from "vitest";
 
 import { isOpen, readNext, signInAddress } from "@/session/doors";
 
-test("only the sign-in page and the health check are open", () => {
-  expect(["/sign-in", "/health"].map(isOpen)).toEqual([true, true]);
-  expect(["/", "/teams/1/overview", "/new-password", "/sign-in/more", "/healthy"].map(isOpen)).not.toContain(true);
+test("only few pages are open", () => {
+  expect(["/sign-in", "/health", "/support"].map(isOpen)).toEqual([true, true, true]);
+  expect(
+    ["/", "/teams/1/overview", "/new-password", "/sign-in/more", "/healthy", "/support/teams"].map(isOpen),
+  ).not.toContain(true);
 });
 
 test("after signing in, people arrive where they wanted to go", () => {

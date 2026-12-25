@@ -11,12 +11,14 @@ from agent_runtime.agents.api import AgentAddresses
 from agent_runtime.agents.engine import Engine
 from agent_runtime.agents.gateway import LONGEST_ANSWER_SECONDS, Gateway, Passes
 from agent_runtime.agents.worker import Timetable, Worker
+from agent_runtime.customers.api import CustomerAddresses
 from agent_runtime.settings import Settings
 
 
 @dataclass(frozen=True)
 class Agents:
     addresses: AgentAddresses
+    customers: CustomerAddresses
     workers: list[Worker]
     timetable: Timetable
     connections: list[httpx2.AsyncClient]
@@ -43,6 +45,7 @@ def connect_agents(settings: Settings, database: AsyncEngine) -> Agents | None:
     engine = Engine(database, Gateway(models, tools, Passes(control_plane, token)), conversations)
     return Agents(
         addresses=AgentAddresses(database, conversations, is_behind_proxy=settings.behind_proxy),
+        customers=CustomerAddresses(database, conversations, is_behind_proxy=settings.behind_proxy),
         workers=[Worker(database, engine) for _ in range(settings.workers)],
         timetable=Timetable(database, conversations),
         connections=[control_plane, models, tools],

@@ -56,7 +56,6 @@ def test_an_entry_disappears_with_the_change_it_describes(database: Database, te
 @pytest.mark.parametrize(
     ("service", "action"),
     [
-        ("control_app", "refund.approved"),
         ("control_app", "price.added"),
         ("agent_runtime", "key.created"),
         ("agent_runtime", "role.changed"),

@@ -3182,6 +3182,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Refunds */
+        get: operations["list_refunds_api_teams__team_id__refunds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/refunds/{refund_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Decide About Refund */
+        put: operations["decide_about_refund_api_teams__team_id__refunds__refund_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/teams/{team_id}/refund-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Refund Rules */
+        put: operations["set_refund_rules_api_platform_teams__team_id__refund_rules_put"];
+        post?: never;
+        /** Remove Refund Rules */
+        delete: operations["remove_refund_rules_api_platform_teams__team_id__refund_rules_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/settings-file": {
         parameters: {
             query?: never;
@@ -3379,6 +3431,8 @@ export interface components {
             schedules: components["schemas"]["AgentSchedule"][];
             /** Choices */
             choices: components["schemas"]["AgentThing"][];
+            /** May Serve Customers */
+            may_serve_customers: boolean;
         };
         /** AgentMemory */
         AgentMemory: {
@@ -3414,7 +3468,7 @@ export interface components {
              * Began
              * @enum {string}
              */
-            began: "chat" | "trial" | "api" | "timetable" | "helper";
+            began: "chat" | "trial" | "api" | "timetable" | "helper" | "customer";
             /** Version */
             version: number;
             /**
@@ -3560,6 +3614,8 @@ export interface components {
             things: string[];
             /** Remembers */
             remembers: boolean;
+            /** Serves Customers */
+            serves_customers: boolean;
             /** Most Steps */
             most_steps: number;
             /** Most Seconds */
@@ -3592,6 +3648,11 @@ export interface components {
              * @default false
              */
             remembers: boolean;
+            /**
+             * Serves Customers
+             * @default false
+             */
+            serves_customers: boolean;
             /**
              * Most Steps
              * @default 20
@@ -6695,6 +6756,92 @@ export interface components {
             /** Records Refused */
             records_refused?: number | null;
         };
+        /** Refund */
+        Refund: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "paid" | "waiting" | "refused";
+            /** Amount Micro Inr */
+            amount_micro_inr: number;
+            /** Order Number */
+            order_number: string;
+            /** Restaurant */
+            restaurant: string;
+            /** Order Micro Inr */
+            order_micro_inr: number;
+            /** Items */
+            items: string[];
+            /** Customer */
+            customer: string;
+            /**
+             * Problem
+             * @enum {string}
+             */
+            problem: "missing" | "wrong" | "cold" | "damaged";
+            /** Words */
+            words: string;
+            /** Why */
+            why: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Agent */
+            agent: string;
+            /** Session Id */
+            session_id: string | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Note */
+            note: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** RefundDecision */
+        RefundDecision: {
+            /** Is Approved */
+            is_approved: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
+         * RefundRules
+         * @description Up to these sums the rules decide alone. Above any of them, a person of the team does.
+         */
+        RefundRules: {
+            /** Most For An Order Micro Inr */
+            most_for_an_order_micro_inr: number;
+            /** Most For A Customer Micro Inr */
+            most_for_a_customer_micro_inr: number;
+            /** Most For An Agent Micro Inr */
+            most_for_an_agent_micro_inr: number;
+            /** Ceiling Micro Inr */
+            ceiling_micro_inr: number;
+            /** Days */
+            days: number;
+        };
+        /** RefundsOfTeam */
+        RefundsOfTeam: {
+            rules: components["schemas"]["RefundRules"] | null;
+            /** Refunds */
+            refunds: components["schemas"]["Refund"][];
+        };
         /**
          * Release
          * @description That callers get another version of a prompt. Somebody else of the same team approves it.
@@ -7223,6 +7370,7 @@ export interface components {
             month_limit_micro_inr: number | null;
             /** Month Cap Micro Inr */
             month_cap_micro_inr: number | null;
+            refund_rules: components["schemas"]["RefundRules"] | null;
         };
         /**
          * TeamName
@@ -8228,6 +8376,10 @@ export type PromptVersion = components['schemas']['PromptVersion'];
 export type PromptVersionForm = components['schemas']['PromptVersionForm'];
 export type ProviderAccount = components['schemas']['ProviderAccount'];
 export type RedisHealth = components['schemas']['RedisHealth'];
+export type Refund = components['schemas']['Refund'];
+export type RefundDecision = components['schemas']['RefundDecision'];
+export type RefundRules = components['schemas']['RefundRules'];
+export type RefundsOfTeam = components['schemas']['RefundsOfTeam'];
 export type Release = components['schemas']['Release'];
 export type ReleaseRule = components['schemas']['ReleaseRule'];
 export type ReleaseWish = components['schemas']['ReleaseWish'];
@@ -15402,6 +15554,133 @@ export interface operations {
             header?: never;
             path: {
                 run_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_refunds_api_teams__team_id__refunds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundsOfTeam"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_about_refund_api_teams__team_id__refunds__refund_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                refund_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_refund_rules_api_platform_teams__team_id__refund_rules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundRules"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_refund_rules_api_platform_teams__team_id__refund_rules_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
                 team_id: string;
             };
             cookie?: never;

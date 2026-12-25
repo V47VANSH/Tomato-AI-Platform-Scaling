@@ -227,6 +227,7 @@ services:
       TOMATO_ALLOW_PRIVATE_URLS: ${TOMATO_ALLOW_PRIVATE_URLS:-0}
       TOMATO_AGENT_RUNTIME_TOKEN: ${TOMATO_AGENT_RUNTIME_TOKEN:-} # without it, agents are switched off
       TOMATO_EVAL_RUNNER_TOKEN: ${TOMATO_EVAL_RUNNER_TOKEN:-}
+      TOMATO_SUPPORT_KEY: ${TOMATO_SUPPORT_KEY:-} # only for the command that prepares the support chat
       TOMATO_TOOL_GATEWAY: http://mcp-gateway:8100
       TOMATO_CONSOLE_URL: ${TOMATO_CONSOLE_URL:-http://localhost:3000}
       # What the page "Health" asks.
@@ -398,6 +399,9 @@ services:
       CONSOLE_PUBLIC_URL: ${TOMATO_CONSOLE_URL:-http://localhost:3000}
       SUPABASE_URL: ${SUPABASE_URL:-}
       SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
+      # The chat for customers at /support. Without a key it is closed.
+      TOMATO_SUPPORT_KEY: ${TOMATO_SUPPORT_KEY:-}
+      TOMATO_SUPPORT_AGENT: ${TOMATO_SUPPORT_AGENT:-customer-support-refund-helper}
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

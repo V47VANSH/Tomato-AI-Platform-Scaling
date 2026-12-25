@@ -19,6 +19,18 @@ export async function decideAboutCall(
   return change((await controlPlane()).PUT("/api/teams/{team_id}/tool-calls/{call_id}", { params, body }));
 }
 
+export async function decideAboutRefund(
+  team_id: string,
+  refund_id: string,
+  is_approved: boolean,
+  _: Outcome,
+  form: FormData,
+): Promise<Outcome> {
+  const body = { is_approved, note: text(form, "note") };
+  const params = { path: { team_id, refund_id } };
+  return change((await controlPlane()).PUT("/api/teams/{team_id}/refunds/{refund_id}", { params, body }));
+}
+
 /** Without an id: a new one. */
 export async function saveRule(team_id: string, rule_id: string | null, _: Outcome, form: FormData): Promise<Outcome> {
   const demands = readDemands(text(form, "arguments"));
