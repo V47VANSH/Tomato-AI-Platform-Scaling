@@ -86,7 +86,7 @@ test("the code on the page runs as it stands", async ({ page, admin, enter }) =>
   const run = async (language: string, program: string, args: string[]) => {
     await page.getByRole("button", { name: language, exact: true }).click();
     const code = await page.getByRole("region", { name: `${language} code` }).innerText();
-    return execFileSync(program, args, { input: code, env, encoding: "utf8" });
+    return execFileSync(program, args, { input: code, env, encoding: "utf8", stdio: "pipe" });
   };
   expect(JSON.parse(await run("curl", "bash", ["-s"])).model).toBe("mock-a-ok");
   expect((await run("JavaScript", "node", ["--input-type=module", "-"])).trim()).not.toBe("");

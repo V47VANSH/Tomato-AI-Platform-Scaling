@@ -31,6 +31,8 @@ export type Person = {
 };
 export type Team = { id: string; name: string };
 
+export const PLATFORM: Team = { id: "00000000-0000-7000-8000-000000000001", name: "Platform" };
+
 /** Sign in without the console. Most tests are not about that. */
 export async function signIn(email: string, password: string): Promise<{ session: Session; id: string }> {
   const answer = await fetch(`${LOGIN_SERVICE}/auth/v1/token?grant_type=password`, {

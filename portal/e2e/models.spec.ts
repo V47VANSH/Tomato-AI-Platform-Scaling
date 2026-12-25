@@ -1,10 +1,8 @@
 import type { Page } from "@playwright/test";
 
-import { join, makePerson, makeTeam, type Person, type Team, TEST_SLUG } from "./platform";
+import { join, makePerson, makeTeam, type Person, PLATFORM, TEST_SLUG } from "./platform";
 import { expect, expectEverybodyCanUse, test } from "./test";
 import { ask, makeKey, useThePretendProvider } from "./traffic";
-
-const PLATFORM: Team = { id: "00000000-0000-7000-8000-000000000001", name: "Platform" };
 
 const dialog = (page: Page) => page.getByRole("dialog");
 const row = (page: Page, name: string) => page.getByRole("row", { name });

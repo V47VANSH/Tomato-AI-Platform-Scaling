@@ -40,7 +40,7 @@ Read [proxy.ts](src/proxy.ts) first, then `src/app/teams/[team]/layout.tsx` and 
 | [src/components/charts/](src/components/charts) | `time-chart.tsx` the one kind of chart we need, `scale.ts` its sums |
 | [src/words/](src/words) | How numbers, times and results are written, what each number means, what was typed into a form, and the part of an address after the "?" |
 | [src/settings.ts](src/settings.ts) | Where the other services are |
-| [e2e/](e2e) | Tests in a real browser: `platform.ts` makes the people and teams of a test, `traffic.ts` their requests, `test.ts` signs them in, `prepare.ts` runs before the first and after the last |
+| [e2e/](e2e) | Tests in a real browser: `platform.ts` makes the people and teams of a test, `traffic.ts` their requests, `test.ts` signs them in, `kept.ts` searches all logs and disks for what they typed, `prepare.ts` runs before the first and after the last |
 
 ## Commands
 

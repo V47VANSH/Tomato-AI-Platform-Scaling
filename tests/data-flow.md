@@ -175,6 +175,9 @@ with a whole gateway.
 | By a caller, in a header or address | Any log line | same test |
 | By a caller, in a header | The mock provider's list of requests | `request_log_test.go`: `TheKeyIsHidden` |
 | At the creation of a database user | The database's own log | migrations: `the_server_never_sees_a_password` |
+| Typed into the console: a password, also a wrong one, a new one, the key of a custom model | The logs of all services, and every file on their disks | `portal/e2e/secrets.spec.ts` |
+| Shown in the console once: a temporary password, a new key | The same | the same test |
+| By the login service, in the cookie; by the control plane, as a pass for the playground | The same | the same test |
 
 ## Personal data in our logs
 

@@ -14,7 +14,7 @@ The brief begins with phone numbers of customers in logs. These tests send inven
 | Every file on every disk: Postgres, Redis and both gateways | The questions are there, their personal data is not |
 | The logs of all services | Every request is there with its id, and no question |
 
-The API key of the team is searched for as well, in all of these places.
+The API key of the team is searched for as well, in all of these places. What people type into the console, such as a password, has a test of its own there: [portal/e2e/secrets.spec.ts](../../portal/e2e/secrets.spec.ts).
 
 - **A search that finds nothing proves nothing.** So each test first has to find what must be there: a word that only its own questions contain, or their ids.
 - **We read the files and do not ask the databases.** Postgres and Redis also write a journal of every change, and a value could be there although no table shows it.
