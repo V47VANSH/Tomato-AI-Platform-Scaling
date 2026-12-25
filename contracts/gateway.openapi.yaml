@@ -358,6 +358,43 @@ paths:
         content: { '*/*': {} }
       responses: { default: { $ref: '#/components/responses/ServiceReply' } }
 
+  /v1/agents/{name}/runs:
+    post:
+      operationId: askAgent
+      summary: Ask an agent. Its answer can take minutes, so a program gets the id of the run, and asks for it later
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message: { type: string, maxLength: 20000 }
+                session_id: { type: string, format: uuid, description: To go on with a conversation }
+      responses:
+        '202':
+          description: It has begun
+          content: { application/json: { schema: { $ref: '#/components/schemas/AgentRun' } } }
+        '401': { description: 'The key is wrong, has ended, or was not made for agents' }
+        '404': { description: There is no such agent that this key may use, or no such conversation of its owner }
+        '409': { description: The agent still works on the question before }
+        '429': { description: Your team waits for too many answers of agents already }
+
+  /v1/agents/runs/{id}:
+    get:
+      operationId: readAgentRun
+      summary: How far a run is, and its answer. Only for whoever has asked
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The run
+          content: { application/json: { schema: { $ref: '#/components/schemas/AgentRun' } } }
+        '404': { description: There is no such run of yours }
+
   /api/eval/team:
     post:
       operationId: evalCreateTeam
@@ -464,6 +501,16 @@ components:
       content: { '*/*': {} }
 
   schemas:
+    AgentRun:
+      type: object
+      required: [id, session_id, status, answer, problem, waits_for_person]
+      properties:
+        id: { type: string, format: uuid }
+        session_id: { type: string, format: uuid }
+        status: { type: string, enum: [queued, running, waiting, done, failed, stopped] }
+        answer: { type: [string, 'null'], description: As soon as it is done }
+        problem: { type: [string, 'null'], description: Why it failed }
+        waits_for_person: { type: boolean, description: Somebody has to allow a call of a tool first }
     ServiceCall:
       type: object
       required: [id, object, address, method, path]

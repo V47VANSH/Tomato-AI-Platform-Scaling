@@ -71,12 +71,12 @@ func (limit *Limit) subjectOf(situation Situation) string {
 	case EachTeam:
 		return "team:" + key.Team.ID
 	case EachPerson:
-		if key.OwnerKind == OwnedByPerson {
-			return "person:" + key.ActorID
+		if person := key.Person(); person != "" {
+			return "person:" + person
 		}
 		return ""
 	case EachApplication:
-		if key.OwnerKind == OwnedByApplication {
+		if key.OwnerKind != OwnedByPerson { // an agent is an application too
 			return "application:" + key.Team.ID + ":" + key.Application
 		}
 		return ""

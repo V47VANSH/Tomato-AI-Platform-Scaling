@@ -89,7 +89,7 @@ FROM unnest(
 
 
 async def add_access(connection: AsyncConnection, snapshot: dict[str, Any]) -> None:
-    """Add the lists, and tell each key and each member which of them is theirs."""
+    """Add the lists, and tell each key, member and agent which of them is theirs."""
     named = {(row.team_id, row.id) for row in await connection.execute(text(NAMED))}
     stands_for = {row[0]: row[1] for row in await connection.execute(text(STANDS_FOR))}
 
@@ -104,6 +104,7 @@ async def add_access(connection: AsyncConnection, snapshot: dict[str, Any]) -> N
         person = key["actor_id"] if key["owner_kind"] == "person" else None
         callers.append((key, simplify(key, person, key.pop("application_id"))))
     callers += [(member, simplify(member, member["person_id"], None)) for member in snapshot["members"]]
+    callers += [(agent, simplify(agent, None, agent["id"])) for agent in snapshot["agents"]]
 
     answers = await ask(connection, list({caller for _, caller in callers}))
     numbers = {answer: number for number, answer in enumerate(sorted(set(answers.values())), start=1)}

@@ -8,6 +8,7 @@ What every Python service needs around its own work.
 |---|---|
 | `web.py` | The frame of a service: gives each request an id, logs and counts it, answers `/health` |
 | `logs.py` | Writes JSON lines and passes every line through the redaction |
+| `conversations.py` | Encrypts what was said to an agent, so that only its conversation can open it |
 | `redaction.py` | Finds and hides secrets and personal data. Pure functions |
 | `tracing.py` | The id that joins the log lines of one request, also across services |
 | `metrics.py` | The numbers for Prometheus |

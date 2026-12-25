@@ -2,7 +2,9 @@ package tools
 
 import (
 	"context"
+	"crypto/ed25519"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json/v2"
 	"io"
@@ -29,6 +31,16 @@ const (
 	strangeKey = "tmt_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB" // of another team, without access
 	modelsKey  = "tmt_CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC" // of our team, but only for models
 )
+
+// passKey signs passes, as the control plane does.
+var passKey = ed25519.NewKeyFromSeed([]byte(strings.Repeat("p", ed25519.SeedSize)))
+
+// passFor makes a pass for our agent, for example with  "sub":"asha","team":"ours",  if it works for a person.
+func passFor(person string) string {
+	encode := base64.RawURLEncoding.EncodeToString
+	content := encode([]byte(`{"alg":"EdDSA","kid":"k","typ":"tomato-pass+jwt"}`)) + "." + encode([]byte(`{`+person+`"agent":"helper","exp":32503680000}`))
+	return content + "." + encode(ed25519.Sign(passKey, []byte(content)))
+}
 
 // world is a gateway for tools, in front of the pretend shop.
 type world struct {
@@ -92,6 +104,11 @@ func (world *world) FetchSettings(context.Context, string) (*config.Document, er
 		VirtualServers: []config.VirtualServerDocument{{ID: "chosen", Name: "support", Tools: []config.VirtualToolDocument{
 			{Name: "look_up", ToolID: "find"}, {Name: "gone", ToolID: "of a server that is switched off"},
 		}}},
+		Agents: []config.AgentDocument{{ID: "helper", Name: "order-helper", TeamID: "ours", RoleID: "role", Access: 1}},
+		Members: []config.MemberDocument{
+			{TeamID: "ours", PersonID: "asha", RoleID: "role", Access: 1}, {TeamID: "strangers", PersonID: "ravi", RoleID: "role", Access: 2},
+		},
+		PassKeys: []config.PassKeyDocument{{ID: "k", PublicKey: passKey.Public().(ed25519.PublicKey)}},
 		Policies: world.policies, GuardrailGroups: world.groups, ToolRules: world.rules,
 	}, nil
 }
@@ -164,7 +181,13 @@ func (world *world) connect(t *testing.T, server, key string) (*mcp.ClientSessio
 
 func (world *world) call(t *testing.T, server, tool string, arguments map[string]any) (string, bool) {
 	t.Helper()
-	session, err := world.connect(t, server, ourKey)
+	result := world.callWith(t, ourKey, server, tool, arguments)
+	return result.Content[0].(*mcp.TextContent).Text, result.IsError
+}
+
+func (world *world) callWith(t *testing.T, key, server, tool string, arguments map[string]any) *mcp.CallToolResult {
+	t.Helper()
+	session, err := world.connect(t, server, key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +195,7 @@ func (world *world) call(t *testing.T, server, tool string, arguments map[string
 	if err != nil {
 		t.Fatal(err)
 	}
-	return result.Content[0].(*mcp.TextContent).Text, result.IsError
+	return result
 }
 
 func TestACallerSeesAndUsesOnlyTheirTools(t *testing.T) {

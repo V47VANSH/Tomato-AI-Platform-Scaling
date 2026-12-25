@@ -93,7 +93,7 @@ def create_router(rules: TeamRules) -> APIRouter:
             role_id=None,
             owner_id=visit.person.id,
             name=form.name,
-            uses=("models", "tools"),  # what the person may do with either, their role says
+            uses=("models", "tools", "agents"),  # what the person may do with them, their role says
             rpm_limit=PER_MINUTE_OF_A_PERSON,
             expires_at=in_days(form.days),
         )

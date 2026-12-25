@@ -310,6 +310,45 @@ def knowledge(story: Story, database: Database, asha: Person, team: str) -> None
     story.do(asha, f"DELETE {here}/{{base}}", None, "knowledge.base_removed", **ids)
 
 
+def agents(story: Story, database: Database, asha: Person, team: str) -> None:
+    skill: dict[str, Any] = {"description": "How we say sorry", "content": "Once."}
+    name = {"name": f"s-{uuid.uuid4().hex[:8]}"}
+    here = f"{TEAM}/skills"
+    made = story.do(asha, f"POST {here}", name | skill, "skill.added", team=team)["id"]
+    story.do(asha, f"PUT {here}/{{id}}", skill | {"content": "Twice."}, "skill.changed", team=team, id=made)
+    story.do(asha, f"DELETE {here}/{{id}}", None, "skill.removed", team=team, id=made)
+
+    here = f"{TEAM}/agents"
+    form: dict[str, Any] = {"title": "Helper", "role_id": str(story.console.find_role(uuid.UUID(team), "Viewer"))}
+    name = {"name": f"a-{uuid.uuid4().hex[:8]}"}
+    actions = ("application.created", "agent.created")
+    ids = {"team": team, "agent": story.do(asha, f"POST {here}", name | form, *actions, team=team)["id"]}
+    one = f"{here}/{{agent}}"
+    story.do(asha, f"PUT {one}", form | {"title": "Best helper"}, "agent.changed", **ids)
+    version = {"instructions": "Help.", "model": "auto", "remembers": True}
+    version = story.do(asha, f"POST {one}/versions", version, "agent.version_added", **ids)["id"]
+    story.do(asha, f"PUT {one}/live", {"version_id": version}, "agent.released", **ids)
+    line: dict[str, Any] = {"name": "Morning", "question": "News?", "days": [1], "at_time": "08:00"}
+    made = story.do(asha, f"POST {one}/schedules", line, "agent.schedule_added", **ids)["id"]
+    changed = line | {"days": [2]}
+    story.do(asha, f"PUT {one}/schedules/{{id}}", changed, "agent.schedule_changed", id=made, **ids)
+    story.do(asha, f"DELETE {one}/schedules/{{id}}", None, "agent.schedule_removed", id=made, **ids)
+
+    # What people ask is in the runs of the agent, and what it notes about them is their own affair.
+    session = story.do(asha, f"POST {one}/sessions", {"question": "Hello"}, **ids)["id"]
+    stop = f"POST {one}/sessions/{{session}}/runs/{{run}}/stop"
+    with database.transaction("postgres") as owner:
+        row = owner.execute("SELECT id FROM agents.runs WHERE session_id = %s", [session]).fetchone()
+        note = owner.execute(
+            "INSERT INTO agents.memories (agent_id, person_id, text) VALUES (%s, %s, 'No onions') RETURNING id",
+            [ids["agent"], asha.id],
+        ).fetchone()
+    assert row is not None and note is not None
+    story.do(asha, stop, None, session=session, run=row[0], **ids)
+    story.do(asha, f"POST {one}/sessions/{{session}}/questions", {"question": "And?"}, session=session, **ids)
+    story.do(asha, f"DELETE {one}/memories/{{note}}", None, note=note[0], **ids)
+
+
 def for_all_teams(story: Story, model: str) -> None:
     boss, maker = story.boss, story.maker
     role = {"name": f"Night {uuid.uuid4().hex[:8]}", "permissions": ["usage.read"]}
@@ -347,6 +386,7 @@ def test_every_change_leaves_its_line(console: ConsoleForTests, telemetry: Datab
     a_tool_server(story, asha, team)
     approval_of_calls(story, asha, team)
     knowledge(story, console.database, asha, team)
+    agents(story, console.database, asha, team)
     for_all_teams(story, model)
     a_false_alarm(story, asha, team, telemetry)
 

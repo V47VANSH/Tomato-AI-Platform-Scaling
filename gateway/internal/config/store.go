@@ -72,6 +72,11 @@ func (store *Store) FindMember(ctx context.Context, team, person string) (*Key, 
 	return find(ctx, store, func(settings *Settings) *Key { return settings.FindMember(team, person) })
 }
 
+// FindAgent returns what an agent may do, or nil if there is none or it is switched off.
+func (store *Store) FindAgent(ctx context.Context, id string) (*Key, *Settings, error) {
+	return find(ctx, store, func(settings *Settings) *Key { return settings.FindAgent(id) })
+}
+
 // FindPassKey returns the key that checks a pass, or nil if it does not exist.
 func (store *Store) FindPassKey(ctx context.Context, id string) (*PassKey, error) {
 	key, _, err := find(ctx, store, func(settings *Settings) *PassKey { return settings.FindPassKey(id) })

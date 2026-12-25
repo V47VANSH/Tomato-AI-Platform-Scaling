@@ -53,9 +53,14 @@ func (work *toolCall) askPerson(ctx context.Context, rules []*config.ToolRule, w
 	call.Why = strings.Join(names, ", ")
 
 	who := fmt.Sprintf("application %q in %q", key.Application, key.Environment)
-	if key.OwnerKind == config.OwnedByPerson {
-		who = "person " + key.ActorID
-		call.PersonID = &key.ActorID
+	switch person := key.Person(); {
+	case key.OwnerKind == config.OwnedByAgent:
+		who = fmt.Sprintf("agent %s for person %q", key.ActorID, person)
+	case person != "":
+		who = "person " + person
+	}
+	if person := key.Person(); person != "" {
+		call.PersonID = &person // also through an agent: nobody allows what they have asked for themselves
 	}
 	values := question.Arguments.Clone()
 	if values.Canonicalize() != nil { // the same values in another order, or with other spaces, are the same call
@@ -82,7 +87,7 @@ func (work *toolCall) askPerson(ctx context.Context, rules []*config.ToolRule, w
 		return &chat.Error{Status: http.StatusForbidden, Code: approvalRefused,
 			Message: fmt.Sprintf("A person has refused this call of %q, and it did not happen. The reason: %s", tool.FullName(), decision.Reason)}
 	}
-	return &chat.Error{Status: http.StatusForbidden, Code: approvalNeeded, Message: fmt.Sprintf(
+	return &chat.Error{Status: http.StatusForbidden, Code: approvalNeeded, WaitingCall: decision.ID, Message: fmt.Sprintf(
 		"This call of %q waits for the approval of a person (waiting call %s). Nothing has happened yet. After the approval, send exactly "+
 			"the same call again, with the same values. Do not try to reach the same thing in another way.", tool.FullName(), decision.ID)}
 }

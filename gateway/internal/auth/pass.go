@@ -25,6 +25,7 @@ var passForm = regexp.MustCompile(`^eyJ[A-Za-z0-9_-]{10,200}\.eyJ[A-Za-z0-9_-]{1
 // what they may do: that is in our settings, and there a change counts at once (docs/decisions/0025).
 type pass struct {
 	person, team string
+	agent        string // that works for this person, or for nobody in particular. Empty: the person is asking themselves
 	ends         time.Time
 	keyID        string // who checks the signature
 	content      []byte // what was signed
@@ -45,6 +46,13 @@ func checkPass(ctx context.Context, known Known, text string, now time.Time) (Ca
 		return Caller{}, chat.InvalidPass()
 	}
 	// Only now do we know that the control plane wrote it.
+	if pass.agent != "" {
+		return findAgent(ctx, known, pass)
+	}
+	return findMember(ctx, known, pass)
+}
+
+func findMember(ctx context.Context, known Known, pass pass) (Caller, *chat.Error) {
 	person, settings, err := known.FindMember(ctx, pass.team, pass.person)
 	if err != nil {
 		return Caller{}, cannotCheck(err)
@@ -53,6 +61,25 @@ func checkPass(ctx context.Context, known Known, text string, now time.Time) (Ca
 		return Caller{}, chat.PermissionDenied("You are no longer a member of this team, or the team was disabled.")
 	}
 	return Caller{Key: person, Settings: settings}, nil
+}
+
+// findAgent finds an agent that we run, and the person for whom it works. Whoever has left their team is not served any more.
+func findAgent(ctx context.Context, known Known, pass pass) (Caller, *chat.Error) {
+	agent, settings, err := known.FindAgent(ctx, pass.agent)
+	if err != nil {
+		return Caller{}, cannotCheck(err)
+	}
+	if agent == nil {
+		return Caller{}, chat.PermissionDenied("This agent was switched off, or its team was.")
+	}
+	if pass.person == "" {
+		return Caller{Key: agent, Settings: settings}, nil
+	}
+	person, problem := findMember(ctx, known, pass)
+	if problem != nil {
+		return Caller{}, problem
+	}
+	return Caller{Key: agent.WorkingFor(person.Key), Settings: settings}, nil
 }
 
 // readPass only takes it apart. Nothing in it can be trusted before its signature is checked.
@@ -65,6 +92,7 @@ func readPass(text string) (found pass, isReadable bool) {
 	var claims struct {
 		Person string `json:"sub"`
 		Team   string `json:"team"`
+		Agent  string `json:"agent"`
 		Ends   int64  `json:"exp"` // seconds since 1970
 	}
 	parts := strings.Split(text, ".")
@@ -77,7 +105,7 @@ func readPass(text string) (found pass, isReadable bool) {
 		return pass{}, false
 	}
 	return pass{
-		person: claims.Person, team: claims.Team, ends: time.Unix(claims.Ends, 0),
+		person: claims.Person, team: claims.Team, agent: claims.Agent, ends: time.Unix(claims.Ends, 0),
 		keyID: header.KeyID, content: []byte(parts[0] + "." + parts[1]), signature: signature,
 	}, true
 }

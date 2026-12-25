@@ -101,7 +101,7 @@ func (condition Condition) holds(situation Situation) bool {
 	case AboutLabel:
 		value = situation.Labels[condition.Label]
 	case AboutPerson:
-		value = situation.Key.ActorID
+		value = situation.Key.Person()
 	case AboutRoute:
 		value = situation.Route
 	case AboutModel:

@@ -15,6 +15,7 @@ from control_plane.api import (
 )
 from control_plane.api import (
     accounts,
+    agents,
     applications,
     audit_log,
     change_requests,
@@ -33,6 +34,7 @@ from control_plane.api import (
     reports,
     routes,
     settings_for_gateways,
+    skills,
     teams,
     tool_rules,
     tool_servers,
@@ -45,6 +47,7 @@ from control_plane.api.team_access import TeamRules
 from control_plane.database.connection import Database, is_database_ready
 from control_plane.domain.passes import PassKeys
 from control_plane.services.accounts import Accounts
+from control_plane.services.agent_runs import AgentRuns
 from control_plane.services.alerts import AlertChannels
 from control_plane.services.catalog import read_known_tool_servers
 from control_plane.services.eval_teams import EvalTeams
@@ -67,6 +70,7 @@ class Console:
     tool_servers: ToolServers
     tool_sign_ins: ToolSignIns
     pass_keys: PassKeys
+    agent_runs: AgentRuns
     alert_channels: AlertChannels
 
 
@@ -100,6 +104,8 @@ def create_public_app(console: Console) -> FastAPI:
         tool_sign_ins.create_router(rules, console.tool_sign_ins),
         tool_rules.create_router(rules),
         knowledge.create_router(rules),
+        agents.create_router(rules, console.agent_runs),
+        skills.create_router(rules),
     ):
         app.include_router(router)
     check_every_address_has_a_rule(app)
@@ -119,6 +125,7 @@ def create_internal_app(
     settings: GatewaySettings,
     eval_teams: EvalTeams | None = None,
     sign_ins: ToolSignIns | None = None,
+    pass_keys: PassKeys | None = None,
 ) -> FastAPI:
     """For our own services and monitoring only. Without eval_teams, the address of the test hook does not exist."""
     app = create_app("Tomato control plane, internal")
@@ -136,6 +143,8 @@ def create_internal_app(
     app.include_router(tool_rules.create_internal_router(WaitingCalls(database.platform), access))
     if sign_ins is not None:
         app.include_router(tool_sign_ins.create_internal_router(sign_ins, access))
+    if pass_keys is not None:
+        app.include_router(agents.create_internal_router(pass_keys, access))
     if eval_teams is not None:
         app.include_router(eval_hook.create_router(eval_teams, access))
     return app

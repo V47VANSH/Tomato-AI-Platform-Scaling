@@ -38,6 +38,13 @@ request of somebody else, or give a right that they do not have. Other tests che
 | GET | `/api/teams/{team_id}/known-tool-servers` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/tool-rules` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/tool-calls` | x | x | x | x | | | | |
+| GET | `/api/teams/{team_id}/agents` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/agents/{agent_id}` | x | x | x | x | | | | |
+| GET | `/api/teams/{team_id}/agents/{agent_id}/memories` | x | x | x | x | | | | |
+| GET | `/api/teams/{team_id}/agents/{agent_id}/runs` | x | x | x | x | | | | |
+| GET | `/api/teams/{team_id}/agents/{agent_id}/sessions` | x | x | x | x | | | | |
+| GET | `/api/teams/{team_id}/agents/{agent_id}/sessions/{session_id}` | x | x | x | x | | | | |
+| GET | `/api/teams/{team_id}/skills` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/knowledge` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/knowledge-documents` | x | x | x | x | | | | |
 | GET | `/api/teams/{team_id}/knowledge/{base_id}` | x | x | x | x | | | | |
@@ -133,6 +140,20 @@ Access lists let everybody of the team in, because somebody can manage one singl
 | PUT | `/api/teams/{team_id}/tool-rules/{rule_id}` | | | x | x | | | | |
 | DELETE | `/api/teams/{team_id}/tool-rules/{rule_id}` | | | x | x | | | | |
 | PUT | `/api/teams/{team_id}/tool-calls/{call_id}` | | | x | x | | | | |
+| POST | `/api/teams/{team_id}/agents/{agent_id}/sessions` | x | x | x | x | | | | |
+| POST | `/api/teams/{team_id}/agents/{agent_id}/sessions/{session_id}/questions` | x | x | x | x | | | | |
+| POST | `/api/teams/{team_id}/agents/{agent_id}/sessions/{session_id}/runs/{run_id}/stop` | x | x | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/agents/{agent_id}/memories/{memory_id}` | x | x | x | x | | | | |
+| POST | `/api/teams/{team_id}/agents` | | x | x | x | | | | |
+| PUT | `/api/teams/{team_id}/agents/{agent_id}` | | x | x | x | | | | |
+| POST | `/api/teams/{team_id}/agents/{agent_id}/versions` | | x | x | x | | | | |
+| PUT | `/api/teams/{team_id}/agents/{agent_id}/live` | | | x | x | | | | |
+| POST | `/api/teams/{team_id}/agents/{agent_id}/schedules` | | x | x | x | | | | |
+| PUT | `/api/teams/{team_id}/agents/{agent_id}/schedules/{schedule_id}` | | x | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/agents/{agent_id}/schedules/{schedule_id}` | | x | x | x | | | | |
+| POST | `/api/teams/{team_id}/skills` | | x | x | x | | | | |
+| PUT | `/api/teams/{team_id}/skills/{skill_id}` | | x | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/skills/{skill_id}` | | x | x | x | | | | |
 | POST | `/api/teams/{team_id}/knowledge` | | x | x | x | | | | |
 | PUT | `/api/teams/{team_id}/knowledge/{base_id}` | | x | x | x | | | | |
 | DELETE | `/api/teams/{team_id}/knowledge/{base_id}` | | x | x | x | | | | |

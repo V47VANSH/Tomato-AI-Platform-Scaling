@@ -16,6 +16,9 @@ type Error struct {
 
 	// Quote is the provider's own message, if it refused the request. Claude Code looks for certain words in it.
 	Quote string
+
+	// WaitingCall is the id of a call of a tool that a person must allow first.
+	WaitingCall string
 }
 
 // The codes a caller can get. They are fixed in contracts/gateway.openapi.yaml.

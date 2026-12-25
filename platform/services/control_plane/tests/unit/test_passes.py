@@ -25,6 +25,14 @@ def test_the_example_of_the_contract() -> None:
     assert (EXAMPLE["ends_at"] - EXAMPLE["issued_at"], LASTS.total_seconds()) == (300, 300)
 
 
+def test_the_pass_of_an_agent() -> None:
+    keys, issued_at = PassKeys(EXAMPLE["signing_key"]), datetime.fromtimestamp(EXAMPLE["issued_at"], UTC)
+    agent, person, team = (UUID(EXAMPLE[name]) for name in ("agent_id", "person_id", "team_id"))
+    assert keys.issue_for_agent(agent, issued_at, person, team).split(".") == EXAMPLE["pass_of_the_agent"]
+    claims = keys.issue_for_agent(agent, issued_at, None, team).split(".")[1]
+    assert set(json.loads(base64.urlsafe_b64decode(claims + "=="))) == {"agent", "iat", "exp"}  # by its timetable
+
+
 def test_what_is_in_a_pass() -> None:
     """Nothing about rights, and nothing personal."""
     header, claims, _ = EXAMPLE["pass"]

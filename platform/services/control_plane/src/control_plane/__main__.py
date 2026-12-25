@@ -22,6 +22,7 @@ from control_plane.domain.sealing import read_key
 from control_plane.repositories.alerts_in_redis import AlertsInRedis
 from control_plane.repositories.settings_in_redis import SettingsInRedis, connect_redis
 from control_plane.services.accounts import Accounts
+from control_plane.services.agent_runs import AgentRuns
 from control_plane.services.alerts import AlertChannels, Alerting
 from control_plane.services.announcer import Announcer
 from control_plane.services.audit_watch import AuditWatch
@@ -53,7 +54,10 @@ async def serve(settings: Settings) -> None:
     pass_keys = PassKeys(settings.pass_signing_key.get_secret_value())
     gateway_settings = GatewaySettings(database.snapshot, pass_keys.describe())
     sealed_copy = SettingsInRedis(redis, read_key(settings.encryption_key.get_secret_value()))
-    access = ServiceAccess({"gateway": settings.gateway_token.get_secret_value()})
+    tokens = {"gateway": settings.gateway_token.get_secret_value()}
+    if agent_runtime_token := settings.agent_runtime_token.get_secret_value():
+        tokens["agent_runtime"] = agent_runtime_token  # an empty one would let everybody in
+    access = ServiceAccess(tokens)
     login_connection = connect_login_service(settings.login_address)
     channels = connect_channels(look_up, allows_private=settings.allow_private_urls)
     alert_channels = AlertChannels(read_key(settings.encryption_key.get_secret_value()), channels)
@@ -63,7 +67,12 @@ async def serve(settings: Settings) -> None:
     public = create_server(create_public_app(console), settings.host, settings.port)
     internal = create_server(
         create_internal_app(
-            database, access, gateway_settings, create_eval_teams(settings, database), console.tool_sign_ins
+            database,
+            access,
+            gateway_settings,
+            create_eval_teams(settings, database),
+            console.tool_sign_ins,
+            pass_keys,
         ),
         settings.host,
         settings.internal_port,
@@ -105,6 +114,7 @@ def create_console(
         tool_servers=ToolServers(outside, tool_gateway),
         tool_sign_ins=ToolSignIns(tool_gateway, settings.console_address.rstrip("/"), database.platform),
         pass_keys=pass_keys,
+        agent_runs=AgentRuns(settings.agent_runtime_token.get_secret_value()),
         alert_channels=alert_channels,
     )
 

@@ -1,5 +1,5 @@
 {
-  "about": "A pass for the playground: a JSON Web Token of a kind of our own, signed with Ed25519. The control plane is tested to make exactly this one, and the gateway to accept it until its last second. The key is invented, 32 times the letter p. The three parts of the pass are joined with dots.",
+  "about": "A pass for the playground: a JSON Web Token of a kind of our own, signed with Ed25519. The control plane is tested to make exactly this one, and the gateway to accept it until its last second. The key is invented, 32 times the letter p. The three parts of the pass are joined with dots. The last one is for an agent that works for this person.",
   "signing_key": "cHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHA=",
   "pass_key": {
     "id": "81ebc23c",
@@ -13,5 +13,11 @@
     "eyJhbGciOiJFZERTQSIsImtpZCI6IjgxZWJjMjNjIiwidHlwIjoidG9tYXRvLXBhc3Mrand0In0",
     "eyJzdWIiOiIwMTkwMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDA3MDEiLCJ0ZWFtIjoiMDE5MDAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwNTAyIiwiaWF0IjoxODkzNDU2MDAwLCJleHAiOjE4OTM0NTYzMDB9",
     "jf8jAEXtQFBkclUj5VyjLNRl-OakG_9iaddD_4j2yQIK4GRAbQMkUHMxgxmXKnCGk8plaQw868wugNcdR2HECw"
+  ],
+  "agent_id": "01900000-0000-7000-8000-000000000c01",
+  "pass_of_the_agent": [
+    "eyJhbGciOiJFZERTQSIsImtpZCI6IjgxZWJjMjNjIiwidHlwIjoidG9tYXRvLXBhc3Mrand0In0",
+    "eyJzdWIiOiIwMTkwMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDA3MDEiLCJ0ZWFtIjoiMDE5MDAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwNTAyIiwiYWdlbnQiOiIwMTkwMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDBjMDEiLCJpYXQiOjE4OTM0NTYwMDAsImV4cCI6MTg5MzQ1NjMwMH0",
+    "EMu-9FFUt-j1H4CA4pS0h5vGjEOQ5IHQTJmAnc2eO1mTaZlT25ix3bssUB1-x4vn05LW8VMaSQFCWzMhzzaBAw"
   ]
 }

@@ -25,5 +25,13 @@ class Settings(BaseSettings):
 
     embedder_address: str = "http://127.0.0.1:8300"
 
+    # What we prove ourselves with at the control plane. Conversations are encrypted with it too. Without it, no agent
+    # runs.
+    token: SecretStr = Field(default=SecretStr(""), validation_alias="TOMATO_AGENT_RUNTIME_TOKEN")
+    control_plane_address: str = "http://127.0.0.1:8001"
+    gateway_address: str = "http://127.0.0.1:8090"
+    tool_gateway_address: str = "http://127.0.0.1:8100"
+    workers: int = 16  # agents that work at the same moment. Most of the time they wait for a model
+
     # Documents that are read at the same moment. Each may need 768 MB.
     readers: int = 1

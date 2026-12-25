@@ -2268,6 +2268,297 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Agents
+         * @description Those of this team, and those of others that it knows.
+         */
+        get: operations["list_agents_api_teams__team_id__agents_get"];
+        put?: never;
+        /**
+         * Create Agent
+         * @description Also one that runs elsewhere: it is here to have an owner, a list of what it may use, and an off switch.
+         */
+        post: operations["create_agent_api_teams__team_id__agents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/agents/{agent_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Agent
+         * @description How one of this team is set up.
+         */
+        get: operations["read_agent_api_teams__team_id__agents__agent_id__get"];
+        /**
+         * Change Agent
+         * @description Switched off: it stops within a second, wherever it runs.
+         */
+        put: operations["change_agent_api_teams__team_id__agents__agent_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/agents/{agent_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Agent Version */
+        post: operations["add_agent_version_api_teams__team_id__agents__agent_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/agents/{agent_id}/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Make Agent Version Live
+         * @description Also an older one, to go back.
+         */
+        put: operations["make_agent_version_live_api_teams__team_id__agents__agent_id__live_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/agents/{agent_id}/schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Agent Schedule */
+        post: operations["add_agent_schedule_api_teams__team_id__agents__agent_id__schedules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/agents/{agent_id}/schedules/{schedule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Agent Schedule */
+        put: operations["change_agent_schedule_api_teams__team_id__agents__agent_id__schedules__schedule_id__put"];
+        post?: never;
+        /** Remove Agent Schedule */
+        delete: operations["remove_agent_schedule_api_teams__team_id__agents__agent_id__schedules__schedule_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/agents/{agent_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Agent Runs
+         * @description What it did last, whoever asked.
+         */
+        get: operations["list_agent_runs_api_teams__team_id__agents__agent_id__runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/agents/{agent_id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List My Conversations */
+        get: operations["list_my_conversations_api_teams__team_id__agents__agent_id__sessions_get"];
+        put?: never;
+        /**
+         * Ask Agent
+         * @description The answer comes later: read the conversation again until it is there.
+         */
+        post: operations["ask_agent_api_teams__team_id__agents__agent_id__sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/agents/{agent_id}/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Conversation */
+        get: operations["read_conversation_api_teams__team_id__agents__agent_id__sessions__session_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/agents/{agent_id}/sessions/{session_id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask Agent Again */
+        post: operations["ask_agent_again_api_teams__team_id__agents__agent_id__sessions__session_id__questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/agents/{agent_id}/sessions/{session_id}/runs/{run_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop Agent Run */
+        post: operations["stop_agent_run_api_teams__team_id__agents__agent_id__sessions__session_id__runs__run_id__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/agents/{agent_id}/memories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List What It Remembers
+         * @description What the agent has noted about you.
+         */
+        get: operations["list_what_it_remembers_api_teams__team_id__agents__agent_id__memories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/agents/{agent_id}/memories/{memory_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Forget About Me */
+        delete: operations["forget_about_me_api_teams__team_id__agents__agent_id__memories__memory_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Skills
+         * @description Those of this team, and those of others that it knows.
+         */
+        get: operations["list_skills_api_teams__team_id__skills_get"];
+        put?: never;
+        /** Add Skill */
+        post: operations["add_skill_api_teams__team_id__skills_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/skills/{skill_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Skill
+         * @description It counts from the next question of every agent that uses it.
+         */
+        put: operations["change_skill_api_teams__team_id__skills__skill_id__put"];
+        post?: never;
+        /** Remove Skill */
+        delete: operations["remove_skill_api_teams__team_id__skills__skill_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2349,6 +2640,311 @@ export interface components {
              * Format: date-time
              */
             at: string;
+        };
+        /** Agent */
+        Agent: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Team */
+            team: string;
+            /** Is Ours */
+            is_ours: boolean;
+            /** Runs Elsewhere */
+            runs_elsewhere: boolean;
+            /** Is Disabled */
+            is_disabled: boolean;
+            /** Is Live */
+            is_live: boolean;
+            /** Is Mine */
+            is_mine: boolean;
+            /** Owner */
+            owner: string | null;
+            /** Runs */
+            runs: number;
+            /** Uses */
+            uses: components["schemas"]["AgentThing"][];
+        };
+        /** AgentForm */
+        AgentForm: {
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Owner Id */
+            owner_id?: string | null;
+            /**
+             * Role Id
+             * Format: uuid
+             */
+            role_id: string;
+            /**
+             * Is Disabled
+             * @default false
+             */
+            is_disabled: boolean;
+        };
+        /** AgentInside */
+        AgentInside: {
+            /**
+             * Role Id
+             * Format: uuid
+             */
+            role_id: string;
+            /** Owner Id */
+            owner_id: string | null;
+            /** Live Version Id */
+            live_version_id: string | null;
+            /** Versions */
+            versions: components["schemas"]["AgentVersion"][];
+            /** Schedules */
+            schedules: components["schemas"]["AgentSchedule"][];
+            /** Choices */
+            choices: components["schemas"]["AgentThing"][];
+        };
+        /** AgentMemory */
+        AgentMemory: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Text */
+            text: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * AgentRun
+         * @description One line in the list of an agent.
+         */
+        AgentRun: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Began
+             * @enum {string}
+             */
+            began: "chat" | "trial" | "api" | "timetable" | "helper";
+            /** Version */
+            version: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "waiting" | "done" | "failed" | "stopped";
+            /** Asked By */
+            asked_by: string | null;
+            /** Application */
+            application: string;
+            /** Question */
+            question: string | null;
+            /** Problem */
+            problem: string;
+            /** Steps */
+            steps: number;
+            /** Tokens */
+            tokens: number;
+            /** Worked Ms */
+            worked_ms: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AgentSchedule */
+        AgentSchedule: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Question */
+            question: string;
+            /** Days */
+            days: number[];
+            /**
+             * At Time
+             * Format: time
+             */
+            at_time: string;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Next At
+             * Format: date-time
+             */
+            next_at: string;
+        };
+        /** AgentScheduleForm */
+        AgentScheduleForm: {
+            /** Name */
+            name: string;
+            /** Question */
+            question: string;
+            /** Days */
+            days: number[];
+            /**
+             * At Time
+             * Format: time
+             */
+            at_time: string;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+        };
+        /**
+         * AgentSession
+         * @description One conversation in the list of a person.
+         */
+        AgentSession: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+        };
+        /** AgentStep */
+        AgentStep: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "model" | "tool" | "helper" | "skill" | "memory";
+            /** Name */
+            name: string;
+            /** Arguments */
+            arguments: string | null;
+            /** Result */
+            result: string | null;
+            /** Is Error */
+            is_error: boolean;
+            /** Request Id */
+            request_id: string | null;
+            /** Took Ms */
+            took_ms: number;
+        };
+        /**
+         * AgentThing
+         * @description Something that an agent can use.
+         */
+        AgentThing: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool" | "knowledge_base" | "agent" | "skill";
+            /** Name */
+            name: string;
+        };
+        /** AgentVersion */
+        AgentVersion: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** Instructions */
+            instructions: string;
+            /** Model */
+            model: string;
+            /** Things */
+            things: string[];
+            /** Remembers */
+            remembers: boolean;
+            /** Most Steps */
+            most_steps: number;
+            /** Most Seconds */
+            most_seconds: number;
+            /** Most Tokens */
+            most_tokens: number;
+            /** Note */
+            note: string;
+            /** Made By */
+            made_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AgentVersionForm */
+        AgentVersionForm: {
+            /** Instructions */
+            instructions: string;
+            /** Model */
+            model: string;
+            /**
+             * Things
+             * @default []
+             */
+            things: string[];
+            /**
+             * Remembers
+             * @default false
+             */
+            remembers: boolean;
+            /**
+             * Most Steps
+             * @default 20
+             */
+            most_steps: number;
+            /**
+             * Most Seconds
+             * @default 300
+             */
+            most_seconds: number;
+            /**
+             * Most Tokens
+             * @default 200000
+             */
+            most_tokens: number;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /** Alert */
         Alert: {
@@ -2769,6 +3365,20 @@ export interface components {
             label: string | "";
             /** Values */
             values: string[];
+        };
+        /** Conversation */
+        Conversation: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Is Mine */
+            is_mine: boolean;
+            /** Turns */
+            turns: components["schemas"]["Turn"][];
         };
         /**
          * Created
@@ -3434,6 +4044,14 @@ export interface components {
             /** Companys */
             companys: components["schemas"]["CompanyLimit"][];
         };
+        /** LiveVersion */
+        LiveVersion: {
+            /**
+             * Version Id
+             * Format: uuid
+             */
+            version_id: string;
+        };
         /**
          * Marks
          * @description What somebody of the team decides about a tool.
@@ -3688,7 +4306,7 @@ export interface components {
              * Thing Kind
              * @enum {string}
              */
-            thing_kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool" | "knowledge_base";
+            thing_kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool" | "knowledge_base" | "agent" | "skill";
             /** Thing */
             thing: string;
             /**
@@ -3745,6 +4363,35 @@ export interface components {
              */
             known_models: string[];
         };
+        /** NewAgent */
+        NewAgent: {
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Owner Id */
+            owner_id?: string | null;
+            /**
+             * Role Id
+             * Format: uuid
+             */
+            role_id: string;
+            /**
+             * Is Disabled
+             * @default false
+             */
+            is_disabled: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Runs Elsewhere
+             * @default false
+             */
+            runs_elsewhere: boolean;
+        };
         /** NewApplication */
         NewApplication: {
             /** Name */
@@ -3787,6 +4434,13 @@ export interface components {
             rpm_limit?: number | null;
             /** Days */
             days?: number | null;
+        };
+        /** NewConversation */
+        NewConversation: {
+            /** Question */
+            question: string;
+            /** Version Id */
+            version_id?: string | null;
         };
         /** NewDataLevel */
         NewDataLevel: {
@@ -4069,6 +4723,20 @@ export interface components {
              */
             document_id: string;
         };
+        /** NewSkill */
+        NewSkill: {
+            /** Description */
+            description: string;
+            /** Content */
+            content: string;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Name */
+            name: string;
+        };
         /** NewTeam */
         NewTeam: {
             /** Slug */
@@ -4163,6 +4831,11 @@ export interface components {
             tools: components["schemas"]["ChosenTool"][];
             /** Name */
             name: string;
+        };
+        /** NextQuestion */
+        NextQuestion: {
+            /** Question */
+            question: string;
         };
         /** Note */
         Note: {
@@ -4746,6 +5419,49 @@ export interface components {
              */
             server_id: string;
         };
+        /** Skill */
+        Skill: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Content */
+            content: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Team */
+            team: string;
+            /** Is Ours */
+            is_ours: boolean;
+            /** Has Team */
+            has_team: boolean;
+            /** Changed By */
+            changed_by: string | null;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Agents */
+            agents: number;
+        };
+        /** SkillForm */
+        SkillForm: {
+            /** Description */
+            description: string;
+            /** Content */
+            content: string;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+        };
         /** Switch */
         Switch: {
             /** Enabled */
@@ -4928,7 +5644,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool" | "knowledge_base";
+            kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool" | "knowledge_base" | "agent" | "skill";
             /** Name */
             name: string;
             /** Box */
@@ -5395,6 +6111,40 @@ export interface components {
             /** Response */
             response: unknown;
         };
+        /**
+         * Turn
+         * @description One question, and the answer as far as there is one.
+         */
+        Turn: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "waiting" | "done" | "failed" | "stopped";
+            /** Is Trial */
+            is_trial: boolean;
+            /** Version */
+            version: number;
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
+            /** Problem */
+            problem: string;
+            waits_for: components["schemas"]["WaitsFor"] | null;
+            /** Steps */
+            steps: components["schemas"]["AgentStep"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** UsedBy */
         UsedBy: {
             /** Micro Inr */
@@ -5520,6 +6270,23 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * WaitsFor
+         * @description A call of a tool that a person must allow first.
+         */
+        WaitsFor: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Tool */
+            tool: string;
+            /** Arguments */
+            arguments: string;
+            /** Is Mine */
+            is_mine: boolean;
+        };
         /** WhereToSignIn */
         WhereToSignIn: {
             /** Address */
@@ -5537,6 +6304,18 @@ export type AccessWish = components['schemas']['AccessWish'];
 export type Account = components['schemas']['Account'];
 export type AccountForm = components['schemas']['AccountForm'];
 export type AdminFromThePlatform = components['schemas']['AdminFromThePlatform'];
+export type Agent = components['schemas']['Agent'];
+export type AgentForm = components['schemas']['AgentForm'];
+export type AgentInside = components['schemas']['AgentInside'];
+export type AgentMemory = components['schemas']['AgentMemory'];
+export type AgentRun = components['schemas']['AgentRun'];
+export type AgentSchedule = components['schemas']['AgentSchedule'];
+export type AgentScheduleForm = components['schemas']['AgentScheduleForm'];
+export type AgentSession = components['schemas']['AgentSession'];
+export type AgentStep = components['schemas']['AgentStep'];
+export type AgentThing = components['schemas']['AgentThing'];
+export type AgentVersion = components['schemas']['AgentVersion'];
+export type AgentVersionForm = components['schemas']['AgentVersionForm'];
 export type Alert = components['schemas']['Alert'];
 export type AlertChannel = components['schemas']['AlertChannel'];
 export type Application = components['schemas']['Application'];
@@ -5560,6 +6339,7 @@ export type CompanyLimit = components['schemas']['CompanyLimit'];
 export type CompanyPolicy = components['schemas']['CompanyPolicy'];
 export type CompanyToolRule = components['schemas']['CompanyToolRule'];
 export type Condition = components['schemas']['Condition'];
+export type Conversation = components['schemas']['Conversation'];
 export type Created = components['schemas']['Created'];
 export type Decision = components['schemas']['Decision'];
 export type DefaultRoute = components['schemas']['DefaultRoute'];
@@ -5593,6 +6373,7 @@ export type Limit = components['schemas']['Limit'];
 export type LimitForm = components['schemas']['LimitForm'];
 export type Limits = components['schemas']['Limits'];
 export type LimitsOfTeam = components['schemas']['LimitsOfTeam'];
+export type LiveVersion = components['schemas']['LiveVersion'];
 export type Marks = components['schemas']['Marks'];
 export type Me = components['schemas']['Me'];
 export type Member = components['schemas']['Member'];
@@ -5604,8 +6385,10 @@ export type ModelSwitch = components['schemas']['ModelSwitch'];
 export type MoreAccess = components['schemas']['MoreAccess'];
 export type NewAccount = components['schemas']['NewAccount'];
 export type NewAccountForm = components['schemas']['NewAccountForm'];
+export type NewAgent = components['schemas']['NewAgent'];
 export type NewApplication = components['schemas']['NewApplication'];
 export type NewApplicationKey = components['schemas']['NewApplicationKey'];
+export type NewConversation = components['schemas']['NewConversation'];
 export type NewDataLevel = components['schemas']['NewDataLevel'];
 export type NewDocument = components['schemas']['NewDocument'];
 export type NewDocumentVersion = components['schemas']['NewDocumentVersion'];
@@ -5622,10 +6405,12 @@ export type NewPass = components['schemas']['NewPass'];
 export type NewPassword = components['schemas']['NewPassword'];
 export type NewPriceForm = components['schemas']['NewPriceForm'];
 export type NewSavedQuestion = components['schemas']['NewSavedQuestion'];
+export type NewSkill = components['schemas']['NewSkill'];
 export type NewTeam = components['schemas']['NewTeam'];
 export type NewToolServerForm = components['schemas']['NewToolServerForm'];
 export type NewTools = components['schemas']['NewTools'];
 export type NewVirtualServerForm = components['schemas']['NewVirtualServerForm'];
+export type NextQuestion = components['schemas']['NextQuestion'];
 export type Note = components['schemas']['Note'];
 export type Numbers = components['schemas']['Numbers'];
 export type OtherTeam = components['schemas']['OtherTeam'];
@@ -5656,6 +6441,8 @@ export type SavedQuestion = components['schemas']['SavedQuestion'];
 export type SecretsForm = components['schemas']['SecretsForm'];
 export type ServiceCall = components['schemas']['ServiceCall'];
 export type SignedInAt = components['schemas']['SignedInAt'];
+export type Skill = components['schemas']['Skill'];
+export type SkillForm = components['schemas']['SkillForm'];
 export type Switch = components['schemas']['Switch'];
 export type Switches = components['schemas']['Switches'];
 export type Target = components['schemas']['Target'];
@@ -5678,6 +6465,7 @@ export type Trace = components['schemas']['Trace'];
 export type TraceLine = components['schemas']['TraceLine'];
 export type TracePage = components['schemas']['TracePage'];
 export type TraceText = components['schemas']['TraceText'];
+export type Turn = components['schemas']['Turn'];
 export type UsedBy = components['schemas']['UsedBy'];
 export type ValidationError = components['schemas']['ValidationError'];
 export type Vendor = components['schemas']['Vendor'];
@@ -5685,6 +6473,7 @@ export type VersionDecision = components['schemas']['VersionDecision'];
 export type VersionText = components['schemas']['VersionText'];
 export type VirtualServerForm = components['schemas']['VirtualServerForm'];
 export type WaitingCall = components['schemas']['WaitingCall'];
+export type WaitsFor = components['schemas']['WaitsFor'];
 export type WhereToSignIn = components['schemas']['WhereToSignIn'];
 export type $defs = Record<string, never>;
 export interface operations {
@@ -10671,6 +11460,703 @@ export interface operations {
             path: {
                 base_id: string;
                 question_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_agents_api_teams__team_id__agents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Agent"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_agent_api_teams__team_id__agents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAgent"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_agent_api_teams__team_id__agents__agent_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentInside"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_agent_api_teams__team_id__agents__agent_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_agent_version_api_teams__team_id__agents__agent_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentVersionForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_agent_version_live_api_teams__team_id__agents__agent_id__live_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_agent_schedule_api_teams__team_id__agents__agent_id__schedules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentScheduleForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_agent_schedule_api_teams__team_id__agents__agent_id__schedules__schedule_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                schedule_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentScheduleForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_agent_schedule_api_teams__team_id__agents__agent_id__schedules__schedule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                schedule_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_agent_runs_api_teams__team_id__agents__agent_id__runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentRun"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_conversations_api_teams__team_id__agents__agent_id__sessions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentSession"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_agent_api_teams__team_id__agents__agent_id__sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewConversation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_conversation_api_teams__team_id__agents__agent_id__sessions__session_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                session_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conversation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_agent_again_api_teams__team_id__agents__agent_id__sessions__session_id__questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                session_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NextQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_agent_run_api_teams__team_id__agents__agent_id__sessions__session_id__runs__run_id__stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                session_id: string;
+                run_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_what_it_remembers_api_teams__team_id__agents__agent_id__memories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentMemory"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forget_about_me_api_teams__team_id__agents__agent_id__memories__memory_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                memory_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_skills_api_teams__team_id__skills_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Skill"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_skill_api_teams__team_id__skills_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSkill"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_skill_api_teams__team_id__skills__skill_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skill_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkillForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_skill_api_teams__team_id__skills__skill_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skill_id: string;
                 team_id: string;
             };
             cookie?: never;

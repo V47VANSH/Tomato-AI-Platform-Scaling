@@ -7,6 +7,7 @@ import uvicorn
 from tomato_common.logs import configure_logs
 from tomato_common.redaction import Redactor, find_secrets
 
+from agent_runtime.agents.parts import connect_agents
 from agent_runtime.app import create_runtime
 from agent_runtime.database import connect
 from agent_runtime.embedder import Embedder, connect_embedder
@@ -29,7 +30,10 @@ async def serve(settings: Settings) -> None:
     database = connect(settings)
     connection = connect_embedder(settings.embedder_address)
     embedder = Embedder(connection)
-    app = create_runtime(Search(database, embedder), settings.gateway_token.get_secret_value())
+    agents = connect_agents(settings, database)
+    app = create_runtime(
+        Search(database, embedder), settings.gateway_token.get_secret_value(), agents.addresses if agents else None
+    )
     server = uvicorn.Server(
         uvicorn.Config(
             app, host=settings.host, port=settings.port, log_config=None, access_log=False, server_header=False
@@ -37,11 +41,16 @@ async def serve(settings: Settings) -> None:
     )
     tasks = [asyncio.create_task(Indexer(database, embedder).run()) for _ in range(settings.readers)]
     tasks.append(asyncio.create_task(forget_old_searches(database)))
+    if agents:
+        tasks += [asyncio.create_task(work) for work in agents.list_work()]
     try:
         await server.serve()
     finally:
         for task in tasks:
             task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)  # an agent notes how far it is
+        if agents:
+            await agents.close()
         await connection.aclose()
         await database.dispose()
 

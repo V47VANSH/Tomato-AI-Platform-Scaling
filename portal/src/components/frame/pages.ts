@@ -1,11 +1,13 @@
 import {
   BookOpen,
+  Bot,
   Building2,
   ChartLine,
   Cpu,
   FileClock,
-  Hand,
   GitPullRequestArrow,
+  GraduationCap,
+  Hand,
   KeyRound,
   KeySquare,
   ListTree,
@@ -46,6 +48,8 @@ export const PAGES: Group[] = [
       { path: "providers", name: "Provider accounts", Icon: Plug },
       { path: "tools", name: "Tools", Icon: Wrench },
       { path: "knowledge", name: "Knowledge", Icon: BookOpen },
+      { path: "agents", name: "Agents", Icon: Bot },
+      { path: "skills", name: "Skills", Icon: GraduationCap },
     ],
   },
   {

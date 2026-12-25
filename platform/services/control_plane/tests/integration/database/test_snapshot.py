@@ -142,6 +142,36 @@ def share_knowledge(database: Database, team: Team) -> None:
         app.execute("INSERT INTO knowledge.chosen_documents VALUES (%s, %s)", [combined, document])
 
 
+def add_an_agent(database: Database, team: Team, **changes: object) -> uuid.UUID:
+    name = f"a-{uuid.uuid4().hex}"
+    with database.transaction("control_app", team.id, team.person) as app:
+        agent = insert(
+            app,
+            "INSERT INTO control.applications (team_id, name, data_level) VALUES (%s, %s, 'confidential') RETURNING id",
+            *(team.id, name),
+        )
+        columns = {"id": agent, "team_id": team.id, "name": name, "title": "A", "role_id": team.role, **changes}
+        app.execute(
+            f"INSERT INTO control.agents ({', '.join(columns)}) VALUES ({', '.join(['%s'] * len(columns))})",  # noqa: S608
+            list(columns.values()),
+        )
+    return agent
+
+
+def test_an_agent_is_there_until_it_is_switched_off(client: TestClient, database: Database, team_a: Team) -> None:
+    agent = add_an_agent(database, team_a)
+    add_an_agent(database, team_a, runs_elsewhere=True)  # comes with a key, and not with a pass
+
+    def ours() -> list[Any]:
+        return [one for one in read(client)["agents"] if one["team_id"] == str(team_a.id)]
+
+    [found] = ours()
+    assert (found["id"], found["role_id"], found["data_level"]) == (str(agent), str(team_a.role), "confidential")
+    with database.transaction("control_app", team_a.id, team_a.person) as app:
+        app.execute("UPDATE control.applications SET disabled_at = now() WHERE id = %s", [agent])
+    assert ours() == []
+
+
 def test_a_snapshot_follows_the_contract(client: TestClient, database: Database, team_a: Team) -> None:
     with database.transaction("control_app", team_a.id, team_a.person) as app:
         insert_key(
@@ -174,6 +204,7 @@ def test_a_snapshot_follows_the_contract(client: TestClient, database: Database,
             ],
         )
     share_knowledge(database, team_a)
+    add_an_agent(database, team_a)
     rules = {
         **{"tries": 1, "pause_ms": 250, "first_word_ms": 5000, "go_on_after": [400], "is_never_stand_in": True},
         **{"settings": {"temperature": 0.2, "seed": 7}, "headers": {"X-Region": "south"}},

@@ -21,6 +21,7 @@ from control_plane.domain.tools import FoundTool, Look, SignInStep
 from control_plane.repositories.snapshot import KEYS
 from control_plane.repositories.tool_servers import SealedKeys
 from control_plane.services.accounts import Accounts
+from control_plane.services.agent_runs import AgentRuns
 from control_plane.services.alerts import AlertChannels, Alerting
 from control_plane.services.catalog import read_known_providers
 from control_plane.services.login import Login
@@ -38,6 +39,7 @@ from mock_login.settings import Settings as LoginSettings
 from .throwaway_server import Database
 
 PLATFORM = uuid.UUID("00000000-0000-7000-8000-000000000001")
+AGENT_RUNTIME_TOKEN = "pretend-agent-runtime"
 LOGIN_ADDRESS = "http://login.example"
 FIRST_ADMIN = "first.admin@tomato.example"
 SAME_MOMENT = "Somebody else has changed something here at the same moment"
@@ -261,6 +263,7 @@ def run_console(database: Database, settings: Settings, *, sign_up_open: bool = 
         tool_sign_ins=sign_ins,
         pass_keys=PassKeys(settings.pass_signing_key.get_secret_value()),
         alert_channels=channels,
+        agent_runs=AgentRuns(AGENT_RUNTIME_TOKEN),
     )
     # "with" keeps one event loop for all requests. Connections to the database belong to the loop that opened them.
     with TestClient(create_public_app(console), raise_server_exceptions=False) as client:

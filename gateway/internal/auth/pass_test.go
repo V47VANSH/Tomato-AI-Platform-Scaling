@@ -23,6 +23,7 @@ type example struct {
 	Issued     int64    `json:"issued_at"`
 	Ends       int64    `json:"ends_at"`
 	Parts      []string `json:"pass"`
+	OfAgent    []string `json:"pass_of_the_agent"`
 	PassKey    struct {
 		ID string `json:"id"`
 	} `json:"pass_key"`

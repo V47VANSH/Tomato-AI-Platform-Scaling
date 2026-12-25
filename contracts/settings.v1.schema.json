@@ -4,7 +4,7 @@
   "title": "Settings snapshot v1",
   "description": "Everything the gateway needs to know about providers, models, routes, teams, keys and people. The control plane prepares it, and each gateway holds the newest one in memory. What must not be used is left out: switched-off providers and models, disabled teams and people, revoked and expired keys.",
   "type": "object",
-  "required": ["v", "version", "providers", "models", "routes", "tool_servers", "virtual_servers", "roles", "teams", "guardrail_groups", "policies", "limits", "tool_rules", "everyone", "access", "keys", "members", "pass_keys"],
+  "required": ["v", "version", "providers", "models", "routes", "tool_servers", "virtual_servers", "roles", "teams", "guardrail_groups", "policies", "limits", "tool_rules", "everyone", "access", "keys", "members", "agents", "pass_keys"],
   "additionalProperties": false,
   "properties": {
     "v": { "const": 1 },
@@ -428,6 +428,26 @@
           "role_id": { "$ref": "#/$defs/id", "description": "The role that this person has in this team now" },
           "rpm_limit": { "type": ["integer", "null"], "minimum": 1, "description": "As for a key" },
           "access": { "type": "integer", "minimum": 1, "description": "The id of an entry in \"access\"" }
+        }
+      }
+    },
+    "agents": {
+      "type": "array",
+      "description": "The agents that our agent runtime runs. It comes with a pass that names the agent and, if there is one, the person for whom it works. For a person it gets only tools that both may use",
+      "items": {
+        "type": "object",
+        "required": ["id", "team_id", "role_id", "name", "access", "data_level"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id", "description": "Also that of its application" },
+          "team_id": { "$ref": "#/$defs/id", "description": "This team pays" },
+          "role_id": { "$ref": "#/$defs/id" },
+          "name": { "$ref": "#/$defs/name" },
+          "access": { "type": "integer", "minimum": 1, "description": "The id of an entry in \"access\"" },
+          "data_level": {
+            "enum": ["public", "internal", "confidential", "restricted", null],
+            "description": "Its requests are at least so sensitive. Null: nobody has chosen"
+          }
         }
       }
     },

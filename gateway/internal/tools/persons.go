@@ -46,15 +46,15 @@ type tokens struct {
 
 // find returns a *chat.Error if the person has to do something first.
 func (tokens *tokens) find(ctx context.Context, server *config.ToolServer, key *config.Key) (string, error) {
-	if key.OwnerKind != config.OwnedByPerson {
-		return "", chat.PermissionDenied(fmt.Sprintf("At %q everybody works with their own account, and this key belongs to an application. "+
-			"Please use a key of a person.", server.Name))
+	who := whose{server.ID, key.Person()}
+	if who.person == "" {
+		return "", chat.PermissionDenied(fmt.Sprintf("At %q everybody works with their own account, and no person is asking here. "+
+			"Please use a key of a person, or an agent that works for one.", server.Name))
 	}
-	who := whose{server.ID, key.ActorID}
 	if token, isKnown := tokens.recall(who, time.Now()); isKnown {
 		return token, nil
 	}
-	found, err := tokens.keeper.FindSignIn(ctx, server.ID, key.ActorID)
+	found, err := tokens.keeper.FindSignIn(ctx, server.ID, who.person)
 	if err != nil {
 		return "", fmt.Errorf("the control plane did not say how the person signs in: %w", err)
 	}
@@ -97,7 +97,7 @@ func (tokens *tokens) remember(who whose, token string, endsAt *time.Time, now t
 func (tokens *tokens) forget(server *config.ToolServer, key *config.Key) {
 	tokens.mutex.Lock()
 	defer tokens.mutex.Unlock()
-	delete(tokens.known, whose{server.ID, key.ActorID})
+	delete(tokens.known, whose{server.ID, key.Person()})
 }
 
 // callAs calls a tool with the company's key, or as the person who is asking.

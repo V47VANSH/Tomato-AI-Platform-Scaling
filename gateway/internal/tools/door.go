@@ -10,6 +10,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"tomato-ai-platform/gateway/internal/chat"
 	"tomato-ai-platform/gateway/internal/config"
 	"tomato-ai-platform/gateway/internal/pipeline"
 )
@@ -49,13 +50,27 @@ func (server *Server) useTool(ctx context.Context, visit visit, tool config.Offe
 	})
 	server.parts.Traces.Add(trace)
 	if problem != nil {
-		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: problem.Message}}}
+		return &mcp.CallToolResult{IsError: true, Meta: aboutCall(question, problem), Content: []mcp.Content{&mcp.TextContent{Text: problem.Message}}}
 	}
 	if original.NeedsInput() {
 		text := "This tool asks a question back, and the gateway cannot pass it on. Please give it everything at once."
 		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: text}}}
 	}
-	return withTexts(original, result.Texts)
+	answer := withTexts(original, result.Texts)
+	answer.Meta = aboutCall(question, nil)
+	return answer
+}
+
+// aboutCall is for programs. A model reads the text of a result, and programs that run agents read this.
+func aboutCall(question pipeline.ToolQuestion, problem *chat.Error) mcp.Meta {
+	about := mcp.Meta{"tomato/request_id": question.ID}
+	if problem != nil {
+		about["tomato/error_code"] = problem.Code
+		if problem.WaitingCall != "" {
+			about["tomato/waiting_call"] = problem.WaitingCall
+		}
+	}
+	return about
 }
 
 // call asks our own documents, or the server of the tool.

@@ -57,6 +57,10 @@ class Settings(BaseSettings):
     # What the gateway proves itself with. The gateway reads the same variable.
     gateway_token: SecretStr = Field(validation_alias="TOMATO_GATEWAY_TOKEN", min_length=1)
 
+    # What the agent runtime proves itself with. Conversations with agents are encrypted with it too. Without one, no
+    # agent runs, and everything else works.
+    agent_runtime_token: SecretStr = Field(default=SecretStr(""), validation_alias="TOMATO_AGENT_RUNTIME_TOKEN")
+
     # The gateway for tools, which looks at tool servers for us. The same token as above opens it.
     tool_gateway_address: str = Field(default="http://127.0.0.1:8100", validation_alias="TOMATO_TOOL_GATEWAY")
 

@@ -37,6 +37,7 @@ var keyForm = regexp.MustCompile(`^tmt_[A-Za-z0-9_-]{43}$`)
 type Known interface {
 	FindKey(ctx context.Context, hash string) (*config.Key, *config.Settings, error)
 	FindMember(ctx context.Context, team, person string) (*config.Key, *config.Settings, error)
+	FindAgent(ctx context.Context, id string) (*config.Key, *config.Settings, error)
 	FindPassKey(ctx context.Context, id string) (*config.PassKey, error)
 }
 

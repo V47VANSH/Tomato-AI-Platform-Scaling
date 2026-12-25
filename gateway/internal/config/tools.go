@@ -90,7 +90,31 @@ func (server *ToolServer) neededRight() string {
 
 // FindDoor returns the door with this name, and the tools behind it that the caller may use now. isKnown is false if the
 // caller's team knows nothing there. That can also be a name of another team.
+//
+// An agent that works for a person gets only what both of them may use. Otherwise somebody could do through an agent what they
+// may not do themselves.
 func (settings *Settings) FindDoor(key *Key, name string, now time.Time) (door *ToolDoor, tools []OfferedTool, isKnown bool) {
+	door, tools, isKnown = settings.findDoorOf(key, name, now)
+	if door == nil || key.OnBehalfOf == nil {
+		return door, tools, isKnown
+	}
+	_, ofPerson, _ := settings.findDoorOf(key.OnBehalfOf, name, now)
+	var ofBoth []OfferedTool
+	for _, tool := range tools {
+		isHere := slices.ContainsFunc(ofPerson, func(other OfferedTool) bool { return other.Tool == tool.Tool })
+		if isHere || key.OnBehalfOf.mayUseTool(tool.Tool, now) { // at this address, or at that of the tool's own server
+			ofBoth = append(ofBoth, tool)
+		}
+	}
+	return door, ofBoth, isKnown
+}
+
+func (key *Key) mayUseTool(tool *Tool, now time.Time) bool {
+	permit, _ := key.Access.findTool(tool.ID)
+	return permit.IsValid(now) && key.Allows(tool.Server.neededRight())
+}
+
+func (settings *Settings) findDoorOf(key *Key, name string, now time.Time) (door *ToolDoor, tools []OfferedTool, isKnown bool) {
 	door = settings.toolDoors[name]
 	if door == nil {
 		return nil, nil, false
@@ -108,9 +132,9 @@ func (settings *Settings) FindDoor(key *Key, name string, now time.Time) (door *
 		return door, tools, true
 	}
 	for _, tool := range door.Tools {
-		permit, isKnownTool := key.Access.findTool(tool.ID)
+		_, isKnownTool := key.Access.findTool(tool.ID)
 		isKnown = isKnown || isKnownTool
-		if permit.IsValid(now) && key.Allows(tool.Server.neededRight()) {
+		if key.mayUseTool(tool.Tool, now) {
 			tools = append(tools, tool)
 		}
 	}

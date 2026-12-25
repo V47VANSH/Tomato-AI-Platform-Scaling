@@ -17,6 +17,7 @@ type Settings struct {
 	sharedRoutes map[string]*Route
 	keys         map[string]*Key // by the SHA-256 of the key
 	members      map[membership]*Key
+	agents       map[string]*Key // by their id
 	passKeys     map[string]*PassKey
 	toolDoors    map[string]*ToolDoor
 }
@@ -132,7 +133,8 @@ type Key struct {
 	CountsAs    string  // under this name its requests are counted: the id, or the team and the person of a pass
 	Team        *Team
 	OwnerKind   string
-	ActorID     string // the person, or the key itself if a program uses it
+	ActorID     string // the person or the agent, or the key itself if a program uses it
+	OnBehalfOf  *Key   // the person for whom an agent works. nil: it works for nobody in particular
 	Application string // this and the next one say in a trace what the key is for
 	Environment string
 	ExpiresAt   *time.Time // nil: never
@@ -143,10 +145,11 @@ type Key struct {
 	permissions map[string]bool
 }
 
-// Whose a key can be. OwnedByPerson is also for a pass.
+// Whose a key can be. The ones for people and agents are also for a pass.
 const (
 	OwnedByPerson      = "person"
 	OwnedByApplication = "application"
+	OwnedByAgent       = "agent"
 )
 
 // PassKey checks who signed a pass.
@@ -167,6 +170,11 @@ func (settings *Settings) FindMember(team, person string) *Key {
 	return settings.members[membership{team, person}]
 }
 
+// FindAgent returns what this agent may do, or nil if there is none or it is switched off.
+func (settings *Settings) FindAgent(id string) *Key {
+	return settings.agents[id]
+}
+
 // FindPassKey returns nil if there is no such key.
 func (settings *Settings) FindPassKey(id string) *PassKey {
 	return settings.passKeys[id]
@@ -175,6 +183,24 @@ func (settings *Settings) FindPassKey(id string) *PassKey {
 // FindModel returns nil if there is no such model. It does not ask who may use it.
 func (settings *Settings) FindModel(name string) *Model {
 	return settings.models[name]
+}
+
+// WorkingFor returns the same key of an agent, for one person. It then gets only tools that the person may use too.
+func (key *Key) WorkingFor(person *Key) *Key {
+	forPerson := *key
+	forPerson.OnBehalfOf = person
+	return &forPerson
+}
+
+// Person returns the id of the person who is asking, also through an agent. Empty: it is a program.
+func (key *Key) Person() string {
+	if key.OnBehalfOf != nil {
+		return key.OnBehalfOf.ActorID
+	}
+	if key.OwnerKind == OwnedByPerson {
+		return key.ActorID
+	}
+	return ""
 }
 
 // MayBeUsedFor says whether the key was made for this purpose, such as "models".

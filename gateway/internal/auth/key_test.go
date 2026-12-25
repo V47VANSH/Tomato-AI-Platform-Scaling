@@ -44,6 +44,11 @@ func (known *pretendKnown) FindMember(_ context.Context, team, person string) (*
 	return known.settings.FindMember(team, person), known.settings, nil
 }
 
+func (known *pretendKnown) FindAgent(_ context.Context, id string) (*config.Key, *config.Settings, error) {
+	known.asked = append(known.asked, id)
+	return known.settings.FindAgent(id), known.settings, known.err
+}
+
 func (known *pretendKnown) FindPassKey(_ context.Context, id string) (*config.PassKey, error) {
 	known.asked = append(known.asked, id)
 	return known.settings.FindPassKey(id), nil

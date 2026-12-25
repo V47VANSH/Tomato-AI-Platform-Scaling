@@ -217,6 +217,7 @@ services:
       TOMATO_ENCRYPTION_KEY: ${TOMATO_ENCRYPTION_KEY:?copy it from .env.example to .env}
       TOMATO_PASS_SIGNING_KEY: ${TOMATO_PASS_SIGNING_KEY:-} # without it, the playground is switched off
       TOMATO_ALLOW_PRIVATE_URLS: ${TOMATO_ALLOW_PRIVATE_URLS:-0}
+      TOMATO_AGENT_RUNTIME_TOKEN: ${TOMATO_AGENT_RUNTIME_TOKEN:-} # without it, agents are switched off
       TOMATO_TOOL_GATEWAY: http://mcp-gateway:8100
       TOMATO_CONSOLE_URL: ${TOMATO_CONSOLE_URL:-http://localhost:3000}
       REDIS_LIMITS_URL: redis://redis:6379/0
@@ -240,7 +241,7 @@ services:
       timeout: 5s
       retries: 12
 
-  # Reads the documents of the knowledge bases and searches in them. If it is down, only that does not work.
+  # Runs the agents, reads the documents of the knowledge bases, and searches in them. If it is down, only that does not work.
   agent-runtime:
     <<: *our-service
     image: tomato/agent-runtime
@@ -257,6 +258,11 @@ services:
       AGENT_RUNTIME_DB_PASSWORD: ${AGENT_RUNTIME_DB_PASSWORD}
       AGENT_RUNTIME_EMBEDDER_ADDRESS: http://embedder:8300
       TOMATO_GATEWAY_TOKEN: ${TOMATO_GATEWAY_TOKEN}
+      # Agents use the same doors as everybody else, with a pass from the control plane.
+      AGENT_RUNTIME_CONTROL_PLANE_ADDRESS: http://control-plane:8001
+      AGENT_RUNTIME_GATEWAY_ADDRESS: http://proxy:8090
+      AGENT_RUNTIME_TOOL_GATEWAY_ADDRESS: http://mcp-gateway:8100
+      TOMATO_AGENT_RUNTIME_TOKEN: ${TOMATO_AGENT_RUNTIME_TOKEN:-}
     depends_on:
       prepare-database:
         condition: service_completed_successfully

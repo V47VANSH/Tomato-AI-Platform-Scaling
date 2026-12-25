@@ -232,6 +232,9 @@ func TestSettingsThatDoNotFitTogetherAreRefused(t *testing.T) {
 		{"member with an unknown access list", func(document *Document) { document.Members[0].Access = 9 }, "unknown access list 9"},
 		{"access to an unknown thing", func(document *Document) { document.Access[1].Things[0].ID = stranger }, "unknown model mock-a-ok"},
 		{"access with a name for two things", func(document *Document) { document.Everyone[0].Name = "groq-large" }, "the name groq-large twice"},
+		{"agent of an unknown team", func(document *Document) { document.Agents[0].TeamID = stranger }, "unknown team " + stranger},
+		{"agent with an unknown role", func(document *Document) { document.Agents[0].RoleID = stranger }, "unknown role " + stranger},
+		{"agent with an unknown access list", func(document *Document) { document.Agents[0].Access = 9 }, "unknown access list 9"},
 		{"half a pass key", func(document *Document) { document.PassKeys[0].PublicKey = document.PassKeys[0].PublicKey[:16] }, "81ebc23c has 16 bytes"},
 	}
 	for _, testCase := range cases {

@@ -550,3 +550,10 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | The files of the small model come with a checksum | Docker stops if somebody has changed them at the other side | `embedder/Dockerfile` |
 | Levels are kept side by side for each conversation, and not only the highest | Two gateways can note at the same moment, and neither has to read first | `gateway/internal/shared/levels.go` |
 | How sensitive the answers of a server are, its own team says, without a second person | They know what is behind it, and a wrong word harms only their own data | `control_plane/services/tool_servers.py` |
+| The conversation itself says how far a run is: calls without a result are next | A second list of "what is open" could disagree with it | `agent_runtime/agents/engine.py` |
+| A program asks for the answer of an agent again and again | An answer can take days if a person must allow something. No connection stays open that long | `agent_runtime/agents/api.py` |
+| Skills are read with a tool, and only one line of each is in the instructions | Ten long texts in every question cost money, and most of them do not matter for it | `agent_runtime/agents/toolbox.py` |
+| Notes about a person are kept without personal data, and shown to nobody else | An agent needs "eats no onions" and not a phone number | `agent_runtime/agents/engine.py` |
+| A run counts as lost after two minutes without a sign | Its process says every few seconds that it is there. A model can take a minute | `agent_runtime/agents/storage.py` |
+| After a break, the timetable does what it has missed once, and not once for each day | Ten mornings at once after a holiday help nobody | `agent_runtime/agents/worker.py` |
+| The key for conversations is made from the token of the runtime | One secret less to keep. Both services know that token already | `tomato_common/conversations.py` |

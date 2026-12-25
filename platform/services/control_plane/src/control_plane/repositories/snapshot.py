@@ -136,6 +136,17 @@ WHERE people.disabled_at IS NULL
 ORDER BY members.team_id, members.user_id
 """  # noqa: S608  both parts are written in our own files
 
+# The agents that we run ourselves. One that nobody has made live yet is here too: its makers try it out.
+AGENTS = f"""
+WITH usable_teams AS ({TEAMS})
+SELECT agents.id, agents.team_id, agents.role_id, agents.name, applications.data_level
+FROM control.agents
+JOIN usable_teams ON usable_teams.id = agents.team_id
+JOIN control.applications ON applications.id = agents.id
+WHERE applications.disabled_at IS NULL AND NOT agents.runs_elsewhere
+ORDER BY agents.name
+"""  # noqa: S608  both parts are written in this file
+
 # Only what somebody uses. A company rule also counts for teams that come later.
 GUARDRAIL_GROUPS = """
 SELECT id, name, checks FROM control.guardrail_groups AS groups
@@ -276,6 +287,7 @@ LISTS = {
     "tool_rules": TOOL_RULES,
     "keys": KEYS,
     "members": MEMBERS,
+    "agents": AGENTS,
 }
 
 

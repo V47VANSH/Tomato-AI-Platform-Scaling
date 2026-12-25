@@ -92,7 +92,8 @@ DELETE FROM control.role_permissions WHERE role_id = :role_id AND permission = A
 # Also revoked keys: their history names the role.
 COUNT_USERS = """
 SELECT (SELECT count(*) FROM control.team_members WHERE role_id = :role_id) AS people,
-  (SELECT count(*) FROM control.api_keys WHERE role_id = :role_id) AS keys
+  (SELECT count(*) FROM control.api_keys WHERE role_id = :role_id)
+    + (SELECT count(*) FROM control.agents WHERE role_id = :role_id) AS keys
 """
 
 

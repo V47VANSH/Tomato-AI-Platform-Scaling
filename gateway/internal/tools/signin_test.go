@@ -162,6 +162,14 @@ func TestEveryoneUsesTheirOwnToken(t *testing.T) {
 			t.Errorf("%v: %v", refused, err)
 		}
 	}
+	agent := &config.Key{OwnerKind: config.OwnedByAgent, ActorID: "helper"}
+	if _, err := tokens.find(t.Context(), server, agent); err == nil {
+		t.Error("an agent that works for nobody has an account")
+	}
+	forAsha := agent.WorkingFor(&config.Key{OwnerKind: config.OwnedByPerson, ActorID: "asha"})
+	if got, err := tokens.find(t.Context(), server, forAsha); err != nil || got != "a" {
+		t.Errorf("an agent that works for Asha gets %q, %v", got, err)
+	}
 	// Signed out: after half a minute at most, and at once for a token that is about to end.
 	clear(keeper)
 	if _, err := asks(config.OwnedByPerson, "ravi"); err == nil {

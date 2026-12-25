@@ -68,6 +68,12 @@ func (answer *Answer) Trace() records.Trace {
 		Request: describeQuestion(story.question.Request), StartedAt: story.question.ArrivedAt.UTC(),
 		DataLevel: string(story.question.DataLevel), Labels: map[string]string{},
 	}
+	if key.OwnerKind == config.OwnedByAgent {
+		trace.AgentID = &key.ActorID
+		if person := key.Person(); person != "" {
+			trace.OnBehalfOf = &person
+		}
+	}
 	for name, value := range story.question.Labels {
 		trace.Labels[name] = story.hide(value)
 	}

@@ -20,6 +20,11 @@
 		}
 	}
 
+	# Agents too: a program asks one, and looks later whether it has finished.
+	handle /v1/agents/* {
+		reverse_proxy agent-runtime:8200
+	}
+
 	reverse_proxy gateway-1:8090 gateway-2:8090 {
 		# Answers take from one second to a minute. Taking turns would pile the long ones up on one gateway.
 		lb_policy least_conn

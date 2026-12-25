@@ -9,7 +9,7 @@ import (
 
 // Trace is what happened to one request. It explains; the money comes only from Usage. No text in it has personal data.
 //
-// Fields for agents, saved prompts and the cache come with those parts.
+// Fields for saved prompts and the cache come with those parts.
 type Trace struct {
 	Format    int     `json:"v"`
 	RequestID string  `json:"request_id"`
@@ -19,6 +19,8 @@ type Trace struct {
 	KeyID       *string `json:"api_key_id"` // nil: a pass from the console was used
 	ActorKind   string  `json:"actor_kind"` // person, application, agent or service
 	ActorID     string  `json:"actor_id"`
+	OnBehalfOf  *string `json:"on_behalf_of,omitzero"` // the person for whom an agent worked
+	AgentID     *string `json:"agent_id,omitzero"`
 	Application string  `json:"application"`
 	Environment string  `json:"environment"`
 	Kind        string  `json:"kind"`

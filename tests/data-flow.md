@@ -779,3 +779,15 @@ The pretend shop in `gateway/internal/mockprovider/tools.go` answers. Its custom
 | Whoever uploaded it, a second person, another team, a team that was given it, a team that loses it | Who approves and who finds what | `test_knowledge.py`, browser: `knowledge` |
 | Versions that begin later, are over, or are switched off | Nobody finds them | `test_knowledge.py` |
 | 22 questions in English, Hindi and Hinglish, and five about something else | Which small model we use, and where "not similar enough" begins | `embedder/tests/comparison` |
+
+## Agents
+
+| Values | Must happen | Tested in |
+|---|---|---|
+| A model that wants a tool, a skill, a helper, a note, or nothing. A telephone number in the question and in the answer | The steps in their order. Whoever asked reads the number, a colleague does not | `test_agents.py` |
+| A person who may read messages, one who may not, another team, a colleague with a key of their own | Who sees which conversation | `test_agents.py` |
+| A call that a person must allow: allowed, never decided. The one who asked wants to decide | It goes on at the same place, or fails after its time | `test_agents.py`, browser: `agents` |
+| Stopped before it began; switched off and on | The model is not asked | `test_agents.py` |
+| Two agents that ask each other for ever, a model that never stops | They come to an end | `test_agents.py` |
+| A time of the timetable that is an hour late | It runs once | `test_agents.py` |
+| Passes for an agent: with and without a person, for a person of another team, for an agent that is switched off | What the gateway makes of them | `gateway/internal/auth/agent_test.go`, `gateway/internal/config/agents_test.go` |

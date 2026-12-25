@@ -435,5 +435,15 @@
       "access": 2
     }
   ],
+  "agents": [
+    {
+      "id": "01900000-0000-7000-8000-000000000c01",
+      "team_id": "01900000-0000-7000-8000-000000000501",
+      "role_id": "01900000-0000-7000-8000-000000000401",
+      "name": "order-helper",
+      "access": 1,
+      "data_level": "confidential"
+    }
+  ],
   "pass_keys": [{ "id": "81ebc23c", "public_key": "GSBMjDuoW6BZzRiskBe9AqGNpdEMaPt3mjS+Q+8Gd5E=" }]
 }

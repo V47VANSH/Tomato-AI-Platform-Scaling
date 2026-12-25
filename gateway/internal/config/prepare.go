@@ -25,6 +25,7 @@ func Prepare(document Document, credentials Credentials, connect Connect) (*Sett
 			sharedRoutes: map[string]*Route{},
 			keys:         map[string]*Key{},
 			members:      map[membership]*Key{},
+			agents:       map[string]*Key{},
 			passKeys:     map[string]*PassKey{},
 			toolDoors:    map[string]*ToolDoor{},
 		},
@@ -49,6 +50,7 @@ func Prepare(document Document, credentials Credentials, connect Connect) (*Sett
 	work.addRoles(document.Roles)
 	work.addKeys(document.Keys)
 	work.addMembers(document.Members)
+	work.addAgents(document.Agents)
 	work.addPassKeys(document.PassKeys)
 	if work.problem != nil {
 		return nil, fmt.Errorf("settings %s do not fit together: %w", document.Version, work.problem)
@@ -257,17 +259,11 @@ func (work *preparation) addKeys(keys []KeyDocument) {
 			// Also a copy from before there were access lists. Guessing could open something.
 			work.refuse("key %s has the unknown access list %d", key.ID, key.Access)
 		}
-		var leastLevel DataLevel
-		if key.DataLevel != nil {
-			leastLevel = DataLevel(*key.DataLevel)
-			if !leastLevel.IsKnown() {
-				work.refuse("key %s has the unknown data level %q", key.ID, *key.DataLevel)
-			}
-		}
 		work.settings.keys[key.Hash] = &Key{
 			ID: &key.ID, CountsAs: key.ID, Team: team, OwnerKind: key.OwnerKind, ActorID: key.ActorID,
-			Application: key.Application, Environment: key.Environment, ExpiresAt: key.ExpiresAt, PerMinute: key.RPMLimit, LeastLevel: leastLevel,
-			Access: access, uses: asSet(key.Uses), permissions: permissions,
+			Application: key.Application, Environment: key.Environment, ExpiresAt: key.ExpiresAt, PerMinute: key.RPMLimit,
+			LeastLevel: work.readLeastLevel("key "+key.ID, key.DataLevel),
+			Access:     access, uses: asSet(key.Uses), permissions: permissions,
 		}
 	}
 }
@@ -289,6 +285,40 @@ func (work *preparation) addMembers(members []MemberDocument) {
 		work.settings.members[membership{member.TeamID, member.PersonID}] = &Key{
 			CountsAs: member.TeamID + "/" + member.PersonID, Team: team, OwnerKind: OwnedByPerson, ActorID: member.PersonID,
 			Application: "playground", Environment: "development", PerMinute: member.RPMLimit,
+			Access: access, uses: map[string]bool{"models": true, "tools": true}, permissions: permissions,
+		}
+	}
+}
+
+// readLeastLevel returns nothing if nobody has chosen a level.
+func (work *preparation) readLeastLevel(whose string, level *string) DataLevel {
+	if level == nil {
+		return ""
+	}
+	if !DataLevel(*level).IsKnown() {
+		work.refuse("%s has the unknown data level %q", whose, *level)
+	}
+	return DataLevel(*level)
+}
+
+func (work *preparation) addAgents(agents []AgentDocument) {
+	for _, agent := range agents {
+		whose := "agent " + agent.Name
+		team := work.teams[agent.TeamID]
+		if team == nil {
+			work.refuse("%s is in the unknown team %s", whose, agent.TeamID)
+		}
+		permissions, exists := work.permissions[agent.RoleID]
+		if !exists {
+			work.refuse("%s has the unknown role %s", whose, agent.RoleID)
+		}
+		access := work.access[agent.Access]
+		if access == nil {
+			work.refuse("%s has the unknown access list %d", whose, agent.Access)
+		}
+		work.settings.agents[agent.ID] = &Key{
+			CountsAs: "agent/" + agent.ID, Team: team, OwnerKind: OwnedByAgent, ActorID: agent.ID,
+			Application: agent.Name, Environment: "production", LeastLevel: work.readLeastLevel(whose, agent.DataLevel),
 			Access: access, uses: map[string]bool{"models": true, "tools": true}, permissions: permissions,
 		}
 	}

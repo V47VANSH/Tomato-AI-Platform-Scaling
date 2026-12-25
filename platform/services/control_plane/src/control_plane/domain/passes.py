@@ -1,5 +1,7 @@
 """The pass: for five minutes it proves who somebody is and in which team, so the playground needs no API key.
 
+Our agent runtime gets one too. It names the agent and, if there is one, the person for whom the agent works.
+
 It does not say what they may do. The gateway knows that itself, so a lost role counts at once (docs/decisions/0025). It
 checks a pass in gateway/internal/auth/pass.go, and both are tested with contracts/pass.v1.example.json.
 """
@@ -41,6 +43,15 @@ class PassKeys:
         return [{"id": name_key(half), "public_key": base64.b64encode(half).decode()} for half in halves]
 
     def issue(self, person_id: UUID, team_id: UUID, now: datetime) -> str:
-        claims = {"sub": str(person_id), "team": str(team_id), "iat": now, "exp": now + LASTS}
+        return self._sign({"sub": str(person_id), "team": str(team_id)}, now)
+
+    def issue_for_agent(self, agent_id: UUID, now: datetime, person_id: UUID | None, team_id: UUID | None) -> str:
+        """For whom it works, and in which of their teams they asked. None: it works for nobody in particular."""
+        if person_id is None:
+            return self._sign({"agent": str(agent_id)}, now)
+        return self._sign({"sub": str(person_id), "team": str(team_id), "agent": str(agent_id)}, now)
+
+    def _sign(self, who: dict[str, str], now: datetime) -> str:
+        claims = {**who, "iat": now, "exp": now + LASTS}
         header = {"typ": KIND, "kid": self.describe()[0]["id"]}
         return jwt.encode(claims, self._keys[0], algorithm="EdDSA", headers=header)

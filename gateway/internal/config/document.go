@@ -33,6 +33,7 @@ type Document struct {
 	Access   []AccessDocument  `json:"access"`
 	Keys     []KeyDocument     `json:"keys"`
 	Members  []MemberDocument  `json:"members"`
+	Agents   []AgentDocument   `json:"agents"`
 	PassKeys []PassKeyDocument `json:"pass_keys"`
 }
 
@@ -225,6 +226,16 @@ type MemberDocument struct {
 	RoleID   string `json:"role_id"`
 	RPMLimit *int   `json:"rpm_limit"` // as for a key
 	Access   int    `json:"access"`
+}
+
+// AgentDocument is an agent that we run ourselves. It has no key: our agent runtime comes with a pass that names it.
+type AgentDocument struct {
+	ID        string  `json:"id"` // also that of its application
+	TeamID    string  `json:"team_id"`
+	RoleID    string  `json:"role_id"`
+	Name      string  `json:"name"`
+	Access    int     `json:"access"`
+	DataLevel *string `json:"data_level"` // as for a key
 }
 
 // PassKeyDocument checks who signed a pass. Everybody may know it: signing needs the other half, which only the control

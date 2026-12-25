@@ -1145,12 +1145,14 @@ name = "tomato-common"
 version = "0.1.0"
 source = { editable = "packages/common" }
 dependencies = [
+    { name = "cryptography" },
     { name = "fastapi" },
     { name = "prometheus-client" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "cryptography", specifier = "==51.0.1" },
     { name = "fastapi", specifier = "==0.168.4" },
     { name = "prometheus-client", specifier = "==0.27.0" },
 ]
