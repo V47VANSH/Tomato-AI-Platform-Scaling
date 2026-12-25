@@ -154,8 +154,14 @@ FAULTS = [
     Fault(
         "every refusal of the database is called a conflict",
         PROBLEMS,
-        'if getattr(error.orig, "sqlstate", None) == LAST_ADMIN:',
+        "if code == LAST_ADMIN:",
         "if True:",
+    ),
+    Fault(
+        "a text that cannot be stored looks like our own mistake",
+        PROBLEMS,
+        "if code == LETTER_ZERO:",
+        "if False:",
     ),
     # The first admin
     Fault(
