@@ -30,7 +30,7 @@ func startMockProvider(t *testing.T) *httptest.Server {
 }
 
 func connect(address string) *providers.OpenAIFormat {
-	return providers.NewOpenAIFormat("mock", address+"/v1", "invented-key", providers.NewClient(), providers.DefaultTimeLimits)
+	return providers.NewOpenAIFormat(providers.Account{Name: "mock", BaseURL: address + "/v1", Key: "invented-key"}, providers.NewClient(), providers.DefaultTimeLimits)
 }
 
 func ask(t *testing.T, model string) chat.Request {
@@ -258,7 +258,7 @@ func TestACustomModelInOurOwnNetworkIsNotAsked(t *testing.T) {
 	// The second one is a name. Only when it is looked up does it turn out to be this computer.
 	for _, address := range []string{server.URL, "http://localhost:" + port, "http://[::ffff:127.0.0.1]:" + port} {
 		model := func(client *http.Client) *providers.OpenAIFormat {
-			return providers.NewOpenAIFormat("custom", address+"/v1", "invented-key", client, providers.DefaultTimeLimits)
+			return providers.NewOpenAIFormat(providers.Account{Name: "custom", BaseURL: address + "/v1", Key: "invented-key"}, client, providers.DefaultTimeLimits)
 		}
 		_, err := model(providers.NewClientForCustomModels(false)).Stream(t.Context(), ask(t, "mock-ok"))
 		if failure, ok := errors.AsType[*providers.Failure](err); !ok || failure.Kind != providers.Unreachable {
@@ -269,7 +269,7 @@ func TestACustomModelInOurOwnNetworkIsNotAsked(t *testing.T) {
 		}
 	}
 
-	allowed := providers.NewOpenAIFormat("custom", server.URL+"/v1", "", providers.NewClientForCustomModels(true), providers.DefaultTimeLimits)
+	allowed := providers.NewOpenAIFormat(providers.Account{Name: "custom", BaseURL: server.URL + "/v1"}, providers.NewClientForCustomModels(true), providers.DefaultTimeLimits)
 	stream, err := allowed.Stream(t.Context(), ask(t, "mock-ok"))
 	if err != nil {
 		t.Fatalf("with the switch for development: %v", err)

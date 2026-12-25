@@ -52,7 +52,7 @@ export default async function ChangeRequestsPage({ params }: TeamPage) {
             <Link href={`/teams/${id}/budgets`} prefetch={false} className="text-ink underline underline-offset-4">
               Budgets and limits
             </Link>
-            {isForAll && ", and a custom model for all teams under Models"}.
+            {isForAll && ", and a provider account under Provider accounts"}.
           </NothingHere>
         )}
       </Card>

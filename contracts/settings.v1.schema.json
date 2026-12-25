@@ -13,10 +13,11 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["name", "base_url", "credential_env", "credential_sealed", "is_test", "is_custom", "only_team_id"],
+        "required": ["name", "format", "base_url", "credential_env", "credential_sealed", "headers_sealed", "data_level", "is_test", "is_custom"],
         "additionalProperties": false,
         "properties": {
           "name": { "$ref": "#/$defs/name", "description": "What the chaos header accepts" },
+          "format": { "enum": ["openai_format", "anthropic"], "description": "How it wants to be asked" },
           "base_url": { "type": "string", "description": "Ends before /chat/completions" },
           "credential_env": {
             "type": ["string", "null"],
@@ -25,16 +26,18 @@
           "credential_sealed": {
             "type": ["string", "null"],
             "pattern": "^[0-9a-f]{8}\\.[A-Za-z0-9+/]+=*$",
-            "description": "The key of a custom model itself, encrypted by the control plane: the name of the key it was sealed with, a dot, and base64. It opens only together with base_url, so it cannot be sent to another address"
+            "description": "The key itself, of an account that somebody added in the console, encrypted by the control plane: the name of the key it was sealed with, a dot, and base64. It opens only together with base_url, so it cannot be sent to another address"
           },
+          "headers_sealed": {
+            "type": ["string", "null"],
+            "pattern": "^[0-9a-f]{8}\\.[A-Za-z0-9+/]+=*$",
+            "description": "More headers for this provider, as a JSON object, encrypted like the key. Null: none"
+          },
+          "data_level": { "$ref": "#/$defs/data_level", "description": "The most sensitive data that may be sent there" },
           "is_test": { "type": "boolean", "description": "Only test teams may use it" },
           "is_custom": {
             "type": "boolean",
             "description": "Somebody typed in its address, so a gateway refuses to connect if that is not on the public internet"
-          },
-          "only_team_id": {
-            "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }],
-            "description": "The only team that may use it: the one that prepares a custom model, until a second person has approved it. Null: every team may"
           }
         }
       }
@@ -43,11 +46,12 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "name", "provider", "upstream_name", "supports_tools", "supports_json_schema", "context_window", "price_id", "input_price", "output_price", "quality"],
+        "required": ["id", "name", "kind", "provider", "upstream_name", "supports_tools", "supports_json_schema", "context_window", "price_id", "input_price", "output_price", "quality"],
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "#/$defs/id" },
           "name": { "$ref": "#/$defs/name", "description": "What callers send" },
+          "kind": { "enum": ["chat", "embedding", "rerank", "moderation"], "description": "What it answers. Each kind has an address of its own" },
           "provider": { "$ref": "#/$defs/name" },
           "upstream_name": { "type": "string", "description": "What the provider calls it" },
           "supports_tools": { "type": "boolean" },
@@ -231,6 +235,7 @@
     "name": { "type": "string", "minLength": 1 },
     "limit": { "type": ["integer", "null"], "minimum": 0 },
     "price": { "type": "integer", "minimum": 0, "description": "For a million tokens, in micro-rupees: ₹1 is 1,000,000" },
-    "end": { "type": ["string", "null"], "format": "date-time", "description": "A gateway checks it for every request. Null: it does not end" }
+    "end": { "type": ["string", "null"], "format": "date-time", "description": "A gateway checks it for every request. Null: it does not end" },
+    "data_level": { "enum": ["public", "internal", "confidential", "restricted"], "description": "How sensitive data is, the least first" }
   }
 }

@@ -21,10 +21,11 @@ from control_plane.repositories.settings_in_redis import SettingsInRedis, connec
 from control_plane.services.accounts import Accounts
 from control_plane.services.announcer import Announcer
 from control_plane.services.audit_watch import AuditWatch
-from control_plane.services.custom_models import CustomModels
+from control_plane.services.catalog import read_known_providers
 from control_plane.services.eval_teams import EvalTeams
 from control_plane.services.gateway_settings import GatewaySettings
 from control_plane.services.login import Login
+from control_plane.services.provider_accounts import ProviderAccounts
 from control_plane.settings import Settings
 
 
@@ -73,8 +74,11 @@ def create_console(settings: Settings, database: Database, http: httpx2.AsyncCli
         database=database,
         login=Login(service, issuer=f"{settings.login_address}/auth/v1"),
         accounts=Accounts(database, service, settings.first_admin_email),
-        custom_models=CustomModels(
-            read_key(settings.encryption_key.get_secret_value()), look_up, allows_private=settings.allow_private_urls
+        provider_accounts=ProviderAccounts(
+            read_key(settings.encryption_key.get_secret_value()),
+            look_up,
+            read_known_providers(),
+            allows_private=settings.allow_private_urls,
         ),
         pass_keys=pass_keys,
     )

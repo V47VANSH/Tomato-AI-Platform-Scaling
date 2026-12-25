@@ -205,7 +205,7 @@ func (stream *openAIStream) readChunk(data string) (chat.Chunk, error) {
 }
 
 func (stream *openAIStream) endedEarly() *Failure {
-	return &Failure{Kind: BrokenAnswer, Provider: stream.provider.name, Status: http.StatusOK, Cause: errEndedEarly}
+	return &Failure{Kind: BrokenAnswer, Provider: stream.provider.Name(), Status: http.StatusOK, Cause: errEndedEarly}
 }
 
 // finish hands out the token count as the last piece.

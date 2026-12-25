@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import pytest
 from control_plane.domain.catalog import Catalog, parse_catalog
-from control_plane.services.catalog import read_real_catalog, read_test_catalog
+from control_plane.services.catalog import read_known_providers, read_real_catalog, read_test_catalog
 from pydantic import ValidationError
 
 SMALL = """
@@ -81,3 +81,12 @@ def test_the_test_catalog_uses_the_given_address() -> None:
     assert catalog.is_test
     assert {provider.base_url for provider in catalog.providers} == {"http://127.0.0.1:8900/v1"}
     assert [route.name for route in catalog.routes] == ["test"]
+
+
+def test_the_console_knows_every_real_provider() -> None:
+    """Otherwise it would call Groq "a server of our own", and could not offer its other models."""
+    known = read_known_providers()
+    for provider in read_real_catalog().providers:
+        vendor = known.find(provider.vendor or "")
+        assert vendor is not None, provider.name
+        assert (vendor.id, vendor.base_url) == (provider.name, provider.base_url)

@@ -18,16 +18,15 @@ from control_plane.api import (
     applications,
     audit_log,
     change_requests,
-    custom_models,
     eval_hook,
     keys,
     me,
     members,
     passes,
-    platform_models,
     platform_shared,
     platform_teams,
     policies,
+    provider_accounts,
     reports,
     routes,
     settings_for_gateways,
@@ -40,10 +39,10 @@ from control_plane.api.team_access import TeamRules
 from control_plane.database.connection import Database, is_database_ready
 from control_plane.domain.passes import PassKeys
 from control_plane.services.accounts import Accounts
-from control_plane.services.custom_models import CustomModels
 from control_plane.services.eval_teams import EvalTeams
 from control_plane.services.gateway_settings import GatewaySettings
 from control_plane.services.login import Login
+from control_plane.services.provider_accounts import ProviderAccounts
 
 
 @dataclass(frozen=True)
@@ -53,7 +52,7 @@ class Console:
     database: Database
     login: Login
     accounts: Accounts
-    custom_models: CustomModels
+    provider_accounts: ProviderAccounts
     pass_keys: PassKeys
 
 
@@ -80,8 +79,7 @@ def create_public_app(console: Console) -> FastAPI:
         reports.create_router(rules, access),
         platform_teams.create_router(access),
         platform_shared.create_router(access),
-        platform_models.create_router(access),
-        custom_models.create_router(access, console.custom_models),
+        provider_accounts.create_router(rules, access, console.provider_accounts),
     ):
         app.include_router(router)
     check_every_address_has_a_rule(app)

@@ -14,18 +14,20 @@ export const KINDS_OF_A_TEAM = {
   guardrail: "Guardrails",
   route: "Routes",
   access: "Access",
+  provider: "Provider accounts",
+  model: "Models",
   request: "Change requests",
   message: "Messages that were read",
   team: "The team itself",
 };
 export const KINDS_OF_THE_PLATFORM = {
   user: "Accounts",
-  provider: "Providers",
+  provider: "Provider accounts",
   model: "Models",
   price: "Prices",
   route: "Shared routes",
   role: "Roles for all teams",
-  request: "Requests for custom models",
+  request: "Change requests",
 };
 
 // Only those that would sound strange if they were taken apart. "key.created" is "key created" by itself.
@@ -39,8 +41,10 @@ const ACTIONS: Record<string, string> = {
   "member.removed": "removed from the team",
   "member.role_changed": "role of a person changed",
   "message.read": "messages of a request read",
-  "provider.credential_replaced": "key of a provider replaced",
-  "provider.prepared": "custom model prepared",
+  "provider.approval_taken_back": "approval of a provider account taken back",
+  "provider.changed": "provider account changed",
+  "provider.credential_replaced": "key of a provider account replaced",
+  "provider.prepared": "provider account prepared",
   "route.default_chosen": "default route chosen",
   "user.created": "account created",
   "user.disabled": "account disabled",

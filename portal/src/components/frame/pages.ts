@@ -9,6 +9,7 @@ import {
   ListTree,
   type LucideIcon,
   MessageSquareText,
+  Plug,
   ShieldCheck,
   Split,
   UsersRound,
@@ -35,6 +36,10 @@ export const PAGES: Group[] = [
       { path: "models", name: "Models", Icon: Cpu },
       { path: "routes", name: "Routes", Icon: Split },
     ],
+  },
+  {
+    group: "Build",
+    pages: [{ path: "providers", name: "Provider accounts", Icon: Plug }],
   },
   {
     group: "Rules",

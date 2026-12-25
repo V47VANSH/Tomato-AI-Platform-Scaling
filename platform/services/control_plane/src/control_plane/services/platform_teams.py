@@ -12,7 +12,7 @@ from control_plane.services.visit import Visit
 
 async def add_team(visit: Visit, slug: str, name: str) -> UUID:
     if await rows.is_slug_taken(visit.connection, slug):
-        raise Conflict(f'There is a team with the short name "{slug}" already.')
+        raise Conflict(f'"{slug}" is the name of another team or of a provider account already.')
     return await create_team(visit.connection, visit.actor, slug, name)
 
 

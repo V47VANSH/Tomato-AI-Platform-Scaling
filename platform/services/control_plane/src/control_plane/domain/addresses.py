@@ -1,4 +1,4 @@
-"""Where a custom model may be. Somebody types its address in, and it could point into our own network.
+"""Where a provider account may lead. Somebody types its address in, and it could point into our own network.
 
 The gateway checks the same when it connects (gateway/internal/providers/addresses.go), because a name can point
 somewhere else a second later. Both are tested with contracts/custom-model-addresses.json.

@@ -16,8 +16,9 @@ from control_plane.domain.passes import PassKeys
 from control_plane.domain.sealing import read_key
 from control_plane.repositories.snapshot import KEYS
 from control_plane.services.accounts import Accounts
-from control_plane.services.custom_models import CustomModels
+from control_plane.services.catalog import read_known_providers
 from control_plane.services.login import Login
+from control_plane.services.provider_accounts import ProviderAccounts
 from control_plane.settings import Settings
 from fastapi.testclient import TestClient
 from mock_login.accounts import Account
@@ -34,6 +35,7 @@ SAME_MOMENT = "Somebody else has changed something here at the same moment"
 # Where names lead, so that no test needs the internet.
 NAMES = {
     "models.example": ["2606:4700::6812:7c0", "104.18.7.192"],
+    "api.openai.com": ["104.18.7.192"],
     "other.example": ["104.18.7.193"],
     "inside.example": ["10.0.0.5"],
     "both.example": ["104.18.7.192", "10.0.0.5"],
@@ -163,8 +165,11 @@ def run_console(database: Database, settings: Settings, *, sign_up_open: bool = 
         database=connections,
         login=Login(service, issuer=f"{LOGIN_ADDRESS}/auth/v1"),
         accounts=Accounts(connections, service, FIRST_ADMIN),
-        custom_models=CustomModels(
-            read_key(settings.encryption_key.get_secret_value()), look_up, allows_private=settings.allow_private_urls
+        provider_accounts=ProviderAccounts(
+            read_key(settings.encryption_key.get_secret_value()),
+            look_up,
+            read_known_providers(),
+            allows_private=settings.allow_private_urls,
         ),
         pass_keys=PassKeys(settings.pass_signing_key.get_secret_value()),
     )

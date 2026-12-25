@@ -24,7 +24,7 @@ func TestAModelIsReadyToBeAsked(t *testing.T) {
 		model.UpstreamName != "large-model" || model.IsTest {
 		t.Errorf("got %+v", model)
 	}
-	expected := pretendProvider{"groq", "https://api.groq.com/openai/v1", "value of GROQ_API_KEY"}
+	expected := pretendProvider{"groq", "https://api.groq.com/openai/v1", "value of GROQ_API_KEY", ""}
 	if model.Provider != expected {
 		t.Errorf("it is connected to %+v", model.Provider)
 	}
@@ -37,7 +37,7 @@ func TestAModelIsReadyToBeAsked(t *testing.T) {
 
 func TestAProviderWithoutCredentialGetsNoKey(t *testing.T) {
 	model := prepareExample(t).FindModel("mock-a-ok")
-	if expected := (pretendProvider{"mock-a", "http://mock-provider:8900/v1", ""}); model.Provider != expected {
+	if expected := (pretendProvider{"mock-a", "http://mock-provider:8900/v1", "", ""}); model.Provider != expected {
 		t.Errorf("it is connected to %+v", model.Provider)
 	}
 	if !model.IsTest {
@@ -155,14 +155,14 @@ func TestTheRequestsPerMinuteOfAKey(t *testing.T) {
 
 func TestACustomModelBringsItsKey(t *testing.T) {
 	model := prepareExample(t).FindModel("own-server")
-	if expected := (pretendProvider{"own-server", "https://models.example/v1", "invented-credential"}); model.Provider != expected {
+	if expected := (pretendProvider{"own-server", "https://models.example/v1", "invented-credential", "invented-too"}); model.Provider != expected {
 		t.Errorf("it is connected to %+v", model.Provider)
 	}
 }
 
 func TestACustomModelIsConnectedCarefully(t *testing.T) {
 	custom := map[string]bool{}
-	_, err := Prepare(readExample(t), Credentials{Getenv: allKeys, Box: ourBox()}, func(provider ProviderDocument, _ string) providers.Provider {
+	_, err := Prepare(readExample(t), Credentials{Getenv: allKeys, Box: ourBox()}, func(provider ProviderDocument, _ Secrets) providers.Provider {
 		custom[provider.Name] = provider.IsCustom
 		return pretendProvider{}
 	})
@@ -183,6 +183,18 @@ func TestACustomModelWithAnotherAddressIsSwitchedOff(t *testing.T) {
 	}
 	if settings.FindModel("groq-large") == nil {
 		t.Error("the other models are gone too")
+	}
+}
+
+func TestAnAccountInAFormatThatWeCannotSpeakIsSwitchedOff(t *testing.T) {
+	document := readExample(t)
+	document.Providers[3].Format = "anthropic"
+	settings, err := prepareWithAllKeys(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if settings.FindModel("own-server") != nil || settings.FindModel("groq-large") == nil {
+		t.Error("its model can be asked, or the others cannot")
 	}
 }
 

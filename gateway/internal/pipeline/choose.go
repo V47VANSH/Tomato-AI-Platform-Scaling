@@ -33,6 +33,9 @@ func (pipeline *Pipeline) choose(question Question, story *story) ([]*config.Mod
 	if isKnown && !permit.IsValid(now) {
 		return nil, notAllowed(name)
 	}
+	if named != nil && named.Kind != config.Chat {
+		return nil, chat.InvalidRequest("model", fmt.Sprintf("The model %q is not for chats. Its kind is %q, which has an address of its own.", name, named.Kind))
+	}
 	mayUseRoute := permit.Route != nil || caller.Access.MayUse(route, now)
 	if !mayUseRoute && named == nil {
 		return nil, notAllowed(route.Name)

@@ -10,7 +10,7 @@ Teams need to add their own models and tools, as they can in TrueFoundry's conso
 ## Decision
 
 - A custom model is a normal provider record with a base URL and an encrypted credential. Budgets, guardrails, traces and fallback apply with no special case.
-- MCP registry, access and virtual servers live in a separate `mcp-gateway` service that uses the same team keys. It is written in Go and shares the gateway's code for keys, permissions and redaction ([0002](0002-go-python-typescript-v1.md)).
+- MCP registry, access and virtual servers live in a separate `mcp-gateway` service that uses the same team keys. It is written in Go and shares the gateway's code for keys, permissions and redaction ([0002](../../decisions/0002-go-python-typescript-v1.md)).
 - The platform's own MCP server is the first entry in that registry.
 - Tools can be switched on or off one by one, tried from the console and given a clearer description for the model.
 - New tools from a server start switched off, and a tool whose definition changes is switched off until a person looks at it. A trusted server could otherwise change what a tool does without anyone noticing.

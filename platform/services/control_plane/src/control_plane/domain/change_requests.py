@@ -6,7 +6,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 from control_plane.domain.budgets import Period
-from control_plane.domain.custom_models import CustomModel
+from control_plane.domain.provider_accounts import NewAccount, NewModel
 from control_plane.domain.things import Kind, Receiver
 
 Status = Literal["waiting", "approved", "refused", "withdrawn"]
@@ -26,15 +26,17 @@ class BiggerCap(BaseModel):
         return self.period
 
 
-class NewEndpoint(CustomModel):
-    """A custom model that every team shall be able to use."""
+class NewEndpoint(NewAccount):
+    """A provider account, with those of its models that nobody has approved yet."""
 
     kind: Literal["endpoint"] = "endpoint"
-    provider_id: UUID
+    account_id: UUID
+    name: str
+    models: list[NewModel]
 
     @property
     def subject(self) -> str:
-        return str(self.provider_id)
+        return str(self.account_id)
 
 
 class MoreAccess(BaseModel):

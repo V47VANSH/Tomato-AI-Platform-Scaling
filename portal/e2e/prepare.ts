@@ -44,7 +44,7 @@ function tidyUp(): void {
     DELETE FROM control.users WHERE id IN (SELECT id FROM person);
     UPDATE control.teams SET is_eval = true, status = 'disabled' WHERE slug LIKE '${TEST_SLUG}%';
     DELETE FROM control.change_requests WHERE team_id IN (SELECT id FROM control.teams WHERE slug LIKE '${TEST_SLUG}%');
-    -- Custom models and routes for all teams belong to no team, and their names begin like those of the teams.
+    -- The accounts, models and routes of the tests begin like the names of their teams, also those of the Platform team.
     CREATE TEMP TABLE model ON COMMIT DROP AS SELECT id FROM control.models WHERE alias LIKE '${TEST_SLUG}%';
     CREATE TEMP TABLE route ON COMMIT DROP AS SELECT id FROM control.routes WHERE name LIKE '${TEST_SLUG}%';
     DELETE FROM control.route_targets WHERE model_id IN (SELECT id FROM model) OR route_id IN (SELECT id FROM route);

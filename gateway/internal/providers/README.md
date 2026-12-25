@@ -27,7 +27,7 @@ Each has habits that would break a caller's program. The [recorded answers](test
 - **Every provider is asked for a stream**, also for a whole answer ([decision](../../../docs/decisions/0029-whole-answers-from-streams-v1.md)). Only a stream shows early that a provider is alive.
 - **A failure says what happened, not what to do.** That is the job of `internal/resilience`.
 - **A custom model cannot lead us into our own network.** Its address is checked at the moment of connecting, after the name was looked up, and not only when somebody saved it. A name can point
-  somewhere else a second later ([decision](../../../docs/decisions/0011-custom-models-and-mcp-v1.md)).
+  somewhere else a second later ([decision](../../../docs/decisions/0011-custom-models-and-mcp-v2.md)).
 - **A streamed answer is read a few bytes past `[DONE]`.** Without that, Go opens a new connection for nearly every request.
 
 `pretend_connection_test.go` replaces the network in the unit tests. What needs a real one is in [tests/providers](../../tests/providers/network_test.go).

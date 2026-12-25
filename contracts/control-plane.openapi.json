@@ -2381,85 +2381,6 @@
         }
       }
     },
-    "/api/platform/change-requests/endpoints": {
-      "post": {
-        "tags": [
-          "change requests"
-        ],
-        "summary": "Ask For Endpoint",
-        "description": "That every team can use a custom model.",
-        "operationId": "ask_for_endpoint_api_platform_change_requests_endpoints_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EndpointWish"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Created"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/platform/change-requests/{request_id}": {
-      "delete": {
-        "tags": [
-          "change requests"
-        ],
-        "summary": "Withdraw For Platform",
-        "description": "Only your own, and only about a custom model.",
-        "operationId": "withdraw_for_platform_api_platform_change_requests__request_id__delete",
-        "parameters": [
-          {
-            "name": "request_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Request Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/platform/change-requests/bigger-caps/{request_id}": {
       "put": {
         "tags": [
@@ -3945,24 +3866,43 @@
         }
       }
     },
-    "/api/platform/providers": {
+    "/api/teams/{team_id}/known-providers": {
       "get": {
         "tags": [
-          "models of all teams"
+          "provider accounts"
         ],
-        "summary": "List Providers",
-        "operationId": "list_providers_api_platform_providers_get",
+        "summary": "List Known Providers",
+        "description": "With their addresses, models and prices, so that nobody has to look them up.",
+        "operationId": "list_known_providers_api_teams__team_id__known_providers_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/Provider"
-                  },
-                  "type": "array",
-                  "title": "Response List Providers Api Platform Providers Get"
+                  "$ref": "#/components/schemas/KnownProviders"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3970,22 +3910,69 @@
         }
       }
     },
-    "/api/platform/providers/{provider_id}": {
-      "put": {
+    "/api/teams/{team_id}/provider-accounts": {
+      "get": {
         "tags": [
-          "models of all teams"
+          "provider accounts"
         ],
-        "summary": "Switch Provider",
-        "operationId": "switch_provider_api_platform_providers__provider_id__put",
+        "summary": "List Accounts",
+        "description": "Those of this team. What it may use of others is in GET /api/teams/{team_id}/access.",
+        "operationId": "list_accounts_api_teams__team_id__provider_accounts_get",
         "parameters": [
           {
-            "name": "provider_id",
+            "name": "team_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
               "format": "uuid",
-              "title": "Provider Id"
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderAccount"
+                  },
+                  "title": "Response List Accounts Api Teams  Team Id  Provider Accounts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "provider accounts"
+        ],
+        "summary": "Add Account",
+        "description": "Nobody can use it before a second person has approved it. Only the Platform team can try its own.",
+        "operationId": "add_account_api_teams__team_id__provider_accounts_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
             }
           }
         ],
@@ -3994,7 +3981,71 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProviderForm"
+                "$ref": "#/components/schemas/NewAccountForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/provider-accounts/{account_id}": {
+      "put": {
+        "tags": [
+          "provider accounts"
+        ],
+        "summary": "Change Account",
+        "description": "Until it is approved.",
+        "operationId": "change_account_api_teams__team_id__provider_accounts__account_id__put",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountForm"
               }
             }
           }
@@ -4016,14 +4067,323 @@
         }
       }
     },
-    "/api/platform/models/{model_id}": {
+    "/api/teams/{team_id}/provider-accounts/{account_id}/secrets": {
       "put": {
         "tags": [
-          "models of all teams"
+          "provider accounts"
+        ],
+        "summary": "Replace Secrets",
+        "description": "Its key and its headers, also after the approval.",
+        "operationId": "replace_secrets_api_teams__team_id__provider_accounts__account_id__secrets_put",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecretsForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/provider-accounts/{account_id}/switch": {
+      "put": {
+        "tags": [
+          "provider accounts"
+        ],
+        "summary": "Switch Account",
+        "description": "With all its models.",
+        "operationId": "switch_account_api_teams__team_id__provider_accounts__account_id__switch_put",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Switch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/provider-accounts/{account_id}/approval": {
+      "post": {
+        "tags": [
+          "provider accounts"
+        ],
+        "summary": "Ask For Approval",
+        "description": "For the account and all its models that are not approved yet.",
+        "operationId": "ask_for_approval_api_teams__team_id__provider_accounts__account_id__approval_post",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Note"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/provider-accounts/{account_id}/models": {
+      "post": {
+        "tags": [
+          "provider accounts"
+        ],
+        "summary": "Add Model",
+        "operationId": "add_model_api_teams__team_id__provider_accounts__account_id__models_post",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewModelForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/provider-accounts/{account_id}/known-models": {
+      "post": {
+        "tags": [
+          "provider accounts"
+        ],
+        "summary": "Add Known Models",
+        "description": "From the list of known models, with the prices in it.",
+        "operationId": "add_known_models_api_teams__team_id__provider_accounts__account_id__known_models_post",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnownModels"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/provider-accounts/{account_id}/models/{model_id}": {
+      "put": {
+        "tags": [
+          "provider accounts"
         ],
         "summary": "Change Model",
-        "operationId": "change_model_api_platform_models__model_id__put",
+        "description": "Until it is approved.",
+        "operationId": "change_model_api_teams__team_id__provider_accounts__account_id__models__model_id__put",
         "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          },
           {
             "name": "model_id",
             "in": "path",
@@ -4032,6 +4392,16 @@
               "type": "string",
               "format": "uuid",
               "title": "Model Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
             }
           }
         ],
@@ -4062,10 +4432,205 @@
         }
       }
     },
+    "/api/teams/{team_id}/provider-accounts/{account_id}/models/{model_id}/switch": {
+      "put": {
+        "tags": [
+          "provider accounts"
+        ],
+        "summary": "Switch Model",
+        "operationId": "switch_model_api_teams__team_id__provider_accounts__account_id__models__model_id__switch_put",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "model_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Model Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelSwitch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/provider-accounts": {
+      "get": {
+        "tags": [
+          "provider accounts"
+        ],
+        "summary": "List All Accounts",
+        "operationId": "list_all_accounts_api_platform_provider_accounts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderAccount"
+                  },
+                  "type": "array",
+                  "title": "Response List All Accounts Api Platform Provider Accounts Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/teams/{team_id}/provider-accounts/{account_id}/data-level": {
+      "put": {
+        "tags": [
+          "provider accounts"
+        ],
+        "summary": "Set Data Level",
+        "description": "The most sensitive data that may be sent there. After the approval no team can raise it itself.",
+        "operationId": "set_data_level_api_platform_teams__team_id__provider_accounts__account_id__data_level_put",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDataLevel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/teams/{team_id}/provider-accounts/{account_id}/approval": {
+      "delete": {
+        "tags": [
+          "provider accounts"
+        ],
+        "summary": "Take Back Approval",
+        "description": "From now on nobody can use it, until a second person has approved it again.",
+        "operationId": "take_back_approval_api_platform_teams__team_id__provider_accounts__account_id__approval_delete",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/models/{model_id}/prices": {
       "post": {
         "tags": [
-          "models of all teams"
+          "provider accounts"
         ],
         "summary": "Add Price",
         "operationId": "add_price_api_platform_models__model_id__prices_post",
@@ -4087,140 +4652,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/NewPrice"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/platform/custom-models": {
-      "post": {
-        "tags": [
-          "custom models"
-        ],
-        "summary": "Prepare Model",
-        "description": "Only the Platform team can use it, until a second person has approved it.",
-        "operationId": "prepare_model_api_platform_custom_models_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CustomModelForm"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Created"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/platform/custom-models/{provider_id}": {
-      "put": {
-        "tags": [
-          "custom models"
-        ],
-        "summary": "Change Model",
-        "operationId": "change_model_api_platform_custom_models__provider_id__put",
-        "parameters": [
-          {
-            "name": "provider_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Provider Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CustomModelForm"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/platform/custom-models/{provider_id}/credential": {
-      "put": {
-        "tags": [
-          "custom models"
-        ],
-        "summary": "Replace Credential",
-        "operationId": "replace_credential_api_platform_custom_models__provider_id__credential_put",
-        "parameters": [
-          {
-            "name": "provider_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Provider Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewCredential"
               }
             }
           }
@@ -4357,6 +4788,77 @@
           "teams"
         ],
         "title": "Account"
+      },
+      "AccountForm": {
+        "properties": {
+          "credential": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000,
+                "pattern": "^[!-~]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credential"
+          },
+          "headers": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[A-Za-z0-9-]+$": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "minLength": 1,
+                    "pattern": "^[ -~]*$"
+                  }
+                },
+                "propertyNames": {
+                  "maxLength": 100
+                },
+                "type": "object",
+                "maxProperties": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headers"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "openai_format",
+              "anthropic"
+            ],
+            "title": "Format",
+            "default": "openai_format"
+          },
+          "base_url": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Base Url"
+          },
+          "data_level": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "title": "Data Level",
+            "default": "internal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "base_url"
+        ],
+        "title": "AccountForm"
       },
       "AdminFromThePlatform": {
         "properties": {
@@ -4882,93 +5384,6 @@
         "title": "Created",
         "description": "The id of what an address has made."
       },
-      "CustomModelForm": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 60,
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-            "title": "Name"
-          },
-          "base_url": {
-            "type": "string",
-            "maxLength": 300,
-            "minLength": 1,
-            "title": "Base Url"
-          },
-          "upstream_name": {
-            "type": "string",
-            "maxLength": 300,
-            "minLength": 1,
-            "title": "Upstream Name"
-          },
-          "supports_tools": {
-            "type": "boolean",
-            "title": "Supports Tools"
-          },
-          "supports_json_schema": {
-            "type": "boolean",
-            "title": "Supports Json Schema"
-          },
-          "context_window": {
-            "type": "integer",
-            "maximum": 10000000.0,
-            "minimum": 1.0,
-            "title": "Context Window"
-          },
-          "input_micro_inr_per_mtok": {
-            "type": "integer",
-            "maximum": 100000000000.0,
-            "minimum": 0.0,
-            "title": "Input Micro Inr Per Mtok"
-          },
-          "output_micro_inr_per_mtok": {
-            "type": "integer",
-            "maximum": 100000000000.0,
-            "minimum": 0.0,
-            "title": "Output Micro Inr Per Mtok"
-          },
-          "price_source": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 2083,
-                "minLength": 1,
-                "format": "uri"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Price Source"
-          },
-          "credential": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 4000,
-                "pattern": "^[!-~]*$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Credential"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "base_url",
-          "upstream_name",
-          "supports_tools",
-          "supports_json_schema",
-          "context_window",
-          "input_micro_inr_per_mtok",
-          "output_micro_inr_per_mtok"
-        ],
-        "title": "CustomModelForm"
-      },
       "Decision": {
         "properties": {
           "is_approved": {
@@ -5015,27 +5430,6 @@
           "route_id"
         ],
         "title": "DefaultRoute"
-      },
-      "EndpointWish": {
-        "properties": {
-          "provider_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Provider Id"
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 1000,
-            "minLength": 1,
-            "title": "Note"
-          }
-        },
-        "type": "object",
-        "required": [
-          "provider_id",
-          "note"
-        ],
-        "title": "EndpointWish"
       },
       "Entry": {
         "properties": {
@@ -5559,6 +5953,109 @@
         ],
         "title": "KeyForm"
       },
+      "KnownModel": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "upstream_name": {
+            "type": "string",
+            "title": "Upstream Name",
+            "default": ""
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "chat",
+              "embedding",
+              "rerank",
+              "moderation"
+            ],
+            "title": "Kind",
+            "default": "chat"
+          },
+          "tools": {
+            "type": "boolean",
+            "title": "Tools",
+            "default": false
+          },
+          "json_schema": {
+            "type": "boolean",
+            "title": "Json Schema",
+            "default": false
+          },
+          "context_window": {
+            "type": "integer",
+            "title": "Context Window"
+          },
+          "input_usd": {
+            "type": "string",
+            "title": "Input Usd"
+          },
+          "output_usd": {
+            "type": "string",
+            "title": "Output Usd",
+            "default": "0"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "context_window",
+          "input_usd"
+        ],
+        "title": "KnownModel",
+        "description": "Prices are in dollars for one million tokens."
+      },
+      "KnownModels": {
+        "properties": {
+          "names": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Names"
+          }
+        },
+        "type": "object",
+        "required": [
+          "names"
+        ],
+        "title": "KnownModels"
+      },
+      "KnownProviders": {
+        "properties": {
+          "usd_inr_rate": {
+            "type": "string",
+            "title": "Usd Inr Rate"
+          },
+          "price_source": {
+            "type": "string",
+            "title": "Price Source"
+          },
+          "vendors": {
+            "items": {
+              "$ref": "#/components/schemas/Vendor"
+            },
+            "type": "array",
+            "title": "Vendors"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "usd_inr_rate",
+          "price_source",
+          "vendors"
+        ],
+        "title": "KnownProviders"
+      },
       "Limits": {
         "properties": {
           "limit_micro_inr": {
@@ -5690,6 +6187,16 @@
             "type": "string",
             "title": "Provider"
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "chat",
+              "embedding",
+              "rerank",
+              "moderation"
+            ],
+            "title": "Kind"
+          },
           "is_custom": {
             "type": "boolean",
             "title": "Is Custom"
@@ -5697,6 +6204,16 @@
           "is_approved": {
             "type": "boolean",
             "title": "Is Approved"
+          },
+          "data_level": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "title": "Data Level"
           },
           "has_team": {
             "type": "boolean",
@@ -5752,8 +6269,10 @@
           "id",
           "name",
           "provider",
+          "kind",
           "is_custom",
           "is_approved",
+          "data_level",
           "has_team",
           "is_mine",
           "supports_tools",
@@ -5769,30 +6288,155 @@
       },
       "ModelForm": {
         "properties": {
-          "enabled": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "chat",
+              "embedding",
+              "rerank",
+              "moderation"
+            ],
+            "title": "Kind",
+            "default": "chat"
+          },
+          "upstream_name": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Upstream Name"
+          },
+          "supports_tools": {
             "type": "boolean",
-            "title": "Enabled"
+            "title": "Supports Tools",
+            "default": false
+          },
+          "supports_json_schema": {
+            "type": "boolean",
+            "title": "Supports Json Schema",
+            "default": false
+          },
+          "context_window": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "minimum": 1.0,
+            "title": "Context Window"
+          },
+          "input_micro_inr_per_mtok": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Input Micro Inr Per Mtok"
+          },
+          "output_micro_inr_per_mtok": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Output Micro Inr Per Mtok"
+          },
+          "price_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2083,
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "upstream_name",
+          "context_window",
+          "input_micro_inr_per_mtok",
+          "output_micro_inr_per_mtok"
+        ],
+        "title": "ModelForm",
+        "description": "A model that somebody describes by hand."
+      },
+      "ModelInAccount": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "chat",
+              "embedding",
+              "rerank",
+              "moderation"
+            ],
+            "title": "Kind"
+          },
+          "upstream_name": {
+            "type": "string",
+            "title": "Upstream Name"
+          },
+          "supports_tools": {
+            "type": "boolean",
+            "title": "Supports Tools"
+          },
+          "supports_json_schema": {
+            "type": "boolean",
+            "title": "Supports Json Schema"
+          },
+          "context_window": {
+            "type": "integer",
+            "title": "Context Window"
           },
           "quality": {
             "anyOf": [
               {
-                "type": "number",
-                "maximum": 1.0,
-                "minimum": 0.0
+                "type": "number"
               },
               {
                 "type": "null"
               }
             ],
             "title": "Quality"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "is_approved": {
+            "type": "boolean",
+            "title": "Is Approved"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/Price"
+            },
+            "type": "array",
+            "title": "Prices"
           }
         },
         "type": "object",
         "required": [
+          "id",
+          "name",
+          "kind",
+          "upstream_name",
+          "supports_tools",
+          "supports_json_schema",
+          "context_window",
+          "quality",
           "enabled",
-          "quality"
+          "is_approved",
+          "prices"
         ],
-        "title": "ModelForm"
+        "title": "ModelInAccount"
       },
       "ModelLine": {
         "properties": {
@@ -5886,69 +6530,31 @@
         ],
         "title": "ModelLine"
       },
-      "ModelOfProvider": {
+      "ModelSwitch": {
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "upstream_name": {
-            "type": "string",
-            "title": "Upstream Name"
-          },
-          "supports_tools": {
+          "enabled": {
             "type": "boolean",
-            "title": "Supports Tools"
-          },
-          "supports_json_schema": {
-            "type": "boolean",
-            "title": "Supports Json Schema"
-          },
-          "context_window": {
-            "type": "integer",
-            "title": "Context Window"
+            "title": "Enabled"
           },
           "quality": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
               },
               {
                 "type": "null"
               }
             ],
             "title": "Quality"
-          },
-          "enabled": {
-            "type": "boolean",
-            "title": "Enabled"
-          },
-          "prices": {
-            "items": {
-              "$ref": "#/components/schemas/Price"
-            },
-            "type": "array",
-            "title": "Prices"
           }
         },
         "type": "object",
         "required": [
-          "id",
-          "name",
-          "upstream_name",
-          "supports_tools",
-          "supports_json_schema",
-          "context_window",
-          "quality",
-          "enabled",
-          "prices"
+          "enabled"
         ],
-        "title": "ModelOfProvider"
+        "title": "ModelSwitch"
       },
       "MoreAccess": {
         "properties": {
@@ -6042,6 +6648,108 @@
           "name"
         ],
         "title": "NewAccount"
+      },
+      "NewAccountForm": {
+        "properties": {
+          "credential": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000,
+                "pattern": "^[!-~]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credential"
+          },
+          "headers": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[A-Za-z0-9-]+$": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "minLength": 1,
+                    "pattern": "^[ -~]*$"
+                  }
+                },
+                "propertyNames": {
+                  "maxLength": 100
+                },
+                "type": "object",
+                "maxProperties": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headers"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "openai_format",
+              "anthropic"
+            ],
+            "title": "Format",
+            "default": "openai_format"
+          },
+          "base_url": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Base Url"
+          },
+          "data_level": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "title": "Data Level",
+            "default": "internal"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Name"
+          },
+          "vendor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor"
+          },
+          "known_models": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Known Models",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "base_url",
+          "name"
+        ],
+        "title": "NewAccountForm"
       },
       "NewApplication": {
         "properties": {
@@ -6157,58 +6865,66 @@
         ],
         "title": "NewApplicationKey"
       },
-      "NewCredential": {
+      "NewDataLevel": {
         "properties": {
-          "credential": {
+          "data_level": {
             "type": "string",
-            "maxLength": 4000,
-            "pattern": "^[!-~]*$",
-            "title": "Credential"
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "title": "Data Level"
           }
         },
         "type": "object",
         "required": [
-          "credential"
+          "data_level"
         ],
-        "title": "NewCredential"
+        "title": "NewDataLevel"
       },
       "NewEndpoint": {
         "properties": {
-          "name": {
+          "vendor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor"
+          },
+          "format": {
             "type": "string",
-            "title": "Name"
+            "enum": [
+              "openai_format",
+              "anthropic"
+            ],
+            "title": "Format"
           },
           "base_url": {
             "type": "string",
             "title": "Base Url"
           },
-          "upstream_name": {
+          "data_level": {
             "type": "string",
-            "title": "Upstream Name"
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "title": "Data Level"
           },
-          "supports_tools": {
-            "type": "boolean",
-            "title": "Supports Tools"
-          },
-          "supports_json_schema": {
-            "type": "boolean",
-            "title": "Supports Json Schema"
-          },
-          "context_window": {
-            "type": "integer",
-            "title": "Context Window"
-          },
-          "input_micro_inr_per_mtok": {
-            "type": "integer",
-            "title": "Input Micro Inr Per Mtok"
-          },
-          "output_micro_inr_per_mtok": {
-            "type": "integer",
-            "title": "Output Micro Inr Per Mtok"
-          },
-          "price_source": {
-            "type": "string",
-            "title": "Price Source"
+          "header_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Header Names"
           },
           "kind": {
             "type": "string",
@@ -6216,27 +6932,36 @@
             "title": "Kind",
             "default": "endpoint"
           },
-          "provider_id": {
+          "account_id": {
             "type": "string",
             "format": "uuid",
-            "title": "Provider Id"
+            "title": "Account Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/NewModel"
+            },
+            "type": "array",
+            "title": "Models"
           }
         },
         "type": "object",
         "required": [
-          "name",
+          "vendor",
+          "format",
           "base_url",
-          "upstream_name",
-          "supports_tools",
-          "supports_json_schema",
-          "context_window",
-          "input_micro_inr_per_mtok",
-          "output_micro_inr_per_mtok",
-          "price_source",
-          "provider_id"
+          "data_level",
+          "header_names",
+          "account_id",
+          "name",
+          "models"
         ],
         "title": "NewEndpoint",
-        "description": "A custom model that every team shall be able to use."
+        "description": "A provider account, with those of its models that nobody has approved yet."
       },
       "NewGrant": {
         "properties": {
@@ -6348,6 +7073,155 @@
           "role_id"
         ],
         "title": "NewMember"
+      },
+      "NewModel": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "chat",
+              "embedding",
+              "rerank",
+              "moderation"
+            ],
+            "title": "Kind"
+          },
+          "upstream_name": {
+            "type": "string",
+            "title": "Upstream Name"
+          },
+          "supports_tools": {
+            "type": "boolean",
+            "title": "Supports Tools"
+          },
+          "supports_json_schema": {
+            "type": "boolean",
+            "title": "Supports Json Schema"
+          },
+          "context_window": {
+            "type": "integer",
+            "title": "Context Window"
+          },
+          "input_micro_inr_per_mtok": {
+            "type": "integer",
+            "title": "Input Micro Inr Per Mtok"
+          },
+          "output_micro_inr_per_mtok": {
+            "type": "integer",
+            "title": "Output Micro Inr Per Mtok"
+          },
+          "usd_inr_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usd Inr Rate"
+          },
+          "price_source": {
+            "type": "string",
+            "title": "Price Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "upstream_name",
+          "supports_tools",
+          "supports_json_schema",
+          "context_window",
+          "input_micro_inr_per_mtok",
+          "output_micro_inr_per_mtok",
+          "price_source"
+        ],
+        "title": "NewModel",
+        "description": "What one person types in, or takes from the list of known models, and another one approves."
+      },
+      "NewModelForm": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "chat",
+              "embedding",
+              "rerank",
+              "moderation"
+            ],
+            "title": "Kind",
+            "default": "chat"
+          },
+          "upstream_name": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Upstream Name"
+          },
+          "supports_tools": {
+            "type": "boolean",
+            "title": "Supports Tools",
+            "default": false
+          },
+          "supports_json_schema": {
+            "type": "boolean",
+            "title": "Supports Json Schema",
+            "default": false
+          },
+          "context_window": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "minimum": 1.0,
+            "title": "Context Window"
+          },
+          "input_micro_inr_per_mtok": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Input Micro Inr Per Mtok"
+          },
+          "output_micro_inr_per_mtok": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Output Micro Inr Per Mtok"
+          },
+          "price_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2083,
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Source"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]([a-z0-9._:-]*[a-z0-9])?$",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "upstream_name",
+          "context_window",
+          "input_micro_inr_per_mtok",
+          "output_micro_inr_per_mtok",
+          "name"
+        ],
+        "title": "NewModelForm"
       },
       "NewOwnKey": {
         "properties": {
@@ -6466,6 +7340,21 @@
           "name"
         ],
         "title": "NewTeam"
+      },
+      "Note": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "note"
+        ],
+        "title": "Note"
       },
       "Numbers": {
         "properties": {
@@ -6687,10 +7576,11 @@
           "application_keys.manage",
           "roles.manage",
           "access.manage",
+          "accounts.prepare",
+          "accounts.manage",
           "platform.settings.read",
           "platform.usage.read",
           "platform.routes.prepare",
-          "platform.models.prepare",
           "platform.mcp_servers.prepare",
           "platform.budget_caps.approve",
           "platform.tools.approve",
@@ -6862,20 +7752,80 @@
         ],
         "title": "Price"
       },
-      "Provider": {
+      "ProviderAccount": {
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid",
             "title": "Id"
           },
+          "team_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Team Id"
+          },
+          "team": {
+            "type": "string",
+            "title": "Team"
+          },
           "name": {
             "type": "string",
             "title": "Name"
           },
+          "vendor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "openai_format",
+              "anthropic"
+            ],
+            "title": "Format"
+          },
           "base_url": {
             "type": "string",
             "title": "Base Url"
+          },
+          "data_level": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "title": "Data Level"
+          },
+          "header_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Header Names"
+          },
+          "has_credential": {
+            "type": "boolean",
+            "title": "Has Credential"
+          },
+          "credential_env": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credential Env"
           },
           "is_custom": {
             "type": "boolean",
@@ -6888,17 +7838,6 @@
           "enabled": {
             "type": "boolean",
             "title": "Enabled"
-          },
-          "credential": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Credential"
           },
           "is_approved": {
             "type": "boolean",
@@ -6941,7 +7880,7 @@
           },
           "models": {
             "items": {
-              "$ref": "#/components/schemas/ModelOfProvider"
+              "$ref": "#/components/schemas/ModelInAccount"
             },
             "type": "array",
             "title": "Models"
@@ -6950,32 +7889,26 @@
         "type": "object",
         "required": [
           "id",
+          "team_id",
+          "team",
           "name",
+          "vendor",
+          "format",
           "base_url",
+          "data_level",
+          "header_names",
+          "has_credential",
+          "credential_env",
           "is_custom",
           "is_test",
           "enabled",
-          "credential",
           "is_approved",
           "prepared_by",
           "preparer",
           "waiting_request",
           "models"
         ],
-        "title": "Provider"
-      },
-      "ProviderForm": {
-        "properties": {
-          "enabled": {
-            "type": "boolean",
-            "title": "Enabled"
-          }
-        },
-        "type": "object",
-        "required": [
-          "enabled"
-        ],
-        "title": "ProviderForm"
+        "title": "ProviderAccount"
       },
       "RoleForm": {
         "properties": {
@@ -7153,6 +8086,62 @@
           "targets"
         ],
         "title": "RouteForm"
+      },
+      "SecretsForm": {
+        "properties": {
+          "credential": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000,
+                "pattern": "^[!-~]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credential"
+          },
+          "headers": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[A-Za-z0-9-]+$": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "minLength": 1,
+                    "pattern": "^[ -~]*$"
+                  }
+                },
+                "propertyNames": {
+                  "maxLength": 100
+                },
+                "type": "object",
+                "maxProperties": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headers"
+          }
+        },
+        "type": "object",
+        "title": "SecretsForm",
+        "description": "None: as before, so a new account has none."
+      },
+      "Switch": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "Switch"
       },
       "Switches": {
         "properties": {
@@ -8145,6 +9134,57 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Vendor": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "openai_format",
+              "anthropic"
+            ],
+            "title": "Format"
+          },
+          "base_url": {
+            "type": "string",
+            "title": "Base Url"
+          },
+          "key_page": {
+            "type": "string",
+            "title": "Key Page"
+          },
+          "price_page": {
+            "type": "string",
+            "title": "Price Page"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/KnownModel"
+            },
+            "type": "array",
+            "title": "Models",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "format",
+          "base_url",
+          "key_page",
+          "price_page"
+        ],
+        "title": "Vendor"
       }
     }
   }

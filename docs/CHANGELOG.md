@@ -6,6 +6,7 @@ record explains itself, so it needs no row here; a new version of one does.
 
 | Date | Document | Version | What changed | Why |
 |---|---|---|---|---|
+| 25 December 2026 | `0011-custom-models-and-mcp` | 2 | Models of one's own are now part of a provider account, which any team can add; the part about MCP stays | A custom model could only be added by the Platform team and had one model for each address, and a second account at the same provider needed a restart |
 | 25 December 2026 | `0041-one-way-to-give-access` | 2 | Whoever asks for something that their own team knows, but that they may not use, reads that and where to ask for it. Only names of other teams look unknown | While building it became clear that a person who sees a model in the console and reads "unknown model" from the gateway looks for a mistake in their program, and does not ask for access |
 | 25 December 2026 | `operations` | 2 | The size of the console | It was built and measured |
 | 25 December 2026 | `database` | 3 | Applications, access lists and ended sessions in place of three separate lists; the columns that login, change requests and custom models got | One list answers who may use what (record 0041), and whoever looks into the database must find what is written here |

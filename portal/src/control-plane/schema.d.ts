@@ -715,46 +715,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/platform/change-requests/endpoints": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Ask For Endpoint
-         * @description That every team can use a custom model.
-         */
-        post: operations["ask_for_endpoint_api_platform_change_requests_endpoints_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/platform/change-requests/{request_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Withdraw For Platform
-         * @description Only your own, and only about a custom model.
-         */
-        delete: operations["withdraw_for_platform_api_platform_change_requests__request_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/platform/change-requests/bigger-caps/{request_id}": {
         parameters: {
             query?: never;
@@ -1115,15 +1075,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/platform/providers": {
+    "/api/teams/{team_id}/known-providers": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List Providers */
-        get: operations["list_providers_api_platform_providers_get"];
+        /**
+         * List Known Providers
+         * @description With their addresses, models and prices, so that nobody has to look them up.
+         */
+        get: operations["list_known_providers_api_teams__team_id__known_providers_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1132,7 +1095,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/platform/providers/{provider_id}": {
+    "/api/teams/{team_id}/provider-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Accounts
+         * @description Those of this team. What it may use of others is in GET /api/teams/{team_id}/access.
+         */
+        get: operations["list_accounts_api_teams__team_id__provider_accounts_get"];
+        put?: never;
+        /**
+         * Add Account
+         * @description Nobody can use it before a second person has approved it. Only the Platform team can try its own.
+         */
+        post: operations["add_account_api_teams__team_id__provider_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/provider-accounts/{account_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1140,8 +1127,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Switch Provider */
-        put: operations["switch_provider_api_platform_providers__provider_id__put"];
+        /**
+         * Change Account
+         * @description Until it is approved.
+         */
+        put: operations["change_account_api_teams__team_id__provider_accounts__account_id__put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1149,7 +1139,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/platform/models/{model_id}": {
+    "/api/teams/{team_id}/provider-accounts/{account_id}/secrets": {
         parameters: {
             query?: never;
             header?: never;
@@ -1157,10 +1147,184 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Change Model */
-        put: operations["change_model_api_platform_models__model_id__put"];
+        /**
+         * Replace Secrets
+         * @description Its key and its headers, also after the approval.
+         */
+        put: operations["replace_secrets_api_teams__team_id__provider_accounts__account_id__secrets_put"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/provider-accounts/{account_id}/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch Account
+         * @description With all its models.
+         */
+        put: operations["switch_account_api_teams__team_id__provider_accounts__account_id__switch_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/provider-accounts/{account_id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask For Approval
+         * @description For the account and all its models that are not approved yet.
+         */
+        post: operations["ask_for_approval_api_teams__team_id__provider_accounts__account_id__approval_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/provider-accounts/{account_id}/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Model */
+        post: operations["add_model_api_teams__team_id__provider_accounts__account_id__models_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/provider-accounts/{account_id}/known-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Known Models
+         * @description From the list of known models, with the prices in it.
+         */
+        post: operations["add_known_models_api_teams__team_id__provider_accounts__account_id__known_models_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/provider-accounts/{account_id}/models/{model_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Model
+         * @description Until it is approved.
+         */
+        put: operations["change_model_api_teams__team_id__provider_accounts__account_id__models__model_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/provider-accounts/{account_id}/models/{model_id}/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switch Model */
+        put: operations["switch_model_api_teams__team_id__provider_accounts__account_id__models__model_id__switch_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/provider-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List All Accounts */
+        get: operations["list_all_accounts_api_platform_provider_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/teams/{team_id}/provider-accounts/{account_id}/data-level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Data Level
+         * @description The most sensitive data that may be sent there. After the approval no team can raise it itself.
+         */
+        put: operations["set_data_level_api_platform_teams__team_id__provider_accounts__account_id__data_level_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/teams/{team_id}/provider-accounts/{account_id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take Back Approval
+         * @description From now on nobody can use it, until a second person has approved it again.
+         */
+        delete: operations["take_back_approval_api_platform_teams__team_id__provider_accounts__account_id__approval_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1177,60 +1341,6 @@ export interface paths {
         put?: never;
         /** Add Price */
         post: operations["add_price_api_platform_models__model_id__prices_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/platform/custom-models": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Prepare Model
-         * @description Only the Platform team can use it, until a second person has approved it.
-         */
-        post: operations["prepare_model_api_platform_custom_models_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/platform/custom-models/{provider_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Change Model */
-        put: operations["change_model_api_platform_custom_models__provider_id__put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/platform/custom-models/{provider_id}/credential": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Replace Credential */
-        put: operations["replace_credential_api_platform_custom_models__provider_id__credential_put"];
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1280,6 +1390,29 @@ export interface components {
             must_change_password: boolean;
             /** Teams */
             teams: string[];
+        };
+        /** AccountForm */
+        AccountForm: {
+            /** Credential */
+            credential?: string | null;
+            /** Headers */
+            headers?: {
+                [key: string]: string;
+            } | null;
+            /**
+             * Format
+             * @default openai_format
+             * @enum {string}
+             */
+            format: "openai_format" | "anthropic";
+            /** Base Url */
+            base_url: string;
+            /**
+             * Data Level
+             * @default internal
+             * @enum {string}
+             */
+            data_level: "public" | "internal" | "confidential" | "restricted";
         };
         /**
          * AdminFromThePlatform
@@ -1486,29 +1619,6 @@ export interface components {
              */
             id: string;
         };
-        /** CustomModelForm */
-        CustomModelForm: {
-            /** Name */
-            name: string;
-            /** Base Url */
-            base_url: string;
-            /** Upstream Name */
-            upstream_name: string;
-            /** Supports Tools */
-            supports_tools: boolean;
-            /** Supports Json Schema */
-            supports_json_schema: boolean;
-            /** Context Window */
-            context_window: number;
-            /** Input Micro Inr Per Mtok */
-            input_micro_inr_per_mtok: number;
-            /** Output Micro Inr Per Mtok */
-            output_micro_inr_per_mtok: number;
-            /** Price Source */
-            price_source?: string | null;
-            /** Credential */
-            credential?: string | null;
-        };
         /** Decision */
         Decision: {
             /** Is Approved */
@@ -1520,16 +1630,6 @@ export interface components {
         DefaultRoute: {
             /** Route Id */
             route_id: string | null;
-        };
-        /** EndpointWish */
-        EndpointWish: {
-            /**
-             * Provider Id
-             * Format: uuid
-             */
-            provider_id: string;
-            /** Note */
-            note: string;
         };
         /**
          * Entry
@@ -1700,6 +1800,58 @@ export interface components {
             /** Rpm Limit */
             rpm_limit: number | null;
         };
+        /**
+         * KnownModel
+         * @description Prices are in dollars for one million tokens.
+         */
+        KnownModel: {
+            /** Name */
+            name: string;
+            /**
+             * Upstream Name
+             * @default
+             */
+            upstream_name: string;
+            /**
+             * Kind
+             * @default chat
+             * @enum {string}
+             */
+            kind: "chat" | "embedding" | "rerank" | "moderation";
+            /**
+             * Tools
+             * @default false
+             */
+            tools: boolean;
+            /**
+             * Json Schema
+             * @default false
+             */
+            json_schema: boolean;
+            /** Context Window */
+            context_window: number;
+            /** Input Usd */
+            input_usd: string;
+            /**
+             * Output Usd
+             * @default 0
+             */
+            output_usd: string;
+        };
+        /** KnownModels */
+        KnownModels: {
+            /** Names */
+            names: string[];
+        };
+        /** KnownProviders */
+        KnownProviders: {
+            /** Usd Inr Rate */
+            usd_inr_rate: string;
+            /** Price Source */
+            price_source: string;
+            /** Vendors */
+            vendors: components["schemas"]["Vendor"][];
+        };
         /** Limits */
         Limits: {
             /** Limit Micro Inr */
@@ -1763,10 +1915,20 @@ export interface components {
             name: string;
             /** Provider */
             provider: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chat" | "embedding" | "rerank" | "moderation";
             /** Is Custom */
             is_custom: boolean;
             /** Is Approved */
             is_approved: boolean;
+            /**
+             * Data Level
+             * @enum {string}
+             */
+            data_level: "public" | "internal" | "confidential" | "restricted";
             /** Has Team */
             has_team: boolean;
             /** Is Mine */
@@ -1791,12 +1953,68 @@ export interface components {
              */
             price_since: string;
         };
-        /** ModelForm */
+        /**
+         * ModelForm
+         * @description A model that somebody describes by hand.
+         */
         ModelForm: {
-            /** Enabled */
-            enabled: boolean;
+            /**
+             * Kind
+             * @default chat
+             * @enum {string}
+             */
+            kind: "chat" | "embedding" | "rerank" | "moderation";
+            /** Upstream Name */
+            upstream_name: string;
+            /**
+             * Supports Tools
+             * @default false
+             */
+            supports_tools: boolean;
+            /**
+             * Supports Json Schema
+             * @default false
+             */
+            supports_json_schema: boolean;
+            /** Context Window */
+            context_window: number;
+            /** Input Micro Inr Per Mtok */
+            input_micro_inr_per_mtok: number;
+            /** Output Micro Inr Per Mtok */
+            output_micro_inr_per_mtok: number;
+            /** Price Source */
+            price_source?: string | null;
+        };
+        /** ModelInAccount */
+        ModelInAccount: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chat" | "embedding" | "rerank" | "moderation";
+            /** Upstream Name */
+            upstream_name: string;
+            /** Supports Tools */
+            supports_tools: boolean;
+            /** Supports Json Schema */
+            supports_json_schema: boolean;
+            /** Context Window */
+            context_window: number;
             /** Quality */
             quality: number | null;
+            /** Enabled */
+            enabled: boolean;
+            /** Is Approved */
+            is_approved: boolean;
+            /** Prices */
+            prices: components["schemas"]["Price"][];
         };
         /** ModelLine */
         ModelLine: {
@@ -1839,29 +2057,12 @@ export interface components {
             /** Model */
             model: string | null;
         };
-        /** ModelOfProvider */
-        ModelOfProvider: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Name */
-            name: string;
-            /** Upstream Name */
-            upstream_name: string;
-            /** Supports Tools */
-            supports_tools: boolean;
-            /** Supports Json Schema */
-            supports_json_schema: boolean;
-            /** Context Window */
-            context_window: number;
-            /** Quality */
-            quality: number | null;
+        /** ModelSwitch */
+        ModelSwitch: {
             /** Enabled */
             enabled: boolean;
-            /** Prices */
-            prices: components["schemas"]["Price"][];
+            /** Quality */
+            quality?: number | null;
         };
         /**
          * MoreAccess
@@ -1907,6 +2108,38 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** NewAccountForm */
+        NewAccountForm: {
+            /** Credential */
+            credential?: string | null;
+            /** Headers */
+            headers?: {
+                [key: string]: string;
+            } | null;
+            /**
+             * Format
+             * @default openai_format
+             * @enum {string}
+             */
+            format: "openai_format" | "anthropic";
+            /** Base Url */
+            base_url: string;
+            /**
+             * Data Level
+             * @default internal
+             * @enum {string}
+             */
+            data_level: "public" | "internal" | "confidential" | "restricted";
+            /** Name */
+            name: string;
+            /** Vendor */
+            vendor?: string | null;
+            /**
+             * Known Models
+             * @default []
+             */
+            known_models: string[];
+        };
         /** NewApplication */
         NewApplication: {
             /** Name */
@@ -1950,44 +2183,49 @@ export interface components {
             /** Days */
             days?: number | null;
         };
-        /** NewCredential */
-        NewCredential: {
-            /** Credential */
-            credential: string;
+        /** NewDataLevel */
+        NewDataLevel: {
+            /**
+             * Data Level
+             * @enum {string}
+             */
+            data_level: "public" | "internal" | "confidential" | "restricted";
         };
         /**
          * NewEndpoint
-         * @description A custom model that every team shall be able to use.
+         * @description A provider account, with those of its models that nobody has approved yet.
          */
         NewEndpoint: {
-            /** Name */
-            name: string;
+            /** Vendor */
+            vendor: string | null;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "openai_format" | "anthropic";
             /** Base Url */
             base_url: string;
-            /** Upstream Name */
-            upstream_name: string;
-            /** Supports Tools */
-            supports_tools: boolean;
-            /** Supports Json Schema */
-            supports_json_schema: boolean;
-            /** Context Window */
-            context_window: number;
-            /** Input Micro Inr Per Mtok */
-            input_micro_inr_per_mtok: number;
-            /** Output Micro Inr Per Mtok */
-            output_micro_inr_per_mtok: number;
-            /** Price Source */
-            price_source: string;
+            /**
+             * Data Level
+             * @enum {string}
+             */
+            data_level: "public" | "internal" | "confidential" | "restricted";
+            /** Header Names */
+            header_names: string[];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "endpoint";
             /**
-             * Provider Id
+             * Account Id
              * Format: uuid
              */
-            provider_id: string;
+            account_id: string;
+            /** Name */
+            name: string;
+            /** Models */
+            models: components["schemas"]["NewModel"][];
         };
         /** NewGrant */
         NewGrant: {
@@ -2030,6 +2268,66 @@ export interface components {
              * Format: uuid
              */
             role_id: string;
+        };
+        /**
+         * NewModel
+         * @description What one person types in, or takes from the list of known models, and another one approves.
+         */
+        NewModel: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chat" | "embedding" | "rerank" | "moderation";
+            /** Upstream Name */
+            upstream_name: string;
+            /** Supports Tools */
+            supports_tools: boolean;
+            /** Supports Json Schema */
+            supports_json_schema: boolean;
+            /** Context Window */
+            context_window: number;
+            /** Input Micro Inr Per Mtok */
+            input_micro_inr_per_mtok: number;
+            /** Output Micro Inr Per Mtok */
+            output_micro_inr_per_mtok: number;
+            /** Usd Inr Rate */
+            usd_inr_rate?: string | null;
+            /** Price Source */
+            price_source: string;
+        };
+        /** NewModelForm */
+        NewModelForm: {
+            /**
+             * Kind
+             * @default chat
+             * @enum {string}
+             */
+            kind: "chat" | "embedding" | "rerank" | "moderation";
+            /** Upstream Name */
+            upstream_name: string;
+            /**
+             * Supports Tools
+             * @default false
+             */
+            supports_tools: boolean;
+            /**
+             * Supports Json Schema
+             * @default false
+             */
+            supports_json_schema: boolean;
+            /** Context Window */
+            context_window: number;
+            /** Input Micro Inr Per Mtok */
+            input_micro_inr_per_mtok: number;
+            /** Output Micro Inr Per Mtok */
+            output_micro_inr_per_mtok: number;
+            /** Price Source */
+            price_source?: string | null;
+            /** Name */
+            name: string;
         };
         /** NewOwnKey */
         NewOwnKey: {
@@ -2084,6 +2382,11 @@ export interface components {
             slug: string;
             /** Name */
             name: string;
+        };
+        /** Note */
+        Note: {
+            /** Note */
+            note: string;
         };
         /** Numbers */
         Numbers: {
@@ -2177,7 +2480,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "usage.read" | "tools.use" | "knowledge.use" | "report_keys.create" | "development_keys.create" | "messages.read" | "prompts.edit" | "agents.edit" | "knowledge.edit" | "evals.run" | "releases.publish" | "releases.approve" | "tool_calls.approve" | "refunds.approve" | "guardrails.edit" | "cache.edit" | "routes.edit" | "budgets.edit" | "members.manage" | "application_keys.manage" | "roles.manage" | "access.manage" | "platform.settings.read" | "platform.usage.read" | "platform.routes.prepare" | "platform.models.prepare" | "platform.mcp_servers.prepare" | "platform.budget_caps.approve" | "platform.tools.approve" | "platform.endpoints.approve" | "platform.providers.manage" | "platform.prices.manage" | "platform.teams.manage" | "platform.budget_caps.manage" | "platform.people.manage" | "platform.team_admins.assign";
+        Permission: "usage.read" | "tools.use" | "knowledge.use" | "report_keys.create" | "development_keys.create" | "messages.read" | "prompts.edit" | "agents.edit" | "knowledge.edit" | "evals.run" | "releases.publish" | "releases.approve" | "tool_calls.approve" | "refunds.approve" | "guardrails.edit" | "cache.edit" | "routes.edit" | "budgets.edit" | "members.manage" | "application_keys.manage" | "roles.manage" | "access.manage" | "accounts.prepare" | "accounts.manage" | "platform.settings.read" | "platform.usage.read" | "platform.routes.prepare" | "platform.mcp_servers.prepare" | "platform.budget_caps.approve" | "platform.tools.approve" | "platform.endpoints.approve" | "platform.providers.manage" | "platform.prices.manage" | "platform.teams.manage" | "platform.budget_caps.manage" | "platform.people.manage" | "platform.team_admins.assign";
         /** PermissionMeaning */
         PermissionMeaning: {
             name: components["schemas"]["Permission"];
@@ -2260,25 +2563,48 @@ export interface components {
              */
             effective_from: string;
         };
-        /** Provider */
-        Provider: {
+        /** ProviderAccount */
+        ProviderAccount: {
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /**
+             * Team Id
+             * Format: uuid
+             */
+            team_id: string;
+            /** Team */
+            team: string;
             /** Name */
             name: string;
+            /** Vendor */
+            vendor: string | null;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "openai_format" | "anthropic";
             /** Base Url */
             base_url: string;
+            /**
+             * Data Level
+             * @enum {string}
+             */
+            data_level: "public" | "internal" | "confidential" | "restricted";
+            /** Header Names */
+            header_names: string[];
+            /** Has Credential */
+            has_credential: boolean;
+            /** Credential Env */
+            credential_env: string | null;
             /** Is Custom */
             is_custom: boolean;
             /** Is Test */
             is_test: boolean;
             /** Enabled */
             enabled: boolean;
-            /** Credential */
-            credential: string | null;
             /** Is Approved */
             is_approved: boolean;
             /** Prepared By */
@@ -2288,12 +2614,7 @@ export interface components {
             /** Waiting Request */
             waiting_request: string | null;
             /** Models */
-            models: components["schemas"]["ModelOfProvider"][];
-        };
-        /** ProviderForm */
-        ProviderForm: {
-            /** Enabled */
-            enabled: boolean;
+            models: components["schemas"]["ModelInAccount"][];
         };
         /** RoleForm */
         RoleForm: {
@@ -2360,6 +2681,23 @@ export interface components {
             strategy: "cheapest" | "fastest" | "best_quality" | "weighted";
             /** Targets */
             targets: components["schemas"]["TargetForm"][];
+        };
+        /**
+         * SecretsForm
+         * @description None: as before, so a new account has none.
+         */
+        SecretsForm: {
+            /** Credential */
+            credential?: string | null;
+            /** Headers */
+            headers?: {
+                [key: string]: string;
+            } | null;
+        };
+        /** Switch */
+        Switch: {
+            /** Enabled */
+            enabled: boolean;
         };
         /** Switches */
         Switches: {
@@ -2743,6 +3081,29 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** Vendor */
+        Vendor: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "openai_format" | "anthropic";
+            /** Base Url */
+            base_url: string;
+            /** Key Page */
+            key_page: string;
+            /** Price Page */
+            price_page: string;
+            /**
+             * Models
+             * @default []
+             */
+            models: components["schemas"]["KnownModel"][];
+        };
     };
     responses: never;
     parameters: never;
@@ -2753,6 +3114,7 @@ export interface components {
 export type AccessList = components['schemas']['AccessList'];
 export type AccessWish = components['schemas']['AccessWish'];
 export type Account = components['schemas']['Account'];
+export type AccountForm = components['schemas']['AccountForm'];
 export type AdminFromThePlatform = components['schemas']['AdminFromThePlatform'];
 export type Application = components['schemas']['Application'];
 export type ApplicationForm = components['schemas']['ApplicationForm'];
@@ -2765,10 +3127,8 @@ export type ChangeRequest = components['schemas']['ChangeRequest'];
 export type Check = components['schemas']['Check'];
 export type ChosenRole = components['schemas']['ChosenRole'];
 export type Created = components['schemas']['Created'];
-export type CustomModelForm = components['schemas']['CustomModelForm'];
 export type Decision = components['schemas']['Decision'];
 export type DefaultRoute = components['schemas']['DefaultRoute'];
-export type EndpointWish = components['schemas']['EndpointWish'];
 export type Entry = components['schemas']['Entry'];
 export type Frame = components['schemas']['Frame'];
 export type Grant = components['schemas']['Grant'];
@@ -2776,27 +3136,35 @@ export type Guardrails = components['schemas']['Guardrails'];
 export type HttpValidationError = components['schemas']['HTTPValidationError'];
 export type Key = components['schemas']['Key'];
 export type KeyForm = components['schemas']['KeyForm'];
+export type KnownModel = components['schemas']['KnownModel'];
+export type KnownModels = components['schemas']['KnownModels'];
+export type KnownProviders = components['schemas']['KnownProviders'];
 export type Limits = components['schemas']['Limits'];
 export type Me = components['schemas']['Me'];
 export type Member = components['schemas']['Member'];
 export type Model = components['schemas']['Model'];
 export type ModelForm = components['schemas']['ModelForm'];
+export type ModelInAccount = components['schemas']['ModelInAccount'];
 export type ModelLine = components['schemas']['ModelLine'];
-export type ModelOfProvider = components['schemas']['ModelOfProvider'];
+export type ModelSwitch = components['schemas']['ModelSwitch'];
 export type MoreAccess = components['schemas']['MoreAccess'];
 export type NewAccount = components['schemas']['NewAccount'];
+export type NewAccountForm = components['schemas']['NewAccountForm'];
 export type NewApplication = components['schemas']['NewApplication'];
 export type NewApplicationKey = components['schemas']['NewApplicationKey'];
-export type NewCredential = components['schemas']['NewCredential'];
+export type NewDataLevel = components['schemas']['NewDataLevel'];
 export type NewEndpoint = components['schemas']['NewEndpoint'];
 export type NewGrant = components['schemas']['NewGrant'];
 export type NewKey = components['schemas']['NewKey'];
 export type NewMember = components['schemas']['NewMember'];
+export type NewModel = components['schemas']['NewModel'];
+export type NewModelForm = components['schemas']['NewModelForm'];
 export type NewOwnKey = components['schemas']['NewOwnKey'];
 export type NewPass = components['schemas']['NewPass'];
 export type NewPassword = components['schemas']['NewPassword'];
 export type NewPrice = components['schemas']['NewPrice'];
 export type NewTeam = components['schemas']['NewTeam'];
+export type Note = components['schemas']['Note'];
 export type Numbers = components['schemas']['Numbers'];
 export type OtherTeam = components['schemas']['OtherTeam'];
 export type Overview = components['schemas']['Overview'];
@@ -2807,12 +3175,13 @@ export type PermissionMeaning = components['schemas']['PermissionMeaning'];
 export type Place = components['schemas']['Place'];
 export type Point = components['schemas']['Point'];
 export type Price = components['schemas']['Price'];
-export type Provider = components['schemas']['Provider'];
-export type ProviderForm = components['schemas']['ProviderForm'];
+export type ProviderAccount = components['schemas']['ProviderAccount'];
 export type RoleForm = components['schemas']['RoleForm'];
 export type RoleInUse = components['schemas']['RoleInUse'];
 export type Route = components['schemas']['Route'];
 export type RouteForm = components['schemas']['RouteForm'];
+export type SecretsForm = components['schemas']['SecretsForm'];
+export type Switch = components['schemas']['Switch'];
 export type Switches = components['schemas']['Switches'];
 export type Target = components['schemas']['Target'];
 export type TargetForm = components['schemas']['TargetForm'];
@@ -2827,6 +3196,7 @@ export type TraceLine = components['schemas']['TraceLine'];
 export type TracePage = components['schemas']['TracePage'];
 export type TraceText = components['schemas']['TraceText'];
 export type ValidationError = components['schemas']['ValidationError'];
+export type Vendor = components['schemas']['Vendor'];
 export type $defs = Record<string, never>;
 export interface operations {
     say_healthy_health_get: {
@@ -4432,68 +4802,6 @@ export interface operations {
             };
         };
     };
-    ask_for_endpoint_api_platform_change_requests_endpoints_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EndpointWish"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Created"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    withdraw_for_platform_api_platform_change_requests__request_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                request_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     decide_on_cap_api_platform_change_requests_bigger_caps__request_id__put: {
         parameters: {
             query?: never;
@@ -5288,11 +5596,13 @@ export interface operations {
             };
         };
     };
-    list_providers_api_platform_providers_get: {
+    list_known_providers_api_teams__team_id__known_providers_get: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                team_id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -5303,23 +5613,99 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Provider"][];
+                    "application/json": components["schemas"]["KnownProviders"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
     };
-    switch_provider_api_platform_providers__provider_id__put: {
+    list_accounts_api_teams__team_id__provider_accounts_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                provider_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderAccount"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_account_api_teams__team_id__provider_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProviderForm"];
+                "application/json": components["schemas"]["NewAccountForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_account_api_teams__team_id__provider_accounts__account_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountForm"];
             };
         };
         responses: {
@@ -5341,12 +5727,188 @@ export interface operations {
             };
         };
     };
-    change_model_api_platform_models__model_id__put: {
+    replace_secrets_api_teams__team_id__provider_accounts__account_id__secrets_put: {
         parameters: {
             query?: never;
             header?: never;
             path: {
+                account_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecretsForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    switch_account_api_teams__team_id__provider_accounts__account_id__switch_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Switch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_for_approval_api_teams__team_id__provider_accounts__account_id__approval_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Note"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_model_api_teams__team_id__provider_accounts__account_id__models_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewModelForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_known_models_api_teams__team_id__provider_accounts__account_id__known_models_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KnownModels"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_model_api_teams__team_id__provider_accounts__account_id__models__model_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
                 model_id: string;
+                team_id: string;
             };
             cookie?: never;
         };
@@ -5355,6 +5917,125 @@ export interface operations {
                 "application/json": components["schemas"]["ModelForm"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    switch_model_api_teams__team_id__provider_accounts__account_id__models__model_id__switch_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+                model_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelSwitch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_all_accounts_api_platform_provider_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderAccount"][];
+                };
+            };
+        };
+    };
+    set_data_level_api_platform_teams__team_id__provider_accounts__account_id__data_level_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDataLevel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_back_approval_api_platform_teams__team_id__provider_accounts__account_id__approval_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {
@@ -5386,105 +6067,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["NewPrice"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    prepare_model_api_platform_custom_models_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CustomModelForm"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Created"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    change_model_api_platform_custom_models__provider_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                provider_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CustomModelForm"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    replace_credential_api_platform_custom_models__provider_id__credential_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                provider_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewCredential"];
             };
         };
         responses: {

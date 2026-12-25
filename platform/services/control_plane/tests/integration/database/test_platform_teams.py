@@ -232,7 +232,7 @@ def model(database: Database) -> tuple[str, str, str]:
 
 
 def find_provider(console: ConsoleForTests, person: Person, provider: str) -> dict[str, Any]:
-    status, providers = console.ask(person, "GET", "/api/platform/providers")
+    status, providers = console.ask(person, "GET", "/api/platform/provider-accounts")
     assert status == 200
     found: dict[str, Any] = next(one for one in providers if one["id"] == provider)
     return found
@@ -242,17 +242,21 @@ def test_switching_and_judging_a_model(
     console: ConsoleForTests, boss: Person, second: Person, model: tuple[str, str, str]
 ) -> None:
     provider_id, model_id, name = model
-    assert console.ask(boss, "PUT", f"/api/platform/providers/{provider_id}", {"enabled": False})[0] == 204
-    assert console.ask(boss, "PUT", f"/api/platform/models/{model_id}", {"enabled": False, "quality": 0.75})[0] == 204
+    here = f"/api/teams/{PLATFORM}/provider-accounts/{provider_id}"
+    judged = {"enabled": False, "quality": 0.75}
+    assert console.ask(boss, "PUT", f"{here}/switch", {"enabled": False})[0] == 204
+    assert console.ask(boss, "PUT", f"{here}/models/{model_id}/switch", judged)[0] == 204
     provider = find_provider(console, second, provider_id)
-    assert (provider["enabled"], provider["credential"], provider["is_custom"]) == (False, "X_KEY", False)
+    assert (provider["enabled"], provider["credential_env"], provider["is_custom"]) == (False, "X_KEY", False)
     (found,) = provider["models"]
     assert (found["name"], found["enabled"], found["quality"], found["prices"]) == (name, False, 0.75, [])
     before = {"name": name, "enabled": True, "quality": None}
     after = {"name": name, "enabled": False, "quality": 0.75}
-    assert ("model.changed", before, after) in console.read_changes(None, "model")
-    for address in (f"providers/{uuid.uuid4()}", f"models/{uuid.uuid4()}"):
-        assert console.ask(boss, "PUT", f"/api/platform/{address}", {"enabled": True, "quality": None})[0] == 404
+    assert ("model.changed", before, after) in console.read_changes(PLATFORM, "model")
+    # A key from the console takes the place of the one from the variable.
+    assert console.ask(boss, "PUT", f"{here}/secrets", {"credential": "new"})[0] == 204
+    provider = find_provider(console, second, provider_id)
+    assert (provider["credential_env"], provider["has_credential"]) == (None, True)
 
 
 def test_a_new_price_leaves_the_old_one(
@@ -319,8 +323,7 @@ def test_who_may_not(console: ConsoleForTests, team_a: Team, second: Person) -> 
         ("PUT", f"teams/{team_a.id}/admins/{second.id}", None),
         ("PUT", f"teams/{team_a.id}/caps/day", {"cap_micro_inr": 1}),
         ("POST", "roles", {"name": "X", "permissions": []}),
-        ("PUT", f"providers/{uuid.uuid4()}", {"enabled": True}),
-        ("PUT", f"models/{uuid.uuid4()}", {"enabled": True, "quality": None}),
+        ("DELETE", f"teams/{team_a.id}/provider-accounts/{uuid.uuid4()}/approval", None),
     ]
     ann = console.add_person("ann", team_a.id, "Admin")
     for method, address, form in changes:

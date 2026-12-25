@@ -5,9 +5,11 @@ import { Badge } from "@/components/badge";
 import { ButtonLink } from "@/components/button";
 import { Card } from "@/components/card";
 import { NothingHere } from "@/components/nothing-here";
+import { PriceSource } from "@/components/price-source";
 import { Cell, Row, Table } from "@/components/table";
 import type { Model } from "@/control-plane/schema";
 import { count, rupees } from "@/words/numbers";
+import { DATA_LEVELS, MODEL_KINDS } from "@/words/providers";
 import { day } from "@/words/times";
 
 /** What this team can ask. Everybody sees the prices, because every request is paid from their budget. */
@@ -26,7 +28,8 @@ export function Models({ team, models, mayAsk }: { team: string; models: Model[]
           columns={[
             "Model",
             "Can do",
-            { name: "Longest conversation", isNumber: true },
+            { name: "Longest input", isNumber: true },
+            "Data up to",
             { name: "Quality", isNumber: true },
             { name: "Read", isNumber: true },
             { name: "Written", isNumber: true },
@@ -43,15 +46,15 @@ export function Models({ team, models, mayAsk }: { team: string; models: Model[]
                 >
                   {model.name}
                 </Link>{" "}
-                {model.is_custom && <Badge>custom</Badge>}{" "}
-                {!model.is_approved && <Badge tone="info">only for this team</Badge>}{" "}
+                {!model.is_approved && <Badge tone="info">not approved yet, only for this team</Badge>}{" "}
                 {!model.is_mine && <Badge tone="warning">not for you yet</Badge>}
-                {!model.is_custom && <span className="text-muted block text-xs">{model.provider}</span>}
+                <span className="text-muted block text-xs">{model.provider}</span>
               </Cell>
               <Cell>
                 <Abilities model={model} />
               </Cell>
               <Cell isNumber>{count(model.context_window)}</Cell>
+              <Cell>{DATA_LEVELS[model.data_level].name}</Cell>
               <Cell isNumber>{model.quality ?? <span className="text-muted">not measured</span>}</Cell>
               <Cell isNumber>{rupees(model.input_micro_inr_per_mtok)}</Cell>
               <Cell isNumber>
@@ -62,7 +65,7 @@ export function Models({ team, models, mayAsk }: { team: string; models: Model[]
               </Cell>
               {mayAsk && (
                 <Cell>
-                  {model.is_mine ? (
+                  {model.is_mine && model.kind === "chat" && (
                     <ConnectionTest
                       team={team}
                       model={model.name}
@@ -76,7 +79,8 @@ export function Models({ team, models, mayAsk }: { team: string; models: Model[]
                         </ButtonLink>
                       }
                     />
-                  ) : (
+                  )}
+                  {!model.is_mine && (
                     <div className="flex justify-end">
                       <ButtonLink
                         href={`/teams/${team}/things/${model.id}`}
@@ -97,22 +101,13 @@ export function Models({ team, models, mayAsk }: { team: string; models: Model[]
   );
 }
 
-function Abilities({ model }: { model: Pick<Model, "supports_tools" | "supports_json_schema"> }) {
+function Abilities({ model }: { model: Model }) {
+  if (model.kind !== "chat") return <Badge>{MODEL_KINDS[model.kind].name}</Badge>;
   if (!model.supports_tools && !model.supports_json_schema) return <span className="text-muted">plain answers</span>;
   return (
     <span className="flex gap-1">
       {model.supports_tools && <Badge>tools</Badge>}
       {model.supports_json_schema && <Badge>JSON form</Badge>}
     </span>
-  );
-}
-
-/** Where the price is written. Our own server has no such page, only its address. */
-export function PriceSource({ source, children }: { source: string; children: React.ReactNode }) {
-  if (!source.startsWith("https://")) return children;
-  return (
-    <a href={source} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-      {children}
-    </a>
   );
 }

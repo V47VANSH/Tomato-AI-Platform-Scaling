@@ -11,7 +11,7 @@ import os
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 FORMAT = b"tomato-settings-1"  # comes first, so that a later format can be told apart
-CREDENTIAL_FORMAT = "tomato-credential-1"  # the same for the key of a custom model
+CREDENTIAL_FORMAT = "tomato-credential-1"  # the same for the key of a provider account
 NONCE_BYTES = 12  # what the method expects
 
 
@@ -41,7 +41,7 @@ def seal(key: bytes, content: bytes) -> bytes:
 
 
 def seal_credential(key: bytes, credential: str, address: str) -> str:
-    """The key of a custom model, for the database and the gateways:  name of our key . base64
+    """The key of a provider account, for the database and the gateways:  name of our key . base64
 
     It opens only together with this address. Whoever can write to the database can then still not make a gateway send
     the credential to an address of their own.

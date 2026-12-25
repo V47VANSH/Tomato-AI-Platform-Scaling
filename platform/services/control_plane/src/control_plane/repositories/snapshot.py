@@ -15,12 +15,12 @@ from control_plane.repositories.access_for_gateways import add_access
 
 READ_VERSION = "SELECT version FROM control.settings_version"
 
-# A custom model that nobody has approved is only for the Platform team, which prepares it.
+# What nobody has approved yet does not reach the gateways. Only the Platform team may try its own.
 PROVIDERS = """
-SELECT name, base_url, credential_env, credential_ciphertext AS credential_sealed, is_test, is_custom,
-  CASE WHEN NOT is_approved THEN control.platform_team() END AS only_team_id
+SELECT name, kind AS format, base_url, credential_env, credential_ciphertext AS credential_sealed,
+  headers_ciphertext AS headers_sealed, data_level, is_test, is_custom
 FROM control.providers
-WHERE enabled
+WHERE enabled AND (is_approved OR team_id = control.platform_team())
 ORDER BY name
 """
 
@@ -28,7 +28,7 @@ ORDER BY name
 # because nobody could say what it costs.
 USABLE_MODELS = """
 SELECT DISTINCT ON (models.id)
-  models.id, models.alias AS name, providers.name AS provider, models.upstream_name,
+  models.id, models.alias AS name, models.kind, providers.name AS provider, models.upstream_name,
   models.supports_tools, models.supports_json_schema, models.context_window,
   prices.id AS price_id,
   prices.input_micro_inr_per_mtok AS input_price, prices.output_micro_inr_per_mtok AS output_price,
@@ -37,6 +37,7 @@ FROM control.models
 JOIN control.providers ON providers.id = models.provider_id
 JOIN control.model_prices AS prices ON prices.model_id = models.id
 WHERE models.enabled AND providers.enabled
+  AND (models.is_approved AND providers.is_approved OR providers.team_id = control.platform_team())
 ORDER BY models.id, prices.effective_from DESC
 """
 
@@ -63,8 +64,8 @@ ORDER BY teams.id
 """
 
 # A route contains only what its own team has got at this moment. Whoever may use the route needs no access to it.
-# Models that only pretend are for nobody but teams of a test, so the Platform team has not got them. All the same, it
-# has prepared the routes with them.
+# The Platform team can try what nobody has approved yet, but not in a route for all teams. Models that only pretend are
+# for nobody but teams of a test, so the Platform team has not got them. All the same, it has prepared routes with them.
 ROUTES = f"""
 WITH usable_teams AS ({TEAMS}), usable AS ({USABLE_MODELS}), got AS (
   SELECT owners.id AS team_id, opened.*
@@ -74,7 +75,10 @@ WITH usable_teams AS ({TEAMS}), usable AS ({USABLE_MODELS}), got AS (
 SELECT routes.id, routes.team_id, routes.name, routes.strategy, coalesce(
   jsonb_agg(
     jsonb_build_object('model', usable.name, 'weight', targets.weight, 'ends_at', got.ends_at) ORDER BY targets.position
-  ) FILTER (WHERE usable.id IS NOT NULL AND (got.thing_id IS NOT NULL OR (routes.team_id IS NULL AND things.is_test))),
+  ) FILTER (WHERE usable.id IS NOT NULL AND CASE
+    WHEN routes.team_id IS NOT NULL THEN got.thing_id IS NOT NULL
+    ELSE things.is_approved AND (got.thing_id IS NOT NULL OR things.is_test)
+  END),
   '[]'
 ) AS targets
 FROM control.routes

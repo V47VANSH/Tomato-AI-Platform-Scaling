@@ -84,13 +84,13 @@ test("a role of one's own is made, changed and removed", async ({ page, admin, e
   await dialog(page).getByLabel("Name").fill("Night shift");
   await dialog(page).getByLabel("See usage, cost and traces").check();
   await dialog(page).getByRole("button", { name: "Save" }).click();
-  await expect(row(page, "Night shift")).toContainText("1 of 22");
+  await expect(row(page, "Night shift")).toContainText("1 of 24");
 
   await page.getByRole("button", { name: "Change: Night shift" }).click();
   await expect(dialog(page).getByLabel("See usage, cost and traces")).toBeChecked();
   await dialog(page).getByLabel("Change guardrails").check();
   await dialog(page).getByRole("button", { name: "Save" }).click();
-  await expect(row(page, "Night shift")).toContainText("2 of 22");
+  await expect(row(page, "Night shift")).toContainText("2 of 24");
 
   await page.getByRole("button", { name: "Remove: Night shift" }).click();
   await dialog(page).getByRole("button", { name: "Remove" }).click();

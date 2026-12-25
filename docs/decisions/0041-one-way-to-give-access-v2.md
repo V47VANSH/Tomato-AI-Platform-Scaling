@@ -30,7 +30,7 @@ An agent that works for a person needs the thing twice: once as itself, and once
 **A route is a thing too.** Whoever may use a route needs no access to the models behind it. That is what routes are for: a team can offer one door and keep the models themselves closed. The team that owns
 the route can only put models into it that it has got itself.
 
-**New things are private.** They belong to their team, and nobody else sees them, until the owner gives them to somebody or lets others see that they exist. What comes from outside also needs a second person first ([0011](0011-custom-models-and-mcp-v1.md)).
+**New things are private.** They belong to their team, and nobody else sees them, until the owner gives them to somebody or lets others see that they exist. What comes from outside also needs a second person first ([0011](0011-custom-models-and-mcp-v2.md)).
 
 **Asking.** "My access" shows what I may use, why, and until when. Whoever sees a thing that they may not use can ask for it. Somebody who manages the thing decides, never the one who asked. Yes writes the grant.
 

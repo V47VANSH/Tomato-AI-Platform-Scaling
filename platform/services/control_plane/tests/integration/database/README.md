@@ -36,7 +36,7 @@ not touched.
 | `test_policies.py` | Budgets and guardrails reach the gateway as they were set |
 | `test_console_routes.py` | A route that would not work is refused, and routes of others cannot be used |
 | `test_platform_teams.py` | The Platform team runs teams, caps, shared roles and routes, and models |
-| `test_change_requests.py`, `test_custom_models.py` | A bigger cap and a custom model need a second person, whoever the first one is |
+| `test_change_requests.py`, `test_provider_accounts.py` | A bigger cap and a provider account need a second person, whoever the first one is, and what was approved stays |
 | `test_audit_pages.py` | The log can be read page by page, and a changed or lost entry is found |
 | `test_report_pages.py`, `test_report_speed.py` | The numbers are right, and with a month of data for 40 teams still quick |
 

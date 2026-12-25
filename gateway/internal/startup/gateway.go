@@ -36,12 +36,13 @@ func Run(ctx context.Context, settings Settings, getenv func(string) string) err
 		return fmt.Errorf("TOMATO_ENCRYPTION_KEY: %w", err)
 	}
 	client, careful := providers.NewClient(), providers.NewClientForCustomModels(settings.AllowsPrivateURLs)
-	connect := func(provider config.ProviderDocument, key string) providers.Provider {
+	connect := func(provider config.ProviderDocument, secrets config.Secrets) providers.Provider {
 		chosen := client
 		if provider.IsCustom {
 			chosen = careful
 		}
-		return providers.NewOpenAIFormat(provider.Name, provider.BaseURL, key, chosen, providers.DefaultTimeLimits)
+		account := providers.Account{Name: provider.Name, BaseURL: provider.BaseURL, Key: secrets.Key, Headers: secrets.Headers}
+		return providers.NewOpenAIFormat(account, chosen, providers.DefaultTimeLimits)
 	}
 	prepare := func(document config.Document) (*config.Settings, error) {
 		return config.Prepare(document, config.Credentials{Getenv: getenv, Box: box}, connect)

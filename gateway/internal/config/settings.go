@@ -27,13 +27,24 @@ type membership struct{ team, person string }
 type Model struct {
 	ID           string
 	Name         string // what callers send
+	Kind         ModelKind
 	UpstreamName string // what the provider calls it
 	PriceID      string
-	IsTest       bool   // only test teams may use it
-	OnlyTeam     string // the only team that may use it. Empty: all may
+	IsTest       bool // only test teams may use it
 	Provider     providers.Provider
 	Facts        routing.Candidate // what routing decides by
 }
+
+// ModelKind is what a model answers. Each kind has its own address, because the questions look different.
+type ModelKind string
+
+// The kinds.
+const (
+	Chat       ModelKind = "chat"
+	Embedding  ModelKind = "embedding" // turns a text into numbers, so that texts can be compared
+	Rerank     ModelKind = "rerank"    // says which of several texts fit a question best
+	Moderation ModelKind = "moderation"
+)
 
 // Route is a list of models under one name, and the rule that orders them.
 type Route struct {
@@ -148,13 +159,11 @@ func (key *Key) Allows(permission string) bool {
 }
 
 // TargetsFor returns the models of a route that a team may get now. It is a second lock behind the access lists: a real
-// team never gets the answers of a pretend provider, and a custom model that nobody has approved yet can only be tried by
-// the team that prepares it.
+// team never gets the answers of a pretend provider.
 func (route *Route) TargetsFor(team *Team, now time.Time) []Target {
 	var usable []Target
 	for _, target := range route.Targets {
-		isForAll := target.Model.OnlyTeam == "" || target.Model.OnlyTeam == team.ID
-		if isForAll && (!target.Model.IsTest || team.IsTest) && !isOver(target.endsAt, now) {
+		if (!target.Model.IsTest || team.IsTest) && !isOver(target.endsAt, now) {
 			usable = append(usable, target)
 		}
 	}

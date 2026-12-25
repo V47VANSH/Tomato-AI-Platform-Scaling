@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from control_plane.domain.catalog import Catalog, Model, Provider, Route, parse_catalog
+from control_plane.domain.known_providers import KnownProviders, parse_known_providers
 from control_plane.repositories import catalog as rows
 from control_plane.repositories.audit import Actor, record
 
@@ -21,6 +22,11 @@ def read_real_catalog() -> Catalog:
 
 def read_test_catalog(mock_provider_url: str) -> Catalog:
     return parse_catalog(read_file("test.toml").replace("{MOCK_PROVIDER_URL}", mock_provider_url))
+
+
+def read_known_providers() -> KnownProviders:
+    """What the console offers when somebody adds an account."""
+    return parse_known_providers(read_file("known.toml"), read_real_catalog().usd_inr_rate)
 
 
 def read_file(name: str) -> str:
@@ -44,7 +50,7 @@ async def add_provider(connection: AsyncConnection, catalog: Catalog, provider: 
     if provider_id is None:
         provider_id = await rows.find_provider(connection, provider.name)
         if provider_id is None:
-            logger.warning("a custom model has the name of a provider", extra={"provider": provider.name})
+            logger.warning("somebody added an account with the name of a provider", extra={"provider": provider.name})
             return []
     else:
         await record(connection, ACTOR, "provider.created", "providers", provider_id, values)

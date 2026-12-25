@@ -100,7 +100,7 @@ func saying(text string) *pretendConnection {
 }
 
 func connect(connection *pretendConnection) *OpenAIFormat {
-	return NewOpenAIFormat("groq", "https://provider.example/v1", "invented-key", &http.Client{Transport: connection}, DefaultTimeLimits)
+	return NewOpenAIFormat(Account{Name: "groq", BaseURL: "https://provider.example/v1", Key: "invented-key"}, &http.Client{Transport: connection}, DefaultTimeLimits)
 }
 
 func question(t *testing.T) chat.Request {

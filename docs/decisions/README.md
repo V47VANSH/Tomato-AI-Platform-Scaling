@@ -37,7 +37,7 @@ The design changed several times before any code. The reasons matter as much as 
 | [0008](0008-circuit-breaker-and-chaos-v1.md) | Breaker per model in memory, separate breaker for chaos | Accepted |
 | [0009](0009-semantic-cache-safety-v1.md) | A cache hit must pass exact checks before the similarity check | Accepted |
 | [0010](0010-pii-placeholders-v1.md) | Replace personal data with placeholders and restore it for the caller | Accepted |
-| [0011](0011-custom-models-and-mcp-v1.md) | Custom models use the normal pipeline; MCP gets its own service | Accepted |
+| [0011](0011-custom-models-and-mcp-v2.md) | Models of one's own use the normal pipeline; MCP gets its own service | Accepted |
 | [0012](0012-settings-refresh-v1.md) | Settings snapshot in memory, refreshed by message and by timer | Accepted |
 | [0013](0013-console-hosting-v1.md) | Console on Vercel, reached through its own server side | Accepted |
 | [0014](0014-supabase-login-v3.md) | Supabase Auth for login only | Accepted |
@@ -68,5 +68,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0039](0039-what-happens-after-lost-records-v1.md) | After Redis lost something, the ledger fills the counters and the journal fills the ledger | Accepted |
 | [0040](0040-related-words-for-common-topics-v1.md) | Common topics bring their related words, and meaning stays off | Accepted |
 | [0041](0041-one-way-to-give-access-v2.md) | One way to give access to everything | Accepted |
+| [0042](0042-provider-accounts-v1.md) | Provider accounts are added in the console, by any team | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

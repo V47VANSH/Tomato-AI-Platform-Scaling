@@ -8,7 +8,7 @@ from control_plane.domain.problems import Conflict, Invalid, NeedsSecondPerson, 
 from control_plane.repositories import change_requests as rows
 from control_plane.repositories import policies
 from control_plane.repositories.change_requests import ChangeRequest
-from control_plane.services import access, custom_models
+from control_plane.services import access, provider_accounts
 from control_plane.services.visit import Visit
 
 
@@ -28,7 +28,7 @@ async def ask_for_bigger_cap(visit: Visit, period: Period, cap_micro_inr: int, n
 
 async def withdraw(visit: Visit, request_id: UUID) -> None:
     request = await rows.read_request(visit.connection, request_id)
-    if request is None or request.log != visit.log:
+    if request is None or request.team_id != visit.team_id:
         raise NotFound("There is no such request.")
     if request.requested_by != visit.person.id:
         raise NotAllowed("Only the person who asked can withdraw it.")
@@ -57,7 +57,8 @@ async def decide_on_endpoint(visit: Visit, request_id: UUID, *, is_approved: boo
     if request is None or not isinstance(request.proposal, NewEndpoint):
         raise NotFound("There is no such request.")
     await decide(visit, request, is_approved=is_approved, reason=reason)
-    await custom_models.open_or_close(visit, request.proposal.provider_id, is_approved=is_approved)
+    account_id = request.proposal.account_id
+    await provider_accounts.approve_or_refuse(visit, account_id, request.team_id, is_approved=is_approved)
     await record_decision(visit, request, is_approved=is_approved, reason=reason)
 
 
@@ -87,7 +88,7 @@ async def record_decision(
 ) -> None:
     action = "request.approved" if is_approved else "request.refused"
     after = {**request.proposal.model_dump(mode="json"), "requested_by": request.requested_by, "reason": reason}
-    await visit.record(action, "change_requests", request.id, after=after, team=team or request.log)
+    await visit.record(action, "change_requests", request.id, after=after, team=team or request.team_id)
 
 
 async def raise_cap(visit: Visit, team_id: UUID, wish: BiggerCap) -> None:

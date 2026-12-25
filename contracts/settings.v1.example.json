@@ -4,45 +4,54 @@
   "providers": [
     {
       "name": "groq",
+      "format": "openai_format",
       "base_url": "https://api.groq.com/openai/v1",
       "credential_env": "GROQ_API_KEY",
       "credential_sealed": null,
+      "headers_sealed": null,
+      "data_level": "internal",
       "is_test": false,
-      "is_custom": false,
-      "only_team_id": null
+      "is_custom": false
     },
     {
       "name": "gemini",
+      "format": "openai_format",
       "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
       "credential_env": "GEMINI_API_KEY",
       "credential_sealed": null,
+      "headers_sealed": null,
+      "data_level": "internal",
       "is_test": false,
-      "is_custom": false,
-      "only_team_id": null
+      "is_custom": false
     },
     {
       "name": "mock-a",
+      "format": "openai_format",
       "base_url": "http://mock-provider:8900/v1",
       "credential_env": null,
       "credential_sealed": null,
+      "headers_sealed": null,
+      "data_level": "internal",
       "is_test": true,
-      "is_custom": false,
-      "only_team_id": null
+      "is_custom": false
     },
     {
       "name": "own-server",
+      "format": "openai_format",
       "base_url": "https://models.example/v1",
       "credential_env": null,
       "credential_sealed": "5e318f8c.b/k5NjnAoKDDvBsjDTz/osM/kukl1YgofyN2S5CgDUv4keaqU+0OwT3SuD9X7YQ=",
+      "headers_sealed": "5e318f8c.bmInvpNpgF4ckAiWyEkuEPmwvgAAlpNshTuu0SMZcp/QryWgMr3M4AxodYv+0RBDbP/ttHBSKpwHcf4=",
+      "data_level": "confidential",
       "is_test": false,
-      "is_custom": true,
-      "only_team_id": "01900000-0000-7000-8000-000000000501"
+      "is_custom": true
     }
   ],
   "models": [
     {
       "id": "01900000-0000-7000-8000-000000000101",
       "name": "groq-large",
+      "kind": "chat",
       "provider": "groq",
       "upstream_name": "large-model",
       "supports_tools": true,
@@ -56,6 +65,7 @@
     {
       "id": "01900000-0000-7000-8000-000000000102",
       "name": "gemini-small",
+      "kind": "chat",
       "provider": "gemini",
       "upstream_name": "small-model",
       "supports_tools": false,
@@ -69,6 +79,7 @@
     {
       "id": "01900000-0000-7000-8000-000000000103",
       "name": "mock-a-ok",
+      "kind": "chat",
       "provider": "mock-a",
       "upstream_name": "mock-ok",
       "supports_tools": true,
@@ -82,6 +93,7 @@
     {
       "id": "01900000-0000-7000-8000-000000000104",
       "name": "own-server",
+      "kind": "chat",
       "provider": "own-server",
       "upstream_name": "llama-of-our-own",
       "supports_tools": false,

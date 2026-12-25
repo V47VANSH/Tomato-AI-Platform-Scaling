@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { join, makePerson, makeTeam, type Person, PLATFORM, TEST_SLUG } from "./platform";
+import { join, makePerson, makeTeam, PLATFORM, TEST_SLUG } from "./platform";
 import { expect, expectEverybodyCanUse, test } from "./test";
 import { ask, makeKey, useThePretendProvider } from "./traffic";
 
@@ -24,76 +24,6 @@ test("a team sees its models with prices, and tests one", async ({ page, admin, 
     "It did not answer: answered with an error (500). mock-a-ok answered in its place.",
     { timeout: 15_000 },
   );
-});
-
-test("a custom model: prepared, tried, approved by somebody else, and used by a team", async ({
-  page,
-  admin,
-  enter,
-}) => {
-  const name = newName();
-  await enter(admin, `/teams/${PLATFORM.id}/models`);
-  await page.getByRole("button", { name: "New custom model" }).click();
-  await dialog(page).getByLabel("Name", { exact: true }).fill(name);
-  await dialog(page).getByLabel("Address").fill("http://169.254.169.254/latest");
-  await dialog(page).getByLabel("Its name on that server").fill("mock-ok");
-  await dialog(page).getByLabel("Key of the server").fill("a-key-nobody-may-see");
-  await dialog(page).getByLabel("Longest conversation, in tokens").fill("131,072");
-  await dialog(page).getByLabel("₹ for a million tokens read").fill("8.50");
-  await dialog(page).getByLabel("₹ for a million written").fill("25");
-  await dialog(page).getByLabel("It can use tools").check();
-  await dialog(page).getByRole("button", { name: "Save" }).click();
-  await expect(dialog(page).getByRole("alert")).toBeVisible(); // the address where a cloud keeps its secrets
-  await dialog(page).getByLabel("Address").fill("http://mock-provider:8900/v1");
-  await dialog(page).getByRole("button", { name: "Save" }).click();
-  await expect(dialog(page)).toBeHidden();
-
-  const custom = page.getByRole("region", { name: "Custom models", exact: true });
-  const line = custom.getByRole("row", { name });
-  await expect(line).toContainText("only the Platform team");
-  await expect(line).toContainText("₹8.5 and ₹25");
-  await expect(page.locator("body")).not.toContainText("a-key-nobody-may-see");
-  await expect(async () => {
-    await page.getByRole("button", { name: `Test: ${name}` }).click(); // the gateways know it within a second
-    await expect(page.getByRole("status").filter({ hasText: "It answered in" })).toBeVisible({ timeout: 3_000 });
-  }).toPass({ timeout: 15_000 });
-
-  await custom.getByRole("button", { name: `Ask for approval: ${name}` }).click();
-  await dialog(page).getByLabel("Why").fill("Half the price of the others for short texts.");
-  await dialog(page).getByRole("button", { name: "Ask" }).click();
-  await expect(line).toContainText("waits for approval");
-  await expect(custom.getByRole("button", { name: `Change: ${name}` })).toHaveCount(0);
-
-  const second = await makePlatformAdmin(admin);
-  await enter(second, `/teams/${PLATFORM.id}/change-requests`);
-  const wish = page.getByRole("listitem", { name: `The model ${name} for all teams` });
-  await expect(wish).toContainText("http://mock-provider:8900/v1");
-  await wish.getByRole("button", { name: "Approve" }).click();
-  await dialog(page).getByRole("button", { name: "Approve" }).click();
-  await expect(dialog(page)).toBeHidden();
-
-  const { team, owner } = await makeTeam(admin.api, "Refunds");
-  await enter(owner, `/teams/${team.id}/models`);
-  await expect(row(page, name)).toContainText("custom");
-  const answer = await ask(await makeKey(owner, team), { model: name });
-  expect([answer.status, answer.servedBy]).toEqual([200, name]);
-
-  // After the approval, only its price, its quality and its key can be changed.
-  await enter(admin, `/teams/${PLATFORM.id}/models`);
-  await custom.getByRole("button", { name: `New price: ${name}` }).click();
-  await dialog(page).getByLabel("₹ for a million tokens read").fill("9");
-  await dialog(page).getByLabel("Where the provider says so").fill("https://models.tomato.example/prices");
-  await dialog(page).getByRole("button", { name: "Save" }).click();
-  await expect(line).toContainText("₹9 and ₹25");
-  await expect(line).toContainText("1 older");
-  await custom.getByRole("button", { name: `Change: ${name}` }).click();
-  await dialog(page).getByLabel("Quality, from 0 to 1").fill("82");
-  await dialog(page).getByRole("button", { name: "Save" }).click();
-  await expect(dialog(page).getByRole("alert")).toContainText("a number from 0 to 1");
-  await dialog(page).getByLabel("Quality, from 0 to 1").fill("0.82");
-  await dialog(page).getByLabel("Switched on").uncheck();
-  await dialog(page).getByRole("button", { name: "Save" }).click();
-  await expect(line).toContainText("switched off");
 });
 
 test("a route: made, put in another order, used, chosen for auto and removed", async ({ page, admin, enter }) => {
@@ -188,11 +118,4 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Change: default" }).click();
     await expectEverybodyCanUse(page);
   });
-}
-
-/** Somebody else who may approve what the first admin has prepared. */
-async function makePlatformAdmin(admin: Person): Promise<Person> {
-  const person = await makePerson(admin.api, "Meera");
-  await join(admin, PLATFORM, person, "Admin");
-  return person;
 }

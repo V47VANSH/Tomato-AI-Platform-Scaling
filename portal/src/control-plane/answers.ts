@@ -49,6 +49,16 @@ export async function change<Data>(
   return { kind: "refused", message: refusal.detail, field: refusal.field ?? null };
 }
 
+/** For a form that makes something with a page of its own. It goes there. */
+export async function makeAndOpen<Made>(
+  question: Promise<Answer<Made>>,
+  pageOf: (made: Made) => string,
+): Promise<Outcome> {
+  const outcome = await change(question);
+  if (outcome.kind !== "done") return outcome;
+  return redirect(pageOf((await question).data as Made));
+}
+
 export function refused(message: string, field: string | null = null): Outcome {
   return { kind: "refused", message, field };
 }

@@ -135,21 +135,23 @@ In `test_change_requests.py`: from the team's form, through the list of the Plat
 | Six decisions at the same moment | One counts | `two_decisions_at_the_same_moment_count_once` |
 | The same, written directly into the database by a service with a mistake | It refuses | "What the database refuses by itself" |
 
-## A custom model
+## A provider account
 
-`flow` is `test_custom_models.py`, from the form to the settings of a gateway. `where` is `test_addresses.py`. Go: `addresses_test.go`, `connection_test.go`, `credentials` in `prepare_test.go`, and two tests
+`flow` is `test_provider_accounts.py`, from the form to the settings of a gateway. `where` is `test_addresses.py`. Go: `addresses_test.go`, `connection_test.go`, `credentials` in `prepare_test.go`, and two tests
 with a whole gateway.
 
 | Set | Used | Test |
 |---|---|---|
-| New, waiting, approved, refused, repaired | Who can use it: the Platform team, all, nobody | flow: `from_preparing_it_to_all_teams`, `a_refused_one_cannot_even_be_tried`, `the_database_hides_what_is_being_prepared` |
+| Whose: a team's, the Platform team's, one that came with the installation | Who can use it before and after the approval | flow: `a_team_adds_an_account_of_a_provider_we_know`, `the_platform_team_tries_its_own_and_then_everybody_has_it` |
+| New, waiting, approved, refused, repaired, taken back | The settings of the gateways: with or without it | flow: `a_refused_one_can_be_repaired`, `what_is_approved_stays_and_a_new_model_waits`, `the_platform_takes_the_approval_back` |
 | Its address: public, inside, both, unknown, without https, 60 written in other ways | Saving it | flow: `an_address_that_we_refuse`; where: all |
 | The same, when the name points somewhere else later | The gateway's connection | Go: `WhereACustomModelMayBe`, `TheConnectionOfCustomModels`, `ACustomModelInOurOwnNetworkIsNotAsked`, `ACustomModelOnThisComputer` |
-| Its key: present, none, impossible in a header, replaced, kept while the address changes | The database, the gateway; never an answer or a log | flow: "Its key" |
-| The encryption key: ours, another, two at once | The model works or is switched off | Go: `AKeyIsReplacedWhileEverythingRuns`, `ABrokenKeyOfACustomModel`, `ACustomModelWithAnotherAddressIsSwitchedOff`; `test_sealing.py` |
-| Its name: used by a model, provider or route; "auto"; its own | Whether it is accepted | flow: `a_name_that_somebody_uses_already`; `test_catalog.py`: `a_custom_model_with_the_name_of_a_provider` |
-| Who decides: who prepared it, who asked, who may only decide about caps | Whether it opens | flow: `nobody_approves_what_they_prepared_or_asked_for`, `each_kind_of_request_has_its_own_right` |
-| A change: while somebody decides, after the approval, with and without another price | The model, its prices, the audit log | flow: "Changing it" |
+| Its key and its extra headers: present, none, impossible in a header, replaced, kept while the address changes | The database, the gateway; never an answer or a log | flow: `the_key_opens_only_for_its_address_and_is_never_shown`, `the_key_does_not_move_to_another_address`, `a_key_that_no_header_can_carry`; browser: `secrets.spec.ts` |
+| The encryption key: ours, another, two at once | The account works or is switched off | Go: `AKeyIsReplacedWhileEverythingRuns`, `ABrokenKeyOfACustomModel`, `ACustomModelWithAnotherAddressIsSwitchedOff`; `test_sealing.py` |
+| Its name: that of an account, of a team, of one that the person cannot see | Whether it is accepted | flow: `names_that_somebody_has_already`; `test_catalog.py`: `a_custom_model_with_the_name_of_a_provider` |
+| Who decides: who prepared it, who asked | Whether it opens | flow: `nobody_approves_what_they_prepared_or_asked_for` |
+| The same, written directly into the database by a service with a mistake | It refuses | flow: `the_database_keeps_the_rules_too` |
+| Somebody of another team, with the id | "There is no such account", at every address | flow: `another_team_cannot_reach_it` |
 
 ## An audit entry
 

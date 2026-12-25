@@ -126,7 +126,7 @@ def test_the_last_admin_stays(console: ConsoleForTests, team_a: Team, admin: Per
 
 def test_the_list_of_rights_explains_each(console: ConsoleForTests, admin: Person) -> None:
     status, rights = console.ask(admin, "GET", "/api/permissions")
-    assert (status, len(rights)) == (200, 36)
+    assert (status, len(rights)) == (200, 37)
     assert all(right["meaning"] for right in rights)
     assert {right["name"] for right in rights if right["is_platform"]} == {
         right["name"] for right in rights if right["name"].startswith("platform.")

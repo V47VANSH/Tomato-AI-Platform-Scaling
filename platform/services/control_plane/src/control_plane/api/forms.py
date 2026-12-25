@@ -12,6 +12,8 @@ Email = Annotated[
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 # "customer-support": for addresses, and for what callers type into their code.
 Slug = Annotated[str, StringConstraints(max_length=60, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")]
+# A note to somebody else, or a reason.
+Words = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
 PerMinute = Annotated[int, Field(ge=1, le=1_000_000)]
 MicroRupees = Annotated[int, Field(ge=0, le=10**15)]  # up to a billion rupees. 0 is a real budget: spend nothing
 Tokens = Annotated[int, Field(ge=0, le=10**15)]

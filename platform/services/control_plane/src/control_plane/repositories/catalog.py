@@ -7,8 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 # "ON CONFLICT DO NOTHING": if the name exists, nothing happens and no id comes back.
 ADD_PROVIDER = """
-INSERT INTO control.providers (name, kind, base_url, credential_env, is_test)
-VALUES (:name, 'openai_format', :base_url, :credential_env, :is_test)
+INSERT INTO control.providers (name, vendor, kind, base_url, credential_env, is_test)
+VALUES (:name, :vendor, 'openai_format', :base_url, :credential_env, :is_test)
 ON CONFLICT (name) DO NOTHING
 RETURNING id
 """

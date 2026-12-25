@@ -158,33 +158,42 @@ def a_bigger_cap(story: Story, asha: Person, team: str) -> None:
 
 def a_model_of_our_own(story: Story) -> str:
     """Return a model that every team can use."""
-    boss, maker, place = story.boss, story.maker, "/api/platform/custom-models"
-    form: dict[str, Any] = {
-        **{"name": f"own-{uuid.uuid4().hex[:8]}", "base_url": "https://models.example/v1/chat/completions"},
-        **{"credential": "sk-invented", "upstream_name": "llama", "context_window": 8192},
-        **{"supports_tools": True, "supports_json_schema": False},
+    boss, maker, own = story.boss, story.maker, f"{TEAM}/provider-accounts"
+    ids: dict[str, Any] = {"team": PLATFORM}
+    place, secrets = {"base_url": "https://models.example/v1"}, {"credential": "sk-invented"}
+    form = {**place, **secrets, "name": f"own-{uuid.uuid4().hex[:8]}", "vendor": "openai"}
+    ids["id"] = story.do(maker, f"POST {own}", form, "provider.prepared", **ids)["id"]
+    story.do(maker, f"PUT {own}/{{id}}", place, "provider.changed", **ids)
+    names = {"names": ["gpt-6-luna", "gpt-6.2-sol"]}
+    story.do(maker, f"POST {own}/{{id}}/known-models", names, "model.prepared", "model.prepared", **ids)
+    model = {
+        **{"upstream_name": "llama", "context_window": 8192},
         **{"input_micro_inr_per_mtok": 5 * RUPEE, "output_micro_inr_per_mtok": 7 * RUPEE},
     }
-    provider = story.do(maker, f"POST {place}", form, "provider.prepared")["id"]
-    changed = form | {"context_window": 4096, "credential": None}
-    story.do(maker, f"PUT {place}/{{id}}", changed, "provider.changed", id=provider)
-    ask, wish = "POST /api/platform/change-requests/endpoints", {"provider_id": provider, "note": "Cheaper"}
-    first = story.do(maker, ask, wish, "request.created")["id"]
-    story.do(maker, "DELETE /api/platform/change-requests/{id}", None, "request.withdrawn", id=first)
-    second = story.do(maker, ask, wish, "request.created")["id"]
+    named = {"name": "llama", **model}
+    ids["model"] = story.do(maker, f"POST {own}/{{id}}/models", named, "model.prepared", **ids)["id"]
+    story.do(maker, f"PUT {own}/{{id}}/models/{{model}}", model, "model.changed", **ids)
+
+    ask, note = f"POST {own}/{{id}}/approval", {"note": "Cheaper"}
+    first = story.do(maker, ask, note, "request.created", **ids)["id"]
+    story.do(maker, f"DELETE {TEAM}/change-requests/{{id}}", None, "request.withdrawn", team=PLATFORM, id=first)
+    second = story.do(maker, ask, note, "request.created", **ids)["id"]
     decide = "PUT /api/platform/change-requests/endpoints/{id}"
     story.do(story.approver, decide, {"is_approved": True}, "request.approved", id=second)
 
-    secret = {"credential": "sk-another"}
-    story.do(boss, f"PUT {place}/{{id}}/credential", secret, "provider.credential_replaced", id=provider)
-    listed = story.console.ask(boss, "GET", "/api/platform/providers")[1]
-    model = next(one for one in listed if one["id"] == provider)["models"][0]["id"]
-    story.do(boss, "PUT /api/platform/models/{id}", {"enabled": True, "quality": 0.7}, "model.changed", id=model)
-    price = {"input_micro_inr_per_mtok": 1, "output_micro_inr_per_mtok": 2, "source_url": "https://models.example"}
-    story.do(boss, "POST /api/platform/models/{id}/prices", price, "price.added", id=model)
+    story.do(boss, f"PUT {own}/{{id}}/secrets", secrets, "provider.credential_replaced", **ids)
     for enabled in (False, True):
-        story.do(boss, "PUT /api/platform/providers/{id}", {"enabled": enabled}, "provider.changed", id=provider)
-    return str(model)
+        story.do(boss, f"PUT {own}/{{id}}/switch", {"enabled": enabled}, "provider.changed", **ids)
+    judged = {"enabled": True, "quality": 0.7}
+    story.do(boss, f"PUT {own}/{{id}}/models/{{model}}/switch", judged, "model.changed", **ids)
+    price = {"input_micro_inr_per_mtok": 1, "output_micro_inr_per_mtok": 2, "source_url": "https://models.example"}
+    story.do(boss, "POST /api/platform/models/{model}/prices", price, "price.added", **ids)
+    there = "/api/platform/teams/{team}/provider-accounts/{id}"
+    story.do(boss, f"PUT {there}/data-level", {"data_level": "confidential"}, "provider.changed", **ids)
+    story.do(boss, f"DELETE {there}/approval", None, "provider.approval_taken_back", **ids)
+    third = story.do(maker, ask, note, "request.created", **ids)["id"]
+    story.do(story.approver, decide, {"is_approved": True}, "request.approved", id=third)
+    return str(ids["model"])
 
 
 def for_all_teams(story: Story, model: str) -> None:

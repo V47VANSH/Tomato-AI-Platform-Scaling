@@ -45,7 +45,7 @@ type pretendProviders struct {
 	closed  int
 }
 
-func (all *pretendProviders) connect(document config.ProviderDocument, _ string) providers.Provider {
+func (all *pretendProviders) connect(document config.ProviderDocument, _ config.Secrets) providers.Provider {
 	return &pretendProvider{name: document.Name, all: all}
 }
 
@@ -154,7 +154,7 @@ func newWorld(t *testing.T) *world {
 	for position, name := range []string{"a", "b", "c", "pretend"} {
 		world.document.Providers = append(world.document.Providers, config.ProviderDocument{Name: "p-" + name, IsTest: name == "pretend"})
 		world.document.Models = append(world.document.Models, config.ModelDocument{
-			ID: "model " + name, Name: name, Provider: "p-" + name, UpstreamName: "upstream-" + name, SupportsTools: name != "a",
+			ID: "model " + name, Name: name, Kind: "chat", Provider: "p-" + name, UpstreamName: "upstream-" + name, SupportsTools: name != "a",
 			ContextWindow: 1000, InputPrice: int64(position + 1), OutputPrice: int64(position + 1),
 		})
 		world.says(name, answers)

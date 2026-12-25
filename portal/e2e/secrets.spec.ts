@@ -18,6 +18,7 @@ test("what people type in or see once is in no log and on no disk", async ({ pag
   const nearlyRight = `nearly ${random()}`;
   const chosen = `chosen ${random()}`;
   const credential = `sk-${random()}`;
+  const header = `header-${random()}`;
   const phone = `98${randomInt(10 ** 7, 10 ** 8)}`;
   const customer = `priya-${random()}@example.com`;
 
@@ -48,23 +49,18 @@ test("what people type in or see once is in no log and on no disk", async ({ pag
   const link = page.getByRole("link", { name: "Open the request" });
   const request = (await link.getAttribute("href"))!.split("/").at(-1)!;
 
-  await enter(admin, `/teams/${PLATFORM.id}/models`);
-  await page.getByRole("button", { name: "New custom model" }).click();
-  await dialog(page)
-    .getByLabel("Name", { exact: true })
-    .fill(TEST_SLUG + random());
-  await dialog(page).getByLabel("Address").fill("http://mock-provider:8900/v1");
-  await dialog(page).getByLabel("Its name on that server").fill("mock-ok");
-  await dialog(page).getByLabel("Key of the server").fill(credential);
-  await dialog(page).getByLabel("Longest conversation, in tokens").fill("8192");
-  await dialog(page).getByLabel("₹ for a million tokens read").fill("1");
-  await dialog(page).getByLabel("₹ for a million written").fill("1");
-  await dialog(page).getByRole("button", { name: "Save" }).click();
-  await expect(dialog(page)).toBeHidden();
+  await enter(admin, `/teams/${PLATFORM.id}/providers/new?provider=own`);
+  const account = TEST_SLUG + random();
+  await page.getByLabel("Name", { exact: true }).fill(account);
+  await page.getByLabel("Address").fill("http://mock-provider:8900/v1");
+  await page.getByLabel("Key", { exact: true }).fill(credential);
+  await page.getByLabel("More headers").fill(`X-Team: ${header}`);
+  await page.getByRole("button", { name: "Add the account" }).click();
+  await expect(page.getByRole("heading", { name: account })).toBeVisible();
 
   // A search that finds nothing proves nothing. So first what must be there: the question, and who has an account.
   await expect(() => expect(findOnDisks([mark, noor.email])).toHaveLength(2)).toPass({ timeout: 15_000 });
-  const secrets = [nearlyRight, noor.password, chosen, credential, key, session.accessToken, session.renewWith];
+  const secrets = [nearlyRight, noor.password, chosen, credential, header, key, session.accessToken, session.renewWith];
   expect(findOnDisks([...secrets, phone, customer])).toEqual([]);
 
   const logs = readLogs();

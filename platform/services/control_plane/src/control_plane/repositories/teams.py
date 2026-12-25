@@ -128,7 +128,8 @@ ORDER BY teams.is_platform DESC, teams.status, teams.name, teams.created_at DESC
 LIMIT 500
 """
 
-IS_SLUG_TAKEN = "SELECT EXISTS (SELECT FROM control.teams WHERE slug = :slug)"
+# By a team or a provider account, because callers write both in front of a name: "team/route" and "account/model".
+IS_SLUG_TAKEN = "SELECT control.is_account_name_taken(:slug)"
 
 LOCK_TEAM = """
 SELECT name, status <> 'active' AS is_disabled FROM control.teams WHERE id = :team_id FOR UPDATE

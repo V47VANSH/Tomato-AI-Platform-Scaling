@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from control_plane.domain.provider_accounts import DataLevel, ModelKind
 from control_plane.repositories.access import Viewer
 
 Strategy = Literal["cheapest", "fastest", "best_quality", "weighted"]
@@ -16,9 +17,11 @@ Strategy = Literal["cheapest", "fastest", "best_quality", "weighted"]
 class Model(BaseModel):
     id: UUID
     name: str  # what callers send
-    provider: str
-    is_custom: bool
-    is_approved: bool  # False: a custom model that only the Platform team can try so far
+    provider: str  # its account
+    kind: ModelKind
+    is_custom: bool  # somebody added its account in the console
+    is_approved: bool  # False: nobody can use it yet, except the Platform team if it is its own
+    data_level: DataLevel  # the most sensitive data that may be sent there
     has_team: bool  # False: only some people of this team have it, or nobody yet. No route of the team can use it
     is_mine: bool  # whoever is asking may use it now
     supports_tools: bool
@@ -56,7 +59,8 @@ class Route(BaseModel):
 LIST_MODELS = """
 SELECT * FROM (
   SELECT DISTINCT ON (models.id)
-    models.id, models.alias AS name, providers.name AS provider, providers.is_custom, providers.is_approved,
+    models.id, models.alias AS name, providers.name AS provider, models.kind, providers.is_custom,
+    providers.is_approved AND models.is_approved AS is_approved, providers.data_level,
     opened.thing_id IS NOT NULL AS has_team, mine.thing_id IS NOT NULL AS is_mine,
     models.supports_tools, models.supports_json_schema, models.context_window, models.quality_score::float AS quality,
     prices.input_micro_inr_per_mtok, prices.output_micro_inr_per_mtok, prices.source_url AS price_source,

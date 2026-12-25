@@ -60,7 +60,7 @@ class Settings(BaseSettings):
     # Where gateways hear that settings have changed. Secret, because an address can hold a password.
     redis_url: SecretStr = Field(default=SecretStr("redis://127.0.0.1:6380/0"), validation_alias="REDIS_LIMITS_URL")
 
-    # Seals the copy of the settings in Redis and the keys of custom models. The gateway opens both with the same key.
+    # Seals the copy of the settings in Redis and the keys of provider accounts. The gateway opens both with this key.
     encryption_key: SecretStr = Field(validation_alias="TOMATO_ENCRYPTION_KEY")
 
     # Signs the passes for the playground. Without it nobody gets one.

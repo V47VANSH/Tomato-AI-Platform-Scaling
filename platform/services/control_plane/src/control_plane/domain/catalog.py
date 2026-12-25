@@ -32,6 +32,7 @@ class Model(Part):
 
 class Provider(Part):
     name: str
+    vendor: str | None = None  # its entry in known.toml, so that the console knows its name and its other models
     base_url: str
     credential_env: str | None = None
     models: list[Model]

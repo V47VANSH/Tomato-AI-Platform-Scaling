@@ -172,8 +172,9 @@ def test_models_and_shared_routes(client: TestClient) -> None:
 
     assert snapshot["providers"] == [
         {
-            **{"name": "groq", "base_url": "https://groq.example/v1", "is_test": False, "is_custom": False},
-            **{"credential_env": "GROQ_API_KEY", "credential_sealed": None, "only_team_id": None},
+            **{"name": "groq", "format": "openai_format", "base_url": "https://groq.example/v1"},
+            **{"is_test": False, "is_custom": False, "data_level": "internal"},
+            **{"credential_env": "GROQ_API_KEY", "credential_sealed": None, "headers_sealed": None},
         }
     ]
     [model] = snapshot["models"]

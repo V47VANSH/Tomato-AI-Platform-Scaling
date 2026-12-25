@@ -170,7 +170,7 @@ func TestAPersonWithAPass(t *testing.T) {
 	expect("somebody who is not in the team", http.StatusForbidden)
 	platform.change(func(document *config.Document) {
 		document.Roles = append(document.Roles, config.RoleDocument{ID: "developer", Permissions: []string{"development_keys.create"}})
-		document.Members = []config.MemberDocument{{TeamID: "team", PersonID: "asha", RoleID: "developer"}}
+		document.Members = []config.MemberDocument{{TeamID: "team", PersonID: "asha", RoleID: "developer", Access: 1}}
 	})
 	expect("a developer", http.StatusOK)
 

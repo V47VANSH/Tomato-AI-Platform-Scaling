@@ -41,6 +41,14 @@ def find_teams(connection: psycopg.Connection, table: str, column: str) -> set[u
 
 # Reading
 
+# Other test files leave routes behind that their owner has shown to all teams or given to everyone.
+OWNERS_OF_OPEN_ROUTES = """
+SELECT DISTINCT team_id FROM control.things
+WHERE kind = 'route' AND (
+  is_listed OR EXISTS (SELECT FROM control.grants WHERE thing_id = things.id AND to_kind = 'everyone')
+)
+"""
+
 
 def test_without_a_team_nothing_is_visible(database: Database, team_a: Team) -> None:
     with database.transaction("control_app") as app:
@@ -52,8 +60,10 @@ def test_without_a_team_nothing_is_visible(database: Database, team_a: Team) -> 
 def test_a_team_sees_only_its_own_rows_and_shared_ones(
     database: Database, team_a: Team, team_b: Team, table: str, column: str
 ) -> None:
+    with database.transaction("control_platform") as platform:
+        open_ones = platform.execute(OWNERS_OF_OPEN_ROUTES).fetchall() if table == "routes" else []
     with database.transaction("control_app", team_a.id) as app:
-        assert find_teams(app, table, column) <= {team_a.id, None}
+        assert find_teams(app, table, column) <= {team_a.id, None, *(owner for (owner,) in open_ones)}
         if table != "route_targets":  # the test team has no target
             assert team_a.id in find_teams(app, table, column)
 

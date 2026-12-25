@@ -28,17 +28,20 @@ type Document struct {
 
 type ProviderDocument struct {
 	Name             string  `json:"name"`
+	Format           string  `json:"format"` // how it wants to be asked: "openai_format" or "anthropic"
 	BaseURL          string  `json:"base_url"`
 	CredentialEnv    *string `json:"credential_env"`    // the name of a variable, never the key
 	CredentialSealed *string `json:"credential_sealed"` // the key itself, encrypted. Both nil: needs no key
+	HeadersSealed    *string `json:"headers_sealed"`    // more headers, as JSON and encrypted. nil: none
+	DataLevel        string  `json:"data_level"`        // the most sensitive data that may be sent there
 	IsTest           bool    `json:"is_test"`
-	IsCustom         bool    `json:"is_custom"`    // somebody typed in its address
-	OnlyTeamID       *string `json:"only_team_id"` // nil: every team may use it
+	IsCustom         bool    `json:"is_custom"` // somebody typed in its address
 }
 
 type ModelDocument struct {
 	ID                 string   `json:"id"`
 	Name               string   `json:"name"`
+	Kind               string   `json:"kind"` // what it answers: "chat", "embedding", "rerank" or "moderation"
 	Provider           string   `json:"provider"`
 	UpstreamName       string   `json:"upstream_name"`
 	SupportsTools      bool     `json:"supports_tools"`

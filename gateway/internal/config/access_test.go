@@ -74,7 +74,7 @@ func TestARouteIsFoundUnderItsNameForThisCaller(t *testing.T) {
 }
 
 // The control plane never writes such lists. If it does by mistake, this is the second lock.
-func TestARouteGivesNoTeamWhatOnlyAnotherMayHave(t *testing.T) {
+func TestARouteGivesNoRealTeamAPretendedAnswer(t *testing.T) {
 	document := readExample(t)
 	document.Routes[0].Targets = []TargetDocument{{Model: "mock-a-ok"}, {Model: "own-server"}, {Model: "groq-large", EndsAt: &today}, {Model: "gemini-small"}}
 	settings, err := prepareWithAllKeys(document)
@@ -83,8 +83,8 @@ func TestARouteGivesNoTeamWhatOnlyAnotherMayHave(t *testing.T) {
 	}
 	route := settings.sharedRoutes["default"]
 	for key, expected := range map[string]string{
-		realKey:    "own-server gemini-small", // it prepares its own server. No pretended answers
-		personsKey: "mock-a-ok gemini-small",  // a test team
+		realKey:    "own-server gemini-small",
+		personsKey: "mock-a-ok own-server gemini-small", // a test team
 	} {
 		if got := names(&Route{Targets: route.TargetsFor(settings.FindKey(key).Team, today)}); got != expected {
 			t.Errorf("got %s, expected %s", got, expected)

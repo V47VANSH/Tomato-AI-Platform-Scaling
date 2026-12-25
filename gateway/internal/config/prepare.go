@@ -3,13 +3,14 @@ package config
 import (
 	"crypto/ed25519"
 	"fmt"
+	"log/slog"
 
 	"tomato-ai-platform/gateway/internal/providers"
 	"tomato-ai-platform/gateway/internal/routing"
 )
 
-// Connect makes the connection to one provider. key is empty if the provider needs none.
-type Connect func(provider ProviderDocument, key string) providers.Provider
+// Connect makes the connection to one provider.
+type Connect func(provider ProviderDocument, secrets Secrets) providers.Provider
 
 // Prepare turns a document into settings, and refuses one that does not fit together.
 //
@@ -73,8 +74,12 @@ func (work *preparation) addModels(document Document, credentials Credentials, c
 	connections := map[string]providers.Provider{}
 	for _, provider := range document.Providers {
 		providersByName[provider.Name] = provider
-		if key, isThere := credentials.find(provider); isThere {
-			connections[provider.Name] = connect(provider, key)
+		if provider.Format == "anthropic" {
+			slog.Warn("we cannot speak the format of a provider account yet, so it is switched off", "provider", provider.Name)
+			continue
+		}
+		if secrets, areThere := credentials.find(provider); areThere {
+			connections[provider.Name] = connect(provider, secrets)
 		}
 	}
 
@@ -90,8 +95,8 @@ func (work *preparation) addModels(document Document, credentials Credentials, c
 			continue
 		}
 		ready := &Model{
-			ID: model.ID, Name: model.Name, UpstreamName: model.UpstreamName, PriceID: model.PriceID,
-			IsTest: provider.IsTest, OnlyTeam: textOrNothing(provider.OnlyTeamID), Provider: connection,
+			ID: model.ID, Name: model.Name, Kind: ModelKind(model.Kind), UpstreamName: model.UpstreamName, PriceID: model.PriceID,
+			IsTest: provider.IsTest, Provider: connection,
 			Facts: routing.Candidate{
 				Model: model.Name, Provider: model.Provider,
 				SupportsTools: model.SupportsTools, SupportsJSONSchema: model.SupportsJSONSchema, ContextWindow: model.ContextWindow,
@@ -260,13 +265,6 @@ func (work *preparation) addPassKeys(keys []PassKeyDocument) {
 		}
 		work.settings.passKeys[key.ID] = &PassKey{public: key.PublicKey}
 	}
-}
-
-func textOrNothing(text *string) string {
-	if text == nil {
-		return ""
-	}
-	return *text
 }
 
 // asSet makes "is it in the list?" one quick look. Go has no set; a map to true is the usual way.

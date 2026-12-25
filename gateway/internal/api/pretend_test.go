@@ -94,8 +94,8 @@ func (world *world) FetchSettings(context.Context, string) (*config.Document, er
 		Format: 1, Version: "1",
 		Providers: []config.ProviderDocument{{Name: "one"}, {Name: "two"}},
 		Models: []config.ModelDocument{
-			{ID: "1", Name: "model-one", Provider: "one", ContextWindow: 1000, InputPrice: 1},
-			{ID: "2", Name: "model-two", Provider: "two", ContextWindow: 1000, InputPrice: 2},
+			{ID: "1", Name: "model-one", Kind: "chat", Provider: "one", ContextWindow: 1000, InputPrice: 1},
+			{ID: "2", Name: "model-two", Kind: "chat", Provider: "two", ContextWindow: 1000, InputPrice: 2},
 		},
 		Routes: []config.RouteDocument{
 			{ID: "route", Name: "default", Strategy: "cheapest", Targets: []config.TargetDocument{{Model: "model-one"}, {Model: "model-two"}}},
@@ -126,7 +126,7 @@ func passOfAsha() string {
 func newWorld(t *testing.T) *world {
 	t.Helper()
 	world := &world{t: t, one: &pretendProvider{name: "one"}, two: &pretendProvider{name: "two"}, limiter: admitAll{}}
-	connect := func(provider config.ProviderDocument, _ string) providers.Provider {
+	connect := func(provider config.ProviderDocument, _ config.Secrets) providers.Provider {
 		if provider.Name == "one" {
 			return world.one
 		}

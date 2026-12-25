@@ -42,7 +42,7 @@ func readExample(t *testing.T) Document {
 }
 
 // pretendProvider only remembers how it was connected.
-type pretendProvider struct{ name, baseURL, key string }
+type pretendProvider struct{ name, baseURL, key, workspace string }
 
 func (provider pretendProvider) Name() string { return provider.name }
 
@@ -50,14 +50,14 @@ func (provider pretendProvider) Stream(context.Context, chat.Request) (providers
 	panic("nobody asks it in these tests")
 }
 
-func connect(provider ProviderDocument, key string) providers.Provider {
-	return pretendProvider{provider.Name, provider.BaseURL, key}
+func connect(provider ProviderDocument, secrets Secrets) providers.Provider {
+	return pretendProvider{provider.Name, provider.BaseURL, secrets.Key, secrets.Headers["X-Workspace"]}
 }
 
 // allKeys is an environment in which every provider has a key.
 func allKeys(name string) string { return "value of " + name }
 
-// ourBox opens the key of the custom model in the example. It was sealed with 32 times the letter k.
+// ourBox opens the secrets of the account "own-server" in the example. They were sealed with 32 times the letter k.
 func ourBox() *sealed.Box {
 	box, err := sealed.NewBox(base64.StdEncoding.EncodeToString([]byte(strings.Repeat("k", 32))))
 	if err != nil {

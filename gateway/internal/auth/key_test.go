@@ -72,7 +72,7 @@ func withKey(t *testing.T, change func(key *config.KeyDocument, roles []config.R
 		document.Access[position].Things = nil
 	}
 	noKeys := config.Credentials{}
-	settings, err := config.Prepare(document, noKeys, func(config.ProviderDocument, string) providers.Provider { return nil })
+	settings, err := config.Prepare(document, noKeys, func(config.ProviderDocument, config.Secrets) providers.Provider { return nil })
 	if err != nil {
 		t.Fatal(err)
 	}

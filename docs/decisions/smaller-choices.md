@@ -199,7 +199,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | A route cannot have the name of a model | A caller names either in the same field, and could not say which one they mean | `services/routes.py` |
 | The shared route "default" can be changed, but not removed or renamed | Every team that has chosen none uses it | `services/routes.py` |
 | Real teams do not see the models and routes of the mock provider | The gateway would refuse them anyway, so a team would only wonder why | `repositories/routes.py` |
-| A new price begins at once and leaves the old one | Old costs can still be explained | `services/models.py` |
+| A new price begins at once and leaves the old one | Old costs can still be explained | `services/provider_accounts.py` |
 | Everything the platform does to a team stands in that team's audit log, and an admin from the platform is shown at the top of the team's pages for 30 days | It cannot be prevented ([0015](0015-roles-and-permissions-v2.md)), so the team has to learn of it | `services/platform_teams.py`, `api/teams.py` |
 | No answer of the console's API may be stored by a program in between | Each depends on who is asking, and one of them holds a new key | `apps.py` |
 
@@ -218,21 +218,27 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | A chain is worked out again when somebody asks, not every hour | 300,000 entries take about three seconds | `repositories/audit_log.py` |
 | Each hour, what we saw the last time must still be there | A chain cannot show that its own end is missing. Test teams are left out, because there can be thousands | `services/audit_watch.py` |
 
-## Custom models
+## Provider accounts
 
 | Choice | Why | Where |
 |---|---|---|
-| Whoever prepares a model can try it at once in the Platform team. All others get it after a second person has agreed | Nobody can judge a server that has never answered | `sql_0011`, `repositories/snapshot.py` |
-| Neither the person who prepared it nor the one who asked may decide. The database refuses it too | Two names on the paper must be two people | `services/custom_models.py`, `sql_0011` |
-| Once approved, it cannot become something else. Only its key can be replaced | Otherwise the approval would hold for a server that nobody has looked at | `services/custom_models.py` |
+| The Platform team can try its own account at once. All others get it after a second person has agreed | Nobody can judge a server that has never answered | `sql_0016`, `repositories/snapshot.py` |
+| Neither the person who prepared it nor the one who asked may decide. The database refuses it too | Two names on the paper must be two people | `services/provider_accounts.py`, `sql_0016` |
+| Once approved, its address and its models cannot become something else. A trigger in the database refuses it too | Otherwise the approval would hold for a server that nobody has looked at | `keep_what_was_approved` in `sql_0016` |
+| A model that is added later waits for its own approval, and the account goes on meanwhile | Nobody should have to choose between a new model and the ones in use | `sql_0016`, `repositories/provider_accounts.py` |
+| An approval covers everything that waits at that moment, and shows each model with its price | One decision for ten models, and the paper says exactly what was decided | `domain/change_requests.py` |
+| Accounts are switched off and never deleted, and never renamed | Traces, costs and routes name them | `api/provider_accounts.py` |
+| The address, the prices and the key pages of 20 providers are a file, and not a table | It is only for the start of an account. What was chosen from it is stored with the account | `catalog/known.toml` |
+| Its prices are in dollars, and become rupees with the rate of the installation when a model is added. The rate is stored with the price | Providers write dollars. An old price can still be explained | `domain/known_providers.py` |
 | The gateway checks the address again each time it connects, after the name was looked up | A name can point to our own network a second after somebody approved it | `internal/providers/addresses.go` |
 | Every address that is not on the public internet is refused, also cloud metadata, and whatever a later standard adds | A list of the bad ones would always be one too short | `contracts/custom-model-addresses.json` |
-| No redirects and no proxy for a custom model | Each would lead around the check | `internal/providers/connection.go` |
-| Its key is encrypted together with its address | Whoever can write to the database could otherwise change the address, and receive our key | `domain/sealing.py`, `internal/sealed` |
-| If a key cannot be opened, only this model is switched off | One wrong key must not keep new settings from everybody | `internal/config/credentials.go` |
+| No redirects and no proxy for an account from the console | Each would lead around the check | `internal/providers/connection.go` |
+| Its key and its extra headers are encrypted together with its address. With a new address, both have to be entered again | Whoever can write to the database could otherwise change the address, and receive our key | `domain/sealing.py`, `internal/sealed` |
+| The names of extra headers are stored in the open, their values are not | The approver must see what is sent. A value can be a key | `sql_0016` |
+| If a key cannot be opened, only this account is switched off | One wrong key must not keep new settings from everybody | `internal/config/credentials.go` |
 | `TOMATO_ENCRYPTION_KEY` can hold two keys | One can be replaced while everything runs | `internal/sealed`, `domain/sealing.py` |
-| Its name must not be that of any model, provider or route, also not of another team | A model wins over a route, so it would get that team's requests | `repositories/custom_models.py` |
-| A request that concerns all teams stands in the platform's own audit log | It belongs to no team, not even to the Platform team | `repositories/change_requests.py` |
+| Its name must not be that of another account or of a team, also not of one that the person cannot see | Callers write it in front of a model. Two of the same name would send requests to the wrong bill | `is_account_name_taken` in `sql_0016` |
+| Everybody in a team can read the list of known providers | It is public knowledge, and the pages of an account need the names in it | `api/provider_accounts.py` |
 
 ## Reports in the console
 
@@ -442,7 +448,8 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | A team reads "the Platform team" and no name | The database gives a team only the names of its own people. The Platform team sees the names in its own view | `words/audit.ts` |
 | The chain of the audit log is checked when somebody asks for it | 300,000 entries take about three seconds. The control plane watches the newest entries by itself | `audit-log/page.tsx` |
 | The connection test says so if another model answered | The gateway hides a failing model from callers, and here somebody wants to know exactly that. The reason comes from the trace | `models/test-connection.ts` |
-| After its approval, only the price, the quality and the key of a custom model can be changed | A second person has approved the address and the abilities as they are | `models/custom-models.tsx` |
+| An account has a page of its own, and the list only shows its state | Ten models with prices, a key and an approval do not fit into a line | `providers/[account]/page.tsx` |
+| First somebody chooses the provider, then the form knows its address, models and prices | Nobody has to look up what is the same for everybody | `providers/new/page.tsx` |
 | The route of the test teams is shown without buttons | The form does not know the models of the mock provider, so saving would lose them | `routes/routes.tsx` |
 | The playground asks the gateway through the console, and gets a new pass for every question | The pass never reaches the browser, and a role that was taken away counts at the next question. Making one takes about 7 ms | `gateway/ask.ts` |
 | Only our own pages can ask there: the origin that the browser names must be ours | The browser would add the cookie also to what another website sends | `session/our-page.ts` |

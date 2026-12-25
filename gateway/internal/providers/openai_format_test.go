@@ -63,7 +63,7 @@ func TestWhatTheProviderReceives(t *testing.T) {
 // A model on our own computers may need no key.
 func TestWithoutAKeyNoKeyIsSent(t *testing.T) {
 	connection := saying(wholeAnswer)
-	provider := NewOpenAIFormat("local", "http://localhost", "", &http.Client{Transport: connection}, DefaultTimeLimits)
+	provider := NewOpenAIFormat(Account{Name: "local", BaseURL: "http://localhost"}, &http.Client{Transport: connection}, DefaultTimeLimits)
 	if _, err := askForWhole(t.Context(), provider, question(t)); err != nil {
 		t.Fatal(err)
 	}
@@ -205,7 +205,7 @@ func TestAnswersThatAreNone(t *testing.T) {
 }
 
 func TestAnAddressThatIsNone(t *testing.T) {
-	provider := NewOpenAIFormat("groq", "http://bad host", "", NewClient(), DefaultTimeLimits)
+	provider := NewOpenAIFormat(Account{Name: "groq", BaseURL: "http://bad host"}, NewClient(), DefaultTimeLimits)
 	_, err := askForWhole(t.Context(), provider, question(t))
 	expectFailure(t, err, OurMistake)
 }

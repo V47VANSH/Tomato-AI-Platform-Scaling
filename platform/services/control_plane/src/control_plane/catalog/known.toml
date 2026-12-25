@@ -1,0 +1,279 @@
+# Providers and models that the console offers when somebody adds an account, so that nobody has to look up an address or a
+# price. Everything here can also be typed in by hand.
+#
+# Prices are in dollars for one million tokens. They come from LiteLLM's public list, and those of OpenAI, Anthropic and
+# Google agree with OpenRouter's. Providers change them, so whoever approves an account compares them with price_page.
+# A new price is added in the console. This file is only for the start.
+
+price_source = "https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json"
+
+[[vendors]]
+id = "openai"
+name = "OpenAI"
+format = "openai_format"
+base_url = "https://api.openai.com/v1"
+key_page = "https://platform.openai.com/api-keys"
+price_page = "https://openai.com/api/pricing"
+models = [
+  { name = "gpt-6.3-astra", tools = true, json_schema = true, context_window = 922000, input_usd = 8.0, output_usd = 40.0 },
+  { name = "gpt-6.2-sol", tools = true, json_schema = true, context_window = 922000, input_usd = 2.0, output_usd = 10.0 },
+  { name = "gpt-6.1-terra", tools = true, json_schema = true, context_window = 922000, input_usd = 1.0, output_usd = 5.0 },
+  { name = "gpt-6-luna", tools = true, json_schema = true, context_window = 922000, input_usd = 0.1, output_usd = 0.5 },
+  { name = "gpt-5.6-terra", tools = true, json_schema = true, context_window = 922000, input_usd = 2.0, output_usd = 12.0 },
+  { name = "gpt-5.4-mini", tools = true, json_schema = true, context_window = 272000, input_usd = 0.75, output_usd = 4.5 },
+  { name = "text-embedding-3-small", kind = "embedding", context_window = 8191, input_usd = 0.02 },
+  { name = "text-embedding-3-large", kind = "embedding", context_window = 8191, input_usd = 0.13 },
+  { name = "omni-moderation-latest", kind = "moderation", context_window = 32768, input_usd = 0.0 },
+]
+
+[[vendors]]
+id = "anthropic"
+name = "Anthropic"
+format = "anthropic"
+base_url = "https://api.anthropic.com/v1"
+key_page = "https://platform.claude.com/settings/keys"
+price_page = "https://claude.com/pricing"
+models = [
+  { name = "claude-fable-5-2", tools = true, json_schema = true, context_window = 1000000, input_usd = 8.0, output_usd = 40.0 },
+  { name = "claude-opus-5-6", tools = true, json_schema = true, context_window = 1000000, input_usd = 4.0, output_usd = 20.0 },
+  { name = "claude-sonnet-5-6", tools = true, json_schema = true, context_window = 1000000, input_usd = 2.0, output_usd = 10.0 },
+  { name = "claude-haiku-5-5", tools = true, json_schema = true, context_window = 1000000, input_usd = 0.1, output_usd = 0.5 },
+  { name = "claude-haiku-4-5", tools = true, json_schema = true, context_window = 200000, input_usd = 1.0, output_usd = 5.0 },
+]
+
+[[vendors]]
+id = "gemini"
+name = "Google Gemini"
+format = "openai_format"
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+key_page = "https://aistudio.google.com/apikey"
+price_page = "https://ai.google.dev/gemini-api/docs/pricing"
+models = [
+  { name = "gemini-4-carbon", tools = true, json_schema = true, context_window = 1048576, input_usd = 4.0, output_usd = 20.0 },
+  { name = "gemini-4-neon", tools = true, json_schema = true, context_window = 1048576, input_usd = 3.0, output_usd = 15.0 },
+  { name = "gemini-4-hydrogen", tools = true, json_schema = true, context_window = 1048576, input_usd = 1.5, output_usd = 7.5 },
+  { name = "gemini-3.8-flash", tools = true, json_schema = true, context_window = 1048576, input_usd = 0.75, output_usd = 3.75 },
+  { name = "gemini-3.5-flash-lite", tools = true, json_schema = true, context_window = 1048576, input_usd = 0.3, output_usd = 2.5 },
+  { name = "gemini-embedding-2", kind = "embedding", context_window = 8192, input_usd = 0.2 },
+  { name = "gemini-embedding-001", kind = "embedding", context_window = 2048, input_usd = 0.15 },
+]
+
+[[vendors]]
+id = "azure-openai"
+name = "Azure OpenAI"
+format = "openai_format"
+base_url = "https://YOUR-RESOURCE.openai.azure.com/openai/v1"
+key_page = "https://portal.azure.com"
+price_page = "https://azure.microsoft.com/pricing/details/cognitive-services/openai-service"
+
+[[vendors]]
+id = "aws-bedrock"
+name = "AWS Bedrock"
+format = "openai_format"
+base_url = "https://bedrock-runtime.YOUR-REGION.amazonaws.com/openai/v1"
+key_page = "https://console.aws.amazon.com/bedrock"
+price_page = "https://aws.amazon.com/bedrock/pricing"
+
+[[vendors]]
+id = "groq"
+name = "Groq"
+format = "openai_format"
+base_url = "https://api.groq.com/openai/v1"
+key_page = "https://console.groq.com/keys"
+price_page = "https://groq.com/pricing"
+models = [
+  { name = "gpt-oss-120b", upstream_name = "openai/gpt-oss-120b", tools = true, json_schema = true, context_window = 131072, input_usd = 0.33, output_usd = 0.71 },
+  { name = "gpt-oss-20b", upstream_name = "openai/gpt-oss-20b", tools = true, json_schema = true, context_window = 131072, input_usd = 0.17, output_usd = 0.36 },
+  { name = "qwen3.8-27b", upstream_name = "qwen/qwen3.8-27b", tools = true, json_schema = true, context_window = 131072, input_usd = 0.8, output_usd = 4.0 },
+  { name = "gpt-oss-safeguard-20b", upstream_name = "openai/gpt-oss-safeguard-20b", tools = true, json_schema = true, context_window = 131072, input_usd = 0.17, output_usd = 0.36 },
+]
+
+[[vendors]]
+id = "mistral"
+name = "Mistral"
+format = "openai_format"
+base_url = "https://api.mistral.ai/v1"
+key_page = "https://console.mistral.ai/api-keys"
+price_page = "https://mistral.ai/pricing"
+models = [
+  { name = "mistral-large-latest", tools = true, json_schema = true, context_window = 1048576, input_usd = 0.7, output_usd = 2.1 },
+  { name = "mistral-medium-latest", tools = true, json_schema = true, context_window = 262144, input_usd = 1.5, output_usd = 7.5 },
+  { name = "mistral-small-latest", tools = true, json_schema = true, context_window = 262144, input_usd = 0.15, output_usd = 0.6 },
+  { name = "ministral-8b-latest", tools = true, json_schema = true, context_window = 262144, input_usd = 0.15, output_usd = 0.15 },
+  { name = "ministral-3b-latest", tools = true, json_schema = true, context_window = 131072, input_usd = 0.1, output_usd = 0.1 },
+  { name = "mistral-embed", kind = "embedding", context_window = 8192, input_usd = 0.1 },
+  { name = "codestral-embed", kind = "embedding", context_window = 8192, input_usd = 0.15 },
+]
+
+[[vendors]]
+id = "deepseek"
+name = "DeepSeek"
+format = "openai_format"
+base_url = "https://api.deepseek.com/v1"
+key_page = "https://platform.deepseek.com/api_keys"
+price_page = "https://api-docs.deepseek.com/quick_start/pricing"
+models = [
+  { name = "deepseek-flash", tools = true, json_schema = true, context_window = 1000000, input_usd = 0.3, output_usd = 1.2 },
+  { name = "deepseek-v4-pro", tools = true, json_schema = true, context_window = 1000000, input_usd = 1.32, output_usd = 3.96 },
+]
+
+[[vendors]]
+id = "xai"
+name = "xAI"
+format = "openai_format"
+base_url = "https://api.x.ai/v1"
+key_page = "https://console.x.ai"
+price_page = "https://docs.x.ai/docs/models"
+models = [
+  { name = "grok-4.7", tools = true, json_schema = true, context_window = 500000, input_usd = 2.0, output_usd = 6.0 },
+  { name = "grok-4.3", tools = true, json_schema = true, context_window = 1000000, input_usd = 1.25, output_usd = 2.5 },
+]
+
+[[vendors]]
+id = "cerebras"
+name = "Cerebras"
+format = "openai_format"
+base_url = "https://api.cerebras.ai/v1"
+key_page = "https://cloud.cerebras.ai"
+price_page = "https://www.cerebras.ai/pricing"
+models = [
+  { name = "gpt-oss-120b", tools = true, json_schema = true, context_window = 131072, input_usd = 0.35, output_usd = 0.75 },
+  { name = "gemma-4-31b", tools = true, json_schema = true, context_window = 131072, input_usd = 0.99, output_usd = 1.49 },
+  { name = "qwen-3.8-27b", tools = true, json_schema = true, context_window = 65536, input_usd = 0.99, output_usd = 1.49 },
+]
+
+[[vendors]]
+id = "moonshot"
+name = "Moonshot AI"
+format = "openai_format"
+base_url = "https://api.moonshot.ai/v1"
+key_page = "https://platform.moonshot.ai/console/api-keys"
+price_page = "https://platform.moonshot.ai/docs/pricing"
+models = [
+  { name = "kimi-k3.1-pro", tools = true, json_schema = true, context_window = 1048576, input_usd = 2.0, output_usd = 10.0 },
+  { name = "kimi-k2.7-code", tools = true, json_schema = true, context_window = 262144, input_usd = 0.95, output_usd = 4.0 },
+]
+
+[[vendors]]
+id = "together"
+name = "Together AI"
+format = "openai_format"
+base_url = "https://api.together.ai/v1"
+key_page = "https://api.together.ai/settings/api-keys"
+price_page = "https://www.together.ai/pricing"
+models = [
+  { name = "deepseek-v4.1-flash", upstream_name = "deepseek-ai/DeepSeek-V4.1-Flash-1214", tools = true, json_schema = true, context_window = 1048576, input_usd = 0.24, output_usd = 0.96 },
+  { name = "glm-5.3-flash", upstream_name = "zai-org/GLM-5.3-Flash", tools = true, json_schema = true, context_window = 1048575, input_usd = 0.15, output_usd = 0.5 },
+  { name = "kimi-k3.1-pro", upstream_name = "moonshotai/Kimi-K3.1-Pro", tools = true, json_schema = true, context_window = 1048576, input_usd = 2.0, output_usd = 10.0 },
+  { name = "qwen3.5-9b", upstream_name = "Qwen/Qwen3.5-9B", tools = true, json_schema = true, context_window = 262144, input_usd = 0.17, output_usd = 0.25 },
+]
+
+[[vendors]]
+id = "fireworks"
+name = "Fireworks AI"
+format = "openai_format"
+base_url = "https://api.fireworks.ai/inference/v1"
+key_page = "https://app.fireworks.ai/settings/users/api-keys"
+price_page = "https://fireworks.ai/pricing"
+models = [
+  { name = "deepseek-v4.1-flash", upstream_name = "accounts/fireworks/models/deepseek-v4p1-flash-1214", tools = true, json_schema = true, context_window = 1048576, input_usd = 0.15, output_usd = 0.6 },
+  { name = "glm-5.4", upstream_name = "accounts/fireworks/models/glm-5p4", tools = true, json_schema = true, context_window = 1048576, input_usd = 1.4, output_usd = 4.4 },
+  { name = "qwen4-max", upstream_name = "accounts/fireworks/models/qwen4-max", tools = true, json_schema = true, context_window = 1048576, input_usd = 1.5, output_usd = 4.5 },
+  { name = "qwen3-embedding-8b", upstream_name = "accounts/fireworks/models/qwen3-embedding-8b", kind = "embedding", context_window = 40960, input_usd = 0.1 },
+]
+
+[[vendors]]
+id = "deepinfra"
+name = "DeepInfra"
+format = "openai_format"
+base_url = "https://api.deepinfra.com/v1/openai"
+key_page = "https://deepinfra.com/dash/api_keys"
+price_page = "https://deepinfra.com/pricing"
+models = [
+  { name = "gemma-4-31b", upstream_name = "google/gemma-4-31B-it", tools = true, json_schema = true, context_window = 262144, input_usd = 0.2, output_usd = 0.4 },
+  { name = "deepseek-v4.1-flash", upstream_name = "deepseek-ai/DeepSeek-V4.1-Flash", tools = true, json_schema = true, context_window = 1048576, input_usd = 0.14, output_usd = 0.42 },
+  { name = "glm-5.3-flash", upstream_name = "zai-org/GLM-5.3-Flash", tools = true, json_schema = true, context_window = 1048576, input_usd = 0.15, output_usd = 0.5 },
+]
+
+[[vendors]]
+id = "nebius"
+name = "Nebius"
+format = "openai_format"
+base_url = "https://api.tokenfactory.nebius.com/v1"
+key_page = "https://tokenfactory.nebius.com"
+price_page = "https://nebius.com/token-factory/prices"
+models = [
+  { name = "glm-5.3-flash", upstream_name = "zai-org/GLM-5.3-Flash", tools = true, context_window = 1048576, input_usd = 0.15, output_usd = 0.5 },
+  { name = "qwen3-embedding-8b", upstream_name = "Qwen/Qwen3-Embedding-8B", kind = "embedding", context_window = 40960, input_usd = 0.01 },
+]
+
+[[vendors]]
+id = "openrouter"
+name = "OpenRouter"
+format = "openai_format"
+base_url = "https://openrouter.ai/api/v1"
+key_page = "https://openrouter.ai/settings/keys"
+price_page = "https://openrouter.ai/models"
+models = [
+  { name = "gpt-oss-120b", upstream_name = "openai/gpt-oss-120b", tools = true, json_schema = true, context_window = 131072, input_usd = 0.09, output_usd = 0.36 },
+  { name = "gemma-4-31b-it", upstream_name = "google/gemma-4-31b-it", tools = true, json_schema = true, context_window = 262144, input_usd = 0.069, output_usd = 0.115 },
+  { name = "deepseek-v4.1-flash", upstream_name = "deepseek/deepseek-v4.1-flash", tools = true, json_schema = true, context_window = 1048576, input_usd = 0.13, output_usd = 0.59 },
+  { name = "glm-5.3-flash", upstream_name = "z-ai/glm-5.3-flash", tools = true, json_schema = true, context_window = 1048576, input_usd = 0.075, output_usd = 0.25 },
+  { name = "qwen4-35b-a3b", upstream_name = "qwen/qwen4-35b-a3b", tools = true, json_schema = true, context_window = 1048576, input_usd = 0.02, output_usd = 0.15 },
+  { name = "mistral-5-flash", upstream_name = "mistralai/mistral-5-flash", tools = true, json_schema = true, context_window = 1048576, input_usd = 0.084, output_usd = 0.24 },
+  { name = "llama-3.3-70b-instruct", upstream_name = "meta-llama/llama-3.3-70b-instruct", tools = true, json_schema = true, context_window = 131072, input_usd = 0.59, output_usd = 0.79 },
+]
+
+[[vendors]]
+id = "perplexity"
+name = "Perplexity"
+format = "openai_format"
+base_url = "https://api.perplexity.ai"
+key_page = "https://www.perplexity.ai/settings/api"
+price_page = "https://docs.perplexity.ai/getting-started/pricing"
+models = [
+  { name = "sonar", context_window = 128000, input_usd = 1.0, output_usd = 1.0 },
+  { name = "sonar-pro", context_window = 200000, input_usd = 3.0, output_usd = 15.0 },
+  { name = "sonar-reasoning-pro", context_window = 128000, input_usd = 2.0, output_usd = 8.0 },
+]
+
+[[vendors]]
+id = "cohere"
+name = "Cohere"
+format = "openai_format"
+base_url = "https://api.cohere.ai/compatibility/v1"
+key_page = "https://dashboard.cohere.com/api-keys"
+price_page = "https://cohere.com/pricing"
+models = [
+  { name = "command-a", upstream_name = "command-a-03-2025", tools = true, json_schema = true, context_window = 256000, input_usd = 2.5, output_usd = 10.0 },
+  { name = "command-r", upstream_name = "command-r-08-2024", tools = true, json_schema = true, context_window = 128000, input_usd = 0.15, output_usd = 0.6 },
+  { name = "embed-v5-pro", upstream_name = "embed-v5.0-pro", kind = "embedding", context_window = 128000, input_usd = 0.12 },
+  { name = "embed-v5-fast", upstream_name = "embed-v5.0-fast", kind = "embedding", context_window = 128000, input_usd = 0.08 },
+]
+
+[[vendors]]
+id = "voyage"
+name = "Voyage AI"
+format = "openai_format"
+base_url = "https://api.voyageai.com/v1"
+key_page = "https://dashboard.voyageai.com"
+price_page = "https://docs.voyageai.com/docs/pricing"
+models = [
+  { name = "voyage-4", kind = "embedding", context_window = 32000, input_usd = 0.06 },
+  { name = "voyage-4-lite", kind = "embedding", context_window = 32000, input_usd = 0.02 },
+  { name = "rerank-3", kind = "rerank", context_window = 32000, input_usd = 0.05 },
+  { name = "rerank-3-lite", kind = "rerank", context_window = 32000, input_usd = 0.02 },
+]
+
+[[vendors]]
+id = "jina"
+name = "Jina AI"
+format = "openai_format"
+base_url = "https://api.jina.ai/v1"
+key_page = "https://jina.ai/api-dashboard"
+price_page = "https://jina.ai/api-dashboard"
+models = [
+  { name = "jina-embeddings-v5-small", upstream_name = "jina-embeddings-v5-text-small", kind = "embedding", context_window = 32768, input_usd = 0.05 },
+  { name = "jina-embeddings-v5-nano", upstream_name = "jina-embeddings-v5-text-nano", kind = "embedding", context_window = 8192, input_usd = 0.02 },
+  { name = "jina-reranker-v3.5", kind = "rerank", context_window = 131072, input_usd = 0.05 },
+]

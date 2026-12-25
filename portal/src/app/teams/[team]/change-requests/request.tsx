@@ -3,8 +3,11 @@ import { Badge, type Tone } from "@/components/badge";
 import { FormDialog } from "@/components/dialog";
 import { Facts } from "@/components/facts";
 import { TextArea } from "@/components/field";
-import type { ChangeRequest, NewEndpoint } from "@/control-plane/schema";
+import { PriceSource } from "@/components/price-source";
+import { Cell, Row, Table } from "@/components/table";
+import type { ChangeRequest, NewEndpoint, NewModel } from "@/control-plane/schema";
 import { count, exactRupees, rupees } from "@/words/numbers";
+import { DATA_LEVELS, FORMATS, MODEL_KINDS } from "@/words/providers";
 import { wishOf } from "@/words/things";
 import { moment } from "@/words/times";
 
@@ -41,7 +44,7 @@ export function Request({ request, me, mayDecide, team: here }: Parts) {
         {status === "waiting" && <Decision request={request} title={title} me={me} mayDecide={mayDecide} />}
       </div>
       <blockquote className="border-line border-l-2 pl-3 break-words whitespace-pre-line">{note}</blockquote>
-      {proposal.kind === "endpoint" && <Model model={proposal} />}
+      {proposal.kind === "endpoint" && <Account account={proposal} />}
       {decided_at && status !== "withdrawn" && (
         <p className="text-muted break-words">
           {status === "approved" ? "Approved" : "Refused"} by {decider ?? `the team ${request.decided_in}`},{" "}
@@ -54,7 +57,7 @@ export function Request({ request, me, mayDecide, team: here }: Parts) {
 }
 
 function nameOf({ proposal }: ChangeRequest): string {
-  if (proposal.kind === "endpoint") return `The model ${proposal.name} for all teams`;
+  if (proposal.kind === "endpoint") return `The provider account ${proposal.name}`;
   if (proposal.kind === "access") return wishOf(proposal);
   const { period, from_micro_inr, to_micro_inr } = proposal;
   return `A cap of ${rupees(to_micro_inr)} ${PERIODS[period]}, instead of ${rupees(from_micro_inr)}`;
@@ -81,7 +84,7 @@ function Decision({
         isSmall
         title="Withdraw this request?"
         about="Nobody decides about it any more. You can ask again."
-        change={withdraw.bind(null, proposal.kind, team_id, id)}
+        change={withdraw.bind(null, team_id, id)}
         submit="Withdraw"
       />
     );
@@ -118,22 +121,55 @@ function Decision({
   );
 }
 
-/** What somebody has to look at before all teams send their messages there. */
-function Model({ model }: { model: NewEndpoint }) {
-  const can = [model.supports_tools && "tools", model.supports_json_schema && "answers in a given form"];
+/** What somebody has to look at before anybody's messages go there. */
+function Account({ account }: { account: NewEndpoint }) {
   return (
-    <Facts
-      facts={[
-        ["Where messages go", <code key="address">{model.base_url}</code>],
-        ["Its name there", <code key="name">{model.upstream_name}</code>],
-        ["Can do", can.filter(Boolean).join(", ") || "plain answers only"],
-        ["Longest conversation", `${count(model.context_window)} tokens`],
-        [
-          "A million tokens",
-          `${exactRupees(model.input_micro_inr_per_mtok)} to read, ${exactRupees(model.output_micro_inr_per_mtok)} to write`,
-        ],
-        ["Where the price is from", model.price_source],
-      ]}
-    />
+    <>
+      <Facts
+        facts={[
+          ["Where messages go", <code key="address">{account.base_url}</code>],
+          ["Asked in", FORMATS[account.format]],
+          ["Data up to", DATA_LEVELS[account.data_level].about],
+          ["More headers", account.header_names.join(", ") || "none"],
+        ]}
+      />
+      <Table
+        label={`Models of ${account.name}`}
+        columns={[
+          "Model",
+          "Kind",
+          "Can do",
+          { name: "Longest input", isNumber: true },
+          "Price of a million tokens, read and written",
+        ]}
+      >
+        {account.models.map((model) => (
+          <Row key={model.name}>
+            <Cell>
+              <code className="font-medium">{model.name}</code>
+              <span className="text-muted block text-xs">{model.upstream_name}</span>
+            </Cell>
+            <Cell>{MODEL_KINDS[model.kind].name}</Cell>
+            <Cell>{abilitiesOf(model)}</Cell>
+            <Cell isNumber>{count(model.context_window)}</Cell>
+            <Cell>
+              {exactRupees(model.input_micro_inr_per_mtok)} and {exactRupees(model.output_micro_inr_per_mtok)}
+              <span className="text-muted block text-xs">
+                <PriceSource source={model.price_source}>{sourceOf(model)}</PriceSource>
+              </span>
+            </Cell>
+          </Row>
+        ))}
+      </Table>
+    </>
   );
+}
+
+function abilitiesOf({ supports_tools, supports_json_schema }: NewModel): string {
+  const abilities = [supports_tools && "tools", supports_json_schema && "answers in a given form"];
+  return abilities.filter(Boolean).join(", ") || "–";
+}
+
+function sourceOf({ price_source }: NewModel): string {
+  return price_source.startsWith("https://") ? new URL(price_source).host : price_source;
 }

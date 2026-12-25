@@ -29,11 +29,7 @@ export async function decide(
   return change(api.PUT("/api/platform/change-requests/endpoints/{request_id}", { params, body }));
 }
 
-export async function withdraw(kind: Kind, team_id: string, request_id: string): Promise<Outcome> {
-  const api = await controlPlane();
-  if (kind !== "endpoint") {
-    const params = { path: { team_id, request_id } };
-    return change(api.DELETE("/api/teams/{team_id}/change-requests/{request_id}", { params }));
-  }
-  return change(api.DELETE("/api/platform/change-requests/{request_id}", { params: { path: { request_id } } }));
+export async function withdraw(team_id: string, request_id: string): Promise<Outcome> {
+  const params = { path: { team_id, request_id } };
+  return change((await controlPlane()).DELETE("/api/teams/{team_id}/change-requests/{request_id}", { params }));
 }

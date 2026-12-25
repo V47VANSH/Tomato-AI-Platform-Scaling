@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from control_plane.domain.change_requests import NewEndpoint, Proposal, Status
+from control_plane.domain.change_requests import Proposal, Status
 from control_plane.repositories.people import PLATFORM_TEAM
 
 
@@ -26,11 +26,6 @@ class ChangeRequest(BaseModel):
     decider: str | None  # None: nobody yet, or somebody whom this team cannot see
     decided_at: datetime | None
     reason: str | None
-
-    @property
-    def log(self) -> UUID | None:
-        """The team whose audit log tells about it. None: the platform's own, because it concerns all teams."""
-        return None if isinstance(self.proposal, NewEndpoint) else self.team_id
 
 
 READ = """

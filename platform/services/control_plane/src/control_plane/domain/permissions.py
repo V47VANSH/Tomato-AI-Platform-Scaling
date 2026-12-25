@@ -33,12 +33,13 @@ class Permission(StrEnum):
     APPLICATION_KEYS_MANAGE = "application_keys.manage"
     ROLES_MANAGE = "roles.manage"
     ACCESS_MANAGE = "access.manage"  # who may use what the team has (docs/decisions/0041)
+    ACCOUNTS_PREPARE = "accounts.prepare"  # accounts at providers. Somebody else approves them (docs/decisions/0042)
+    ACCOUNTS_MANAGE = "accounts.manage"  # also those that are approved: their key, on and off
 
     # Across all teams
     PLATFORM_SETTINGS_READ = "platform.settings.read"
     PLATFORM_USAGE_READ = "platform.usage.read"  # never the text of a message
     PLATFORM_ROUTES_PREPARE = "platform.routes.prepare"
-    PLATFORM_MODELS_PREPARE = "platform.models.prepare"
     PLATFORM_MCP_SERVERS_PREPARE = "platform.mcp_servers.prepare"
     PLATFORM_BUDGET_CAPS_APPROVE = "platform.budget_caps.approve"
     PLATFORM_TOOLS_APPROVE = "platform.tools.approve"
@@ -83,15 +84,16 @@ MEANINGS = {
     Permission.APPLICATION_KEYS_MANAGE: "Make applications, switch them off, and manage their keys",
     Permission.ROLES_MANAGE: "Make and change custom roles",
     Permission.ACCESS_MANAGE: "Decide who may use what the team has, and share it with other teams",
+    Permission.ACCOUNTS_PREPARE: "Add provider accounts and models, and ask for their approval",
+    Permission.ACCOUNTS_MANAGE: "Switch provider accounts and models on and off, and replace keys",
     Permission.PLATFORM_SETTINGS_READ: "Read the settings of all teams",
     Permission.PLATFORM_USAGE_READ: "See usage, cost and traces of all teams, never the text of messages",
     Permission.PLATFORM_ROUTES_PREPARE: "Change the routes that all teams share",
-    Permission.PLATFORM_MODELS_PREPARE: "Prepare custom models",
     Permission.PLATFORM_MCP_SERVERS_PREPARE: "Prepare MCP servers",
     Permission.PLATFORM_BUDGET_CAPS_APPROVE: "Approve bigger budget caps",
     Permission.PLATFORM_TOOLS_APPROVE: "Approve new and changed tools",
-    Permission.PLATFORM_ENDPOINTS_APPROVE: "Approve custom endpoints",
-    Permission.PLATFORM_PROVIDERS_MANAGE: "Switch providers and models on and off",
+    Permission.PLATFORM_ENDPOINTS_APPROVE: "Approve provider accounts and their models",
+    Permission.PLATFORM_PROVIDERS_MANAGE: "Take back approvals of provider accounts, and say which data may go there",
     Permission.PLATFORM_PRICES_MANAGE: "Change prices",
     Permission.PLATFORM_TEAMS_MANAGE: "Create, rename and disable teams, and make roles for all teams",
     Permission.PLATFORM_BUDGET_CAPS_MANAGE: "Set budget caps",

@@ -22,13 +22,16 @@ MANAGER = DEVELOPER | {
     "cache.edit",
     "routes.edit",
     "budgets.edit",
+    "accounts.prepare",
 }
-ADMIN = MANAGER | {"members.manage", "application_keys.manage", "roles.manage", "access.manage"}
+ADMIN = MANAGER | {
+    *("members.manage", "application_keys.manage", "roles.manage", "access.manage", "accounts.manage"),
+}
 
 PLATFORM_VIEWER = {"platform.settings.read", "platform.usage.read"}
 PLATFORM_DEVELOPER = PLATFORM_VIEWER | {
     "platform.routes.prepare",
-    "platform.models.prepare",
+    "accounts.prepare",
     "platform.mcp_servers.prepare",
 }
 PLATFORM_MANAGER = PLATFORM_DEVELOPER | {

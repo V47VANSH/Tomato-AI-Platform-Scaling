@@ -134,7 +134,7 @@ func (platform *platform) startGateway() *gateway {
 var manyPlaces = api.Limits{Requests: 1000, RequestsPerTeam: 1000, BodyBytes: 1 << 30}
 
 func (platform *platform) describe(models []string) config.Document {
-	document := config.Document{Format: 1, Version: "1"}
+	document := config.Document{Format: 1, Version: "1", Access: []config.AccessDocument{{ID: 1}}} // nothing beyond what everyone has
 	route := config.RouteDocument{ID: "route", Name: "default", Strategy: "cheapest"}
 	seen := map[string]bool{}
 	for position, name := range models {
@@ -144,10 +144,12 @@ func (platform *platform) describe(models []string) config.Document {
 			document.Providers = append(document.Providers, config.ProviderDocument{Name: provider, BaseURL: platform.mock.URL + "/v1"})
 		}
 		document.Models = append(document.Models, config.ModelDocument{
-			Name: name, Provider: provider, UpstreamName: upstream, SupportsTools: true, ContextWindow: 10_000, InputPrice: int64(position),
+			ID: "model " + name, Name: name, Kind: "chat", Provider: provider, UpstreamName: upstream, SupportsTools: true, ContextWindow: 10_000, InputPrice: int64(position),
 		})
+		document.Everyone = append(document.Everyone, config.NameDocument{Kind: "model", ID: "model " + name, Name: name})
 		route.Targets = append(route.Targets, config.TargetDocument{Model: name, Weight: 1})
 	}
+	document.Everyone = append(document.Everyone, config.NameDocument{Kind: "route", ID: route.ID, Name: route.Name})
 	document.Routes = []config.RouteDocument{route}
 	document.Roles = []config.RoleDocument{{ID: "role"}}
 	document.Teams = []config.TeamDocument{{ID: "team", DefaultRouteID: "route", PIIMode: "redact"}}
@@ -157,7 +159,7 @@ func (platform *platform) describe(models []string) config.Document {
 
 func describeKey(key string) config.KeyDocument {
 	digest := sha256.Sum256([]byte(key))
-	return config.KeyDocument{ID: key[4:9], Hash: hex.EncodeToString(digest[:]), TeamID: "team", RoleID: "role", OwnerKind: "application", Uses: []string{"models"}}
+	return config.KeyDocument{ID: key[4:9], Hash: hex.EncodeToString(digest[:]), TeamID: "team", RoleID: "role", OwnerKind: "application", Uses: []string{"models"}, Access: 1}
 }
 
 func (platform *platform) answerAsControlPlane(response http.ResponseWriter, request *http.Request) {

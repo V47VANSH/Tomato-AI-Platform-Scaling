@@ -293,7 +293,7 @@ For a start while the control plane is down, there is a copy in Redis and one on
 
 A custom model is stored as a provider with `is_custom` set, and uses the same adapter and pipeline as the built-in ones.
 MCP traffic goes through its own service, so a slow tool can never slow an LLM request.
-See [ADR 0011](../decisions/0011-custom-models-and-mcp-v1.md).
+See [ADR 0011](../decisions/0011-custom-models-and-mcp-v2.md).
 
 ### Agents and knowledge
 
