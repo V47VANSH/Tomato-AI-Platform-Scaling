@@ -82,5 +82,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0053](0053-tool-servers-v1.md) | Tools have a gateway of their own, and each one is approved, switched on and given to somebody | Accepted |
 | [0054](0054-web-services-as-tools-v1.md) | An ordinary web service becomes tools, from its OpenAPI document | Accepted |
 | [0055](0055-sign-in-per-person-v1.md) | At some tool servers everybody works with their own account | Accepted |
+| [0056](0056-approval-of-calls-v1.md) | A person allows single calls of tools, with exactly these values | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

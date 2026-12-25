@@ -4,7 +4,7 @@
   "title": "Settings snapshot v1",
   "description": "Everything the gateway needs to know about providers, models, routes, teams, keys and people. The control plane prepares it, and each gateway holds the newest one in memory. What must not be used is left out: switched-off providers and models, disabled teams and people, revoked and expired keys.",
   "type": "object",
-  "required": ["v", "version", "providers", "models", "routes", "tool_servers", "virtual_servers", "roles", "teams", "guardrail_groups", "policies", "limits", "everyone", "access", "keys", "members", "pass_keys"],
+  "required": ["v", "version", "providers", "models", "routes", "tool_servers", "virtual_servers", "roles", "teams", "guardrail_groups", "policies", "limits", "tool_rules", "everyone", "access", "keys", "members", "pass_keys"],
   "additionalProperties": false,
   "properties": {
     "v": { "const": 1 },
@@ -296,6 +296,40 @@
           "only_warns": { "type": "boolean", "description": "Nobody is refused, but somebody is told" },
           "only_for": { "$ref": "#/$defs/conditions", "description": "All of these must hold, or the limit does not count" },
           "except": { "$ref": "#/$defs/conditions", "description": "If one of these holds, the limit does not count" }
+        }
+      }
+    },
+    "tool_rules": {
+      "type": "array",
+      "description": "Calls of tools that wait for a person, or that never happen. A tool with needs_approval waits also without such a rule",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "is_for_all", "team_ids", "outcome", "tools", "effects", "arguments", "only_for", "except"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "type": "string", "minLength": 1 },
+          "is_for_all": { "type": "boolean", "description": "For all teams" },
+          "team_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "description": "For these teams, if it is not for all" },
+          "outcome": { "enum": ["ask", "refuse"], "description": "`ask`: the call waits until a person has decided" },
+          "tools": { "type": "array", "items": { "type": "string" }, "description": "`orders-shop/cancel_order`, or `orders-shop/*` for all of a server. Empty: all tools" },
+          "effects": { "type": "array", "items": { "enum": ["read", "write", "destroy", "unknown"] }, "description": "Empty: whatever a tool does" },
+          "arguments": {
+            "type": "array",
+            "description": "Demands on the values of a call. All must hold. A value that is not there, or cannot be compared, counts as if it did",
+            "items": {
+              "type": "object",
+              "required": ["name", "is", "value"],
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string", "description": "`amount`, or `body.amount` inside of another" },
+                "is": { "enum": ["over", "under", "equal", "other"] },
+                "value": { "type": "string" }
+              }
+            }
+          },
+          "only_for": { "$ref": "#/$defs/conditions", "description": "All of these must hold, or the rule does not count" },
+          "except": { "$ref": "#/$defs/conditions", "description": "If one of these holds, the rule does not count" }
         }
       }
     },

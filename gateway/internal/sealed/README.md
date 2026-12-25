@@ -15,3 +15,5 @@ It hides the content **and** proves that nobody has changed it. The second matte
 
 A sealed copy is: `tomato-settings-1`, 12 random bytes, then the encrypted content. A sealed key is: 8 letters that name the encryption key, a dot, and the same in base64. The control plane makes both in
 Python; tests here open values that it made.
+
+`Fingerprint` makes the same letters out of the same text. Only we can make them, so nobody finds out the text by trying. Calls of tools that wait for a person are recognised by it.

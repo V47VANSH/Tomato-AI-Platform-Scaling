@@ -33,6 +33,7 @@ from control_plane.api import (
     routes,
     settings_for_gateways,
     teams,
+    tool_rules,
     tool_servers,
     tool_sign_ins,
 )
@@ -49,6 +50,7 @@ from control_plane.services.eval_teams import EvalTeams
 from control_plane.services.gateway_settings import GatewaySettings
 from control_plane.services.login import Login
 from control_plane.services.provider_accounts import ProviderAccounts
+from control_plane.services.tool_rules import WaitingCalls
 from control_plane.services.tool_servers import ToolServers
 from control_plane.services.tool_sign_ins import ToolSignIns
 
@@ -95,6 +97,7 @@ def create_public_app(console: Console) -> FastAPI:
         provider_accounts.create_router(rules, access, console.provider_accounts),
         tool_servers.create_router(rules, access, console.tool_servers, read_known_tool_servers()),
         tool_sign_ins.create_router(rules, console.tool_sign_ins),
+        tool_rules.create_router(rules),
     ):
         app.include_router(router)
     check_every_address_has_a_rule(app)
@@ -128,6 +131,7 @@ def create_internal_app(
 
     app.add_api_route("/ready", say_ready, methods=["GET"])
     app.include_router(settings_for_gateways.create_router(settings, access))
+    app.include_router(tool_rules.create_internal_router(WaitingCalls(database.platform), access))
     if sign_ins is not None:
         app.include_router(tool_sign_ins.create_internal_router(sign_ins, access))
     if eval_teams is not None:

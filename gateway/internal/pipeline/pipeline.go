@@ -34,6 +34,7 @@ type Pipeline struct {
 	limiter       Limiter
 	book          Book
 	conversations Conversations // nil: each request is on its own
+	approvals     Approvals
 }
 
 // Parts are what a pipeline needs from outside.
@@ -42,6 +43,7 @@ type Parts struct {
 	Limiter        Limiter
 	Book           Book
 	Conversations  Conversations // may be nil
+	Approvals      Approvals     // nil: a call that needs a person is refused
 }
 
 // New returns a pipeline that has learned nothing yet.
@@ -54,6 +56,7 @@ func New(parts Parts) *Pipeline {
 		limiter:       parts.Limiter,
 		book:          parts.Book,
 		conversations: parts.Conversations,
+		approvals:     parts.Approvals,
 	}
 }
 

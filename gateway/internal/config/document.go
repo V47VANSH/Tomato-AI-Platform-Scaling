@@ -27,6 +27,7 @@ type Document struct {
 	GuardrailGroups []GuardrailGroupDocument `json:"guardrail_groups"`
 	Policies        []PolicyDocument         `json:"policies"` // only those that are switched on
 	Limits          []LimitDocument          `json:"limits"`
+	ToolRules       []ToolRuleDocument       `json:"tool_rules"`
 
 	Everyone []NameDocument    `json:"everyone"` // what every caller may use
 	Access   []AccessDocument  `json:"access"`

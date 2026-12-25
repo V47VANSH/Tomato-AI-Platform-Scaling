@@ -84,9 +84,18 @@ func connectParts(ctx context.Context, settings Settings, getenv func(string) st
 	go keeper.Keep(untilStopped)
 	go book.HandOver(ctx, journal.NewLedgerClient(settings.Ingester, settings.JournalToken))
 
-	found.requests = pipeline.New(pipeline.Parts{PlacesPerModel: settings.RequestsPerModel, Limiter: keeper, Book: book, Conversations: redis})
+	found.requests = pipeline.New(pipeline.Parts{
+		PlacesPerModel: settings.RequestsPerModel, Limiter: keeper, Book: book, Conversations: redis,
+		Approvals: approvals{ControlPlane: found.controlPlane, Box: box},
+	})
 	connectOthers(ctx, settings, box, redis, found.store, found.requests)
 	return found, nil
+}
+
+// approvals asks the control plane, and has our key for the fingerprints.
+type approvals struct {
+	*config.ControlPlane
+	*sealed.Box
 }
 
 // connectTo makes the connections to providers. careful is for those whose address somebody has typed in.

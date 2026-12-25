@@ -36,6 +36,8 @@ request of somebody else, or give a right that they do not have. Other tests che
 | GET | `/api/teams/{team_id}/provider-accounts` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/tool-servers` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/known-tool-servers` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/tool-rules` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/tool-calls` | x | x | x | x | | | | |
 | GET | `/api/teams/{team_id}/known-providers` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/routes` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/change-requests` | x | x | x | x | x | x | x | x |
@@ -121,6 +123,10 @@ Access lists let everybody of the team in, because somebody can manage one singl
 | PUT | `/api/teams/{team_id}/tool-servers/{server_id}/secrets` | | | | x | | | | |
 | PUT | `/api/teams/{team_id}/tool-servers/{server_id}/switch` | | | | x | | | | |
 | DELETE | `/api/teams/{team_id}/tool-servers/{server_id}` | | | | x | | | | |
+| POST | `/api/teams/{team_id}/tool-rules` | | | x | x | | | | |
+| PUT | `/api/teams/{team_id}/tool-rules/{rule_id}` | | | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/tool-rules/{rule_id}` | | | x | x | | | | |
+| PUT | `/api/teams/{team_id}/tool-calls/{call_id}` | | | x | x | | | | |
 | POST | `/api/teams/{team_id}/virtual-servers` | | | x | x | | | | |
 | PUT | `/api/teams/{team_id}/virtual-servers/{server_id}` | | | x | x | | | | |
 | POST | `/api/teams/{team_id}/change-requests/access` | x | x | x | x | | | | |

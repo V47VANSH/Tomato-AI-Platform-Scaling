@@ -3,6 +3,7 @@ import {
   ChartLine,
   Cpu,
   FileClock,
+  Hand,
   GitPullRequestArrow,
   KeyRound,
   KeySquare,
@@ -49,6 +50,7 @@ export const PAGES: Group[] = [
     group: "Rules",
     pages: [
       { path: "guardrails", name: "Guardrails", Icon: ShieldCheck },
+      { path: "approvals", name: "Tool approvals", Icon: Hand },
       { path: "budgets", name: "Budgets and limits", Icon: Wallet },
     ],
   },

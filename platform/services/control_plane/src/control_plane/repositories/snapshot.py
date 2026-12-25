@@ -178,6 +178,24 @@ WHERE is_for_all OR team_ids <> '{{}}'
 ORDER BY id
 """  # noqa: S608  both parts are written in this file
 
+# And rules about single calls of tools.
+TOOL_RULES = f"""
+WITH usable_teams AS ({TEAMS})
+SELECT * FROM (
+  SELECT id, name, covers = 'all' AS is_for_all,
+    ARRAY(
+      SELECT usable_teams.id FROM usable_teams
+      WHERE (covers = 'own' AND usable_teams.id = tool_rules.team_id)
+        OR (covers = 'chosen' AND usable_teams.id = ANY (chosen_teams))
+      ORDER BY 1
+    ) AS team_ids,
+    outcome, tools, effects, arguments, only_for, exceptions AS except
+  FROM control.tool_rules
+) AS found
+WHERE is_for_all OR team_ids <> '{{}}'
+ORDER BY id
+"""  # noqa: S608  both parts are written in this file
+
 # Tools follow the models: only what is on, is still there and was approved.
 TOOL_SERVERS = """
 SELECT servers.id, servers.name, servers.description, servers.url, servers.credential_ciphertext AS credential_sealed,
@@ -224,6 +242,7 @@ LISTS = {
     "guardrail_groups": GUARDRAIL_GROUPS,
     "policies": POLICIES,
     "limits": LIMITS,
+    "tool_rules": TOOL_RULES,
     "keys": KEYS,
     "members": MEMBERS,
 }

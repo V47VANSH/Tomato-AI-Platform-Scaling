@@ -312,6 +312,20 @@
       "except": [{ "about": "environment", "label": "", "values": ["production"] }]
     }
   ],
+  "tool_rules": [
+    {
+      "id": "01900000-0000-7000-8000-000000000961",
+      "name": "Refunds above 500 rupees",
+      "is_for_all": true,
+      "team_ids": [],
+      "outcome": "ask",
+      "tools": ["orders-shop/refund_order"],
+      "effects": ["write", "destroy"],
+      "arguments": [{ "name": "amount", "is": "over", "value": "500" }],
+      "only_for": [],
+      "except": [{ "about": "environment", "label": "", "values": ["development"] }]
+    }
+  ],
   "everyone": [
     { "kind": "route", "id": "01900000-0000-7000-8000-000000000301", "name": "default" },
     { "kind": "model", "id": "01900000-0000-7000-8000-000000000102", "name": "gemini-small" },

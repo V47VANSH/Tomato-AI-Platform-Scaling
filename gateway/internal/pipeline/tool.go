@@ -100,11 +100,17 @@ func (work *toolCall) run(ctx context.Context) (ToolResult, *chat.Error) {
 	if problem := work.checkArguments(ctx, asked, string(question.Arguments), string(clean.Body)); problem != nil {
 		return ToolResult{}, problem
 	}
+	rules := team.FindToolRules(guard.situation, tool.Tool, question.Arguments)
+	if problem := findRefusal(tool, rules); problem != nil {
+		return ToolResult{}, problem
+	}
 	if problem := work.admit(ctx); problem != nil {
 		return ToolResult{}, problem
 	}
-	if tool.NeedsApproval {
-		return ToolResult{}, chat.PermissionDenied(fmt.Sprintf("Each call of %q needs the approval of a person, and nobody can give it yet.", tool.FullName()))
+	if tool.NeedsApproval || len(rules) > 0 {
+		if problem := work.askPerson(ctx, rules, string(clean.Body)); problem != nil {
+			return ToolResult{}, problem
+		}
 	}
 
 	begin := time.Now()

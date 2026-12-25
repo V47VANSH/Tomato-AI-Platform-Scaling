@@ -26,6 +26,7 @@ from control_plane.services.catalog import read_known_providers
 from control_plane.services.login import Login
 from control_plane.services.outside import Outside
 from control_plane.services.provider_accounts import ProviderAccounts
+from control_plane.services.tool_rules import WaitingCalls
 from control_plane.services.tool_servers import ToolServers
 from control_plane.services.tool_sign_ins import ToolSignIns
 from control_plane.settings import Settings
@@ -75,6 +76,7 @@ class ConsoleForTests:
         self.alerting: Alerting | None = None
         self.tool_gateway = PretendToolGateway()
         self.sign_ins: ToolSignIns | None = None
+        self.waiting_calls: WaitingCalls | None = None
 
     def add_person(self, name: str = "asha", team: uuid.UUID | None = None, role: str | uuid.UUID = "Viewer") -> Person:
         """Somebody with an account in both places. role: a default one by its name, or a custom one by its id."""
@@ -266,6 +268,7 @@ def run_console(database: Database, settings: Settings, *, sign_up_open: bool = 
         tests.chat_rooms = sent
         tests.tool_gateway = tool_gateway
         tests.sign_ins = sign_ins
+        tests.waiting_calls = WaitingCalls(connections.platform)
         tests.alerting = Alerting(tests.line, connections.platform, channels)
         yield tests
         assert client.portal is not None

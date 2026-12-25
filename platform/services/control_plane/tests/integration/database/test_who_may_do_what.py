@@ -95,7 +95,7 @@ def test_every_role_of_the_platform_at_every_address(console: ConsoleForTests, t
 def test_a_custom_role_opens_only_what_it_names(console: ConsoleForTests, team_a: Team) -> None:
     role = console.make_role(team_a.id, "guardrails.edit")
     person = console.add_person("noor", team_a.id, role)
-    pages = ("guardrails", "guardrail-groups", "policies")
+    pages = ("guardrails", "guardrail-groups", "policies", "tool-rules")
     guardrails = {
         (line.method, line.path) for line in TABLE if line.path.split("/")[4:5] and line.path.split("/")[4] in pages
     }

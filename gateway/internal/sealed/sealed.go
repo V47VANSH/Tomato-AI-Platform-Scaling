@@ -8,6 +8,7 @@ package sealed
 import (
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -32,8 +33,9 @@ type Box struct {
 }
 
 type key struct {
-	name   string // the beginning of its hash. It says which key is needed, and nothing about the key
-	method cipher.AEAD
+	name            string // the beginning of its hash. It says which key is needed, and nothing about the key
+	method          cipher.AEAD
+	forFingerprints []byte // made from it, so that one key does not do two things
 }
 
 // NewBox takes the keys as base64 with commas between them, the way they stand in the environment.
@@ -54,7 +56,7 @@ func NewBox(keysAsBase64 string) (*Box, error) {
 			return nil, err
 		}
 		digest := sha256.Sum256(secret)
-		box.keys = append(box.keys, key{name: hex.EncodeToString(digest[:4]), method: method})
+		box.keys = append(box.keys, key{name: hex.EncodeToString(digest[:4]), method: method, forFingerprints: makeKey(secret, "tomato-fingerprint-1")})
 	}
 	return box, nil
 }
@@ -121,4 +123,18 @@ func (key key) open(sealed []byte, belongsTo string) ([]byte, error) {
 		return nil, ErrNotOurs
 	}
 	return content, nil
+}
+
+func makeKey(secret []byte, purpose string) []byte {
+	mac := hmac.New(sha256.New, secret)
+	mac.Write([]byte(purpose))
+	return mac.Sum(nil)
+}
+
+// Fingerprint returns the same for the same text. Without our key nobody can find out the text by trying many of them, which a
+// plain hash would allow for something as short as an amount. After a change of the first key it is another one.
+func (box *Box) Fingerprint(text string) string {
+	mac := hmac.New(sha256.New, box.keys[0].forFingerprints)
+	mac.Write([]byte(text))
+	return hex.EncodeToString(mac.Sum(nil))
 }

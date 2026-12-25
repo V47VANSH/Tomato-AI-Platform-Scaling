@@ -86,7 +86,8 @@ type Team struct {
 	BlockedTopics []string
 	Limits        []*Limit  // more of the same, finer: for each person, for one model, and the company's
 	Policies      []*Policy // checks that go beyond these simple ones
-	RepairsSchema bool      // ask once more when an answer breaks the caller's JSON schema
+	toolRules     []*ToolRule
+	RepairsSchema bool // ask once more when an answer breaks the caller's JSON schema
 }
 
 // Budget is what a team may use in one period.

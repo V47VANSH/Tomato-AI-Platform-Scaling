@@ -41,6 +41,7 @@ func Prepare(document Document, credentials Credentials, connect Connect) (*Sett
 	work.addTeams(document.Teams)
 	work.addPolicies(document.GuardrailGroups, document.Policies)
 	work.addLimits(document.Limits)
+	work.addToolRules(document.ToolRules)
 	work.addRoutes(document.Routes)
 	work.connectDefaultRoutes(document.Teams)
 	work.addTools(document, credentials)

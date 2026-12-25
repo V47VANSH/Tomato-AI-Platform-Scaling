@@ -770,3 +770,7 @@ The pretend shop in `gateway/internal/mockprovider/tools.go` answers. Its custom
 | Places that send a browser to a script, speak for another place, or ask for no proof | We send nobody there | the same |
 | Two people and an application at one server | Each their own token, and none for the application | the same, and `portal/e2e/tools.spec.ts` |
 | Somebody else comes back with what I began; the same answer twice; a token that ends in a minute | Refused, refused, and renewed once | `test_tool_sign_ins.py` |
+| A rule about an amount; amounts as a number, a text, "₹600", a list, much too large, missing | Whether the rule is about the call. What it does not understand, a person looks at | `gateway/internal/config/tool_rules_test.go` |
+| A call that needs a person: nobody has decided, allowed, refused, a second time, with another value; nobody can be asked | It happens once, and only after the approval | `gateway/internal/tools/approvals_test.go`, `test_tool_approvals.py`, browser: `approvals` |
+| Eight gateways that use one approval at the same moment | One of them gets it | `test_tool_approvals.py` |
+| Who asked, a Developer, the Admin of another team | None of them can decide | `test_tool_approvals.py`, browser: `approvals` |

@@ -39,6 +39,8 @@ type world struct {
 	traces   []records.Trace
 	policies []config.PolicyDocument
 	groups   []config.GuardrailGroupDocument
+	rules    []config.ToolRuleDocument
+	people   pipeline.Approvals
 	level    string // the most sensitive data that the shop may get
 	limiter  countingLimiter
 }
@@ -82,7 +84,7 @@ func (world *world) FetchSettings(context.Context, string) (*config.Document, er
 		VirtualServers: []config.VirtualServerDocument{{ID: "chosen", Name: "support", Tools: []config.VirtualToolDocument{
 			{Name: "look_up", ToolID: "find"}, {Name: "gone", ToolID: "of a server that is switched off"},
 		}}},
-		Policies: world.policies, GuardrailGroups: world.groups,
+		Policies: world.policies, GuardrailGroups: world.groups, ToolRules: world.rules,
 	}, nil
 }
 
@@ -117,8 +119,9 @@ func start(t *testing.T, change func(*world)) *world {
 		return config.Prepare(document, config.Credentials{}, func(config.ProviderDocument, config.Secrets) providers.Provider { return nil })
 	})
 	server := NewServer(Parts{
-		Settings: store, Pipeline: pipeline.New(pipeline.Parts{PlacesPerModel: 1, Limiter: &world.limiter, Book: noBook{}}), Traces: world,
-		Token: "the-token", Client: providers.NewClientForCustomModels(true), Requests: 10, PerTeam: 10,
+		Settings: store, Traces: world,
+		Pipeline: pipeline.New(pipeline.Parts{PlacesPerModel: 1, Limiter: &world.limiter, Book: noBook{}, Approvals: world.people}),
+		Token:    "the-token", Client: providers.NewClientForCustomModels(true), Requests: 10, PerTeam: 10,
 	})
 	front := httptest.NewServer(server.Handler())
 	t.Cleanup(front.Close)

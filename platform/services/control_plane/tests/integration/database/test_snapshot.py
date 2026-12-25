@@ -149,6 +149,15 @@ def test_a_snapshot_follows_the_contract(client: TestClient, database: Database,
                VALUES (%s, 'No Basil', %s, '{question,answer}', %s)""",
             [team_a.id, group, json.dumps(to_store([condition]))],
         )
+        app.execute(
+            """INSERT INTO control.tool_rules (team_id, name, outcome, tools, effects, arguments, only_for)
+               VALUES (%s, 'Refunds', 'ask', '{shop/*}', '{write}', %s, %s)""",
+            [
+                team_a.id,
+                json.dumps([{"name": "amount", "is": "over", "value": "500"}]),
+                json.dumps(to_store([condition])),
+            ],
+        )
     rules = {
         **{"tries": 1, "pause_ms": 250, "first_word_ms": 5000, "go_on_after": [400], "is_never_stand_in": True},
         **{"settings": {"temperature": 0.2, "seed": 7}, "headers": {"X-Region": "south"}},
@@ -172,6 +181,7 @@ def test_a_snapshot_follows_the_contract(client: TestClient, database: Database,
     checker = jsonschema.Draft202012Validator(schema, format_checker=jsonschema.FormatChecker())
     assert list(checker.iter_errors(snapshot)) == []
     assert [policy["team_ids"] for policy in snapshot["policies"]] == [[str(team_a.id)]]
+    assert [rule["team_ids"] for rule in snapshot["tool_rules"]] == [[str(team_a.id)]]
     assert all(snapshot.values())  # no list is empty, or the line above would prove little
 
 

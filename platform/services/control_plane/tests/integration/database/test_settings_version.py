@@ -32,7 +32,7 @@ def test_every_table_of_settings_is_watched(database: Database) -> None:
                  -- what has happened, and whom to tell
                  AND relname NOT IN ('alerts', 'alert_channels', 'alert_deliveries')
                  -- the gateway asks for one of these when a person calls a tool
-                 AND relname NOT IN ('tool_sign_ins', 'tool_sign_ins_begun')
+                 AND relname NOT IN ('tool_sign_ins', 'tool_sign_ins_begun', 'tool_calls')
                  AND NOT EXISTS (SELECT FROM pg_trigger WHERE tgrelid = pg_class.oid AND tgname = 'settings_change')"""
         ).fetchall()
     assert forgotten == []

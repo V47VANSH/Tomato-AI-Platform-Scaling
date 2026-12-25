@@ -528,3 +528,8 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | We read the pages of a sign-in place ourselves, and not with the library | The library refuses every address without https, also for a test on this computer | `internal/tools/signin_pages.go` |
 | "https://a.example" and "https://a.example/" are the same server when it describes itself | One of the 15 known servers writes it differently from its own address | `internal/tools/signin.go` |
 | Whoever was sent to another place comes back within ten minutes, once, and as the same person | Otherwise somebody could send a link around, and work with the account of whoever follows it | `repositories/tool_sign_ins.py` |
+| A fingerprint of a call is made with our key, and is no plain hash | An amount or a telephone number has few possible values. Whoever reads the database could try them all | `internal/sealed/sealed.go` |
+| Values are brought into one order before the fingerprint is made | A model writes the same call with other spaces the second time | `internal/pipeline/approvals.go` |
+| "equal" does not look at capital letters, "other" does | Both then stop more and not less, if a tool takes "in" for "IN" | `internal/config/tool_rules.go` |
+| An application is known by its name and environment in a fingerprint, and not by its key | A new key does not lose the approvals that wait | `internal/pipeline/approvals.go` |
+| A refused call is remembered for an hour | A model would otherwise ask again at once, and people would click without reading | `repositories/tool_rules.py` |

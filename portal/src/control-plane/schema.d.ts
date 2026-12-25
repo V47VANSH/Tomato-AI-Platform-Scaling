@@ -1980,6 +1980,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/tool-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tool Rules */
+        get: operations["list_tool_rules_api_teams__team_id__tool_rules_get"];
+        put?: never;
+        /**
+         * Create Tool Rule
+         * @description A rule can only make things stricter. One for other teams also needs platform.guardrails.manage.
+         */
+        post: operations["create_tool_rule_api_teams__team_id__tool_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/tool-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Tool Rule */
+        put: operations["change_tool_rule_api_teams__team_id__tool_rules__rule_id__put"];
+        post?: never;
+        /** Remove Tool Rule */
+        delete: operations["remove_tool_rule_api_teams__team_id__tool_rules__rule_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/tool-calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tool Calls
+         * @description The calls that needed a person, those that wait first. Who does not decide sees only their own.
+         */
+        get: operations["list_tool_calls_api_teams__team_id__tool_calls_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/tool-calls/{call_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Decide About Tool Call
+         * @description An approval counts once, for exactly these values, within a day.
+         */
+        put: operations["decide_about_tool_call_api_teams__team_id__tool_calls__call_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2158,6 +2237,21 @@ export interface components {
             data_level: ("public" | "internal" | "confidential" | "restricted") | null;
         };
         /**
+         * ArgumentCondition
+         * @description A demand on one value of a call. If the call has no such value, the rule applies all the same.
+         */
+        ArgumentCondition: {
+            /** Name */
+            name: string;
+            /**
+             * Is
+             * @enum {string}
+             */
+            is: "over" | "under" | "equal" | "other";
+            /** Value */
+            value: string;
+        };
+        /**
          * Attempt
          * @description One provider that was tried.
          */
@@ -2216,6 +2310,16 @@ export interface components {
             spent_micro_inr: number;
             /** Spent Tokens */
             spent_tokens: number;
+        };
+        /** CallDecision */
+        CallDecision: {
+            /** Is Approved */
+            is_approved: boolean;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
         };
         /** Cap */
         Cap: {
@@ -2395,6 +2499,30 @@ export interface components {
             places: ("question" | "answer" | "before_tool" | "after_tool" | "passage")[];
             /** Only Watches */
             only_watches: boolean;
+        };
+        /**
+         * CompanyToolRule
+         * @description What a team is told about a rule of the company.
+         */
+        CompanyToolRule: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "ask" | "refuse";
+            /** Tools */
+            tools: string[];
+            /** Effects */
+            effects: ("read" | "write" | "destroy" | "unknown")[];
+            /** Arguments */
+            arguments: components["schemas"]["ArgumentCondition"][];
         };
         /** Condition */
         Condition: {
@@ -4419,6 +4547,92 @@ export interface components {
             /** Is Mine */
             is_mine: boolean;
         };
+        /** ToolRule */
+        ToolRule: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "ask" | "refuse";
+            /** Tools */
+            tools: string[];
+            /** Effects */
+            effects: ("read" | "write" | "destroy" | "unknown")[];
+            /** Arguments */
+            arguments: components["schemas"]["ArgumentCondition"][];
+            /**
+             * Covers
+             * @enum {string}
+             */
+            covers: "own" | "all" | "chosen";
+            /** Chosen Teams */
+            chosen_teams: string[];
+            /** Only For */
+            only_for: components["schemas"]["PolicyCondition"][];
+            /** Exceptions */
+            exceptions: components["schemas"]["PolicyCondition"][];
+        };
+        /** ToolRuleForm */
+        ToolRuleForm: {
+            /** Name */
+            name: string;
+            /**
+             * Covers
+             * @default own
+             * @enum {string}
+             */
+            covers: "own" | "all" | "chosen";
+            /**
+             * Chosen Teams
+             * @default []
+             */
+            chosen_teams: string[];
+            /**
+             * Outcome
+             * @default ask
+             * @enum {string}
+             */
+            outcome: "ask" | "refuse";
+            /**
+             * Tools
+             * @default []
+             */
+            tools: string[];
+            /**
+             * Effects
+             * @default []
+             */
+            effects: ("read" | "write" | "destroy" | "unknown")[];
+            /**
+             * Arguments
+             * @default []
+             */
+            arguments: components["schemas"]["ArgumentCondition"][];
+            /**
+             * Only For
+             * @default []
+             */
+            only_for: components["schemas"]["PolicyCondition"][];
+            /**
+             * Exceptions
+             * @default []
+             */
+            exceptions: components["schemas"]["PolicyCondition"][];
+        };
+        /** ToolRulesOfTeam */
+        ToolRulesOfTeam: {
+            /** Own */
+            own: components["schemas"]["ToolRule"][];
+            /** Companys */
+            companys: components["schemas"]["CompanyToolRule"][];
+        };
         /**
          * ToolSecretsForm
          * @description client: who we are where people sign in, if somebody had to register us there. An empty id removes it.
@@ -4756,6 +4970,57 @@ export interface components {
             /** Tools */
             tools: components["schemas"]["ChosenTool"][];
         };
+        /**
+         * WaitingCall
+         * @description A call that needed a person. "used": it was approved, and it has happened.
+         */
+        WaitingCall: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Tool */
+            tool: string;
+            /**
+             * Effect
+             * @enum {string}
+             */
+            effect: "read" | "write" | "destroy" | "unknown";
+            /** Arguments */
+            arguments: string;
+            /** Why */
+            why: string;
+            /** Asked By */
+            asked_by: string | null;
+            /** Is Mine */
+            is_mine: boolean;
+            /** Application */
+            application: string;
+            /** Request Id */
+            request_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "approved" | "refused" | "used";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Reason */
+            reason: string;
+        };
         /** WhereToSignIn */
         WhereToSignIn: {
             /** Address */
@@ -4777,9 +5042,11 @@ export type Alert = components['schemas']['Alert'];
 export type AlertChannel = components['schemas']['AlertChannel'];
 export type Application = components['schemas']['Application'];
 export type ApplicationForm = components['schemas']['ApplicationForm'];
+export type ArgumentCondition = components['schemas']['ArgumentCondition'];
 export type Attempt = components['schemas']['Attempt'];
 export type BiggerCap = components['schemas']['BiggerCap'];
 export type BudgetInUse = components['schemas']['BudgetInUse'];
+export type CallDecision = components['schemas']['CallDecision'];
 export type Cap = components['schemas']['Cap'];
 export type CapWish = components['schemas']['CapWish'];
 export type ChangeRequest = components['schemas']['ChangeRequest'];
@@ -4790,6 +5057,7 @@ export type ChosenTool = components['schemas']['ChosenTool'];
 export type ComingBack = components['schemas']['ComingBack'];
 export type CompanyLimit = components['schemas']['CompanyLimit'];
 export type CompanyPolicy = components['schemas']['CompanyPolicy'];
+export type CompanyToolRule = components['schemas']['CompanyToolRule'];
 export type Condition = components['schemas']['Condition'];
 export type Created = components['schemas']['Created'];
 export type Decision = components['schemas']['Decision'];
@@ -4885,6 +5153,9 @@ export type TeamNumbers = components['schemas']['TeamNumbers'];
 export type Thing = components['schemas']['Thing'];
 export type Tool = components['schemas']['Tool'];
 export type ToolInServer = components['schemas']['ToolInServer'];
+export type ToolRule = components['schemas']['ToolRule'];
+export type ToolRuleForm = components['schemas']['ToolRuleForm'];
+export type ToolRulesOfTeam = components['schemas']['ToolRulesOfTeam'];
 export type ToolSecretsForm = components['schemas']['ToolSecretsForm'];
 export type ToolServer = components['schemas']['ToolServer'];
 export type ToolServerForm = components['schemas']['ToolServerForm'];
@@ -4896,6 +5167,7 @@ export type UsedBy = components['schemas']['UsedBy'];
 export type ValidationError = components['schemas']['ValidationError'];
 export type Vendor = components['schemas']['Vendor'];
 export type VirtualServerForm = components['schemas']['VirtualServerForm'];
+export type WaitingCall = components['schemas']['WaitingCall'];
 export type WhereToSignIn = components['schemas']['WhereToSignIn'];
 export type $defs = Record<string, never>;
 export interface operations {
@@ -9163,6 +9435,201 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SignedInAt"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tool_rules_api_teams__team_id__tool_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolRulesOfTeam"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_tool_rule_api_teams__team_id__tool_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolRuleForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_tool_rule_api_teams__team_id__tool_rules__rule_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolRuleForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_tool_rule_api_teams__team_id__tool_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tool_calls_api_teams__team_id__tool_calls_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingCall"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_about_tool_call_api_teams__team_id__tool_calls__call_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

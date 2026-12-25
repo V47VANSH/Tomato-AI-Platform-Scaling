@@ -6877,6 +6877,306 @@
           }
         }
       }
+    },
+    "/api/teams/{team_id}/tool-rules": {
+      "get": {
+        "tags": [
+          "tool approvals"
+        ],
+        "summary": "List Tool Rules",
+        "operationId": "list_tool_rules_api_teams__team_id__tool_rules_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolRulesOfTeam"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "tool approvals"
+        ],
+        "summary": "Create Tool Rule",
+        "description": "A rule can only make things stricter. One for other teams also needs platform.guardrails.manage.",
+        "operationId": "create_tool_rule_api_teams__team_id__tool_rules_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolRuleForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/tool-rules/{rule_id}": {
+      "put": {
+        "tags": [
+          "tool approvals"
+        ],
+        "summary": "Change Tool Rule",
+        "operationId": "change_tool_rule_api_teams__team_id__tool_rules__rule_id__put",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolRuleForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "tool approvals"
+        ],
+        "summary": "Remove Tool Rule",
+        "operationId": "remove_tool_rule_api_teams__team_id__tool_rules__rule_id__delete",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/tool-calls": {
+      "get": {
+        "tags": [
+          "tool approvals"
+        ],
+        "summary": "List Tool Calls",
+        "description": "The calls that needed a person, those that wait first. Who does not decide sees only their own.",
+        "operationId": "list_tool_calls_api_teams__team_id__tool_calls_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WaitingCall"
+                  },
+                  "title": "Response List Tool Calls Api Teams  Team Id  Tool Calls Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/tool-calls/{call_id}": {
+      "put": {
+        "tags": [
+          "tool approvals"
+        ],
+        "summary": "Decide About Tool Call",
+        "description": "An approval counts once, for exactly these values, within a day.",
+        "operationId": "decide_about_tool_call_api_teams__team_id__tool_calls__call_id__put",
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Call Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7350,6 +7650,39 @@
         ],
         "title": "ApplicationForm"
       },
+      "ArgumentCondition": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is": {
+            "type": "string",
+            "enum": [
+              "over",
+              "under",
+              "equal",
+              "other"
+            ],
+            "title": "Is"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "is",
+          "value"
+        ],
+        "title": "ArgumentCondition",
+        "description": "A demand on one value of a call. If the call has no such value, the rule applies all the same."
+      },
       "Attempt": {
         "properties": {
           "attempt_no": {
@@ -7504,6 +7837,25 @@
           "spent_tokens"
         ],
         "title": "BudgetInUse"
+      },
+      "CallDecision": {
+        "properties": {
+          "is_approved": {
+            "type": "boolean",
+            "title": "Is Approved"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_approved"
+        ],
+        "title": "CallDecision"
       },
       "Cap": {
         "properties": {
@@ -7967,6 +8319,65 @@
           "only_watches"
         ],
         "title": "CompanyPolicy",
+        "description": "What a team is told about a rule of the company."
+      },
+      "CompanyToolRule": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "ask",
+              "refuse"
+            ],
+            "title": "Outcome"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tools"
+          },
+          "effects": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "write",
+                "destroy",
+                "unknown"
+              ]
+            },
+            "type": "array",
+            "title": "Effects"
+          },
+          "arguments": {
+            "items": {
+              "$ref": "#/components/schemas/ArgumentCondition"
+            },
+            "type": "array",
+            "title": "Arguments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "outcome",
+          "tools",
+          "effects",
+          "arguments"
+        ],
+        "title": "CompanyToolRule",
         "description": "What a team is told about a rule of the company."
       },
       "Condition": {
@@ -13180,6 +13591,219 @@
         ],
         "title": "ToolInServer"
       },
+      "ToolRule": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "ask",
+              "refuse"
+            ],
+            "title": "Outcome"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tools"
+          },
+          "effects": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "write",
+                "destroy",
+                "unknown"
+              ]
+            },
+            "type": "array",
+            "title": "Effects"
+          },
+          "arguments": {
+            "items": {
+              "$ref": "#/components/schemas/ArgumentCondition"
+            },
+            "type": "array",
+            "title": "Arguments"
+          },
+          "covers": {
+            "type": "string",
+            "enum": [
+              "own",
+              "all",
+              "chosen"
+            ],
+            "title": "Covers"
+          },
+          "chosen_teams": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Chosen Teams"
+          },
+          "only_for": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCondition"
+            },
+            "type": "array",
+            "title": "Only For"
+          },
+          "exceptions": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCondition"
+            },
+            "type": "array",
+            "title": "Exceptions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "outcome",
+          "tools",
+          "effects",
+          "arguments",
+          "covers",
+          "chosen_teams",
+          "only_for",
+          "exceptions"
+        ],
+        "title": "ToolRule"
+      },
+      "ToolRuleForm": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "covers": {
+            "type": "string",
+            "enum": [
+              "own",
+              "all",
+              "chosen"
+            ],
+            "title": "Covers",
+            "default": "own"
+          },
+          "chosen_teams": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Chosen Teams",
+            "default": []
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "ask",
+              "refuse"
+            ],
+            "title": "Outcome",
+            "default": "ask"
+          },
+          "tools": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/(\\*|[A-Za-z0-9_.-]{1,128})$"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Tools",
+            "default": []
+          },
+          "effects": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "write",
+                "destroy",
+                "unknown"
+              ]
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Effects",
+            "default": []
+          },
+          "arguments": {
+            "items": {
+              "$ref": "#/components/schemas/ArgumentCondition"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Arguments",
+            "default": []
+          },
+          "only_for": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCondition"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Only For",
+            "default": []
+          },
+          "exceptions": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCondition"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Exceptions",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ToolRuleForm"
+      },
+      "ToolRulesOfTeam": {
+        "properties": {
+          "own": {
+            "items": {
+              "$ref": "#/components/schemas/ToolRule"
+            },
+            "type": "array",
+            "title": "Own"
+          },
+          "companys": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyToolRule"
+            },
+            "type": "array",
+            "title": "Companys"
+          }
+        },
+        "type": "object",
+        "required": [
+          "own",
+          "companys"
+        ],
+        "title": "ToolRulesOfTeam"
+      },
       "ToolSecretsForm": {
         "properties": {
           "credential": {
@@ -14177,6 +14801,127 @@
           "tools"
         ],
         "title": "VirtualServerForm"
+      },
+      "WaitingCall": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "effect": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write",
+              "destroy",
+              "unknown"
+            ],
+            "title": "Effect"
+          },
+          "arguments": {
+            "type": "string",
+            "title": "Arguments"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "asked_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asked By"
+          },
+          "is_mine": {
+            "type": "boolean",
+            "title": "Is Mine"
+          },
+          "application": {
+            "type": "string",
+            "title": "Application"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "approved",
+              "refused",
+              "used"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tool",
+          "effect",
+          "arguments",
+          "why",
+          "asked_by",
+          "is_mine",
+          "application",
+          "request_id",
+          "status",
+          "created_at",
+          "ends_at",
+          "decided_by",
+          "decided_at",
+          "reason"
+        ],
+        "title": "WaitingCall",
+        "description": "A call that needed a person. \"used\": it was approved, and it has happened."
       },
       "WhereToSignIn": {
         "properties": {

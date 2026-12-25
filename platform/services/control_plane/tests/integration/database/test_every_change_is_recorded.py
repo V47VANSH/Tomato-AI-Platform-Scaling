@@ -7,6 +7,7 @@ from typing import Any
 from control_plane.api.person_access import list_addresses
 from fastapi import FastAPI
 
+from .calls import ask_gateway
 from .console import PLATFORM, ConsoleForTests, Person
 from .test_traces import add as add_traces
 from .test_traces import trace
@@ -267,6 +268,17 @@ def a_tool_server(story: Story, asha: Person, team: str) -> None:
     story.do(asha, f"DELETE {own}/{{id}}", None, "tool.server_removed", **ids)
 
 
+def approval_of_calls(story: Story, asha: Person, team: str) -> None:
+    wish: dict[str, Any] = {"name": "Refunds", "arguments": [{"name": "amount", "is": "over", "value": "500"}]}
+    new = {"team": team, "rule": story.do(asha, f"POST {TEAM}/tool-rules", wish, "tool.rule_created", team=team)["id"]}
+    story.do(asha, f"PUT {TEAM}/tool-rules/{{rule}}", wish | {"outcome": "refuse"}, "tool.rule_changed", **new)
+    story.do(asha, f"DELETE {TEAM}/tool-rules/{{rule}}", None, "tool.rule_removed", **new)
+    decide = f"PUT {TEAM}/tool-calls/{{call}}"
+    first, second = (ask_gateway(story.console, uuid.UUID(team), number=number)["id"] for number in range(2))
+    story.do(asha, decide, {"is_approved": True}, "tool.call_approved", team=team, call=first)
+    story.do(asha, decide, {"is_approved": False, "reason": "Too much"}, "tool.call_refused", team=team, call=second)
+
+
 def for_all_teams(story: Story, model: str) -> None:
     boss, maker = story.boss, story.maker
     role = {"name": f"Night {uuid.uuid4().hex[:8]}", "permissions": ["usage.read"]}
@@ -302,6 +314,7 @@ def test_every_change_leaves_its_line(console: ConsoleForTests, telemetry: Datab
     limits_and_routes(story, asha, team, model)
     who_may_use_it(story, asha, team, model)
     a_tool_server(story, asha, team)
+    approval_of_calls(story, asha, team)
     for_all_teams(story, model)
     a_false_alarm(story, asha, team, telemetry)
 
