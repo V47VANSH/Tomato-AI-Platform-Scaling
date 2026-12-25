@@ -7,10 +7,21 @@ import { expect, expectEverybodyCanUse, test } from "./test";
 import { makeKey, useThePretendProvider } from "./traffic";
 
 const conversation = (page: Page) => page.getByRole("log", { name: "Conversation" });
+const firstAnswer = (page: Page) => conversation(page).locator("p.whitespace-pre-wrap").nth(1); // the question is 0
 
 async function send(page: Page, text: string): Promise<void> {
   await page.getByLabel("Your message").fill(text);
   await page.getByLabel("Your message").press("Enter");
+}
+
+/** The gateways know a new team within two seconds. Until then they refuse its question, and a person asks again. */
+async function sendFirst(page: Page, text: string): Promise<void> {
+  const beginAgain = page.getByRole("button", { name: "Begin a new one" });
+  await expect(async () => {
+    if (await beginAgain.isVisible()) await beginAgain.click();
+    await send(page, text);
+    await expect(firstAnswer(page)).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
 }
 
 test("a question is answered, with its cost and a way to its trace", async ({ page, admin, enter }) => {
@@ -20,7 +31,7 @@ test("a question is answered, with its cost and a way to its trace", async ({ pa
   await page.getByRole("link", { name: "Try it: mock-b-ok" }).click();
   await expect(page.getByLabel("Route or model")).toHaveValue("mock-b-ok");
   await page.getByLabel("Instructions").fill("Be short.");
-  await send(page, "Where is my order?");
+  await sendFirst(page, "Where is my order?");
 
   await expect(conversation(page)).toContainText(/mock-b-ok of mock-b.*first word.*tokens read.*₹0\.00/);
   await send(page, "And now?");
@@ -35,11 +46,10 @@ test("an answer appears word by word, and Stop ends it, also at the provider", a
   useThePretendProvider(team);
   await enter(owner, `/teams/${team.id}/playground`);
   await page.getByLabel("Route or model").selectOption("mock-a-long"); // it talks for a minute, longer than a test may take
-  await send(page, "Tell me a story.");
-  const answer = conversation(page).locator("p.whitespace-pre-wrap").nth(1);
-  await expect(answer).toBeVisible();
-  const early = (await answer.innerText()).length;
-  await expect.poll(async () => (await answer.innerText()).length).toBeGreaterThan(early);
+  await sendFirst(page, "Tell me a story.");
+  const length = async () => (await firstAnswer(page).innerText()).length;
+  const early = await length();
+  await expect.poll(length).toBeGreaterThan(early);
   await page.getByRole("button", { name: "Stop" }).click();
   await expect(conversation(page)).toContainText("Stopped.");
   await conversation(page).getByRole("link", { name: "Open the request" }).click();
@@ -77,8 +87,7 @@ test("the code on the page runs as it stands", async ({ page, admin, enter }) =>
   const env = { ...process.env, TOMATO_API_KEY: await makeKey(owner, team) };
   await enter(owner, `/teams/${team.id}/playground`);
   await page.getByLabel("Temperature").fill("0.2");
-  await send(page, `It's late, "why"?`);
-  await expect(conversation(page).getByRole("link", { name: "Open the request" })).toBeVisible(); // now the key works too
+  await sendFirst(page, `It's late, "why"?`); // when the gateways know the team, they know its key as well
 
   const run = async (language: string, program: string, args: string[]) => {
     await page.getByRole("button", { name: language, exact: true }).click();
@@ -114,7 +123,7 @@ test("no other website and nobody without the right can ask", async ({ page, adm
   expect(await ask(ours)).toEqual([401, "Your session has ended. Please sign in again."]);
   await enter(owner, "/");
   expect(await ask({ Origin: "https://evil.example" })).toEqual([403, "Only the console itself can ask here."]);
-  expect((await ask(ours))[0]).toBe(200);
+  await expect.poll(async () => (await ask(ours))[0]).toBe(200); // as soon as the gateways know the team
   await enter(viewer, `/teams/${team.id}/playground`);
   await expect(page.getByRole("main")).toContainText("Make a personal key for development, and use the playground");
   expect((await ask(ours))[0]).toBe(403);
@@ -126,7 +135,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     useThePretendProvider(team);
     await page.emulateMedia({ colorScheme });
     await enter(owner, `/teams/${team.id}/playground`);
-    await send(page, "Where is my order?");
+    await sendFirst(page, "Where is my order?");
     await expect(conversation(page).getByRole("link", { name: "Open the request" })).toBeVisible();
     await expectEverybodyCanUse(page);
   });
