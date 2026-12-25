@@ -9,9 +9,10 @@ from typing import Protocol
 from uuid import UUID
 
 from control_plane.domain.change_requests import NewTools
+from control_plane.domain.openapi import read_service
 from control_plane.domain.problems import Conflict, Invalid, NeedsSecondPerson, NotFound
 from control_plane.domain.provider_accounts import DataLevel, name_in_company
-from control_plane.domain.tools import Look, Marks, NewServer, Tool, is_looser, sort_out
+from control_plane.domain.tools import FoundTool, Look, Marks, NewServer, ServerKind, Tool, is_looser, sort_out
 from control_plane.repositories import change_requests as requests
 from control_plane.repositories import teams
 from control_plane.repositories import tool_servers as rows
@@ -31,8 +32,13 @@ class ToolServers:
         self._outside = outside
         self._gateway = gateway
 
-    async def add(self, visit: Visit, name: str, description: str, wish: NewServer, secrets: Secrets) -> UUID:
-        """The next step is to look what it can do."""
+    async def add(
+        self, visit: Visit, name: str, description: str, wish: NewServer, secrets: Secrets, document: str | None
+    ) -> UUID:
+        """document: OpenAPI, for an ordinary web service. Without it, the next step is to look what it can do."""
+        service = read_service(document) if document else None
+        if service and not wish.url:
+            wish = wish.model_copy(update={"url": service.address})
         name = await choose_name(visit, name)
         wish = wish.model_copy(
             update={"url": await self._outside.check_address(wish.url), "header_names": sorted(secrets.headers or {})}
@@ -40,9 +46,14 @@ class ToolServers:
         keys = SealedKeys(
             self._outside.seal(secrets.credential, wish.url), self._outside.seal_headers(secrets.headers, wish.url)
         )
-        server_id = await rows.add(visit.connection, visit.team_id, visit.person.id, name, description, wish, keys)
+        kind: ServerKind = "openapi" if service else "remote"
+        server_id = await rows.add(
+            visit.connection, visit.team_id, visit.person.id, name, description, wish, keys, kind
+        )
         after = {"name": name, "description": description, **wish.model_dump(), **secrets.describe()}
         await visit.record("tool.server_added", "tool_servers", server_id, after=after)
+        if service:
+            await note_tools(visit, server_id, name, service.tools, service.left_out)
         return server_id
 
     async def change(self, visit: Visit, server_id: UUID, wish: NewServer, secrets: Secrets) -> None:
@@ -73,18 +84,14 @@ class ToolServers:
         """Ask the server for its tools. New ones are off, and changed ones have to be approved again."""
         server = await find_remote(visit, server_id)
         check_nobody_decides(server)
+        if server.kind == "openapi":
+            raise Conflict("It cannot tell us what it can do. Please give us its new OpenAPI document.")
         look = await self._gateway.look(server.url or "", await rows.read_keys(visit.connection, server_id))
         if look.problem:
             await rows.note_problem(visit.connection, server_id, look.problem)
             return rows.Found(new=[], changed=[], gone=[])
         tools, left_out = sort_out(look.tools)
-        problem = f"We cannot take these tools: {', '.join(left_out[:10])}." if left_out else ""
-        await rows.note_problem(visit.connection, server_id, problem)
-        found = await rows.save_tools(visit.connection, server_id, tools, visit.person.id)
-        if found.new or found.changed or found.gone:
-            after = {"name": server.name, **found.model_dump()}
-            await visit.record("tool.server_looked_at", "tool_servers", server_id, after=after)
-        return found
+        return await note_tools(visit, server_id, server.name, tools, left_out)
 
     async def _store(self, visit: Visit, server_id: UUID, secrets: Secrets, address: str) -> None:
         if secrets.credential is not None:
@@ -93,6 +100,30 @@ class ToolServers:
         if secrets.headers is not None:
             sealed = self._outside.seal_headers(secrets.headers, address)
             await rows.set_headers(visit.connection, server_id, sorted(secrets.headers), sealed)
+
+
+async def replace_document(visit: Visit, server_id: UUID, document: str) -> rows.Found:
+    """The same as looking again, for an ordinary web service."""
+    server = await find_remote(visit, server_id)
+    check_nobody_decides(server)
+    if server.kind != "openapi":
+        raise Conflict("This server tells us itself what it can do. Look again instead.")
+    service = read_service(document)
+    return await note_tools(visit, server_id, server.name, service.tools, service.left_out)
+
+
+async def note_tools(
+    visit: Visit, server_id: UUID, name: str, tools: list[FoundTool], left_out: list[str]
+) -> rows.Found:
+    """New ones are off, and changed ones have to be approved again."""
+    more = f" and {len(left_out) - 10} more" if len(left_out) > 10 else ""
+    problem = f"We cannot take these: {', '.join(left_out[:10])}{more}." if left_out else ""
+    await rows.note_problem(visit.connection, server_id, problem)
+    found = await rows.save_tools(visit.connection, server_id, tools, visit.person.id)
+    if found.new or found.changed or found.gone:
+        after = {"name": name, **found.model_dump()}
+        await visit.record("tool.server_looked_at", "tool_servers", server_id, after=after)
+    return found
 
 
 async def mark_tool(visit: Visit, server_id: UUID, tool_id: UUID, marks: Marks) -> None:
@@ -162,7 +193,7 @@ async def add_virtual(visit: Visit, name: str, description: str, tools: Mapping[
     name = await choose_name(visit, name)
     await check_choice(visit, tools)
     server_id = await rows.add(
-        visit.connection, visit.team_id, visit.person.id, name, description, None, SealedKeys(None, None)
+        visit.connection, visit.team_id, visit.person.id, name, description, None, SealedKeys(None, None), "virtual"
     )
     await rows.choose_tools(visit.connection, server_id, tools)
     after = {"name": name, "description": description, "tools": sorted(tools.values())}

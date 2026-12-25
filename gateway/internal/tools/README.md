@@ -12,6 +12,7 @@ caller  ->  who are you?  ->  which tools may you use?  ->  the steps of a call 
 | `server.go` | The addresses, and who may enter. **Start here** |
 | `door.go` | What one caller sees at one address, and what happens when they use a tool |
 | `outside.go` | Connects to a server, with the company's key |
+| `service.go` | The same for a tool that is an address of an ordinary web service ([decision](../../../docs/decisions/0054-web-services-as-tools-v1.md)) |
 | `look.go` | For the control plane: what can this server do? |
 
 | Address | Does |

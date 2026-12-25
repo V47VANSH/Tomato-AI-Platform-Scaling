@@ -7,7 +7,8 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from control_plane.domain.provider_accounts import DataLevel
 
-ServerKind = Literal["remote", "virtual"]  # "virtual": a team's own choice of tools from other servers
+# "remote" speaks MCP, "openapi" is an ordinary web service, and "virtual" is a team's own choice of tools from others.
+ServerKind = Literal["remote", "openapi", "virtual"]
 Effect = Literal["read", "write", "destroy", "unknown"]  # what a call does to the world, the mildest first
 EFFECTS: list[Effect] = ["read", "write", "destroy", "unknown"]
 
@@ -18,6 +19,14 @@ LONGEST_SCHEMA = 30_000  # letters, as JSON. All gateways keep it in memory
 ToolName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.-]{1,128}$")]
 
 
+class ServiceCall(BaseModel):
+    """How a tool of an ordinary web service is called."""
+
+    method: str
+    path: str  # with the names of values in it: "/orders/{order_id}"
+    query: list[str]  # the values that stand behind the "?"
+
+
 class FoundTool(BaseModel):
     """What a server says about one of its tools."""
 
@@ -25,6 +34,7 @@ class FoundTool(BaseModel):
     description: str
     input_schema: dict[str, Any]
     effect: Effect  # as it claims
+    call: ServiceCall | None = None  # None: its server speaks MCP
 
 
 class Look(BaseModel):
@@ -43,6 +53,7 @@ class Tool(BaseModel):
     says_effect: Effect
     effect: Effect
     needs_approval: bool  # a person looks at each call
+    call: ServiceCall | None
 
 
 class Marks(BaseModel):

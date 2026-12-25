@@ -23,7 +23,15 @@ type Tool struct {
 	Description   string         // what the model reads
 	InputSchema   jsontext.Value // JSON Schema of the arguments
 	Effect        ToolEffect
-	NeedsApproval bool // a person looks at each call
+	NeedsApproval bool         // a person looks at each call
+	Call          *ServiceCall // nil: its server speaks MCP and knows the tool by its name
+}
+
+// ServiceCall says how an ordinary web service is asked for a tool. It is also how that travels.
+type ServiceCall struct {
+	Method string   `json:"method"`
+	Path   string   `json:"path"`  // with the names of values in it: "/orders/{order_id}"
+	Query  []string `json:"query"` // the values that stand behind the "?"
 }
 
 // FullName is how people and traces write it: "github/list_issues".
@@ -126,7 +134,7 @@ func (work *preparation) addTools(document Document, credentials Credentials) {
 		for _, one := range description.Tools {
 			tool := &Tool{
 				ID: one.ID, Name: one.Name, Server: server, Description: one.Description, InputSchema: one.InputSchema,
-				Effect: ToolEffect(one.Effect), NeedsApproval: one.NeedsApproval,
+				Effect: ToolEffect(one.Effect), NeedsApproval: one.NeedsApproval, Call: one.Call,
 			}
 			tools[tool.ID] = tool
 			door.Tools = append(door.Tools, OfferedTool{Name: tool.Name, Tool: tool})
@@ -173,6 +181,7 @@ type ToolDocument struct {
 	Name          string         `json:"name"`
 	Description   string         `json:"description"`
 	InputSchema   jsontext.Value `json:"input_schema"`
+	Call          *ServiceCall   `json:"call"`
 	Effect        string         `json:"effect"`
 	NeedsApproval bool           `json:"needs_approval"`
 }

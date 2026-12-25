@@ -185,7 +185,8 @@ SELECT servers.id, servers.name, servers.description, servers.url, servers.crede
   jsonb_agg(
     jsonb_build_object(
       'id', tools.id, 'name', tools.name, 'description', coalesce(tools.own_description, tools.description),
-      'input_schema', tools.input_schema, 'effect', tools.effect, 'needs_approval', tools.needs_approval
+      'input_schema', tools.input_schema, 'call', tools.call, 'effect', tools.effect,
+      'needs_approval', tools.needs_approval
     ) ORDER BY tools.name
   ) AS tools
 FROM control.tool_servers AS servers

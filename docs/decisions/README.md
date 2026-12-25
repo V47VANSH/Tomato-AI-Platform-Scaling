@@ -80,5 +80,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0051](0051-checks-that-ask-somebody-v1.md) | A check can ask a moderation model or the company's own program | Accepted |
 | [0052](0052-limits-and-alerts-v1.md) | Limits for persons, applications, models and the company, and alerts before they are reached | Accepted |
 | [0053](0053-tool-servers-v1.md) | Tools have a gateway of their own, and each one is approved, switched on and given to somebody | Accepted |
+| [0054](0054-web-services-as-tools-v1.md) | An ordinary web service becomes tools, from its OpenAPI document | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

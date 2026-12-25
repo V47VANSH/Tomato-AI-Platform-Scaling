@@ -763,3 +763,6 @@ The pretend shop in `gateway/internal/mockprovider/tools.go` answers. Its custom
 | A shop that says no, one that is down, one that wants a key, an address that is no tool server | What the caller, the trace and the console say | `gateway/internal/tools/door_test.go`, browser: `tools` |
 | A tool that is new, changed, gone; a mark that is stricter or looser; somebody who approves their own | Whether it is still approved, and who may decide | `test_tool_servers.py` |
 | A team that adds a server, an approval by somebody else, a try, a program with a key, another team | The whole way through the console | browser: `tools` |
+| An OpenAPI document with a value in the path, one behind the "?", a body that contains itself, a picture; nine documents of no use, and a short one that stands for an endless one | The tools and the arguments that come out of it | `tests/unit/test_openapi.py` of the control plane |
+| Values with a space, "/", "..", a list; one that is missing; a service that says no or sends us elsewhere | The exact address that is asked, and what the model reads | `gateway/internal/tools/service_test.go` |
+| The same document again, and one with another path | Whether the tool is still approved | `test_tool_servers.py` |

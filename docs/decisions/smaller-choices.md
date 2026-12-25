@@ -521,3 +521,6 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | "x-mcp-header" is taken out of the arguments' schema | With it, a caller would send a value a second time, in a header, where no policy looks | `tools/look.go` |
 | At most 8 MB of answers for one call, and one minute | A server without an end would fill the memory of everybody | `tools/outside.go` |
 | "Try" calls the real tool, with a warning if it changes something | A pretended call would not show whether the key and the values are right | `tools/[server]/try-tool.tsx` |
+| PyYAML reads OpenAPI documents | Half of them are written in YAML, and Python has no reader for it. Its safe form makes only texts, numbers and lists | `domain/openapi.py` |
+| The list of known tool servers has only addresses that answered us | An address from a blog can be old or false, and people type their keys in there | `catalog/known_tool_servers.toml` |
+| The setup text never has a key in it, only the place where the program finds one | People paste such files into Git | `words/tool-setup.ts` |

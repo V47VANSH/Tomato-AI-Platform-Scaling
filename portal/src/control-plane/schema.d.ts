@@ -1725,6 +1725,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/tool-servers/{server_id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace Openapi Document
+         * @description For an ordinary web service, which cannot be asked for its tools.
+         */
+        put: operations["replace_openapi_document_api_teams__team_id__tool_servers__server_id__document_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/known-tool-servers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Known Tool Servers
+         * @description Well known ones, so that nobody has to look up an address.
+         */
+        get: operations["list_known_tool_servers_api_teams__team_id__known_tool_servers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/tool-servers/{server_id}/tools/{tool_id}": {
         parameters: {
             query?: never;
@@ -2692,6 +2732,24 @@ export interface components {
             /** Vendors */
             vendors: components["schemas"]["Vendor"][];
         };
+        /** KnownServer */
+        KnownServer: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** About */
+            about: string;
+            /** Url */
+            url: string;
+            /**
+             * Sign In
+             * @enum {string}
+             */
+            sign_in: "none" | "key" | "person";
+            /** Page */
+            page: string;
+        };
         /** Limit */
         Limit: {
             /** Limit Micro Inr */
@@ -3159,6 +3217,11 @@ export interface components {
              */
             data_level: "public" | "internal" | "confidential" | "restricted";
         };
+        /** NewDocument */
+        NewDocument: {
+            /** Document */
+            document: string;
+        };
         /**
          * NewEndpoint
          * @description A provider account, with those of its models that nobody has approved yet.
@@ -3386,7 +3449,10 @@ export interface components {
             headers?: {
                 [key: string]: string;
             } | null;
-            /** Url */
+            /**
+             * Url
+             * @default
+             */
             url: string;
             /**
              * Data Level
@@ -3401,6 +3467,8 @@ export interface components {
              * @default
              */
             description: string;
+            /** Document */
+            document?: string | null;
         };
         /**
          * NewTools
@@ -3978,6 +4046,18 @@ export interface components {
                 [key: string]: string;
             } | null;
         };
+        /**
+         * ServiceCall
+         * @description How a tool of an ordinary web service is called.
+         */
+        ServiceCall: {
+            /** Method */
+            method: string;
+            /** Path */
+            path: string;
+            /** Query */
+            query: string[];
+        };
         /** Switch */
         Switch: {
             /** Enabled */
@@ -4222,6 +4302,7 @@ export interface components {
             effect: "read" | "write" | "destroy" | "unknown";
             /** Needs Approval */
             needs_approval: boolean;
+            call: components["schemas"]["ServiceCall"] | null;
         };
         /** ToolInServer */
         ToolInServer: {
@@ -4240,6 +4321,7 @@ export interface components {
             input_schema: {
                 [key: string]: unknown;
             } | null;
+            call: components["schemas"]["ServiceCall"] | null;
             /** Says Effect */
             says_effect: ("read" | "write" | "destroy" | "unknown") | null;
             /** Effect */
@@ -4281,7 +4363,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "remote" | "virtual";
+            kind: "remote" | "openapi" | "virtual";
             /** Url */
             url: string | null;
             /**
@@ -4609,6 +4691,7 @@ export type KeyForm = components['schemas']['KeyForm'];
 export type KnownModel = components['schemas']['KnownModel'];
 export type KnownModels = components['schemas']['KnownModels'];
 export type KnownProviders = components['schemas']['KnownProviders'];
+export type KnownServer = components['schemas']['KnownServer'];
 export type Limit = components['schemas']['Limit'];
 export type LimitForm = components['schemas']['LimitForm'];
 export type Limits = components['schemas']['Limits'];
@@ -4627,6 +4710,7 @@ export type NewAccountForm = components['schemas']['NewAccountForm'];
 export type NewApplication = components['schemas']['NewApplication'];
 export type NewApplicationKey = components['schemas']['NewApplicationKey'];
 export type NewDataLevel = components['schemas']['NewDataLevel'];
+export type NewDocument = components['schemas']['NewDocument'];
 export type NewEndpoint = components['schemas']['NewEndpoint'];
 export type NewGrant = components['schemas']['NewGrant'];
 export type NewKey = components['schemas']['NewKey'];
@@ -4666,6 +4750,7 @@ export type Route = components['schemas']['Route'];
 export type RouteForm = components['schemas']['RouteForm'];
 export type Rules = components['schemas']['Rules'];
 export type SecretsForm = components['schemas']['SecretsForm'];
+export type ServiceCall = components['schemas']['ServiceCall'];
 export type Switch = components['schemas']['Switch'];
 export type Switches = components['schemas']['Switches'];
 export type Target = components['schemas']['Target'];
@@ -8497,6 +8582,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Found"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_openapi_document_api_teams__team_id__tool_servers__server_id__document_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                server_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDocument"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Found"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_known_tool_servers_api_teams__team_id__known_tool_servers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnownServer"][];
                 };
             };
             /** @description Validation Error */

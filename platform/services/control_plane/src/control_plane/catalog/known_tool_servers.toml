@@ -1,0 +1,194 @@
+# Servers with tools that many companies use, so that nobody has to look up an address. Every address was asked, and answered as a
+# server with tools (MCP). sign_in: "none", "key" for all together, or "person" for everybody with their own account.
+
+[[servers]]
+id = "aws-docs"
+name = "AWS documentation"
+about = "What the documents of Amazon Web Services say"
+url = "https://knowledge-mcp.global.api.aws"
+sign_in = "none"
+page = "https://awslabs.github.io/mcp/"
+
+[[servers]]
+id = "cloudflare-docs"
+name = "Cloudflare documentation"
+about = "What the documents of Cloudflare say"
+url = "https://docs.mcp.cloudflare.com/mcp"
+sign_in = "none"
+page = "https://developers.cloudflare.com/agents/model-context-protocol/"
+
+[[servers]]
+id = "context7"
+name = "Context7"
+about = "Documentation of programming libraries, for the version in use"
+url = "https://mcp.context7.com/mcp"
+sign_in = "none"
+page = "https://context7.com"
+
+[[servers]]
+id = "deepwiki"
+name = "DeepWiki"
+about = "Questions about public repositories on GitHub"
+url = "https://mcp.deepwiki.com/mcp"
+sign_in = "none"
+page = "https://docs.devin.ai/work-with-devin/deepwiki-mcp"
+
+[[servers]]
+id = "exa"
+name = "Exa"
+about = "Searches the web"
+url = "https://mcp.exa.ai/mcp"
+sign_in = "none"
+page = "https://docs.exa.ai/reference/exa-mcp"
+
+[[servers]]
+id = "hugging-face"
+name = "Hugging Face"
+about = "Finds models, data sets and papers"
+url = "https://huggingface.co/mcp"
+sign_in = "none"
+page = "https://huggingface.co/docs/hub/en/hf-mcp-server"
+
+[[servers]]
+id = "microsoft-learn"
+name = "Microsoft Learn"
+about = "What the documents of Microsoft say"
+url = "https://learn.microsoft.com/api/mcp"
+sign_in = "none"
+page = "https://learn.microsoft.com/en-us/training/support/mcp"
+
+[[servers]]
+id = "github"
+name = "GitHub"
+about = "Repositories, issues and pull requests. The key is a personal access token"
+url = "https://api.githubcopilot.com/mcp/"
+sign_in = "key"
+page = "https://github.com/github/github-mcp-server"
+
+[[servers]]
+id = "stripe"
+name = "Stripe"
+about = "Customers, payments and refunds. The key is a restricted key of Stripe"
+url = "https://mcp.stripe.com"
+sign_in = "key"
+page = "https://docs.stripe.com/mcp"
+
+[[servers]]
+id = "asana"
+name = "Asana"
+about = "Tasks and projects"
+url = "https://mcp.asana.com/v2/mcp"
+sign_in = "person"
+page = "https://developers.asana.com/docs/mcp-server"
+
+[[servers]]
+id = "atlassian"
+name = "Atlassian"
+about = "Jira and Confluence"
+url = "https://mcp.atlassian.com/v1/mcp"
+sign_in = "person"
+page = "https://www.atlassian.com/platform/remote-mcp-server"
+
+[[servers]]
+id = "figma"
+name = "Figma"
+about = "Designs, and the code for them"
+url = "https://mcp.figma.com/mcp"
+sign_in = "person"
+page = "https://help.figma.com/hc/en-us/articles/32132100833559"
+
+[[servers]]
+id = "gitlab"
+name = "GitLab"
+about = "Projects, issues and merge requests"
+url = "https://gitlab.com/api/v4/mcp"
+sign_in = "person"
+page = "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server/"
+
+[[servers]]
+id = "grafana"
+name = "Grafana Cloud"
+about = "Dashboards and alerts"
+url = "https://mcp.grafana.com/mcp"
+sign_in = "person"
+page = "https://grafana.com/docs/grafana-cloud/"
+
+[[servers]]
+id = "intercom"
+name = "Intercom"
+about = "Conversations with customers"
+url = "https://mcp.intercom.com/mcp"
+sign_in = "person"
+page = "https://developers.intercom.com/docs/guides/mcp"
+
+[[servers]]
+id = "linear"
+name = "Linear"
+about = "Issues, projects and comments"
+url = "https://mcp.linear.app/mcp"
+sign_in = "person"
+page = "https://linear.app/docs/mcp"
+
+[[servers]]
+id = "notion"
+name = "Notion"
+about = "Pages and databases"
+url = "https://mcp.notion.com/mcp"
+sign_in = "person"
+page = "https://developers.notion.com/docs/mcp"
+
+[[servers]]
+id = "pagerduty"
+name = "PagerDuty"
+about = "Incidents, and who is on duty"
+url = "https://mcp.pagerduty.com/mcp"
+sign_in = "person"
+page = "https://support.pagerduty.com/main/docs/pagerduty-mcp-server"
+
+[[servers]]
+id = "paypal"
+name = "PayPal"
+about = "Invoices, payments and disputes"
+url = "https://mcp.paypal.com/mcp"
+sign_in = "person"
+page = "https://developer.paypal.com/tools/mcp-server/"
+
+[[servers]]
+id = "razorpay"
+name = "Razorpay"
+about = "Payments, refunds and settlements"
+url = "https://mcp.razorpay.com/mcp"
+sign_in = "person"
+page = "https://razorpay.com/docs/mcp-server/"
+
+[[servers]]
+id = "sentry"
+name = "Sentry"
+about = "Errors of programs, and where they come from"
+url = "https://mcp.sentry.dev/mcp"
+sign_in = "person"
+page = "https://docs.sentry.io/product/sentry-mcp/"
+
+[[servers]]
+id = "slack"
+name = "Slack"
+about = "Messages and channels"
+url = "https://mcp.slack.com/mcp"
+sign_in = "person"
+page = "https://docs.slack.dev/ai/slack-mcp-server/"
+
+[[servers]]
+id = "supabase"
+name = "Supabase"
+about = "Projects and their databases"
+url = "https://mcp.supabase.com/mcp"
+sign_in = "person"
+page = "https://supabase.com/docs/guides/getting-started/mcp"
+
+[[servers]]
+id = "vercel"
+name = "Vercel"
+about = "Projects, deployments and their logs"
+url = "https://mcp.vercel.com"
+sign_in = "person"
+page = "https://vercel.com/docs/mcp/vercel-mcp"

@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import type { TeamPage } from "@/app/teams/[team]/layout";
-import { addServer, addVirtualServer } from "@/app/teams/[team]/tools/actions";
-import { ChoiceOfTools, DescriptionField, NameField, ServerFields } from "@/app/teams/[team]/tools/fields";
+import { addVirtualServer } from "@/app/teams/[team]/tools/actions";
+import { ChoiceOfTools, DescriptionField, NameField } from "@/app/teams/[team]/tools/fields";
 import { Badge } from "@/components/badge";
+import { ButtonLink } from "@/components/button";
 import { Card } from "@/components/card";
 import { FormDialog } from "@/components/dialog";
 import { NothingHere } from "@/components/nothing-here";
@@ -51,18 +52,9 @@ export default async function ToolsPage({ params }: TeamPage) {
                 <DescriptionField />
                 <ChoiceOfTools servers={servers} />
               </FormDialog>
-              <FormDialog
-                open="New tool server"
-                look="main"
-                title="New tool server"
-                about="We ask it for its tools. Then you choose which ones are on, and somebody of the Platform team approves them."
-                change={addServer.bind(null, id)}
-                submit="Add"
-              >
-                <NameField inFront={inFront} placeholder="order-system" />
-                <DescriptionField />
-                <ServerFields />
-              </FormDialog>
+              <ButtonLink href={`/teams/${id}/tools/new`} look="main">
+                New tool server
+              </ButtonLink>
             </>
           )
         }
@@ -70,7 +62,7 @@ export default async function ToolsPage({ params }: TeamPage) {
       <Card title={`Tool servers of ${team.name}`} isFlush>
         {ours.length === 0 ? (
           <NothingHere title="This team has no tool server of its own">
-            Add one that speaks MCP, the common language of tools for models.
+            Add one that speaks MCP, the common language of tools for models, or an ordinary web service.
           </NothingHere>
         ) : (
           <Servers label={`Tool servers of ${team.name}`} servers={ours} team={id} />
@@ -117,7 +109,11 @@ function Servers({ label, servers, team, hasOwners = false }: Parts) {
               >
                 {server.name}
               </Link>
-              {server.kind === "virtual" && <span className="text-muted block text-xs">virtual</span>}
+              {server.kind !== "remote" && (
+                <span className="text-muted block text-xs">
+                  {server.kind === "virtual" ? "virtual" : "web service"}
+                </span>
+              )}
             </Cell>
             {hasOwners && <Cell>{server.team}</Cell>}
             <Cell isWide>

@@ -4,13 +4,14 @@ import {
   changeVirtualServer,
   lookAgain,
   removeServer,
+  replaceDocument,
   replaceHeaders,
   replaceKey,
   setDataLevel,
   switchServer,
   takeBackApproval,
 } from "@/app/teams/[team]/tools/actions";
-import { ChoiceOfTools, DescriptionField, ServerFields } from "@/app/teams/[team]/tools/fields";
+import { ChoiceOfTools, DescriptionField, DocumentField, ServerFields } from "@/app/teams/[team]/tools/fields";
 import { DataLevelField, HeadersField, KeyField } from "@/app/teams/[team]/providers/fields";
 import { FormDialog } from "@/components/dialog";
 import { TextArea } from "@/components/field";
@@ -37,7 +38,7 @@ export function ServerActions({ server, choosable, may }: Parts) {
             change={changeVirtualServer.bind(null, path)}
             submit="Save"
           >
-            <DescriptionField server={server} />
+            <DescriptionField text={server.description} />
             <ChoiceOfTools servers={choosable} chosen={server} />
           </FormDialog>
         )
@@ -91,7 +92,18 @@ function RemoteServer({ server, may }: { server: ToolServer; may: May }) {
           <TextArea label="Why" name="note" rows={3} maxLength={1000} required />
         </FormDialog>
       )}
-      {may.prepare && (
+      {may.prepare && server.kind === "openapi" && (
+        <FormDialog
+          open="New document"
+          title={`A new document for ${server.name}`}
+          about="New tools are off at first. One that has changed waits for approval again."
+          change={replaceDocument.bind(null, path)}
+          submit="Read it"
+        >
+          <DocumentField />
+        </FormDialog>
+      )}
+      {may.prepare && server.kind === "remote" && (
         <FormDialog
           open="Look again"
           title={`Ask ${server.name} for its tools?`}

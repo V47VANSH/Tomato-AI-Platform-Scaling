@@ -1,7 +1,7 @@
 /** Tools that models can use, in words for people. */
 
 import type { Tone } from "@/components/badge";
-import type { ToolInServer, ToolServer } from "@/control-plane/schema";
+import type { ServiceCall, ToolInServer, ToolServer } from "@/control-plane/schema";
 
 export type Effect = NonNullable<ToolInServer["effect"]>;
 
@@ -32,6 +32,9 @@ export function stateOfTool(tool: ToolInServer): State {
 
 /** Whether somebody can use it at all, whoever it is. */
 export const works = (tool: ToolInServer) => stateOfTool(tool).word === "on";
+
+/** "GET /orders/{order_id}" */
+export const writeCall = ({ method, path }: ServiceCall) => `${method} ${path}`;
 
 /** What to type in, to try a tool: every argument that it wants, with an empty value of the right kind. */
 export function exampleOf(schema: ToolInServer["input_schema"]): string {

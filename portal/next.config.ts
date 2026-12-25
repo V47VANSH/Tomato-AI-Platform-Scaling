@@ -5,7 +5,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   // Next.js would otherwise write instructions for AI tools into this folder by itself.
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  // The description of a web service can have a million letters. The usual limit is 1 MB for a whole form.
+  experimental: { agentUpgrade: false, serverActions: { bodySizeLimit: "3mb" } },
 };
 
 export default config;

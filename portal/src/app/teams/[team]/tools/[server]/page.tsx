@@ -7,6 +7,7 @@ import { ToolsOfServer } from "@/app/teams/[team]/tools/[server]/tools-of-server
 import { Badge } from "@/components/badge";
 import { ButtonLink } from "@/components/button";
 import { Card } from "@/components/card";
+import { CodeCard } from "@/components/code-card";
 import { CopyButton } from "@/components/copy-button";
 import { Facts } from "@/components/facts";
 import { Notice } from "@/components/notice";
@@ -18,9 +19,12 @@ import type { ToolServer } from "@/control-plane/schema";
 import { settings } from "@/settings";
 import { DATA_LEVELS } from "@/words/providers";
 import { moment } from "@/words/times";
+import { writeSetup } from "@/words/tool-setup";
 import { stateOfServer, stateOfTool } from "@/words/tools";
 
 export const metadata: Metadata = { title: "Tool server" };
+
+const KINDS = { remote: "Tool server", openapi: "Web service with tools", virtual: "Virtual server" };
 
 type Address = { params: Promise<{ team: string; server: string }> };
 
@@ -53,8 +57,7 @@ export default async function ToolServerPage({ params }: Address) {
         title={server.name}
         about={
           <>
-            {server.kind === "virtual" ? "Virtual server" : "Tool server"} of the team {server.team}{" "}
-            <Badge tone={tone}>{word}</Badge>
+            {KINDS[server.kind]} of the team {server.team} <Badge tone={tone}>{word}</Badge>
           </>
         }
         actions={
@@ -69,6 +72,12 @@ export default async function ToolServerPage({ params }: Address) {
         <Facts facts={factsOf(server, address)} />
       </Card>
       <ToolsOfServer server={server} team={id} may={may} />
+      <CodeCard
+        title="Use it in a program"
+        about="With a key of this team that is made for tools, in TOMATO_API_KEY. Cursor reads the file .cursor/mcp.json, and VS Code .vscode/mcp.json."
+        choiceOf="Program"
+        versions={writeSetup(server.name, address)}
+      />
     </>
   );
 }
@@ -91,13 +100,16 @@ function factsOf(server: ToolServer, address: string): [string, React.ReactNode]
     ["Key", server.has_credential ? "kept encrypted" : "it needs none"],
     ["More headers", server.header_names.join(", ") || "none"],
     ["Prepared by", server.preparer ?? "somebody who left"],
-    ["Looked at", server.looked_at ? moment(server.looked_at) : "never"],
+    [
+      server.kind === "openapi" ? "Its document is from" : "Looked at",
+      server.looked_at ? moment(server.looked_at) : "never",
+    ],
   ];
 }
 
 /** What is missing before somebody can use it. */
 function NextStep({ server, team }: { server: ToolServer; team: string }) {
-  if (server.problem) return <Notice kind="bad">When we last asked it for its tools: {server.problem}</Notice>;
+  if (server.problem) return <Notice kind="warning">{server.problem}</Notice>;
   if (server.waiting_request) {
     return (
       <Notice>

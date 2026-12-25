@@ -11,7 +11,7 @@ import { count, rupees } from "@/words/numbers";
 import { DATA_LEVELS, FORMATS, MODEL_KINDS, writePrice } from "@/words/providers";
 import { wishOf } from "@/words/things";
 import { moment } from "@/words/times";
-import { EFFECTS } from "@/words/tools";
+import { EFFECTS, writeCall } from "@/words/tools";
 
 const TONES: Record<ChangeRequest["status"], Tone> = {
   waiting: "info",
@@ -189,6 +189,7 @@ function Tools({ wish }: { wish: NewTools }) {
           <Row key={tool.name}>
             <Cell>
               <code className="font-medium">{tool.name}</code>
+              {tool.call && <code className="text-muted block text-xs">{writeCall(tool.call)}</code>}
             </Cell>
             <Cell isWide>
               <span className="whitespace-pre-line">{tool.description}</span>

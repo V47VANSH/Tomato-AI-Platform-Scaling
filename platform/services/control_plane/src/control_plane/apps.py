@@ -43,6 +43,7 @@ from control_plane.database.connection import Database, is_database_ready
 from control_plane.domain.passes import PassKeys
 from control_plane.services.accounts import Accounts
 from control_plane.services.alerts import AlertChannels
+from control_plane.services.catalog import read_known_tool_servers
 from control_plane.services.eval_teams import EvalTeams
 from control_plane.services.gateway_settings import GatewaySettings
 from control_plane.services.login import Login
@@ -89,7 +90,7 @@ def create_public_app(console: Console) -> FastAPI:
         platform_teams.create_router(access),
         platform_shared.create_router(access),
         provider_accounts.create_router(rules, access, console.provider_accounts),
-        tool_servers.create_router(rules, access, console.tool_servers),
+        tool_servers.create_router(rules, access, console.tool_servers, read_known_tool_servers()),
     ):
         app.include_router(router)
     check_every_address_has_a_rule(app)

@@ -178,3 +178,29 @@ def test_a_virtual_server_has_only_tools_that_its_team_has(
     taken_back = f"/api/platform/teams/{team_a.id}/tool-servers/{server['id']}/approval"
     assert console.ask(approver, "DELETE", taken_back)[0] == 204
     assert names_of(find_for_gateways(console, virtual["name"])) == []
+
+
+def test_an_ordinary_web_service_from_its_document(
+    console: ConsoleForTests, admin: Person, approver: Person, team_a: Team
+) -> None:
+    def document(path: str) -> str:
+        paths = {path: {"get": {"operationId": "find_order"}}}
+        return json.dumps({"openapi": "3.1.0", "servers": [{"url": "https://models.example"}], "paths": paths})
+
+    form = {"name": f"web-{uuid.uuid4().hex[:8]}", "document": document("/orders")}
+    status, made = console.ask(admin, "POST", of(team_a), form)
+    assert status == 201, made
+    server = find(console, admin, team_a, made["id"])
+    assert (server["kind"], server["url"]) == ("openapi", "https://models.example")
+    mark(console, admin, team_a, server, 0)
+    assert console.ask(approver, "PUT", ask_for_it(console, admin, team_a, server), YES)[0] == 204
+    found = find_for_gateways(console, server["name"])
+    assert found is not None
+    assert found["tools"][0]["call"] == {"method": "GET", "path": "/orders", "query": []}
+
+    # The same name for another address: somebody has to look at it again.
+    where = f"{of(team_a)}/{server['id']}/document"
+    assert console.ask(admin, "PUT", where, {"document": document("/orders")})[1]["changed"] == []
+    assert find_for_gateways(console, server["name"]) is not None
+    assert console.ask(admin, "PUT", where, {"document": document("/users")})[1]["changed"] == ["find_order"]
+    assert find_for_gateways(console, server["name"]) is None

@@ -20,15 +20,18 @@ test("tools: added by a team, approved by somebody else, tried, and used by a pr
   const { team, owner } = await makeTeam(admin.api, "Orders");
   await enter(owner, `/teams/${team.id}/tools`);
   await expect(page.getByRole("main")).toContainText("This team has no tool server of its own");
-  await page.getByRole("button", { name: "New tool server" }).click();
-  await dialog(page).getByLabel("Name", { exact: true }).fill("shop");
-  await dialog(page).getByLabel("What it is for").fill("Orders of the shop");
-  await dialog(page).getByLabel("Address").fill(SHOP);
+  await page.getByRole("link", { name: "New tool server" }).click();
+  await expect(page.getByRole("link", { name: "GitHub" }).first()).toBeVisible(); // a known one
   await expectEverybodyCanUse(page);
-  await save(page, "Add");
+  await page.getByRole("link", { name: "Another server" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("shop");
+  await page.getByLabel("What it is for").fill("Orders of the shop");
+  await page.getByLabel("Address").fill(SHOP);
+  await expectEverybodyCanUse(page);
+  await page.getByRole("button", { name: "Add the server" }).click();
 
   // Without the key it says why. With it, every tool is there and off.
-  await expect(page.getByRole("main").getByRole("alert")).toContainText("It refuses our key");
+  await expect(page.getByRole("main").getByRole("note")).toContainText("It refuses our key");
   await page.getByRole("button", { name: "New key" }).click();
   await dialog(page).getByLabel("Key", { exact: true }).fill(KEY);
   await save(page);
@@ -108,8 +111,48 @@ test("a Viewer sees the tools and changes nothing", async ({ page, admin, enter 
   const viewer = await makePerson(admin.api, "Kabir");
   await join(owner, team, viewer, "Viewer");
   await enter(viewer, `/teams/${team.id}/tools`);
-  await expect(page.getByRole("button", { name: "New tool server" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "New tool server" })).toHaveCount(0);
   await page.getByRole("link", { name: server }).click();
   await expect(row(page, "find_order")).toBeVisible();
   await expect(page.getByRole("button", { name: /Change|Switch|Remove|Ask/ })).toHaveCount(0);
 });
+
+test("an ordinary web service becomes tools", async ({ page, admin, enter }) => {
+  const { team, owner } = await makeTeam(admin.api, "Orders");
+  await enter(owner, `/teams/${team.id}/tools/new?kind=web-service`);
+  await page.getByLabel("Name", { exact: true }).fill("search");
+  await page.getByLabel("Its OpenAPI document").fill("swagger: '2.0'");
+  await page.getByLabel("Address").fill("http://mock-provider:8900");
+  await page.getByRole("button", { name: "Add the server" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("no OpenAPI document of version 3");
+  await page.getByLabel("Its OpenAPI document").fill(RERANKER);
+  await page.getByRole("button", { name: "Add the server" }).click();
+  await expect(row(page, "sort_texts")).toContainText("POST /v1/rerank");
+  await expect(row(page, "get_health")).toContainText("reads");
+  await expectEverybodyCanUse(page);
+
+  await page.getByRole("button", { name: "Change: sort_texts" }).click();
+  await dialog(page).getByLabel("On", { exact: true }).check();
+  await save(page);
+  await page.getByRole("button", { name: "Ask for approval" }).click();
+  await dialog(page).getByLabel("Why").fill("To sort search results.");
+  await save(page, "Ask");
+  const name = await page.getByRole("heading", { level: 1 }).innerText();
+  await enter(admin, `/teams/${PLATFORM.id}/change-requests`);
+  await page.getByRole("button", { name: `Approve: The tool server ${name}` }).click();
+  await save(page, "Approve");
+  await expect(dialog(page)).toBeHidden();
+  const body = { model: "any", query: "rice", documents: ["a bus", "rice"] };
+  expect(await useTool(await makeKey(owner, team), name, "sort_texts", { body })).toContain("relevance_score");
+});
+
+const RERANKER = `
+openapi: 3.1.0
+paths:
+  /health: { get: { summary: Says that it is running } }
+  /v1/rerank:
+    post:
+      operationId: sort_texts
+      summary: Sorts texts by how well they answer a question
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+`;

@@ -1,13 +1,14 @@
 import { DataLevelField, HeadersField, KeyField } from "@/app/teams/[team]/providers/fields";
 import { CheckBox, Field, TextArea } from "@/components/field";
-import type { ToolServer } from "@/control-plane/schema";
+import type { KnownServer, ToolServer } from "@/control-plane/schema";
 import { works } from "@/words/tools";
 
-export function NameField({ inFront, placeholder }: { inFront: string; placeholder: string }) {
+export function NameField({ inFront, name, placeholder }: { inFront: string; name?: string; placeholder: string }) {
   return (
     <Field
       label="Name"
       name="name"
+      defaultValue={name}
       placeholder={placeholder}
       pattern="[a-z0-9]+(-[a-z0-9]+)*"
       title="Small letters, digits and single dashes, like order-system"
@@ -18,30 +19,52 @@ export function NameField({ inFront, placeholder }: { inFront: string; placehold
   );
 }
 
-export function DescriptionField({ server }: { server?: ToolServer }) {
+export function DescriptionField({ text }: { text?: string }) {
   return (
     <TextArea
       label="What it is for"
       name="description"
       rows={2}
       maxLength={1000}
-      defaultValue={server?.description}
+      defaultValue={text}
       hint="Models read it too."
     />
   );
 }
 
+export function DocumentField() {
+  return (
+    <TextArea
+      label="Its OpenAPI document"
+      name="document"
+      rows={10}
+      maxLength={1_000_000}
+      spellCheck={false}
+      className="font-mono text-xs"
+      placeholder="openapi: 3.1.0"
+      hint="Version 3, in JSON or YAML. Please copy the whole text in here."
+      required
+    />
+  );
+}
+
+type ServerParts = { server?: ToolServer; known?: KnownServer; isService?: boolean };
+
 /** Where a server is, how we prove who we are, and what may be sent there. */
-export function ServerFields({ server }: { server?: ToolServer }) {
+export function ServerFields({ server, known, isService = server?.kind === "openapi" }: ServerParts) {
   return (
     <>
       <Field
         label="Address"
         name="url"
-        defaultValue={server?.url ?? undefined}
-        placeholder="https://tools.example.com/mcp"
-        hint="Of a server that speaks MCP over HTTP. It has to be a public address."
-        required
+        defaultValue={server?.url ?? known?.url}
+        placeholder={isService ? "https://api.example.com/v1" : "https://tools.example.com/mcp"}
+        hint={
+          isService
+            ? "What is the same for all calls. Empty: what the document says."
+            : "Of a server that speaks MCP over HTTP. It has to be a public address."
+        }
+        required={!isService || !!server}
       />
       <KeyField
         hint={
@@ -61,7 +84,7 @@ export function ServerFields({ server }: { server?: ToolServer }) {
 /** The tools that this team has, to tick, and a name for each. */
 export function ChoiceOfTools({ servers, chosen }: { servers: ToolServer[]; chosen?: ToolServer }) {
   const all = servers
-    .filter((server) => server.kind === "remote" && server.enabled)
+    .filter((server) => server.kind !== "virtual" && server.enabled)
     .flatMap((server) => server.tools.filter((tool) => tool.has_team && works(tool)).map((tool) => ({ server, tool })));
   if (all.length === 0) return <p className="text-muted">Your team has no approved tool yet.</p>;
   const before = new Map(chosen?.tools.map((tool) => [tool.id, tool.name]));

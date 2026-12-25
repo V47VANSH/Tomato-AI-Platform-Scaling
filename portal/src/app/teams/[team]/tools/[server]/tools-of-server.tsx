@@ -9,7 +9,7 @@ import { CheckBox, Choice, TextArea } from "@/components/field";
 import { NothingHere } from "@/components/nothing-here";
 import { Cell, Row, Table } from "@/components/table";
 import type { ToolInServer, ToolServer } from "@/control-plane/schema";
-import { EFFECTS, exampleOf, stateOfTool, works } from "@/words/tools";
+import { EFFECTS, exampleOf, stateOfTool, works, writeCall } from "@/words/tools";
 
 type Parts = { server: ToolServer; team: string; may: May };
 
@@ -39,6 +39,7 @@ export function ToolsOfServer({ server, team, may }: Parts) {
               </Cell>
               <Cell isWide>
                 <span className="line-clamp-3 max-w-xl">{tool.own_description ?? tool.description}</span>
+                {tool.call && <code className="text-muted block text-xs">{writeCall(tool.call)}</code>}
               </Cell>
               <Cell>
                 <Effect tool={tool} />

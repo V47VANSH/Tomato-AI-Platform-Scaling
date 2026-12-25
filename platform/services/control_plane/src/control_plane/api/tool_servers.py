@@ -10,6 +10,8 @@ from control_plane.api.forms import Created, Slug
 from control_plane.api.person_access import PersonAccess
 from control_plane.api.provider_accounts import NewDataLevel, Note, SecretsForm, Switch, Text
 from control_plane.api.team_access import TeamRules
+from control_plane.domain.known_tool_servers import KnownServer
+from control_plane.domain.openapi import LONGEST_DOCUMENT
 from control_plane.domain.permissions import Permission
 from control_plane.domain.provider_accounts import DataLevel
 from control_plane.domain.tools import MOST_TOOLS, Marks, NewServer, ToolName
@@ -31,9 +33,18 @@ class ToolServerForm(SecretsForm):
         return NewServer(url=self.url, data_level=self.data_level, header_names=[])
 
 
+Document = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=LONGEST_DOCUMENT)]
+
+
 class NewToolServerForm(ToolServerForm):
     name: Slug  # for a team, its own name is put in front
+    url: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] = ""  # empty: what the document says
     description: Description = ""
+    document: Document | None = None  # OpenAPI, in JSON or YAML, for an ordinary web service
+
+
+class NewDocument(BaseModel):
+    document: Document
 
 
 class ChosenTool(BaseModel):
@@ -53,7 +64,7 @@ class NewVirtualServerForm(VirtualServerForm):
     name: Slug
 
 
-def create_router(rules: TeamRules, access: PersonAccess, service: ToolServers) -> APIRouter:
+def create_router(rules: TeamRules, access: PersonAccess, service: ToolServers, known: list[KnownServer]) -> APIRouter:
     router = APIRouter(prefix="/api", tags=["tool servers"])
     may_prepare = rules.may(Permission.TOOLS_PREPARE)
     may_manage = rules.may(Permission.TOOLS_MANAGE)
@@ -67,7 +78,9 @@ def create_router(rules: TeamRules, access: PersonAccess, service: ToolServers) 
     @router.post("/teams/{team_id}/tool-servers", status_code=201)
     async def add_tool_server(visit: Annotated[Visit, may_prepare], form: NewToolServerForm) -> Created:
         """Then look what it can do, choose tools, and ask for their approval."""
-        server_id = await service.add(visit, form.name, form.description, form.read(), form.read_secrets())
+        server_id = await service.add(
+            visit, form.name, form.description, form.read(), form.read_secrets(), form.document
+        )
         return Created(id=server_id)
 
     @router.put(one, status_code=204)
@@ -79,6 +92,18 @@ def create_router(rules: TeamRules, access: PersonAccess, service: ToolServers) 
     async def look_at_tool_server(visit: Annotated[Visit, may_prepare], server_id: UUID) -> Found:
         """Ask it for its tools. Whether that worked is in the server itself, in the field "problem"."""
         return await service.look(visit, server_id)
+
+    @router.put(f"{one}/document")
+    async def replace_openapi_document(
+        visit: Annotated[Visit, may_prepare], server_id: UUID, form: NewDocument
+    ) -> Found:
+        """For an ordinary web service, which cannot be asked for its tools."""
+        return await servers.replace_document(visit, server_id, form.document)
+
+    @router.get("/teams/{team_id}/known-tool-servers")
+    async def list_known_tool_servers(_: Annotated[Visit, rules.may_look]) -> list[KnownServer]:
+        """Well known ones, so that nobody has to look up an address."""
+        return known
 
     @router.put(f"{one}/tools/{{tool_id}}", status_code=204)
     async def mark_tool(visit: Annotated[Visit, may_prepare], server_id: UUID, tool_id: UUID, form: Marks) -> None:

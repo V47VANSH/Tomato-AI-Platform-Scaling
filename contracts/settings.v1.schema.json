@@ -131,13 +131,24 @@
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["id", "name", "description", "input_schema", "effect", "needs_approval"],
+              "required": ["id", "name", "description", "input_schema", "call", "effect", "needs_approval"],
               "additionalProperties": false,
               "properties": {
                 "id": { "$ref": "#/$defs/id" },
                 "name": { "$ref": "#/$defs/name", "description": "As the server calls it" },
                 "description": { "type": "string", "description": "What the model reads" },
                 "input_schema": { "type": "object", "description": "JSON Schema, as the server gave it" },
+                "call": {
+                  "type": ["object", "null"],
+                  "required": ["method", "path", "query"],
+                  "additionalProperties": false,
+                  "description": "How an ordinary web service is asked for it. Null: the server speaks MCP and knows the tool by its name",
+                  "properties": {
+                    "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
+                    "path": { "type": "string", "pattern": "^/", "description": "Follows the url. `{order_id}` in it is replaced by that value" },
+                    "query": { "type": "array", "items": { "type": "string" }, "description": "The values that stand behind the `?`. The value `body` is sent as JSON" }
+                  }
+                },
                 "effect": { "enum": ["read", "write", "destroy", "unknown"], "description": "What a call does, as somebody here has decided" },
                 "needs_approval": { "type": "boolean", "description": "A person looks at each call before it happens" }
               }

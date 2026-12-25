@@ -39,7 +39,7 @@ func (server *Server) useTool(ctx context.Context, visit visit, tool config.Offe
 	}
 	var original *mcp.CallToolResult
 	result, trace, problem := server.parts.Pipeline.UseTool(ctx, question, func(ctx context.Context) (pipeline.ToolResult, error) {
-		answer, err := server.outside.Call(ctx, tool.Tool, stdjson.RawMessage(question.Arguments))
+		answer, err := server.outside.Call(ctx, tool.Tool, question.Arguments)
 		if err != nil {
 			return pipeline.ToolResult{}, err
 		}

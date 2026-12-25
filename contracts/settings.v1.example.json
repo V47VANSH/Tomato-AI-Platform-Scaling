@@ -185,6 +185,7 @@
             "properties": { "order_id": { "type": "string" } },
             "required": ["order_id"]
           },
+          "call": null,
           "effect": "destroy",
           "needs_approval": true
         },
@@ -197,6 +198,7 @@
             "properties": { "order_id": { "type": "string" } },
             "required": ["order_id"]
           },
+          "call": { "method": "GET", "path": "/orders/{order_id}", "query": [] },
           "effect": "read",
           "needs_approval": false
         }

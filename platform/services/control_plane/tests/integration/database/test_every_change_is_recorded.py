@@ -247,6 +247,12 @@ def a_tool_server(story: Story, asha: Person, team: str) -> None:
     made = story.do(asha, f"POST {virtual}", {**named, **chosen}, "tool.server_added", team=team)["id"]
     story.do(asha, f"PUT {virtual}/{{id}}", chosen, "tool.server_changed", team=team, id=made)
 
+    document = '{"openapi": "3.1.0", "paths": {"/orders": {"get": {}}}}'
+    service = {**form, "name": f"o-{uuid.uuid4().hex[:8]}", "document": document}
+    web = story.do(asha, f"POST {own}", service, "tool.server_added", "tool.server_looked_at", team=team)["id"]
+    other = {"document": document.replace("get", "post")}
+    story.do(asha, f"PUT {own}/{{id}}/document", other, "tool.server_looked_at", team=team, id=web)
+
     there = "/api/platform/teams/{team}/tool-servers/{id}"
     story.do(story.approver, f"PUT {there}/data-level", {"data_level": "public"}, "tool.server_changed", **ids)
     story.do(story.approver, f"DELETE {there}/approval", None, "tool.approval_taken_back", **ids)

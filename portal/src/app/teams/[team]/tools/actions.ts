@@ -15,12 +15,13 @@ export async function addServer(team_id: string, _: Outcome, form: FormData): Pr
   const server = readServer(form);
   if (!server) return refused(WRONG_HEADERS, "headers");
   const api = await controlPlane();
-  const body = { ...server, name: text(form, "name"), description: text(form, "description") };
+  const document = text(form, "document") || null; // for a web service, whose tools we know from it
+  const body = { ...server, name: text(form, "name"), description: text(form, "description"), document };
   const params = { path: { team_id } };
   return makeAndOpen(api.POST("/api/teams/{team_id}/tool-servers", { params, body }), async ({ id }) => {
     // At once, so that somebody finds its tools there. If it does not answer, the page of the server says why.
     const path = { team_id, server_id: id };
-    await api.POST("/api/teams/{team_id}/tool-servers/{server_id}/look", { params: { path } });
+    if (!document) await api.POST("/api/teams/{team_id}/tool-servers/{server_id}/look", { params: { path } });
     return `/teams/${team_id}/tools/${id}`;
   });
 }
@@ -37,6 +38,12 @@ export async function lookAgain(path: Server): Promise<Outcome> {
   return change(
     (await controlPlane()).POST("/api/teams/{team_id}/tool-servers/{server_id}/look", { params: { path } }),
   );
+}
+
+export async function replaceDocument(path: Server, _: Outcome, form: FormData): Promise<Outcome> {
+  const address = "/api/teams/{team_id}/tool-servers/{server_id}/document";
+  const body = { document: text(form, "document") };
+  return change((await controlPlane()).PUT(address, { params: { path }, body }));
 }
 
 export async function replaceKey(path: Server, _: Outcome, form: FormData): Promise<Outcome> {

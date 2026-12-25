@@ -2,6 +2,8 @@ package tools
 
 import (
 	"context"
+	stdjson "encoding/json" // what the library of the protocol expects
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"io"
@@ -65,15 +67,18 @@ func (outside *Outside) ListTools(ctx context.Context, address string, secrets c
 }
 
 // Call uses one tool once. It never tries again: nobody knows whether a call that failed did something all the same.
-func (outside *Outside) Call(ctx context.Context, tool *config.Tool, arguments any) (*mcp.CallToolResult, error) {
+func (outside *Outside) Call(ctx context.Context, tool *config.Tool, arguments jsontext.Value) (*mcp.CallToolResult, error) {
 	ctx, cancel := context.WithTimeout(ctx, longestCall)
 	defer cancel()
+	if tool.Call != nil {
+		return outside.callService(ctx, tool, arguments)
+	}
 	session, carrier, err := outside.connect(ctx, tool.Server.Address, tool.Server.Secrets)
 	if err != nil {
 		return nil, err
 	}
 	defer session.Close()
-	result, err := session.CallTool(ctx, &mcp.CallToolParams{Name: tool.Name, Arguments: arguments})
+	result, err := session.CallTool(ctx, &mcp.CallToolParams{Name: tool.Name, Arguments: stdjson.RawMessage(arguments)})
 	if err != nil {
 		return nil, carrier.explain(err)
 	}
@@ -81,18 +86,23 @@ func (outside *Outside) Call(ctx context.Context, tool *config.Tool, arguments a
 }
 
 func (outside *Outside) connect(ctx context.Context, address string, secrets config.Secrets) (*mcp.ClientSession, *carrier, error) {
-	carrier := &carrier{next: outside.client.Transport, secrets: secrets}
-	carrier.room.Store(largestAnswer)
-	client := *outside.client
-	client.Transport = carrier
+	client, carrier := outside.clientFor(secrets)
 	// No capabilities: a server cannot ask our models something, or look into folders.
 	session, err := mcp.NewClient(ourselves, &mcp.ClientOptions{Capabilities: &mcp.ClientCapabilities{}}).Connect(ctx, &mcp.StreamableClientTransport{
-		Endpoint: address, HTTPClient: &client, DisableStandaloneSSE: true, MaxRetries: -1,
+		Endpoint: address, HTTPClient: client, DisableStandaloneSSE: true, MaxRetries: -1,
 	}, nil)
 	if err != nil {
 		return nil, nil, carrier.explain(fmt.Errorf("no connection to the tool server: %w", err))
 	}
 	return session, carrier, nil
+}
+
+func (outside *Outside) clientFor(secrets config.Secrets) (*http.Client, *carrier) {
+	carrier := &carrier{next: outside.client.Transport, secrets: secrets}
+	carrier.room.Store(largestAnswer)
+	client := *outside.client
+	client.Transport = carrier
+	return &client, carrier
 }
 
 // carrier adds the company's key to each request, and stops an answer without an end.

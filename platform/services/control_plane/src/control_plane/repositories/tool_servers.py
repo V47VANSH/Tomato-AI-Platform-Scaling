@@ -12,7 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from control_plane.domain.provider_accounts import DataLevel
-from control_plane.domain.tools import Effect, FoundTool, Marks, NewServer, ServerKind, Tool
+from control_plane.domain.tools import Effect, FoundTool, Marks, NewServer, ServerKind, ServiceCall, Tool
 from control_plane.repositories.access import Viewer
 
 
@@ -22,6 +22,7 @@ class ToolInServer(BaseModel):
     description: str  # in the words of the server. For a virtual one: what the model reads
     own_description: str | None  # ours, which the model reads instead
     input_schema: dict[str, Any] | None  # None: this team cannot see it
+    call: ServiceCall | None  # None: its server speaks MCP
     says_effect: Effect | None  # what the server claims
     effect: Effect | None
     needs_approval: bool
@@ -81,13 +82,14 @@ WITH known (id) AS MATERIALIZED (SELECT control.known_things(:team_id)),
 opened AS MATERIALIZED (SELECT thing_id FROM control.opened_things(:team_id)),
 mine AS MATERIALIZED (SELECT thing_id FROM control.usable_things(:team_id, :role_id, :person_id)),
 listed AS (
-  SELECT server_id, id, name, description, own_description, input_schema, says_effect, effect, needs_approval, enabled,
-    is_gone, is_approved, id IN (SELECT thing_id FROM opened) AS has_team, id IN (SELECT thing_id FROM mine) AS is_mine
+  SELECT server_id, id, name, description, own_description, input_schema, call, says_effect, effect, needs_approval,
+    enabled, is_gone, is_approved, id IN (SELECT thing_id FROM opened) AS has_team,
+    id IN (SELECT thing_id FROM mine) AS is_mine
   FROM control.tools
   WHERE :sees_all OR id IN (SELECT id FROM known)
   UNION ALL
   SELECT chosen.server_id, chosen.tool_id, chosen.name, coalesce(tools.own_description, tools.description, ''), NULL,
-    tools.input_schema, tools.says_effect, tools.effect, coalesce(tools.needs_approval, false),
+    tools.input_schema, tools.call, tools.says_effect, tools.effect, coalesce(tools.needs_approval, false),
     coalesce(tools.enabled, true), coalesce(tools.is_gone, false), coalesce(tools.is_approved, true),
     chosen.server_id IN (SELECT thing_id FROM opened)
       AND (servers.team_id <> :team_id OR chosen.tool_id IN (SELECT thing_id FROM opened)),
@@ -116,7 +118,7 @@ SORTED = "ORDER BY servers.team_id = :team_id DESC, team, servers.name"
 # The server of a single tool that others have given to this team is in the list too, with this one tool.
 IS_KNOWN = "servers.id IN (SELECT id FROM known) OR servers.id IN (SELECT server_id FROM listed)"
 LIST_OF_TEAM = f"{READ} WHERE {IS_KNOWN} {SORTED}"
-LIST_OF_ALL = f"{READ} WHERE servers.kind = 'remote' {SORTED}"
+LIST_OF_ALL = f"{READ} WHERE servers.kind <> 'virtual' {SORTED}"
 
 IS_NAME_TAKEN = "SELECT control.is_server_name_taken(:name)"
 
@@ -154,23 +156,25 @@ READ_KEYS = "SELECT control.read_server_keys(:server_id)"
 SAVE_TOOLS = """
 WITH found AS (
   SELECT * FROM jsonb_to_recordset(cast(:tools AS jsonb))
-    AS tool (name text, description text, input_schema jsonb, effect text)
+    AS tool (name text, description text, input_schema jsonb, effect text, call jsonb)
 ), old AS (
-  SELECT name, approved_by, (description, input_schema) AS definition, is_gone FROM control.tools
+  SELECT name, approved_by, (description, input_schema, call) AS definition, is_gone FROM control.tools
   WHERE server_id = :server_id
 ), saved AS (
   INSERT INTO control.tools AS tools (
-    server_id, name, description, input_schema, says_effect, effect, needs_approval, prepared_by
+    server_id, name, description, input_schema, call, says_effect, effect, needs_approval, prepared_by
   )
-  SELECT :server_id, name, description, input_schema, effect, effect, effect IN ('destroy', 'unknown'), :person_id
+  SELECT :server_id, name, description, input_schema, nullif(call, 'null'), effect, effect,
+    effect IN ('destroy', 'unknown'), :person_id
   FROM found
   ON CONFLICT (server_id, name) DO UPDATE SET
     description = excluded.description, input_schema = excluded.input_schema, says_effect = excluded.says_effect,
-    is_gone = false, approved_by = CASE
-      WHEN (tools.description, tools.input_schema) = (excluded.description, excluded.input_schema)
+    call = excluded.call, is_gone = false, approved_by = CASE
+      WHEN (tools.description, tools.input_schema, tools.call)
+        IS NOT DISTINCT FROM (excluded.description, excluded.input_schema, excluded.call)
       THEN tools.approved_by
     END
-  RETURNING name, (description, input_schema) AS definition
+  RETURNING name, (description, input_schema, call) AS definition
 ), gone AS (
   UPDATE control.tools SET is_gone = true
   WHERE server_id = :server_id AND NOT is_gone AND name NOT IN (SELECT name FROM found)
@@ -178,7 +182,9 @@ WITH found AS (
 )
 SELECT
   ARRAY(SELECT name FROM saved WHERE name NOT IN (SELECT name FROM old) ORDER BY 1) AS new,
-  ARRAY(SELECT name FROM saved JOIN old USING (name) WHERE saved.definition <> old.definition ORDER BY 1) AS changed,
+  ARRAY(
+    SELECT name FROM saved JOIN old USING (name) WHERE saved.definition IS DISTINCT FROM old.definition ORDER BY 1
+  ) AS changed,
   ARRAY(SELECT name FROM gone ORDER BY 1) AS gone
 """
 
@@ -195,7 +201,7 @@ WHERE id = :tool_id
 
 READ_WAITING_TOOLS = """
 SELECT id, name, coalesce(own_description, description) AS description, input_schema, says_effect, effect,
-  needs_approval
+  needs_approval, call
 FROM control.tools WHERE server_id = :server_id AND enabled AND NOT is_gone AND NOT is_approved ORDER BY name
 """
 PREPARED_BY = """
@@ -264,6 +270,7 @@ async def add(
     description: str,
     wish: NewServer | None,
     keys: SealedKeys,
+    kind: ServerKind,
 ) -> UUID:
     """wish: None for a virtual server."""
     values = {
@@ -271,7 +278,7 @@ async def add(
         "person_id": person_id,
         "name": name,
         "description": description,
-        "kind": "virtual" if wish is None else "remote",
+        "kind": kind,
         "url": None if wish is None else wish.url,
         "data_level": "restricted" if wish is None else wish.data_level,  # its tools have a level of their own
         "header_names": [] if wish is None else wish.header_names,

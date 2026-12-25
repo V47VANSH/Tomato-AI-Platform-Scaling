@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from control_plane.domain.catalog import Catalog, Model, Provider, Route, parse_catalog
 from control_plane.domain.known_providers import KnownProviders, parse_known_providers
+from control_plane.domain.known_tool_servers import KnownServer, parse_known_servers
 from control_plane.repositories import catalog as rows
 from control_plane.repositories.audit import Actor, record
 
@@ -27,6 +28,10 @@ def read_test_catalog(mock_provider_url: str) -> Catalog:
 def read_known_providers() -> KnownProviders:
     """What the console offers when somebody adds an account."""
     return parse_known_providers(read_file("known.toml"), read_real_catalog().usd_inr_rate)
+
+
+def read_known_tool_servers() -> list[KnownServer]:
+    return parse_known_servers(read_file("known_tool_servers.toml"))
 
 
 def read_file(name: str) -> str:
