@@ -22,6 +22,7 @@ func NewOpenAIFormat(account Account, client *http.Client, limits TimeLimits) *O
 // Stream is part of the interface Provider.
 func (provider *OpenAIFormat) Stream(ctx context.Context, request chat.Request) (Stream, error) {
 	request.Tomato = nil // our own extension is no business of a provider
+	request.Messages = addMissingNotes(provider.account.BaseURL, request.Messages)
 	request.Stream = true
 	request.StreamOptions = askForUsage(request.StreamOptions)
 	body, err := json.Marshal(request)

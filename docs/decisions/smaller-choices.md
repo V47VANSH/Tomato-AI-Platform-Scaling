@@ -17,6 +17,8 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | A finished stream is read a few bytes past `[DONE]` | Go keeps a connection only if it was read to its real end. 50 callers opened 158 connections in four rounds, now 50 | `internal/providers/stream.go` |
 | A tool call in the answer sets the reason for the end to `tool_calls` | Gemini says `stop`, and an agent would not run the tool | `internal/providers/differences.go` |
 | Thoughts are cut out of the text only with Google's own mark beside them | The word `<thought>` alone may be what a team asked for | `internal/providers/differences.go` |
+| A tool call of another model gets a fixed note for Gemini | Gemini refuses a conversation in which its own note is missing, and a route may change the model in the middle of a run. Google names this note for exactly that case | `internal/providers/google.go` |
+| The note is only added for Google's own address | Another provider could refuse a field that it does not know | `internal/providers/google.go` |
 | `Provider` has one method, `Stream` | A second one would be a second set of failures to handle | [0029](0029-whole-answers-from-streams-v1.md) |
 | 512 free connections to a provider, 256 before | As many as a gateway accepts. Under overload 2,509 and 2,217 answers a second against 1,320 | [measured](../../tests/load/runs/README.md) |
 

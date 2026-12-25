@@ -17,6 +17,7 @@ Each has habits that would break a caller's program. The [recorded answers](test
 | `task.go` | Embeddings, reranking and moderation: one question, one whole answer |
 | `web_service.go` | Web services that are no models: sends the call once ([decision](../../../docs/decisions/0049-web-services-v1.md)) |
 | `differences.go` | Repairs what providers do differently |
+| `google.go` | Gives Gemini the note that it wants in each tool call of another model |
 | `collect.go` | Puts the pieces together, for a caller who wants a whole answer |
 | `merge.go` | How `collect.go` joins fields that we do not know by name |
 | `refusal.go` | Reads an error, and decides whose fault it is |
