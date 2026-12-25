@@ -1,7 +1,7 @@
 # Every complete load run
 
 One folder for each run, named after the commit that was measured. `results.md` has the numbers. The other files are the samples: CPU and memory of every container, once a second.
-[What we learned from them](../README.md) uses the newest run.
+[What we learned from them](../README.md) uses the newest run of each test. All runs before the last one were made under Windows.
 
 | Run, oldest first | What was different | Worth knowing |
 |---|---|---|
@@ -10,7 +10,8 @@ One folder for each run, named after the commit that was measured. `results.md` 
 | [1f149c2](1f149c2/results.md) | Limits of 500, first two seconds not counted | **A bad run, kept on purpose.** The PC had little memory left, and the database tests came out half as fast. With 2,000 streams and no limits, the gateway took healthy models for broken ones and refused everybody |
 | [afe2724](afe2724/results.md) | 512 connections kept open instead of 256 | No refusals without limits, and the promised case for a whole minute |
 | [2029dc5](2029dc5/results.md) | First run with limits, guardrails, usage and traces, and with the tests of their tables. The PC had little memory, so each test got a fresh copy of the platform, one after the other | One gateway with 500 streams was far slower: [a queue for connections to Redis](#what-went-wrong-with-500-streams). While the first five tests ran, containers of another program on the PC crashed and restarted all the time, so their numbers are a little too bad |
-| [ec6d862](ec6d862/results.md) | 100 connections to Redis instead of 20. Only the tests with the gateway in them, because nothing else changed, and without `ten-minutes`, because the number of connections does not change what stays in memory | The newest for the gateway |
+| [ec6d862](ec6d862/results.md) | 100 connections to Redis instead of 20. Only the tests with the gateway in them, because nothing else changed, and without `ten-minutes`, because the number of connections does not change what stays in memory | Under Windows, the newest for the gateway |
+| [f37e1a3](f37e1a3/results.md) | First run on Ubuntu, and the first with the console. Only the tests of what had changed: the gateway, its settings, the traces, the console. In two parts, because the first began as a complete run and was stopped at `ten-minutes` | The same PC is much faster here near a limit, because Docker needs no virtual machine. So do not compare it with the runs above |
 
 The samples of the first three runs were not kept. Since then `run.py` keeps them by itself.
 

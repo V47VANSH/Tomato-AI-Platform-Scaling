@@ -27,9 +27,9 @@ phone numbers leak into logs. This platform puts one controlled door in front of
 
 | Streams at once | Delay we add, p95 | |
 |---|---|---|
-| **50, for a minute, through the proxy and two gateways** | **5.7 ms** | The goal is less than 50 ms |
-| 500, the same way | 45 ms | The gateways use less than half of their CPU |
-| 2,000, the same way | 226 ms | More than two gateways accept. Almost half are told at once to come back in a second, and no accepted answer broke |
+| **50, for a minute, through the proxy and two gateways** | **5.9 ms** | The goal is less than 50 ms |
+| 500, the same way | 7 ms | The gateways use a third of their CPU |
+| 2,000, the same way | 51 ms | More than two gateways accept. Almost half are told at once to come back in a second, and no accepted answer broke |
 
 Every request was checked against limits and budgets, searched for personal data and recorded. Everything above the fixed time of the mock provider counts as our delay. All ran on one PC, with every part limited to the cores planned for the launch. Method, limits and trade-offs: [load tests](tests/load/README.md).
 All numbers, with commit and machine: [results](tests/load/results.md).

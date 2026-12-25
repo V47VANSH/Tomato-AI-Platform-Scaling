@@ -17,7 +17,7 @@ python tests/results/record.py
 ```
 
 - Each file begins with the command, the commit and the computer. Below that is the complete output. Nothing is left out; only the folders of the computer are replaced by `<repository>` and `<home>`.
-- They are recorded again at the end of each stage. Between that, CI runs the same tests for every change, but deletes its logs after some months.
+- At the end of each stage, whatever it has touched is recorded again. The others keep their commit. CI runs all of these tests for every change, and the longest once a week, but deletes its logs after some months.
 - "Good" for the mutation tests means that every break was noticed or is listed in [`run.py`](../mutation/run.py), with the reason why nobody could notice it.
 - Each file holds the newest run, also when it failed. The summary then says so.
 - Load tests: [their runs](../load/runs/README.md), with every sample.
