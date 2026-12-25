@@ -5,6 +5,7 @@ Run:  python tests/mutation/run.py go         or only some folders: go chat prov
       python tests/mutation/run.py sql        needs Docker. Or only some files: sql 0007 snapshot
       python tests/mutation/run.py console    who gets into the console, and what is saved. Needs Docker as well
       python tests/mutation/run.py lua        the scripts that run inside Redis
+      python tests/mutation/run.py check      one second: does every mistake of our own lists still fit into the code?
 
 A break that no test notices "survives" and is listed. It ends with 1 if there is one that nothing here explains.
 Everything happens in a temporary copy, so your own files are never broken. Needs uv and Go, and nothing installed.
@@ -472,12 +473,34 @@ def test_lua(work: Path) -> list[str]:
     return survivors
 
 
+def check_lists(_: Path) -> list[str]:
+    """A list gets old when the code changes. Without this, only the next long run would say so, somewhere in it."""
+    lists = [
+        (FAULTS, f"platform/{CONTROL_PLANE}/database/migrations/versions"),
+        (console_faults.FAULTS, f"platform/{CONTROL_PLANE}"),
+        (lua_faults.FAULTS, "gateway/internal/limits"),
+    ]
+    lost = [
+        f"  {fault.name} ({fault.file})"
+        for faults, folder in lists
+        for fault in faults
+        if (REPOSITORY / folder / fault.file).read_text(encoding="utf-8").count(fault.right) != 1
+    ]
+    if lost:
+        raise SystemExit("\n".join(["the text that should be broken is no longer there, or there twice:", *lost]))
+    print(f"all {sum(len(faults) for faults, _ in lists)} planned mistakes fit into the code")
+    return []
+
+
 def run_go_tests(copy: Path) -> subprocess.CompletedProcess[str]:
     command = ["go", "test", "./internal/limits"]
     return subprocess.run(command, cwd=copy / "gateway", capture_output=True, text=True, encoding="utf-8")
 
 
-KINDS = {"go": test_go, "python": test_python, "sql": test_sql, "console": test_console, "lua": test_lua}
+KINDS = {
+    **{"go": test_go, "python": test_python, "sql": test_sql, "console": test_console, "lua": test_lua},
+    **{"check": check_lists},
+}
 
 
 def main() -> int:

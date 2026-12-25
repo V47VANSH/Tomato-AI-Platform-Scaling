@@ -369,6 +369,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Docker never looks for our own images on the internet (`pull_policy: never`) | They exist only where they were built. A new computer asked Docker Hub for `tomato/gateway` before building it, and whoever owns that name there could have sent it any program | `compose.yaml` |
 | Complete output of the test runs is kept in the repository | Anybody can check what a claim rests on, also after CI has deleted its logs | [results](../../tests/results/README.md) |
 | The pretend login service and a real Supabase project are asked the same eight questions, the real one only by hand | All other tests rest on the pretend one. A run on GitHub has no real project, and should not need one | `test_both_login_services.py` |
+| Our own lists of planned mistakes are checked at every push: does each still find its text in the code? | A changed line made four of them useless for days, and only the next long run would have said so | `tests/mutation/run.py check` |
 
 ## The console
 

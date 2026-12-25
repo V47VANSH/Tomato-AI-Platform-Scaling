@@ -22,6 +22,8 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Documents agree with each other
         run: python3 scripts/check_docs.py
+      - name: The planned mistakes of the mutation tests still fit into the code
+        run: python3 tests/mutation/run.py check
       - name: The API contract is valid
         run: uvx --from openapi-spec-validator==0.9.0 openapi-spec-validator contracts/gateway.openapi.yaml
       - name: The event and settings contracts are valid

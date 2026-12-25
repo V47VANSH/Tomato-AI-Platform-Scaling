@@ -73,8 +73,8 @@ FAULTS = [
     Fault(
         "a visitor from the platform brings the rights of the Platform team",
         DOOR,
-        "yield Visit(connection, person, Access(team_id, frozenset()), log=team_id)",
-        "yield Visit(connection, person, Access(team_id, platform.permissions), log=team_id)",
+        "only_looking = Access(team_id, frozenset())",
+        "only_looking = Access(team_id, platform.permissions)",
     ),
     Fault(
         "a team's request uses the database user that sees all teams",
@@ -161,8 +161,14 @@ FAULTS = [
     Fault(
         "whoever signs in becomes the first admin",
         ACCOUNTS,
-        "if found is None and who.email == self._first_admin_email and await",
-        "if found is None and await",
+        "if found is None and who.email == self._first_admin_email:",
+        "if found is None:",
+    ),
+    Fault(
+        "whatever the first admin's page asks while they get their account is refused",
+        ACCOUNTS,
+        "            if await rows.has_platform_admin(connection):\n                return\n",
+        '            if await rows.has_platform_admin(connection):\n                raise NoAccount("too late")\n',
     ),
     Fault(
         "a second first admin",
@@ -333,7 +339,7 @@ FAULTS = [
     Fault(
         "a person's own key has no small limit",
         KEY_FORMS,
-        "            rpm_limit=OWN_KEYS_PER_MINUTE,\n",
+        "            rpm_limit=PER_MINUTE_OF_A_PERSON,\n",
         "",
     ),
     # Budgets and guardrails

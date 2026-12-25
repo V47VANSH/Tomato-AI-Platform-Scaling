@@ -299,8 +299,8 @@ FAULTS = [
     ),
     Fault("the oldest price counts", SNAPSHOT, "prices.effective_from DESC", "prices.effective_from"),
     Fault("a switched-off model is sent", SNAPSHOT, "WHERE models.enabled AND", "WHERE"),
-    Fault("a model of a switched-off provider is sent", SNAPSHOT, "AND providers.enabled AND", "AND"),
-    Fault("a switched-off provider is sent", SNAPSHOT, "WHERE enabled AND", "WHERE"),
+    Fault("a model of a switched-off provider is sent", SNAPSHOT, "AND providers.enabled\n", "\n"),
+    Fault("a switched-off provider is sent", SNAPSHOT, "WHERE enabled\n", "\n"),
     Fault("the order of a route is lost", SNAPSHOT, "ORDER BY targets.position", "ORDER BY targets.position DESC"),
     # The test hook, which works without a login
     Fault("the limit counts every address", HOOK, "source_ip <<= network(:network) AND created_at", "created_at"),

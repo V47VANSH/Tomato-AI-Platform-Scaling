@@ -8,6 +8,7 @@ python tests/mutation/run.py python
 python tests/mutation/run.py sql          # or only the mistakes in some files: sql 0007 snapshot
 python tests/mutation/run.py console      # who gets into the console, and what is saved
 python tests/mutation/run.py lua
+python tests/mutation/run.py check        # one second: does every mistake of our own lists still fit into the code?
 ```
 
 Everything happens in a temporary copy. On a PC with 16 GB, Go takes 18 minutes, Python 4, SQL 13 and Lua 3. SQL and the console need Docker.
