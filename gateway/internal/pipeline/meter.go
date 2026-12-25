@@ -24,6 +24,9 @@ func (meter *meter) watch(chunk *chat.Chunk) {
 	for _, choice := range chunk.Choices {
 		if choice.Index == 0 { // a trace shows the first one, if the caller asked for several
 			meter.said.add(choice.Delta)
+			if choice.FinishReason != nil {
+				meter.said.finish = *choice.FinishReason
+			}
 		}
 		if choice.Delta.Content != nil {
 			meter.answerBytes += len(*choice.Delta.Content)

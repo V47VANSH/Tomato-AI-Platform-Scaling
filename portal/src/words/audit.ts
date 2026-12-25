@@ -80,6 +80,8 @@ const ACTIONS: Record<string, string> = {
   "provider.credential_replaced": "key of a provider account replaced",
   "provider.prepared": "provider account prepared",
   "route.default_chosen": "default route chosen",
+  "team.cache_changed": "cache of answers changed",
+  "team.cache_emptied": "cache of answers emptied",
   "team.audit_log_downloaded": "audit log downloaded",
   "team.text_days_changed": "days that texts are kept changed",
   "team.requests_downloaded": "list of requests downloaded",
@@ -119,7 +121,13 @@ export function subjectOf({ person, before, after, entity_id }: Entry): string |
 }
 
 // A team cannot see who is in the Platform team. But nobody else can do these to it.
-const BY_THE_TEAM = ["team.audit_log_downloaded", "team.requests_downloaded", "team.text_days_changed"];
+const BY_THE_TEAM = [
+  "team.audit_log_downloaded",
+  "team.cache_changed",
+  "team.cache_emptied",
+  "team.requests_downloaded",
+  "team.text_days_changed",
+];
 const BY_THE_PLATFORM_TEAM = ["budget.cap_set", "member.admin_assigned", "request.approved", "request.refused"];
 
 /** Who did it, also if it was no person or somebody whose name this team cannot see. */

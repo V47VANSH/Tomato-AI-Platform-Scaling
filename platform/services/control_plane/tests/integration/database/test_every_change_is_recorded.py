@@ -116,6 +116,9 @@ def keys(story: Story, asha: Person, team: str) -> None:
     of_chat = f"PUT {TEAM}/kept/applications/{{application}}"
     story.do(asha, of_chat, texts, "application.texts_changed", team=team, application=chat)
     story.do(asha, f"PUT {TEAM}/kept", {"text_days": 3}, "team.text_days_changed", team=team)
+    careful = {"enabled": True, "similarity_threshold": 0.95, "ttl_seconds": 600}
+    story.do(asha, f"PUT {TEAM}/cache", careful, "team.cache_changed", team=team)
+    story.do(asha, f"DELETE {TEAM}/cache/entries", None, "team.cache_emptied", team=team)
     file = {"settings": {"text_days": 4, "applications": [{"name": "support-chat", **texts, "description": "Chats"}]}}
     story.do(asha, f"POST {TEAM}/settings-file/check", file, team=team)
     changes = ("application.changed", "team.text_days_changed")

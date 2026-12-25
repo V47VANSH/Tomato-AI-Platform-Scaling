@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"tomato-ai-platform/gateway/internal/cache"
 	"tomato-ai-platform/gateway/internal/chat"
 	"tomato-ai-platform/gateway/internal/providers"
 	"tomato-ai-platform/gateway/internal/routing"
@@ -138,6 +139,9 @@ func (work *preparation) addTeams(teams []TeamDocument) {
 			Budgets: work.readBudgets(team), PersonalData: mode, BlockedTopics: team.BlockedTopics, RepairsSchema: team.SchemaRepair,
 			KeepsTexts: team.KeepsTexts,
 		}
+		if team.Cache != nil {
+			work.teams[team.ID].Cache = &cache.Policy{Similarity: team.Cache.Similarity, Lasts: time.Duration(team.Cache.Seconds) * time.Second}
+		}
 	}
 }
 
@@ -162,6 +166,7 @@ func (work *preparation) addRoutes(routes []RouteDocument) {
 		route := &Route{
 			ID: document.ID, Name: document.Name, StrategyName: document.Strategy, Strategy: strategy, Targets: work.readTargets(document),
 			KeepsModelFor: time.Duration(document.KeepsModelSeconds) * time.Second, SlowAfter: milliseconds(document.SlowAfterMs),
+			IsPersonal: document.IsPersonal == nil || *document.IsPersonal,
 		}
 		work.routes[document.ID] = route
 

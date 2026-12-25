@@ -79,8 +79,8 @@ def test_the_gateways_hear_what_is_kept(
         with database.transaction("control_snapshot") as reader:
             teams = reader.execute(TEAMS.encode()).fetchall()
             keys = reader.execute(KEYS.encode()).fetchall()
-        # The last field of a team, and the last but two of a key.
-        of_team = next(one[-1] for one in teams if one[0] == team_a.id)
+        # The last field but one of a team, and the last but two of a key.
+        of_team = next(one[-2] for one in teams if one[0] == team_a.id)
         return of_team, next(one[-3] for one in keys if one[0] == team_a.key)
 
     assert console.ask(admin, "PUT", f"/api/teams/{team_a.id}/default-route", {"route_id": str(team_a.route)})[0] == 204

@@ -35,6 +35,7 @@ type bill struct {
 	situation config.Situation             // for the limits that also ask which model it is
 	parts     map[string]*limits.Admission // what these limits said, by model. nil: none counts for that model
 	refusal   *limits.Refusal              // of the last model that has nothing left. nil: there was none
+	isFree    bool                         // the answer was in our cache. It costs nothing, and is a request all the same
 }
 
 // openBill asks whether the request fits into all limits, and reserves what it will probably cost with this model.
@@ -145,6 +146,9 @@ func (bill *bill) settle(ctx context.Context) {
 		usage, isEstimated := bill.total()
 		used, payer = bill.question.amountOf(model, usage), model.Name
 		entry.Usage = bill.record(model, usage, isEstimated)
+	}
+	if bill.isFree {
+		used.Requests = 1
 	}
 	bill.book.Add(entry)
 

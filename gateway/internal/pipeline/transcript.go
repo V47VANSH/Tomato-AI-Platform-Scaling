@@ -64,9 +64,10 @@ func describeQuestion(request chat.Request) jsontext.Value {
 
 // said collects the beginning of an answer while it goes by.
 type said struct {
-	text  strings.Builder
-	calls strings.Builder // get_order {"id": 5}
-	isCut bool
+	text   strings.Builder
+	calls  strings.Builder // get_order {"id": 5}
+	isCut  bool
+	finish string // why it ended. Empty: the provider has not said
 }
 
 func (said *said) add(delta chat.Delta) {

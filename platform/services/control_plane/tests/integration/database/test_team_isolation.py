@@ -25,6 +25,7 @@ TEAM_TABLES = {
     "route_targets": "team_id",
     "budgets": "team_id",
     "guardrail_policies": "team_id",
+    "cache_policies": "team_id",
     "guardrail_groups": "team_id",
     "policies": "team_id",
     "tool_servers": "team_id",
@@ -301,12 +302,15 @@ def test_no_service_can_get_round_the_rules(database: Database) -> None:
 
 def test_functions_are_not_open_to_everyone(database: Database) -> None:
     with database.connect("postgres") as administrator:
-        rows = administrator.execute(
-            """SELECT oid::regprocedure::text FROM pg_proc
-               WHERE pronamespace::regnamespace::text IN ('control', 'audit', 'billing')
-                 AND has_function_privilege('gateway', oid, 'EXECUTE')"""
-        ).fetchall()
-    assert rows == []
+        functions = """
+            SELECT oid::regprocedure::text FROM pg_proc
+            WHERE pronamespace::regnamespace::text IN ('control', 'audit', 'billing', 'cache')
+              AND has_function_privilege(%s, oid, 'EXECUTE') ORDER BY 1
+        """
+        of_everyone = administrator.execute(functions, ["public"]).fetchall()
+        of_gateway = administrator.execute(functions, ["gateway"]).fetchall()
+    assert of_everyone == []
+    assert of_gateway == [("cache.forget_old(integer)",), ("control.current_team()",)]
 
 
 @pytest.mark.parametrize("service", ["gateway", "ingester", "eval_runner", "agent_runtime"])

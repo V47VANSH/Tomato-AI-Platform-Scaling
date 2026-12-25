@@ -79,6 +79,7 @@ FROM control.teams
 JOIN control.routes ON routes.id = default_route_id
 JOIN control.budgets ON budgets.team_id = teams.id
 JOIN control.guardrail_policies AS policies ON policies.team_id = teams.id
+JOIN control.cache_policies AS cache ON cache.team_id = teams.id AND cache.enabled -- the hook has no field for it
 JOIN control.api_keys AS keys ON keys.team_id = teams.id
 JOIN control.roles ON roles.id = keys.role_id
 """

@@ -1,4 +1,4 @@
-"""The one address of the embedder. Only our own services reach it, so it asks nobody who they are."""
+"""The two addresses of the embedder. Only our own services reach it, so it asks nobody who they are."""
 
 import asyncio
 from typing import Annotated, Protocol
@@ -16,6 +16,10 @@ class Embedder(Protocol):
     def embed(self, text: str, kind: Kind) -> list[float]: ...
 
 
+class Comparer(Protocol):
+    def compare(self, first: str, second: str) -> float: ...
+
+
 class Question(BaseModel):
     kind: Kind
     texts: Annotated[list[Text], Field(min_length=1, max_length=64)]
@@ -26,7 +30,16 @@ class Answer(BaseModel):
     vectors: list[list[float]]  # in the order of the texts
 
 
-def create_embedder(model: Embedder, at_once: int) -> FastAPI:
+class Comparison(BaseModel):
+    question: Text
+    others: Annotated[list[Text], Field(min_length=1, max_length=5)]
+
+
+class Judgement(BaseModel):
+    same: list[float]  # for each of the others, from 0 to 1: how sure we are that it asks the same
+
+
+def create_embedder(model: Embedder, judge: Comparer, at_once: int) -> FastAPI:
     app = create_app("Tomato embedder")
     add_metrics_page(app)
     places = asyncio.Semaphore(at_once)
@@ -40,5 +53,13 @@ def create_embedder(model: Embedder, at_once: int) -> FastAPI:
     async def embed_all(question: Question) -> Answer:
         vectors = [await embed(text, question.kind) for text in question.texts]
         return Answer(model=NAME, vectors=vectors)
+
+    @app.post("/compare")
+    async def compare(comparison: Comparison) -> Judgement:
+        same = []
+        for other in comparison.others:
+            async with places:
+                same.append(await asyncio.to_thread(judge.compare, comparison.question, other))
+        return Judgement(same=same)
 
     return app

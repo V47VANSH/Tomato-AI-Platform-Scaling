@@ -3,8 +3,8 @@
 Takes a request through its steps. This is where all other parts meet.
 
 ```
-inspect  ->  choose the models  ->  policies  ->  reserve the money  ->  ask the models  ->  check and restore  ->  the answer leaves  ->  settle
-topic,       routing                question      limits, journal        see below            schema, repair,                               limits, journal
+inspect  ->  choose the models  ->  policies  ->  reserve the money  ->  look into the cache  ->  ask the models  ->  check and restore  ->  the answer leaves  ->  settle
+topic,       routing                question      limits, journal        cache                  see below            schema, repair,                               limits, journal
 personal data                                                                                 policies, personal data
 
 ask the models:  for each, in order:  may it be asked?  ->  ask it  ->  learn from the result
@@ -26,6 +26,7 @@ ask the models:  for each, in order:  may it be asked?  ->  ask it  ->  learn fr
 | `tool.go` | The same for a call of a tool ([decision](../../../docs/decisions/0053-tool-servers-v1.md)) |
 | `approvals.go` | A call of a tool that needs a person ([decision](../../../docs/decisions/0056-approval-of-calls-v1.md)) |
 | `levels.go` | What a sensitive tool said only goes to models that may read it ([decision](../../../docs/decisions/0058-the-level-stays-with-the-conversation-v1.md)) |
+| `cached.go` | Looks into the [cache](../cache/README.md) before a model is asked, and says which answers may be kept ([decision](../../../docs/decisions/0064-a-judge-for-the-cache-v1.md)) |
 | `estimate.go` | How long question and answer will probably be |
 | `permit.go` | May this model be asked now? Tells the breaker how it ended |
 | `broken_models.go` | Tells the other gateways about a broken model, and listens to them |

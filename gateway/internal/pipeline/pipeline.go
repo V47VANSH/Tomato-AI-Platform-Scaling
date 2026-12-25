@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"tomato-ai-platform/gateway/internal/auth"
+	"tomato-ai-platform/gateway/internal/cache"
 	"tomato-ai-platform/gateway/internal/chat"
 	"tomato-ai-platform/gateway/internal/config"
 	"tomato-ai-platform/gateway/internal/guardrails"
@@ -36,6 +37,7 @@ type Pipeline struct {
 	conversations Conversations // nil: each request is on its own
 	approvals     Approvals
 	levels        Levels // nil: nothing is remembered about results of tools
+	cache         Cache  // nil: there is none
 }
 
 // Parts are what a pipeline needs from outside.
@@ -46,6 +48,7 @@ type Parts struct {
 	Conversations  Conversations // may be nil
 	Approvals      Approvals     // nil: a call that needs a person is refused
 	Levels         Levels        // may be nil
+	Cache          Cache         // may be nil
 }
 
 // New returns a pipeline that has learned nothing yet.
@@ -60,6 +63,7 @@ func New(parts Parts) *Pipeline {
 		conversations: parts.Conversations,
 		approvals:     parts.Approvals,
 		levels:        parts.Levels,
+		cache:         parts.Cache,
 	}
 }
 
@@ -82,6 +86,8 @@ type Question struct {
 	// FailingProvider is the one that the chaos header wants to fail. Usually empty.
 	FailingProvider string
 
+	SkipsCache bool // the caller wants an answer of a model, and not one that is kept
+
 	isCheck bool // a policy asks, and not the caller
 }
 
@@ -96,8 +102,10 @@ type Answer struct {
 
 	// Fallbacks is how many models were passed over before this one, because they failed or were resting.
 	Fallbacks int
-	Attempts  []Attempt
+	Attempts  []Attempt // none if the answer came from the cache
 	Findings  Findings
+
+	CacheResult cache.Result // empty: the cache was not asked
 
 	PerMinute  *int // what the key may send in a minute. nil: no limit
 	PlacesLeft *int // of these. nil: not known
@@ -105,6 +113,7 @@ type Answer struct {
 	bill     *bill                 // nil until the request is admitted
 	choice   choice                // that answered
 	remember func(context.Context) // which model answered this conversation
+	keep     func()                // the answer, for others
 	guard    *guard                // nil until the models are chosen
 	story    story                 // for the trace
 }
@@ -134,6 +143,7 @@ func (pipeline *Pipeline) Ask(ctx context.Context, question Question) (Answer, *
 	var answer Answer
 	problem := pipeline.answer(ctx, question, &answer)
 	if problem != nil {
+		answer.keep = nil
 		answer.Finish(ctx) // what was used until here is paid for
 		answer.Stream, answer.Whole = nil, nil
 	}
@@ -147,6 +157,9 @@ func (answer Answer) Finish(ctx context.Context) {
 	}
 	if answer.remember != nil {
 		answer.remember(ctx)
+	}
+	if answer.keep != nil {
+		answer.keep()
 	}
 }
 
@@ -188,9 +201,21 @@ func (pipeline *Pipeline) answer(ctx context.Context, question Question, answer 
 	if problem := pipeline.checkQuestionOutside(ctx, question, answer.guard); problem != nil {
 		return problem
 	}
+	if pipeline.findCached(ctx, question, request, choices, answer) {
+		whole, problem := answer.guard.guardAnswer(*answer.Whole, answer.Model.Name) // a policy can be newer than the answer
+		if problem != nil {
+			return problem
+		}
+		answer.Whole = &whole
+		if wantsStream {
+			answer.Stream, answer.Whole = replay(whole), nil
+		}
+		return nil
+	}
 	if problem := pipeline.askModels(ctx, question, choices, answer); problem != nil {
 		return problem
 	}
+	answer.keep = func() { pipeline.keepForOthers(answer) }
 	if answer.Stream != nil {
 		guarded := answer.guard.guardStream(answer.story.stream, answer.Model.Name)
 		answer.Stream = guardrails.RestoreStream(guarded, request.hidden)

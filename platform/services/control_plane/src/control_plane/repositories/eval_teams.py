@@ -30,6 +30,9 @@ ADD_GUARDRAILS = """
 INSERT INTO control.guardrail_policies (team_id, blocked_topics) VALUES (:team_id, cast(:topics AS jsonb))
 """
 
+# Nobody can switch it on for these teams later, because the hook has no such field.
+SWITCH_CACHE_ON = "INSERT INTO control.cache_policies (team_id, enabled) VALUES (:team_id, true)"
+
 # A few at a time, so that no caller waits long for tidying up. SKIP LOCKED leaves a team that somebody is changing.
 DISABLE_OLD_TEAMS = """
 UPDATE control.teams SET status = 'disabled'
@@ -53,6 +56,7 @@ async def add_policies(connection: AsyncConnection, team_id: UUID, budget_inr: D
     limit = int(budget_inr * 1_000_000)  # in micro-rupees. What is left of one is dropped
     await connection.execute(text(ADD_BUDGET), {"team_id": team_id, "limit": limit})
     await connection.execute(text(ADD_GUARDRAILS), {"team_id": team_id, "topics": to_json(topics).decode()})
+    await connection.execute(text(SWITCH_CACHE_ON), {"team_id": team_id})
 
 
 async def disable_old_teams(connection: AsyncConnection, days: int) -> list[UUID]:

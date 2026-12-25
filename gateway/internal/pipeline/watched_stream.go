@@ -11,11 +11,12 @@ import (
 // watchedStream passes a stream on, counts what goes by, and gives the permit back when it ends, however it ends. A
 // provider that breaks off in the middle has failed, although it began well.
 type watchedStream struct {
-	stream   providers.Stream
-	permit   *permit
-	meter    *meter
-	name     string // of the model, as callers know it
-	hasEnded bool
+	stream     providers.Stream
+	permit     *permit
+	meter      *meter
+	name       string // of the model, as callers know it
+	hasEnded   bool
+	wasStopped bool // by us, in the middle
 
 	// For the trace.
 	begun   time.Time
@@ -47,6 +48,7 @@ func (watched *watchedStream) Close() {
 
 // stop ends an answer that we do not want to hear to its end. The provider has done nothing wrong.
 func (watched *watchedStream) stop() {
+	watched.wasStopped = true
 	watched.stream.Close()
 	watched.end(nil)
 }

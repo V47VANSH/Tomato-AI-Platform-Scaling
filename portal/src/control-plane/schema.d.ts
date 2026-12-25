@@ -1545,6 +1545,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/cache": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show Cache */
+        get: operations["show_cache_api_teams__team_id__cache_get"];
+        /** Change Cache */
+        put: operations["change_cache_api_teams__team_id__cache_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/cache/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Empty Cache */
+        delete: operations["empty_cache_api_teams__team_id__cache_entries_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/teams": {
         parameters: {
             query?: never;
@@ -3553,6 +3588,59 @@ export interface components {
             spent_micro_inr: number;
             /** Spent Tokens */
             spent_tokens: number;
+        };
+        /** Cache */
+        Cache: {
+            policy: components["schemas"]["CachePolicy"];
+            /** Text Days */
+            text_days: number;
+            /** Entries */
+            entries: number;
+            last_days: components["schemas"]["CacheResults"];
+        };
+        /** CacheForm */
+        CacheForm: {
+            /** Enabled */
+            enabled: boolean;
+            /** Similarity Threshold */
+            similarity_threshold: number;
+            /** Ttl Seconds */
+            ttl_seconds: number;
+        };
+        /**
+         * CachePolicy
+         * @description As it is for a team that has never changed anything.
+         */
+        CachePolicy: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Similarity Threshold
+             * @default 0.9
+             */
+            similarity_threshold: number;
+            /**
+             * Ttl Seconds
+             * @default 3600
+             */
+            ttl_seconds: number;
+        };
+        /**
+         * CacheResults
+         * @description Of the requests of some time.
+         */
+        CacheResults: {
+            /** Same Words */
+            same_words: number;
+            /** Other Words */
+            other_words: number;
+            /** Misses */
+            misses: number;
+            /** Not Asked */
+            not_asked: number;
         };
         /** CallDecision */
         CallDecision: {
@@ -6006,6 +6094,8 @@ export interface components {
             keeps_model_s: number;
             /** Slow After Ms */
             slow_after_ms: number;
+            /** Is Personal */
+            is_personal: boolean;
             /** Targets */
             targets: components["schemas"]["Target"][];
         };
@@ -6030,6 +6120,11 @@ export interface components {
              * @default 0
              */
             slow_after_ms: number;
+            /**
+             * Is Personal
+             * @default false
+             */
+            is_personal: boolean;
         };
         /** RouteItem */
         RouteItem: {
@@ -6050,6 +6145,11 @@ export interface components {
              * @default 0
              */
             slow_after_ms: number;
+            /**
+             * Is Personal
+             * @default false
+             */
+            is_personal: boolean;
             /** Targets */
             targets: components["schemas"]["TargetItem"][];
         };
@@ -7259,6 +7359,10 @@ export type Asked = components['schemas']['Asked'];
 export type Attempt = components['schemas']['Attempt'];
 export type BiggerCap = components['schemas']['BiggerCap'];
 export type BudgetInUse = components['schemas']['BudgetInUse'];
+export type Cache = components['schemas']['Cache'];
+export type CacheForm = components['schemas']['CacheForm'];
+export type CachePolicy = components['schemas']['CachePolicy'];
+export type CacheResults = components['schemas']['CacheResults'];
 export type CallDecision = components['schemas']['CallDecision'];
 export type Cap = components['schemas']['Cap'];
 export type CapWish = components['schemas']['CapWish'];
@@ -10792,6 +10896,99 @@ export interface operations {
                 "application/json": components["schemas"]["TextsForm"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_cache_api_teams__team_id__cache_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cache"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_cache_api_teams__team_id__cache_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CacheForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    empty_cache_api_teams__team_id__cache_entries_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

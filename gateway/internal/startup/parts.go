@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 
+	"tomato-ai-platform/gateway/internal/cache"
 	"tomato-ai-platform/gateway/internal/config"
 	"tomato-ai-platform/gateway/internal/journal"
 	"tomato-ai-platform/gateway/internal/limits"
@@ -84,12 +85,34 @@ func connectParts(ctx context.Context, settings Settings, getenv func(string) st
 	go keeper.Keep(untilStopped)
 	go book.HandOver(ctx, journal.NewLedgerClient(settings.Ingester, settings.JournalToken))
 
+	answers, err := connectCache(ctx, settings, found)
+	if err != nil {
+		return found, err
+	}
 	found.requests = pipeline.New(pipeline.Parts{
 		PlacesPerModel: settings.RequestsPerModel, Limiter: keeper, Book: book, Conversations: redis,
-		Approvals: approvals{ControlPlane: found.controlPlane, Box: box}, Levels: redis,
+		Approvals: approvals{ControlPlane: found.controlPlane, Box: box}, Levels: redis, Cache: answers,
 	})
 	connectOthers(ctx, settings, box, redis, found.store, found.requests)
 	return found, nil
+}
+
+// connectCache returns nil if there is none. A database that is down is no error: until it is back, every question is new.
+func connectCache(ctx context.Context, settings Settings, found *parts) (pipeline.Cache, error) {
+	if settings.CacheDatabase == "" {
+		return nil, nil
+	}
+	// Not with ctx: answers that finish after its end are kept too.
+	database, err := cache.ConnectDatabase(context.WithoutCancel(ctx), settings.CacheDatabase)
+	if err != nil {
+		return nil, fmt.Errorf("GATEWAY_CACHE_DATABASE_URL: %w", err)
+	}
+	found.closeLater(database.Close)
+	connections := http.DefaultTransport.(*http.Transport).Clone()
+	connections.MaxIdleConnsPerHost = 50 // the usual number is 2, and then nearly every question would open a new one
+	answers := cache.Open(database, &cache.Embedder{Address: settings.Embedder, Client: &http.Client{Transport: connections}})
+	found.closeLater(answers.Close)
+	return answers, nil
 }
 
 // approvals asks the control plane, and has our key for the fingerprints.

@@ -322,6 +322,19 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | "Used now" shows the amount that is used up first | A limit can have three amounts, and only the nearest one will stop somebody | `words/limits.ts` |
 | The bar turns yellow at 75%, where the first alert comes | Two different borders would only confuse | `components/meter.tsx` |
 
+## The cache
+
+| Choice | Why | Where |
+|---|---|---|
+| A field of a request that we do not know means: not from the cache | It could change the answer, and nobody would notice | `cache/question.go` |
+| Texts with more than 60 words or with a line break must be the very same | The judge has learned from single sentences | `cache/cache.go` |
+| Only answers that end by themselves, with at most 16 KB, are kept | Half an answer would be given to everybody | `pipeline/cached.go` |
+| Only answers of a model that would be asked now | A team may have lost the right to a model, or sends more sensitive data today | `pipeline/cached.go` |
+| The budget is checked before the cache | "Used up" should mean the same for everybody, and not depend on what somebody asked before | `pipeline/pipeline.go` |
+| A route whose settings do not say whether it is personal counts as personal | An older control plane does not send it, and the careful answer costs only a request | `config/prepare.go` |
+| The gateways have their own user in the database, which can only use the answers | It is the only thing that they read there | `sql_0034/2_row_rules.sql` |
+| The cache can only be switched for a whole team | Whether answers are personal is a matter of the route, and there it can be said | `api/cache.py` |
+
 ## The bill of a request
 
 | Choice | Why | Where |

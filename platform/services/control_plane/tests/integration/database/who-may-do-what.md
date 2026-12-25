@@ -68,6 +68,7 @@ request of somebody else, or give a right that they do not have. Other tests che
 | GET | `/api/teams/{team_id}/requests/{request_id}` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/requests/{request_id}/opinions` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/opinions` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/cache` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/kept` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/settings-file` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/requests/{request_id}/text` | | x | x | x | | | | |
@@ -97,6 +98,8 @@ request of somebody else, or give a right that they do not have. Other tests che
 | POST | `/api/teams/{team_id}/own-keys` | | x | x | x | | | | |
 | DELETE | `/api/teams/{team_id}/own-keys/{key_id}` | x | x | x | x | | | | |
 | POST | `/api/teams/{team_id}/passes` | | x | x | x | | | | |
+| PUT | `/api/teams/{team_id}/cache` | | | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/cache/entries` | | | x | x | | | | |
 | PUT | `/api/teams/{team_id}/budgets/{period}` | | | x | x | | | | |
 | DELETE | `/api/teams/{team_id}/budgets/{period}` | | | x | x | | | | |
 | POST | `/api/teams/{team_id}/limits` | | | x | x | | | | |

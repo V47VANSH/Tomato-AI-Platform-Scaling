@@ -62,6 +62,7 @@ function readRoute(form: FormData): RouteForm | string {
     strategy: text(form, "strategy") as RouteForm["strategy"],
     keeps_model_s: minutes * 60,
     slow_after_ms,
+    is_personal: form.has("is_personal"),
     targets,
   };
 }

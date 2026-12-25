@@ -59,7 +59,8 @@ export async function ask(
   }).toPass({ timeout: 10_000 });
   const text = await answer!.text();
   const { status, headers: given } = answer!;
-  return { status, text, id: given.get("x-request-id")!, servedBy: given.get("x-tomato-model") };
+  const [id, servedBy, cache] = ["x-request-id", "x-tomato-model", "x-tomato-cache"].map((name) => given.get(name));
+  return { status, text, id: id!, servedBy, cache };
 }
 
 /** A new account is known to the gateways within a second. */

@@ -6,7 +6,7 @@ import { useId, useRef, useState } from "react";
 import { RuleFields } from "@/app/teams/[team]/routes/rule-fields";
 import { STRATEGIES, type Strategy } from "@/app/teams/[team]/routes/strategies";
 import { Button } from "@/components/button";
-import { Choice, Field } from "@/components/field";
+import { CheckBox, Choice, Field } from "@/components/field";
 import type { Model, Route } from "@/control-plane/schema";
 import { MODEL_KINDS } from "@/words/providers";
 import { NO_RULES, type RuleTexts, writeRules } from "@/words/route-rules";
@@ -136,6 +136,12 @@ export function TargetFields({ models, route }: { models: Model[]; route?: Route
           hint="Time to the first word in its latest answers. After five minutes it gets a new chance."
         />
       </div>
+      <CheckBox
+        label="Answers are personal"
+        name="is_personal"
+        defaultChecked={route?.is_personal ?? false}
+        hint="They depend on who asks. Then no answer is kept in the cache for the next one."
+      />
     </>
   );
 }

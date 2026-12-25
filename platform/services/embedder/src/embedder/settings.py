@@ -15,8 +15,9 @@ class Settings(BaseSettings):
     port: int = 8300
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
-    # The files of the model. The Dockerfile puts them there.
+    # The files of the two models. The Dockerfile puts them there.
     model_folder: Path = Path("/model")
+    judge_folder: Path = Path("/judge")
 
     # Processor cores for one text. More than two make a short question hardly faster.
     threads: int = 2

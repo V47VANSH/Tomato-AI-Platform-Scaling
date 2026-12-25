@@ -32,6 +32,7 @@ Module layout and interfaces: [architecture](../docs/architecture-v4.md#gateway-
 | [internal/auth](internal/auth/README.md) | Who is calling, and whether they may |
 | [internal/overload](internal/overload/README.md) | Says no at once when there is too much work |
 | [internal/guardrails](internal/guardrails/README.md) | Personal data, blocked topics, and answers that must follow a JSON schema |
+| [internal/cache](internal/cache/README.md) | Answers that are kept for the next one who asks the same |
 | [internal/limits](internal/limits/README.md) | Requests per minute and budgets, counted in Redis by all gateways together |
 | [internal/journal](internal/journal/README.md) | A copy of all usage on our own disk, in case Redis loses it |
 | [internal/records](internal/records/README.md) | The shape of what a request leaves behind, for the gateway and the ingester |

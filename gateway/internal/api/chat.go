@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"tomato-ai-platform/gateway/internal/auth"
+	"tomato-ai-platform/gateway/internal/cache"
 	"tomato-ai-platform/gateway/internal/chat"
 	"tomato-ai-platform/gateway/internal/config"
 	"tomato-ai-platform/gateway/internal/pipeline"
@@ -20,6 +21,7 @@ const (
 	longestSession = 128
 
 	dataLevelHeader = "X-Tomato-Data-Level" // how sensitive the request is, if the caller knows
+	cacheHeader     = "X-Tomato-Cache"      // the caller can say "bypass", and we say what came of it
 
 	// comeBackSoon is for a gateway that is full. A place becomes free within moments.
 	comeBackSoon = time.Second
@@ -160,6 +162,7 @@ func readQuestion(exchange *exchange, caller auth.Caller, read readBodyAs) (pipe
 	return pipeline.Question{
 		ID: exchange.id, Caller: caller, Request: request, ArrivedAt: exchange.arrivedAt,
 		Session: about.Session, Labels: about.Labels, DataLevel: about.DataLevel, FailingProvider: failingProvider,
+		SkipsCache: header.Get(cacheHeader) == "bypass",
 	}, nil
 }
 
@@ -210,13 +213,25 @@ func (exchange *exchange) describeAnswer(answer pipeline.Answer) {
 	header.Set("X-Tomato-Provider", answer.Model.Facts.Provider)
 	header.Set("X-Tomato-Model", answer.Model.Name)
 	header.Set("X-Tomato-Fallback-Count", strconv.Itoa(answer.Fallbacks))
-	header.Set("X-Tomato-Cache", "bypass") // there is no cache yet
+	header.Set(cacheHeader, nameForCaller(answer.CacheResult))
 
 	// A standard header, which browsers show in their developer tools. The first number is the delay that we add.
 	providers := answer.WaitedForProviders()
 	exchange.firstWord = time.Since(exchange.arrivedAt)
 	exchange.ours = exchange.firstWord - providers
 	header.Set("Server-Timing", fmt.Sprintf("gateway;dur=%.1f, provider;dur=%.1f", milliseconds(exchange.ours), milliseconds(providers)))
+}
+
+// nameForCaller: they need not know how we have recognised a question.
+func nameForCaller(result cache.Result) string {
+	switch result {
+	case cache.SameWords, cache.OtherWords:
+		return "hit"
+	case cache.Missed:
+		return "miss"
+	default:
+		return "bypass"
+	}
 }
 
 // describeLimit tells a caller how many more requests they may send in this minute.

@@ -122,6 +122,8 @@ def describe_whole(route: NewRoute | Route, targets: list[dict[str, object]]) ->
         described["keeps_model_s"] = route.keeps_model_s
     if route.slow_after_ms:
         described["slow_after_ms"] = route.slow_after_ms
+    if route.is_personal:
+        described["is_personal"] = True
     return described
 
 

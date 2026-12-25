@@ -32,6 +32,11 @@ type Settings struct {
 
 	AgentRuntime string // searches in documents. Only the gateway for tools asks it
 
+	// CacheDatabase has the answers that are kept for others, and Embedder our small models that compare questions. Without the
+	// first one there is no cache.
+	CacheDatabase string
+	Embedder      string
+
 	Ingester     string // compares our journal with the ledger
 	JournalToken string // proves to it that we are a gateway
 
@@ -61,6 +66,7 @@ const (
 	defaultTraceRedis       = "redis://127.0.0.1:6380/1"
 	defaultTracesWaiting    = 5000 // at most 35 KB each, so 170 MB
 	defaultStateFolder      = ".state"
+	defaultEmbedder         = "http://127.0.0.1:8300"
 	defaultIngester         = "http://127.0.0.1:8091"
 	defaultRequests         = 500
 	defaultRequestsPerTeam  = 300
@@ -90,6 +96,9 @@ func ReadSettings(getenv func(name string) string) (Settings, error) {
 		EncryptionKeys:    read.required("TOMATO_ENCRYPTION_KEY"),
 		AllowsPrivateURLs: read.switchedOn("TOMATO_ALLOW_PRIVATE_URLS"),
 
+		CacheDatabase: read.text("GATEWAY_CACHE_DATABASE_URL", ""),
+		Embedder:      read.text("GATEWAY_EMBEDDER", defaultEmbedder),
+
 		Ingester:     read.text("GATEWAY_INGESTER", defaultIngester),
 		JournalToken: read.required("TOMATO_JOURNAL_TOKEN"),
 
@@ -116,6 +125,7 @@ func ReadToolSettings(getenv func(name string) string) (Settings, error) {
 	settings.Address = cmp.Or(getenv("TOOL_GATEWAY_ADDRESS"), defaultToolAddress)
 	settings.AgentRuntime = cmp.Or(getenv("GATEWAY_AGENT_RUNTIME"), defaultAgentRuntime)
 	settings.StateFolder = filepath.Join(settings.StateFolder, "tools")
+	settings.CacheDatabase = "" // calls of tools are never kept
 	return settings, problem
 }
 

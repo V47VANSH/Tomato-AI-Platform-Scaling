@@ -1,11 +1,13 @@
 package pipeline
 
 import (
+	"cmp"
 	"encoding/json/jsontext"
 	"maps"
 	"slices"
 	"strings"
 
+	"tomato-ai-platform/gateway/internal/cache"
 	"tomato-ai-platform/gateway/internal/config"
 	"tomato-ai-platform/gateway/internal/guardrails"
 	"tomato-ai-platform/gateway/internal/providers"
@@ -20,8 +22,10 @@ type story struct {
 	wantStream bool
 	route      string
 	strategy   string
-	keptBy     *config.Route  // the route that chose, if the conversation should stay with its model. nil: none
-	stream     *watchedStream // knows how a streamed answer ended
+	keptBy     *config.Route   // the route that chose, if the conversation should stay with its model. nil: none
+	stream     *watchedStream  // knows how a streamed answer ended
+	forCache   *cache.Question // where the answer belongs in the cache. nil: it must not be kept
+	cached     *cache.Answer   // that came from there. nil: none did
 
 	// How the models were chosen. Only an explanation reads this (explain.go).
 	through    *config.Route             // nil: no route was looked at
@@ -64,7 +68,7 @@ func (answer *Answer) Trace() records.Trace {
 		TeamID: key.Team.ID, KeyID: key.ID, ActorKind: key.OwnerKind, ActorID: key.ActorID,
 		Application: key.Application, Environment: key.Environment, Kind: "live",
 		Route: story.route, Strategy: story.strategy, RequestedModel: story.hide(story.question.Request.Model),
-		IsStream: story.wantStream, CacheResult: "bypass", // there is no cache yet
+		IsStream: story.wantStream, CacheResult: string(cmp.Or(answer.CacheResult, cache.NotAsked)),
 		FallbackCount: answer.Fallbacks, Attempts: answer.describeAttempts(), Guardrails: findings,
 		Request: jsontext.Value("{}"), StartedAt: story.question.ArrivedAt.UTC(),
 		DataLevel: string(story.question.DataLevel), Labels: map[string]string{},
@@ -95,6 +99,11 @@ func (answer *Answer) Trace() records.Trace {
 		if key.KeepsTexts {
 			trace.Response = answer.bill.calls[len(answer.bill.calls)-1].said.describe(story.hide)
 		}
+	}
+	if story.cached != nil {
+		var said said
+		said.write(&said.text, story.cached.Text)
+		trace.Response = said.describe(story.hide) // only teams that keep texts have a cache
 	}
 	return trace
 }

@@ -77,6 +77,8 @@ type RouteDocument struct {
 
 	KeepsModelSeconds int `json:"keeps_model_s"` // how long a conversation stays with its model. 0: it does not
 	SlowAfterMs       int `json:"slow_after_ms"` // a model whose first word takes longer goes to the end. 0: none does
+
+	IsPersonal *bool `json:"is_personal"` // answers depend on who asks. nil in an old copy, and then the careful answer is yes
 }
 
 type TargetDocument struct {
@@ -127,6 +129,14 @@ type TeamDocument struct {
 	BlockedTopics []string         `json:"blocked_topics"`
 	SchemaRepair  bool             `json:"schema_repair"`
 	KeepsTexts    bool             `json:"keeps_texts"` // missing in an old copy: no. The careful answer is the right guess
+
+	Cache *CacheDocument `json:"cache"` // nil: it is off
+}
+
+// CacheDocument says when a team gets an answer that somebody else in it has got before.
+type CacheDocument struct {
+	Similarity float64 `json:"similarity"`
+	Seconds    int     `json:"seconds"`
 }
 
 type BudgetDocument struct {

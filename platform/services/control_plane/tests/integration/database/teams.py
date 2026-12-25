@@ -43,6 +43,7 @@ def create_team(database: Database) -> Team:
             "INSERT INTO control.budgets (team_id, period, limit_micro_inr) VALUES (%s, 'month', 5000000)", [team]
         )
         app.execute("INSERT INTO control.guardrail_policies (team_id) VALUES (%s)", [team])
+        app.execute("INSERT INTO control.cache_policies (team_id) VALUES (%s)", [team])
         group = insert(
             app,
             """INSERT INTO control.guardrail_groups (team_id, name, checks)

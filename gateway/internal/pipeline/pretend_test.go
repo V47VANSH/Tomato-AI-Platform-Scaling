@@ -142,7 +142,8 @@ func (stream *pretendStream) Next() (chat.Chunk, error) {
 		word := stream.words[stream.said-1]
 		return chat.Chunk{Model: "the provider's name", Choices: []chat.ChunkChoice{{Delta: chat.Delta{Content: &word}}}}, nil
 	case stream.said == len(stream.words)+1:
-		return chat.Chunk{Model: "the provider's name", Choices: []chat.ChunkChoice{}, Usage: &stream.usage}, nil
+		end := chat.FinishedSpeaking
+		return chat.Chunk{Model: "the provider's name", Choices: []chat.ChunkChoice{{FinishReason: &end}}, Usage: &stream.usage}, nil
 	}
 	return chat.Chunk{}, io.EOF
 }
@@ -162,6 +163,7 @@ type world struct {
 	limiter   *pretendLimiter
 	book      *pretendBook
 	document  config.Document
+	cache     *pretendCache // nil: there is none
 }
 
 func newWorld(t *testing.T) *world {
@@ -219,6 +221,16 @@ func (world *world) give(team, models, routes string) *config.AccessDocument {
 
 func (world *world) usePlaces(perModel int) {
 	world.pipeline = New(Parts{PlacesPerModel: perModel, Limiter: world.limiter, Book: world.book})
+}
+
+// switchCacheOn gives the first team a cache.
+func (world *world) switchCacheOn() {
+	world.cache = &pretendCache{}
+	world.document.Teams[0].Cache = &config.CacheDocument{Similarity: 0.9, Seconds: 60}
+	for position := range world.document.Routes {
+		world.document.Routes[position].IsPersonal = new(false)
+	}
+	world.pipeline = New(Parts{PlacesPerModel: 100, Limiter: world.limiter, Book: world.book, Cache: world.cache})
 }
 
 // pretendLimiter admits everybody, unless the test gives it a refusal or an error.

@@ -30,6 +30,9 @@ x-gateway: &gateway
     REDIS_QUEUE_URL: redis://redis:6379/1
     TOMATO_STATE_DIR: /state
     GATEWAY_INGESTER: http://ingester:8091
+    # Answers that are kept for the next one who asks the same. If one of these is down, every question is a new one.
+    GATEWAY_CACHE_DATABASE_URL: postgresql://gateway:${GATEWAY_DB_PASSWORD}@postgres:5432/tomato
+    GATEWAY_EMBEDDER: http://embedder:8300
     TOMATO_JOURNAL_TOKEN: ${TOMATO_JOURNAL_TOKEN:?copy it from .env.example to .env}
     TOMATO_GATEWAY_TOKEN: ${TOMATO_GATEWAY_TOKEN}
     TOMATO_ENCRYPTION_KEY: ${TOMATO_ENCRYPTION_KEY}
@@ -196,6 +199,7 @@ services:
       CONTROL_PLATFORM_DB_PASSWORD: ${CONTROL_PLATFORM_DB_PASSWORD:?copy it from .env.example to .env}
       CONTROL_SNAPSHOT_DB_PASSWORD: ${CONTROL_SNAPSHOT_DB_PASSWORD:?copy it from .env.example to .env}
       INGESTER_DB_PASSWORD: ${INGESTER_DB_PASSWORD:?copy it from .env.example to .env}
+      GATEWAY_DB_PASSWORD: ${GATEWAY_DB_PASSWORD:?copy it from .env.example to .env}
       AGENT_RUNTIME_DB_PASSWORD: ${AGENT_RUNTIME_DB_PASSWORD:?copy it from .env.example to .env}
       MOCK_PROVIDER_URL: ${MOCK_PROVIDER_URL-http://mock-provider:8900/v1} # empty in a real deployment
     depends_on:
@@ -286,14 +290,15 @@ services:
       timeout: 5s
       retries: 12
 
-  # Our own small language model. It turns texts into numbers that stand for their meaning, and nothing leaves our house for it.
+  # Our own small language models. One turns texts into numbers that stand for their meaning, the other says whether two
+  # questions ask the same. Nothing leaves our house for it.
   embedder:
     <<: *our-service
     image: tomato/embedder
     build:
       context: platform
       dockerfile: services/embedder/Dockerfile
-    mem_limit: 1g
+    mem_limit: 1536m
     environment:
       EMBEDDER_HOST: 0.0.0.0 # inside the network of these containers, and not published
     healthcheck:

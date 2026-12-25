@@ -34,9 +34,11 @@ class RouteForm(BaseModel):
     keeps_model_s: Annotated[int, Field(ge=0, le=3600)] = 0  # a conversation stays with its model
     slow_after_ms: Annotated[int, Field(ge=0, le=60_000)] = 0  # a model that is slower goes to the end. 0: none does
 
+    is_personal: bool = False  # answers depend on who asks, as for refunds and orders. The cache never keeps them
+
     def as_wish(self) -> NewRoute:
         targets = [NewTarget(target.model_id, target.weight, target.rules) for target in self.targets]
-        return NewRoute(self.name, self.strategy, self.keeps_model_s, self.slow_after_ms, targets)
+        return NewRoute(self.name, self.strategy, self.keeps_model_s, self.slow_after_ms, self.is_personal, targets)
 
 
 class DefaultRoute(BaseModel):

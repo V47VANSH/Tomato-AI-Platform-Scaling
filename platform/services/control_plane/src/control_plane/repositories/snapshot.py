@@ -59,8 +59,12 @@ SELECT teams.id, coalesce(teams.default_route_id, shared.id) AS default_route_id
   coalesce(policies.pii_mode, 'redact') AS pii_mode,
   coalesce(policies.blocked_topics, '[]') AS blocked_topics,
   coalesce(policies.schema_repair, true) AS schema_repair,
-  teams.text_days > 0 AS keeps_texts
+  teams.text_days > 0 AS keeps_texts,
+  CASE WHEN control.cache_seconds(teams.id) > 0 THEN jsonb_build_object(
+    'similarity', cache_policies.similarity_threshold, 'seconds', control.cache_seconds(teams.id)
+  ) END AS cache
 FROM control.teams
+LEFT JOIN control.cache_policies ON cache_policies.team_id = teams.id
 LEFT JOIN control.guardrail_policies AS policies ON policies.team_id = teams.id
 LEFT JOIN control.routes AS shared ON shared.team_id IS NULL AND shared.name = 'default'
 WHERE teams.status = 'active' AND coalesce(teams.default_route_id, shared.id) IS NOT NULL
@@ -76,7 +80,8 @@ WITH usable_teams AS ({TEAMS}), usable AS ({USABLE_MODELS}), got AS (
   FROM (SELECT DISTINCT coalesce(team_id, control.platform_team()) AS id FROM control.routes) AS owners
   CROSS JOIN LATERAL control.opened_things(owners.id) AS opened
 )
-SELECT routes.id, routes.team_id, routes.name, routes.strategy, routes.keeps_model_s, routes.slow_after_ms, coalesce(
+SELECT routes.id, routes.team_id, routes.name, routes.strategy, routes.keeps_model_s, routes.slow_after_ms,
+  routes.is_personal, coalesce(
   jsonb_agg(
     jsonb_build_object(
       'model', usable.name, 'weight', targets.weight, 'ends_at', got.ends_at, 'rules', targets.rules

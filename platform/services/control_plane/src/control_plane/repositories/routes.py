@@ -52,6 +52,7 @@ class NewRoute:
     strategy: Strategy
     keeps_model_s: int  # how long a conversation stays with the model that answered it. 0: it does not
     slow_after_ms: int  # a model whose first word lately took longer goes to the end. 0: none does
+    is_personal: bool  # its answers depend on who asks, so they are never kept for somebody else
     targets: list[NewTarget]  # the first choice first
 
 
@@ -76,6 +77,7 @@ class Route(BaseModel):
     strategy: Strategy
     keeps_model_s: int  # this and the next one as in NewRoute
     slow_after_ms: int
+    is_personal: bool
     targets: list[Target]  # empty for a route of another team: they do not show what is behind it
 
 
@@ -105,6 +107,7 @@ ORDER BY provider, name
 
 ROUTES = """
 SELECT routes.id, routes.name, routes.team_id, routes.strategy, routes.keeps_model_s, routes.slow_after_ms,
+  routes.is_personal,
   coalesce(min(models.kind), 'chat') AS kind,
   coalesce(jsonb_agg(
     jsonb_build_object(
@@ -121,7 +124,7 @@ LEFT JOIN control.providers ON providers.id = models.provider_id
 # "IS NOT DISTINCT FROM": there may be no default route at all, and then the answer has to be "no" and not "unknown".
 LIST_ROUTES = f"""
 SELECT found.id, found.team_id IS NULL AS is_shared, found.kind, found.strategy, found.keeps_model_s,
-  found.slow_after_ms, found.targets,
+  found.slow_after_ms, found.is_personal, found.targets,
   CASE WHEN found.team_id = :team_id THEN found.name ELSE things.name_for_others END AS name,
   CASE WHEN found.team_id <> :team_id THEN control.name_of('team', found.team_id) END AS owner,
   opened.thing_id IS NOT NULL AS has_team, mine.thing_id IS NOT NULL AS is_mine,
@@ -138,7 +141,7 @@ ORDER BY found.team_id = :team_id DESC NULLS LAST, name
 
 LIST_SHARED_ROUTES = f"""
 SELECT found.id, found.name, found.kind, true AS is_shared, NULL AS owner, found.strategy, found.keeps_model_s,
-  found.slow_after_ms, found.targets,
+  found.slow_after_ms, found.is_personal, found.targets,
   found.name = 'default' AS is_default, true AS has_team, true AS is_mine
 FROM ({ROUTES} WHERE routes.team_id IS NULL GROUP BY routes.id) AS found
 ORDER BY found.name
@@ -158,12 +161,13 @@ SELECT EXISTS (
 IS_MODEL = "SELECT EXISTS (SELECT FROM control.models WHERE alias = :name)"
 
 ADD_ROUTE = """
-INSERT INTO control.routes (team_id, name, strategy, keeps_model_s, slow_after_ms)
-VALUES (:owner, :name, :strategy, :keeps_model_s, :slow_after_ms) RETURNING id
+INSERT INTO control.routes (team_id, name, strategy, keeps_model_s, slow_after_ms, is_personal)
+VALUES (:owner, :name, :strategy, :keeps_model_s, :slow_after_ms, :is_personal) RETURNING id
 """
 CHANGE_ROUTE = """
 UPDATE control.routes
-SET name = :name, strategy = :strategy, keeps_model_s = :keeps_model_s, slow_after_ms = :slow_after_ms
+SET name = :name, strategy = :strategy, keeps_model_s = :keeps_model_s, slow_after_ms = :slow_after_ms,
+  is_personal = :is_personal
 WHERE id = :route_id
 """
 REMOVE_ROUTE = "DELETE FROM control.routes WHERE id = :route_id"
@@ -225,6 +229,7 @@ def values_of(route: NewRoute) -> dict[str, object]:
         "strategy": route.strategy,
         "keeps_model_s": route.keeps_model_s,
         "slow_after_ms": route.slow_after_ms,
+        "is_personal": route.is_personal,
     }
 
 

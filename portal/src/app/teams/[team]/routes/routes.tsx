@@ -88,10 +88,11 @@ export function Routes({ team, title, about, routes, models, mayEdit, isOfThePla
   );
 }
 
-function describeRoute({ strategy, keeps_model_s, slow_after_ms }: Route): string {
+function describeRoute({ strategy, keeps_model_s, slow_after_ms, is_personal }: Route): string {
   const words = [STRATEGIES[strategy].name];
   if (keeps_model_s) words.push(`a conversation stays ${Math.ceil(keeps_model_s / 60)} minutes with its model`);
   if (slow_after_ms) words.push(`slower than ${slow_after_ms} ms goes to the end`);
+  if (is_personal) words.push("answers are personal, and never from the cache");
   return words.join("; ");
 }
 

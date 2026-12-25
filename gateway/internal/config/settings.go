@@ -6,6 +6,7 @@ import (
 	"slices"
 	"time"
 
+	"tomato-ai-platform/gateway/internal/cache"
 	"tomato-ai-platform/gateway/internal/providers"
 	"tomato-ai-platform/gateway/internal/routing"
 )
@@ -68,6 +69,7 @@ type Route struct {
 
 	KeepsModelFor time.Duration // a conversation stays this long with the model that answered. 0: it does not
 	SlowAfter     time.Duration // a model whose first word takes longer goes to the end. 0: none does
+	IsPersonal    bool          // its answers depend on who asks, so nobody else may get them
 }
 
 // Target is one model of a route.
@@ -90,9 +92,10 @@ type Team struct {
 	Limits        []*Limit  // more of the same, finer: for each person, for one model, and the company's
 	Policies      []*Policy // checks that go beyond these simple ones
 	toolRules     []*ToolRule
-	ToolsSayUpTo  DataLevel // the most sensitive that any tool of the company can say
-	KeepsTexts    bool      // whether traces may have the text of questions and answers
-	RepairsSchema bool      // ask once more when an answer breaks the caller's JSON schema
+	ToolsSayUpTo  DataLevel     // the most sensitive that any tool of the company can say
+	KeepsTexts    bool          // whether traces may have the text of questions and answers
+	Cache         *cache.Policy // nil: it is off
+	RepairsSchema bool          // ask once more when an answer breaks the caller's JSON schema
 }
 
 // Budget is what a team may use in one period.

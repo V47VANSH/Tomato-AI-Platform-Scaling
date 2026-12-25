@@ -128,7 +128,8 @@
         { "model": "gemini-small", "weight": 1, "ends_at": null, "rules": null }
       ],
       "keeps_model_s": 0,
-      "slow_after_ms": 0
+      "slow_after_ms": 0,
+      "is_personal": false
     },
     {
       "id": "01900000-0000-7000-8000-000000000302",
@@ -137,7 +138,8 @@
       "strategy": "weighted",
       "targets": [{ "model": "mock-a-ok", "weight": 1, "ends_at": null, "rules": null }],
       "keeps_model_s": 0,
-      "slow_after_ms": 0
+      "slow_after_ms": 0,
+      "is_personal": false
     },
     {
       "id": "01900000-0000-7000-8000-000000000303",
@@ -163,7 +165,8 @@
         { "model": "groq-large", "weight": 1, "ends_at": null, "rules": null }
       ],
       "keeps_model_s": 600,
-      "slow_after_ms": 3000
+      "slow_after_ms": 3000,
+      "is_personal": true
     }
   ],
   "tool_servers": [
@@ -255,7 +258,8 @@
       "pii_mode": "block",
       "blocked_topics": ["politics", "medical advice"],
       "schema_repair": false,
-      "keeps_texts": true
+      "keeps_texts": true,
+      "cache": { "similarity": 0.9, "seconds": 3600 }
     },
     {
       "id": "01900000-0000-7000-8000-000000000502",
@@ -265,7 +269,8 @@
       "pii_mode": "redact",
       "blocked_topics": [],
       "schema_repair": true,
-      "keeps_texts": false
+      "keeps_texts": false,
+      "cache": null
     }
   ],
   "guardrail_groups": [

@@ -836,3 +836,15 @@ The pretend shop in `gateway/internal/mockprovider/tools.go` answers. Its custom
 |---|---|---|
 | Three parts: ready, not ready, and one that does not answer | Invented in `console.py` of the database tests | `test_health.py`: each one is an answer, and nobody else's page |
 | A trace with a question, an answer, a person and a label | Invented in `forwarder_test.go` | The numbers arrive at a pretend system, and none of these four |
+
+## The cache
+
+| Value | Where it comes from | Where it is used |
+|---|---|---|
+| 65 pairs that ask the same, 95 that only look alike | [`same-questions.json`](datasets/README.md), invented | `words_test.go`: no near miss has the same words. `same_question/measure.py`: how sure the judge is |
+| One request, and nine that differ from it in one thing | `question_test.go` | Only other polite words and `stream` lead to the same place |
+| A judge that is 0.90 and 0.89 sure, one that needs a second, a database that is away | `cache_test.go` | A hit, and three misses. None takes longer than 100 ms |
+| Eleven requests that must not use the cache: personal data, a secret, a tool, an agent, a personal route and others | `cached_test.go` | Nobody looks for them, and their answers are not kept |
+| Answers that break off, call a tool, contain a phone number, or are too long | `cached_test.go` | Not kept |
+| A kept answer with a word that a newer policy refuses | `cached_test.go` | Refused |
+| Two teams with the same question | `test_cache.py` in the control plane, `test_cache.py` against the running gateways | Neither gets the answer of the other |

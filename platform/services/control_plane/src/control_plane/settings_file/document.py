@@ -57,6 +57,7 @@ class RouteItem(BaseModel):
     strategy: Strategy
     keeps_model_s: Annotated[int, Field(ge=0, le=3600)] = 0
     slow_after_ms: Annotated[int, Field(ge=0, le=60_000)] = 0
+    is_personal: bool = False
     # The first choice first. Empty only for a route that has lost all its models since, so that its file still fits.
     targets: Annotated[list[TargetItem], Field(max_length=10)]
 
