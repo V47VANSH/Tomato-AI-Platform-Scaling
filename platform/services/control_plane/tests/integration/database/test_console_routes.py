@@ -1,6 +1,8 @@
 """Routes, through the console's API."""
 
+import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -173,6 +175,30 @@ def test_the_default_route(console: ConsoleForTests, team_a: Team, manager: Pers
         ({"default_route": "default"}, {"default_route": "chat"}),
         ({"default_route": "chat"}, {"default_route": None}),
     ]
+
+
+def test_a_route_that_is_removed_while_somebody_chooses_it(
+    console: ConsoleForTests, database: Database, team_a: Team, manager: Person, models: dict[str, str]
+) -> None:
+    route = console.ask(manager, "POST", f"/api/teams/{team_a.id}/routes", form(models, "rt-first"))[1]["id"]
+    choose = ("PUT", f"/api/teams/{team_a.id}/default-route", {"route_id": route})
+    with ThreadPoolExecutor(1) as pool:
+        with database.transaction("control_app", team_a.id) as somebody:
+            somebody.execute("DELETE FROM control.routes WHERE id = %s", [route])
+            choice = pool.submit(console.ask, manager, *choose)  # it still sees the route, and has to wait
+            wait_until_somebody_waits(database)
+        status, refusal = choice.result()  # the removal is saved now
+    assert (status, refusal["code"]) == (409, "conflict")
+    assert console.ask(manager, *choose)[0] == 404
+
+
+def wait_until_somebody_waits(database: Database) -> None:
+    with database.connect("postgres") as administrator:
+        for _ in range(100):
+            if administrator.execute("SELECT FROM pg_locks WHERE NOT granted").fetchone() is not None:
+                return
+            time.sleep(0.05)
+    pytest.fail("nobody waits for the open transaction")
 
 
 def test_routes_of_others_cannot_be_used(

@@ -110,6 +110,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | A command creates teams and keys until the console exists | Otherwise no real team could use the gateway yet | `operate.py` |
 | Log lines are cleaned by name, by value and by shape, and so is Python's own report of a failed log call | Two leaks were found by a test that searches everything written, not only our own lines | `packages/common` |
 | Metrics use the pattern of an address, never the real one | Otherwise every team becomes a new series | `packages/common` |
+| If two people change the same thing at the same moment, the slower one hears so, for every change in one place | Our code asks whether a name is free, and a moment later it is not. The database refuses it rightly, and "internal error" would send somebody looking for a mistake | `api/problems.py` |
 | A text with the letter number 0 is refused where the database's answer comes back, and not in every form | It is the only letter that Postgres cannot store. The next form would forget the check, and answer "internal error" | `api/problems.py` |
 
 ## Rights

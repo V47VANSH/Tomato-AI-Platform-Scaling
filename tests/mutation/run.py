@@ -380,7 +380,7 @@ CONSOLE_TESTS: dict[str, tuple[str, ...]] = {
     "repositories/traces.py": ("report_pages", "every_address"),
     "services/reports.py": ("report_pages",),
     "api/reports.py": ("report_pages",),
-    "api/problems.py": ("every_change_is_recorded", *EVERY_ADDRESS),
+    "api/problems.py": ("every_change_is_recorded", "platform_teams", "console_routes", *EVERY_ADDRESS),
 }
 
 

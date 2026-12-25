@@ -1,6 +1,7 @@
 """What the Platform team does with teams, roles and routes of all teams, and with models."""
 
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import pytest
@@ -52,6 +53,14 @@ def test_a_new_team_with_its_first_admin(console: ConsoleForTests, boss: Person)
         **{"month_limit_micro_inr": None, "month_cap_micro_inr": None},
     }
     assert [action for action, _, _ in console.read_changes(uuid.UUID(made["id"]), "team")] == ["team.created"]
+
+
+def test_one_name_wanted_by_eight_people_at_the_same_moment(console: ConsoleForTests, boss: Person) -> None:
+    """All of them see that it is free. The database gives it to one, and the others hear what happened."""
+    form = {"slug": f"t-{uuid.uuid4().hex[:8]}", "name": "Dining"}
+    with ThreadPoolExecutor(8) as pool:
+        answers = pool.map(lambda _: console.ask(boss, "POST", "/api/platform/teams", form)[0], range(8))
+    assert sorted(answers) == [201, *[409] * 7]
 
 
 def test_a_disabled_team_is_gone_for_its_people_and_can_come_back(

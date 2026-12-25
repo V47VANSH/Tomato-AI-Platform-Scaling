@@ -158,6 +158,18 @@ FAULTS = [
         "if True:",
     ),
     Fault(
+        "whoever is slower by a moment hears of our own mistake",
+        PROBLEMS,
+        'NAME_IS_TAKEN = "23505"',
+        'NAME_IS_TAKEN = ""',
+    ),
+    Fault(
+        "whoever chooses what is just being removed hears of our own mistake",
+        PROBLEMS,
+        'IS_IN_USE = "23503"',
+        'IS_IN_USE = ""',
+    ),
+    Fault(
         "a text that cannot be stored looks like our own mistake",
         PROBLEMS,
         "if code == LETTER_ZERO:",

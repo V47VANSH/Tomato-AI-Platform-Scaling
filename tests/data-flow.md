@@ -659,6 +659,7 @@ and `test_hooks_test.go`.
 | Rupees: "much", more than the cap, "30,000.50" | Budgets | browser: `a_team_sets_its_budget` |
 | Two blocked topics between empty lines and spaces. The gateway is asked before and after | Guardrails | browser: `guardrails_are_saved` |
 | Whole numbers: zero, a million written in two ways, five kinds of nonsense | Every number in a form | `words/form-values.test.ts` |
+| The name of a new team, wanted by eight people at the same moment; a route that is removed while somebody chooses it | One gets it, the others hear that somebody was quicker | `test_platform_teams.py`, `test_console_routes.py`, beside `isolation` |
 | The letter with the number 0, which Postgres cannot store, in every text of every form and in a filter | Refused as a wrong input, and nothing is changed | `test_every_change_is_recorded.py`, `test_report_pages.py`, beside `isolation` |
 | A Viewer and a Developer | Which buttons they do not have | browser: `a_Viewer`, `a_developer` |
 | Every page of the menu, 360 points wide, for a team and for the Platform team | No page moves sideways on a phone | `portal/e2e/sign-in.spec.ts`: `no_page_is_wider` |
