@@ -6,6 +6,7 @@ record explains itself, so it needs no row here; a new version of one does.
 
 | Date | Document | Version | What changed | Why |
 |---|---|---|---|---|
+| 26 December 2026 | `database` | 4 | Every table that stages 5 to 12 built, as it is: things with names, limits, policies, tool servers, documents, agents, prompts, comparisons, the cache and refunds. What the agent runtime and the eval runner may read is told as it is, too | The features were built, and several tables look different from the plan. The document said that these two services see one team at a time, and that was never true |
 | 26 December 2026 | `0027-customers-and-employees` | 2 | The agent runtime makes the pass of a customer, and not the control plane | Only the agent runtime accepts such a pass. If the control plane signed it too, one key would open the door for customers and for employees, and the gateways would have to tell the two apart (record 0067) |
 | 25 December 2026 | `0043-anthropics-format` | 2 | Tokens from a provider's cache are charged at their own price | At the full price, a program such as Claude Code used up its budget several times too fast |
 | 25 December 2026 | `0042-provider-accounts` | 2 | Accounts with Anthropic's format work | The gateway speaks this format now (record 0043), so the sentence that such accounts stay switched off was no longer true |

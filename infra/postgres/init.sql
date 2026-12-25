@@ -1,6 +1,6 @@
 -- Runs once, when the local databases are first created.
 -- Tables come from migrations; this only prepares what migrations rely on.
--- Layout and reasons: docs/database-v3.md
+-- Layout and reasons: docs/database-v4.md
 
 -- Main database: everything the business depends on.
 CREATE EXTENSION IF NOT EXISTS vector;

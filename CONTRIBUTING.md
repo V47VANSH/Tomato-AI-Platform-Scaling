@@ -117,7 +117,7 @@ Start a new version with the script, then edit the new file. It archives the old
 adds the change log row:
 
 ```
-python scripts/new_doc_version.py docs/database-v3.md --what "Added the invoices table" --why "Finance checks bills each month"
+python scripts/new_doc_version.py docs/database-v4.md --what "Added the invoices table" --why "Finance checks bills each month"
 ```
 
 `python scripts/check_docs.py` checks names, versions, links and the change log. CI runs it on every pull request and on `main`.
