@@ -7177,6 +7177,899 @@
           }
         }
       }
+    },
+    "/api/teams/{team_id}/knowledge": {
+      "get": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "List Knowledge Bases",
+        "description": "Those of this team, and those of others that it knows.",
+        "operationId": "list_knowledge_bases_api_teams__team_id__knowledge_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KnowledgeBase"
+                  },
+                  "title": "Response List Knowledge Bases Api Teams  Team Id  Knowledge Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Add Knowledge Base",
+        "operationId": "add_knowledge_base_api_teams__team_id__knowledge_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewKnowledgeBase"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/knowledge-documents": {
+      "get": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "List Choosable Documents",
+        "description": "Everything that this team can put into a combined knowledge base.",
+        "operationId": "list_choosable_documents_api_teams__team_id__knowledge_documents_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KnowledgeDocument"
+                  },
+                  "title": "Response List Choosable Documents Api Teams  Team Id  Knowledge Documents Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/knowledge/{base_id}": {
+      "get": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Read Knowledge Base",
+        "description": "What is in one of this team.",
+        "operationId": "read_knowledge_base_api_teams__team_id__knowledge__base_id__get",
+        "parameters": [
+          {
+            "name": "base_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Base Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeInside"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Change Knowledge Base",
+        "operationId": "change_knowledge_base_api_teams__team_id__knowledge__base_id__put",
+        "parameters": [
+          {
+            "name": "base_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Base Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeBaseForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Remove Knowledge Base",
+        "description": "With all its documents.",
+        "operationId": "remove_knowledge_base_api_teams__team_id__knowledge__base_id__delete",
+        "parameters": [
+          {
+            "name": "base_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Base Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/knowledge/{base_id}/documents": {
+      "post": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Add Document",
+        "description": "It counts when a second person has approved it.",
+        "operationId": "add_document_api_teams__team_id__knowledge__base_id__documents_post",
+        "parameters": [
+          {
+            "name": "base_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Base Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewKnowledgeDocument"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/knowledge/{base_id}/documents/{document_id}": {
+      "put": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Change Document",
+        "operationId": "change_document_api_teams__team_id__knowledge__base_id__documents__document_id__put",
+        "parameters": [
+          {
+            "name": "base_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Base Id"
+            }
+          },
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Document Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeDocumentForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Remove Document",
+        "description": "With all its versions.",
+        "operationId": "remove_document_api_teams__team_id__knowledge__base_id__documents__document_id__delete",
+        "parameters": [
+          {
+            "name": "base_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Base Id"
+            }
+          },
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Document Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/knowledge/{base_id}/documents/{document_id}/versions": {
+      "get": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "List Document Versions",
+        "operationId": "list_document_versions_api_teams__team_id__knowledge__base_id__documents__document_id__versions_get",
+        "parameters": [
+          {
+            "name": "base_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Base Id"
+            }
+          },
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Document Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentVersion"
+                  },
+                  "title": "Response List Document Versions Api Teams  Team Id  Knowledge  Base Id  Documents  Document Id  Versions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Add Document Version",
+        "description": "Until somebody has approved it, everybody still finds the old one.",
+        "operationId": "add_document_version_api_teams__team_id__knowledge__base_id__documents__document_id__versions_post",
+        "parameters": [
+          {
+            "name": "base_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Base Id"
+            }
+          },
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Document Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDocumentVersion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/knowledge/{base_id}/documents/{document_id}/versions/{version_id}": {
+      "get": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Read Document Version",
+        "description": "What a search can find in it, and what is different from the version that counts today.",
+        "operationId": "read_document_version_api_teams__team_id__knowledge__base_id__documents__document_id__versions__version_id__get",
+        "parameters": [
+          {
+            "name": "base_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Base Id"
+            }
+          },
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Document Id"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Version Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionText"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Decide About Document Version",
+        "description": "Approve, or refuse with a reason. Nobody approves what they have uploaded themselves.",
+        "operationId": "decide_about_document_version_api_teams__team_id__knowledge__base_id__documents__document_id__versions__version_id__put",
+        "parameters": [
+          {
+            "name": "base_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Base Id"
+            }
+          },
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Document Id"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Version Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/knowledge/{base_id}/questions": {
+      "post": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Save Question",
+        "description": "It is asked again before each new version counts.",
+        "operationId": "save_question_api_teams__team_id__knowledge__base_id__questions_post",
+        "parameters": [
+          {
+            "name": "base_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Base Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSavedQuestion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/knowledge/{base_id}/questions/{question_id}": {
+      "delete": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Remove Question",
+        "operationId": "remove_question_api_teams__team_id__knowledge__base_id__questions__question_id__delete",
+        "parameters": [
+          {
+            "name": "base_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Base Id"
+            }
+          },
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Question Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7683,6 +8576,33 @@
         "title": "ArgumentCondition",
         "description": "A demand on one value of a call. If the call has no such value, the rule applies all the same."
       },
+      "Asked": {
+        "properties": {
+          "searches": {
+            "type": "integer",
+            "title": "Searches"
+          },
+          "without_answer": {
+            "type": "integer",
+            "title": "Without Answer"
+          },
+          "unanswered": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unanswered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "searches",
+          "without_answer",
+          "unanswered"
+        ],
+        "title": "Asked",
+        "description": "What was asked in 30 days."
+      },
       "Attempt": {
         "properties": {
           "attempt_no": {
@@ -8043,6 +8963,29 @@
           "reason"
         ],
         "title": "ChangeRequest"
+      },
+      "ChangedLine": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "same",
+              "removed",
+              "added"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "ChangedLine"
       },
       "ChannelForm": {
         "properties": {
@@ -8486,6 +9429,188 @@
           "route_id"
         ],
         "title": "DefaultRoute"
+      },
+      "DocumentFinding": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "example": {
+            "type": "string",
+            "title": "Example"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "count",
+          "example"
+        ],
+        "title": "DocumentFinding"
+      },
+      "DocumentVersion": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "markdown",
+              "text",
+              "pdf",
+              "word"
+            ],
+            "title": "Kind"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "valid_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          },
+          "is_current": {
+            "type": "boolean",
+            "title": "Is Current"
+          },
+          "uploaded_by": {
+            "type": "string",
+            "title": "Uploaded By"
+          },
+          "is_mine": {
+            "type": "boolean",
+            "title": "Is Mine"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Uploaded At"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "reading",
+              "ready",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentFinding"
+            },
+            "type": "array",
+            "title": "Findings"
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/SavedAnswer"
+            },
+            "type": "array",
+            "title": "Answers"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "approved",
+              "refused"
+            ],
+            "title": "Decision"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "file_name",
+          "kind",
+          "size",
+          "valid_from",
+          "valid_until",
+          "is_current",
+          "uploaded_by",
+          "is_mine",
+          "uploaded_at",
+          "state",
+          "problem",
+          "findings",
+          "answers",
+          "decision",
+          "decided_by",
+          "decided_at",
+          "reason"
+        ],
+        "title": "DocumentVersion"
       },
       "Entry": {
         "properties": {
@@ -9339,6 +10464,283 @@
           "rpm_limit"
         ],
         "title": "KeyForm"
+      },
+      "KnowledgeBase": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "is_combined": {
+            "type": "boolean",
+            "title": "Is Combined"
+          },
+          "data_level": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "title": "Data Level"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "team": {
+            "type": "string",
+            "title": "Team"
+          },
+          "is_ours": {
+            "type": "boolean",
+            "title": "Is Ours"
+          },
+          "has_team": {
+            "type": "boolean",
+            "title": "Has Team"
+          },
+          "is_mine": {
+            "type": "boolean",
+            "title": "Is Mine"
+          },
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "is_combined",
+          "data_level",
+          "enabled",
+          "team",
+          "is_ours",
+          "has_team",
+          "is_mine",
+          "documents",
+          "waiting"
+        ],
+        "title": "KnowledgeBase"
+      },
+      "KnowledgeBaseForm": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Description"
+          },
+          "data_level": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "title": "Data Level",
+            "default": "internal"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "documents": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 500,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "description"
+        ],
+        "title": "KnowledgeBaseForm"
+      },
+      "KnowledgeDocument": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "base_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Base Id"
+          },
+          "base": {
+            "type": "string",
+            "title": "Base"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "responsible_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsible Id"
+          },
+          "responsible": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsible"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "found": {
+            "type": "integer",
+            "title": "Found"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "base_id",
+          "base",
+          "name",
+          "enabled",
+          "responsible_id",
+          "responsible",
+          "version",
+          "valid_until",
+          "waiting",
+          "failed",
+          "found"
+        ],
+        "title": "KnowledgeDocument"
+      },
+      "KnowledgeDocumentForm": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "responsible_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsible Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "responsible_id"
+        ],
+        "title": "KnowledgeDocumentForm"
+      },
+      "KnowledgeInside": {
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeDocument"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/SavedQuestion"
+            },
+            "type": "array",
+            "title": "Questions"
+          },
+          "asked": {
+            "$ref": "#/components/schemas/Asked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "documents",
+          "questions",
+          "asked"
+        ],
+        "title": "KnowledgeInside"
       },
       "KnownModel": {
         "properties": {
@@ -10396,7 +11798,8 @@
               "route",
               "guardrail",
               "tool_server",
-              "tool"
+              "tool",
+              "knowledge_base"
             ],
             "title": "Thing Kind"
           },
@@ -10722,6 +12125,52 @@
         ],
         "title": "NewDocument"
       },
+      "NewDocumentVersion": {
+        "properties": {
+          "file_name": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "File Name"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 7500000,
+            "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+            "title": "Content"
+          },
+          "valid_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file_name",
+          "content"
+        ],
+        "title": "NewDocumentVersion"
+      },
       "NewEndpoint": {
         "properties": {
           "vendor": {
@@ -10891,6 +12340,126 @@
           "secret"
         ],
         "title": "NewKey"
+      },
+      "NewKnowledgeBase": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Description"
+          },
+          "data_level": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "title": "Data Level",
+            "default": "internal"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "documents": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 500,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documents"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "description",
+          "name"
+        ],
+        "title": "NewKnowledgeBase"
+      },
+      "NewKnowledgeDocument": {
+        "properties": {
+          "file_name": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "File Name"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 7500000,
+            "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+            "title": "Content"
+          },
+          "valid_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "responsible_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsible Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file_name",
+          "content",
+          "name"
+        ],
+        "title": "NewKnowledgeDocument"
       },
       "NewMember": {
         "properties": {
@@ -11252,6 +12821,27 @@
           "source_url"
         ],
         "title": "NewPriceForm"
+      },
+      "NewSavedQuestion": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Document Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "document_id"
+        ],
+        "title": "NewSavedQuestion"
       },
       "NewTeam": {
         "properties": {
@@ -12815,6 +14405,54 @@
         "type": "object",
         "title": "Rules"
       },
+      "SavedAnswer": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "is_found": {
+            "type": "boolean",
+            "title": "Is Found"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "is_found"
+        ],
+        "title": "SavedAnswer"
+      },
+      "SavedQuestion": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Document Id"
+          },
+          "document": {
+            "type": "string",
+            "title": "Document"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "question",
+          "document_id",
+          "document"
+        ],
+        "title": "SavedQuestion"
+      },
       "SecretsForm": {
         "properties": {
           "credential": {
@@ -13275,7 +14913,8 @@
               "route",
               "guardrail",
               "tool_server",
-              "tool"
+              "tool",
+              "knowledge_base"
             ],
             "title": "Kind"
           },
@@ -14777,6 +16416,46 @@
           "price_page"
         ],
         "title": "Vendor"
+      },
+      "VersionDecision": {
+        "properties": {
+          "is_approved": {
+            "type": "boolean",
+            "title": "Is Approved"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_approved"
+        ],
+        "title": "VersionDecision"
+      },
+      "VersionText": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ChangedLine"
+            },
+            "type": "array",
+            "title": "Changes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "changes"
+        ],
+        "title": "VersionText"
       },
       "VirtualServerForm": {
         "properties": {

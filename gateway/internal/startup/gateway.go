@@ -46,7 +46,9 @@ func RunTools(ctx context.Context, settings Settings, getenv func(string) string
 	defer shared.close()
 	return serve(ctx, settings, tools.NewServer(tools.Parts{
 		Settings: shared.store, Pipeline: shared.requests, Traces: shared.traces, Credentials: shared.credentials, Token: settings.Token,
-		Client: shared.careful, Keeper: shared.controlPlane, AllowsPlain: settings.AllowsPrivateURLs, Requests: settings.Limits.Requests, PerTeam: settings.Limits.RequestsPerTeam,
+		Client: shared.careful, Keeper: shared.controlPlane,
+		Knowledge:   &tools.Knowledge{Client: &http.Client{}, Address: settings.AgentRuntime, Token: settings.Token},
+		AllowsPlain: settings.AllowsPrivateURLs, Requests: settings.Limits.Requests, PerTeam: settings.Limits.RequestsPerTeam,
 	}))
 }
 

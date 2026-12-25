@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Building2,
   ChartLine,
   Cpu,
@@ -44,6 +45,7 @@ export const PAGES: Group[] = [
     pages: [
       { path: "providers", name: "Provider accounts", Icon: Plug },
       { path: "tools", name: "Tools", Icon: Wrench },
+      { path: "knowledge", name: "Knowledge", Icon: BookOpen },
     ],
   },
   {

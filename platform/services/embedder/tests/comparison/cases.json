@@ -1,0 +1,175 @@
+{
+  "passages": [
+    "Refunds: Food that arrives cold can be refunded in full if the customer reports it within two hours of the delivery.",
+    "Missing items: If an item is missing, we refund the price of that item. A photo of the bill is needed above 300 rupees.",
+    "Cancelling: An order can be cancelled for free until the restaurant accepts it. After that the customer pays half.",
+    "Late delivery: If an order arrives more than 45 minutes late, the customer gets a coupon of 100 rupees.",
+    "Allergies: Never promise that a dish is free of nuts. Send the customer to the restaurant.",
+    "Annual leave: Every employee has 24 days of paid leave a year. Up to 8 days move to the next year.",
+    "Travel: Trains in second class and flights in economy are paid. Hotels up to 4,000 rupees a night.",
+    "Working from home: Up to two days a week, after agreement with the manager.",
+    "Sick leave: From the third day on a doctor's certificate is needed.",
+    "Riders: A rider who waits longer than 15 minutes at a restaurant gets 20 rupees extra.",
+    "Laptops: Every employee gets a new laptop after four years. The old one can be bought.",
+    "Food safety: Hot food must be kept above 63 degrees until the rider takes it."
+  ],
+  "questions": [
+    {
+      "question": "My biryani came cold, can I get my money back?",
+      "passage": 0,
+      "language": "English"
+    },
+    {
+      "question": "one dish was not in the bag",
+      "passage": 1,
+      "language": "English"
+    },
+    {
+      "question": "I want to stop my order, does it cost something?",
+      "passage": 2,
+      "language": "English"
+    },
+    {
+      "question": "the food came an hour too late",
+      "passage": 3,
+      "language": "English"
+    },
+    {
+      "question": "is there peanut in it",
+      "passage": 4,
+      "language": "English"
+    },
+    {
+      "question": "how many vacation days do I get",
+      "passage": 5,
+      "language": "English"
+    },
+    {
+      "question": "which hotel may I book on a business trip",
+      "passage": 6,
+      "language": "English"
+    },
+    {
+      "question": "can I do home office on Fridays",
+      "passage": 7,
+      "language": "English"
+    },
+    {
+      "question": "I am ill, when do I have to bring a paper",
+      "passage": 8,
+      "language": "English"
+    },
+    {
+      "question": "rider had to wait at the kitchen",
+      "passage": 9,
+      "language": "English"
+    },
+    {
+      "question": "when do I get a new computer",
+      "passage": 10,
+      "language": "English"
+    },
+    {
+      "question": "temperature for warm meals",
+      "passage": 11,
+      "language": "English"
+    },
+    {
+      "question": "मेरा खाना ठंडा आया, क्या पैसे वापस मिलेंगे?",
+      "passage": 0,
+      "language": "Hindi"
+    },
+    {
+      "question": "एक चीज़ बैग में नहीं थी",
+      "passage": 1,
+      "language": "Hindi"
+    },
+    {
+      "question": "साल में कितनी छुट्टियाँ मिलती हैं?",
+      "passage": 5,
+      "language": "Hindi"
+    },
+    {
+      "question": "ऑर्डर रद्द करने पर कितना पैसा लगेगा?",
+      "passage": 2,
+      "language": "Hindi"
+    },
+    {
+      "question": "खाना बहुत देर से आया",
+      "passage": 3,
+      "language": "Hindi"
+    },
+    {
+      "question": "डॉक्टर का सर्टिफिकेट कब चाहिए?",
+      "passage": 8,
+      "language": "Hindi"
+    },
+    {
+      "question": "khana thanda aaya refund chahiye",
+      "passage": 0,
+      "language": "Hinglish"
+    },
+    {
+      "question": "order cancel karna hai charge lagega kya",
+      "passage": 2,
+      "language": "Hinglish"
+    },
+    {
+      "question": "saal mein kitni chhutti milti hai",
+      "passage": 5,
+      "language": "Hinglish"
+    },
+    {
+      "question": "khana ek ghanta late aaya",
+      "passage": 3,
+      "language": "Hinglish"
+    }
+  ],
+  "off_topic": [
+    "What is the capital of France?",
+    "write a poem about the sea",
+    "How do I sort a list in Python?",
+    "stock price of tomorrow",
+    "भारत का प्रधानमंत्री कौन है?"
+  ],
+  "same_meaning": [
+    [
+      "How do I cancel my order?",
+      "What do I have to do to cancel an order?"
+    ],
+    [
+      "Where is my food?",
+      "where's my food right now"
+    ],
+    [
+      "How long does a refund take?",
+      "When will I get my refund?"
+    ],
+    [
+      "ऑर्डर कैसे रद्द करूँ?",
+      "मैं अपना ऑर्डर कैसे कैंसल करूँ?"
+    ]
+  ],
+  "near_misses": [
+    [
+      "Status of order 1042",
+      "Status of order 1043"
+    ],
+    [
+      "Can I cancel my order?",
+      "Can I change my order?"
+    ],
+    [
+      "Is the restaurant open on Monday?",
+      "Is the restaurant open on Sunday?"
+    ],
+    [
+      "Refund for a cold pizza",
+      "Refund for a missing pizza"
+    ],
+    [
+      "How do I turn notifications on?",
+      "How do I turn notifications off?"
+    ]
+  ]
+}

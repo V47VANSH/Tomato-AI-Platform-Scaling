@@ -200,6 +200,7 @@ ORDER BY id
 TOOL_SERVERS = """
 SELECT servers.id, servers.name, servers.description, servers.url, servers.credential_ciphertext AS credential_sealed,
   servers.headers_ciphertext AS headers_sealed, servers.sign_in, servers.data_level,
+  false AS is_knowledge, NULL AS result_level,
   jsonb_agg(
     jsonb_build_object(
       'id', tools.id, 'name', tools.name, 'description', coalesce(tools.own_description, tools.description),
@@ -213,6 +214,36 @@ WHERE servers.enabled AND tools.enabled AND NOT tools.is_gone
   AND (servers.is_approved AND tools.is_approved OR servers.team_id = control.platform_team())
 GROUP BY servers.id
 ORDER BY servers.name
+"""
+
+# For a gateway, each knowledge base is a server with one tool, which has the same id. The questions stay in our own
+# house, so they may be of any level. A combined base is as sensitive as the most sensitive one in it.
+KNOWLEDGE_BASES = """
+SELECT id, name, description, '' AS url, NULL AS credential_sealed, NULL AS headers_sealed, 'key' AS sign_in,
+  'restricted' AS data_level, true AS is_knowledge,
+  (
+    SELECT level
+    FROM unnest(ARRAY['restricted', 'confidential', 'internal', 'public']) WITH ORDINALITY AS levels (level, place)
+    WHERE level = bases.data_level OR level IN (
+      SELECT home.data_level FROM knowledge.chosen_documents AS chosen
+      JOIN knowledge.documents ON documents.id = chosen.document_id
+      JOIN knowledge.bases AS home ON home.id = documents.base_id
+      WHERE chosen.base_id = bases.id
+    )
+    ORDER BY place LIMIT 1
+  ) AS result_level,
+  jsonb_build_array(jsonb_build_object(
+    'id', id, 'name', 'search', 'description', 'Search in these documents: ' || description,
+    'input_schema', jsonb_build_object(
+      'type', 'object', 'required', jsonb_build_array('question'),
+      'properties', jsonb_build_object('question', jsonb_build_object(
+        'type', 'string', 'description', 'A whole question, in the words of the person who asks'
+      ))
+    ),
+    'call', NULL, 'effect', 'read', 'needs_approval', false
+  )) AS tools
+FROM knowledge.bases AS bases WHERE enabled
+ORDER BY name
 """
 
 # As a route: only what its own team has got at this moment. Whoever may use it needs no access to the tools.
@@ -259,5 +290,7 @@ async def read_snapshot(connection: AsyncConnection) -> dict[str, Any]:
     for name, query in LISTS.items():
         rows = await connection.execute(text(query))
         snapshot[name] = [dict(row) for row in rows.mappings()]
+    bases = await connection.execute(text(KNOWLEDGE_BASES))
+    snapshot["tool_servers"] += [dict(row) for row in bases.mappings()]
     await add_access(connection, snapshot)
     return snapshot

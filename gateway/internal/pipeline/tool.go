@@ -49,8 +49,9 @@ type ToolResult struct {
 	HasError bool // the tool itself says that it did not work
 }
 
-// CallTool sends a call. Its error can be a *providers.Failure, or anything else.
-type CallTool func(ctx context.Context) (ToolResult, error)
+// CallTool sends a call. clean are its arguments without personal data, for whoever keeps them. Its error can be a
+// *providers.Failure, or anything else.
+type CallTool func(ctx context.Context, clean jsontext.Value) (ToolResult, error)
 
 // UseTool takes a call through the steps. The trace is there in any case.
 func (pipeline *Pipeline) UseTool(ctx context.Context, question ToolQuestion, call CallTool) (ToolResult, records.Trace, *chat.Error) {
@@ -114,7 +115,7 @@ func (work *toolCall) run(ctx context.Context) (ToolResult, *chat.Error) {
 	}
 
 	begin := time.Now()
-	result, err := work.call(ctx)
+	result, err := work.call(ctx, clean.Body)
 	work.took = time.Since(begin)
 	if err != nil {
 		return ToolResult{}, work.explain(ctx, err)

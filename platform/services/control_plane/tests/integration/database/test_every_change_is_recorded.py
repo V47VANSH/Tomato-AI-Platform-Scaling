@@ -279,6 +279,36 @@ def approval_of_calls(story: Story, asha: Person, team: str) -> None:
     story.do(asha, decide, {"is_approved": False, "reason": "Too much"}, "tool.call_refused", team=team, call=second)
 
 
+def knowledge(story: Story, database: Database, asha: Person, team: str) -> None:
+    here = f"{TEAM}/knowledge"
+    wish: dict[str, Any] = {"description": "Rules", "data_level": "public"}
+    name = {"name": f"kb-{uuid.uuid4().hex[:8]}"}
+    ids = {"team": team, "base": story.do(asha, f"POST {here}", name | wish, "knowledge.base_added", team=team)["id"]}
+    story.do(asha, f"PUT {here}/{{base}}", wish | {"enabled": False}, "knowledge.base_changed", **ids)
+    documents = f"{here}/{{base}}/documents"
+    file = {"file_name": "rules.txt", "content": "UnVsZXM="}
+    actions = ("knowledge.document_added", "knowledge.version_added")
+    ids["document"] = story.do(asha, f"POST {documents}", {"name": "Rules", **file}, *actions, **ids)["id"]
+    form = {"enabled": True, "responsible_id": None}
+    story.do(asha, f"PUT {documents}/{{document}}", form, "knowledge.document_changed", **ids)
+    question = {"question": "Which rules?", "document_id": ids["document"]}
+    saved = story.do(asha, f"POST {here}/{{base}}/questions", question, "knowledge.question_added", **ids)["id"]
+    story.do(asha, f"DELETE {here}/{{base}}/questions/{{id}}", None, "knowledge.question_removed", id=saved, **ids)
+
+    versions = f"{documents}/{{document}}/versions"
+    second = story.do(asha, f"POST {versions}", file | {"content": "TmV3"}, "knowledge.version_added", **ids)["id"]
+    refused = {"is_approved": False, "reason": "Too short"}
+    story.do(asha, f"PUT {versions}/{{id}}", refused, "knowledge.version_refused", id=second, **ids)
+    third = story.do(asha, f"POST {versions}", file | {"content": "TmV3ZXI="}, "knowledge.version_added", **ids)["id"]
+    with database.transaction("postgres") as owner:  # as if it had been read, and uploaded by somebody else
+        owner.execute(
+            "UPDATE knowledge.versions SET state = 'ready', uploaded_by = %s WHERE id = %s", [story.boss.id, third]
+        )
+    story.do(asha, f"PUT {versions}/{{id}}", {"is_approved": True}, "knowledge.version_approved", id=third, **ids)
+    story.do(asha, f"DELETE {documents}/{{document}}", None, "knowledge.document_removed", **ids)
+    story.do(asha, f"DELETE {here}/{{base}}", None, "knowledge.base_removed", **ids)
+
+
 def for_all_teams(story: Story, model: str) -> None:
     boss, maker = story.boss, story.maker
     role = {"name": f"Night {uuid.uuid4().hex[:8]}", "permissions": ["usage.read"]}
@@ -315,6 +345,7 @@ def test_every_change_leaves_its_line(console: ConsoleForTests, telemetry: Datab
     who_may_use_it(story, asha, team, model)
     a_tool_server(story, asha, team)
     approval_of_calls(story, asha, team)
+    knowledge(story, console.database, asha, team)
     for_all_teams(story, model)
     a_false_alarm(story, asha, team, telemetry)
 

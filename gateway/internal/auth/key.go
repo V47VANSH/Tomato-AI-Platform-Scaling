@@ -19,7 +19,9 @@ const (
 	useForModels = "models"
 	useForTools  = "tools"
 
-	useTools = "tools.use" // what a role needs, for people and for applications
+	// What a role needs, for people and for applications. Which of the two, depends on the tool (config.FindDoor).
+	useTools     = "tools.use"
+	useKnowledge = "knowledge.use"
 
 	// callWithOwnKey is what a role needs so that a person's own key works, or their pass from the console. It is the same
 	// permission as for making such a key, so a key stops when its owner could no longer make one.
@@ -117,7 +119,7 @@ func mayUseTools(key *config.Key) *chat.Error {
 	if !key.MayBeUsedFor(useForTools) {
 		return chat.PermissionDenied("This API key was not made for tools.")
 	}
-	if !key.Allows(useTools) {
+	if !key.Allows(useTools) && !key.Allows(useKnowledge) {
 		return chat.PermissionDenied("The role of this caller does not allow tools.")
 	}
 	return nil

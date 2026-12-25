@@ -127,6 +127,21 @@ def share_a_tool(database: Database, team: Team) -> None:
         app.execute("INSERT INTO control.virtual_tools VALUES (%s, %s, 'order')", [virtual, tool])
 
 
+def share_knowledge(database: Database, team: Team) -> None:
+    """A confidential base, and a public one with a document out of it."""
+    add = """INSERT INTO knowledge.bases (team_id, name, is_combined, data_level, created_by)
+             VALUES (%s, %s, %s, %s, %s) RETURNING id"""
+    with database.transaction("control_app", team.id, team.person) as app:
+        home = insert(app, add, *(team.id, f"kb-{uuid.uuid4().hex}", False, "confidential", team.person))
+        combined = insert(app, add, *(team.id, f"kc-{uuid.uuid4().hex}", True, "public", team.person))
+        document = insert(
+            app,
+            "INSERT INTO knowledge.documents (base_id, team_id, name) VALUES (%s, %s, 'Rules') RETURNING id",
+            *(home, team.id),
+        )
+        app.execute("INSERT INTO knowledge.chosen_documents VALUES (%s, %s)", [combined, document])
+
+
 def test_a_snapshot_follows_the_contract(client: TestClient, database: Database, team_a: Team) -> None:
     with database.transaction("control_app", team_a.id, team_a.person) as app:
         insert_key(
@@ -158,6 +173,7 @@ def test_a_snapshot_follows_the_contract(client: TestClient, database: Database,
                 json.dumps(to_store([condition])),
             ],
         )
+    share_knowledge(database, team_a)
     rules = {
         **{"tries": 1, "pause_ms": 250, "first_word_ms": 5000, "go_on_after": [400], "is_never_stand_in": True},
         **{"settings": {"temperature": 0.2, "seed": 7}, "headers": {"X-Region": "south"}},
@@ -182,6 +198,8 @@ def test_a_snapshot_follows_the_contract(client: TestClient, database: Database,
     assert list(checker.iter_errors(snapshot)) == []
     assert [policy["team_ids"] for policy in snapshot["policies"]] == [[str(team_a.id)]]
     assert [rule["team_ids"] for rule in snapshot["tool_rules"]] == [[str(team_a.id)]]
+    bases = [server for server in snapshot["tool_servers"] if server["is_knowledge"] and server["name"][:2] == "kc"]
+    assert [base["result_level"] for base in bases] == ["confidential"]  # as sensitive as what is in it
     assert all(snapshot.values())  # no list is empty, or the line above would prove little
 
 

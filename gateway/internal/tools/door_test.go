@@ -43,6 +43,7 @@ type world struct {
 	people   pipeline.Approvals
 	level    string // the most sensitive data that the shop may get
 	limiter  countingLimiter
+	runtime  string // the address of the agent runtime
 }
 
 func (world *world) Add(trace records.Trace) {
@@ -62,7 +63,7 @@ func (world *world) FetchSettings(context.Context, string) (*config.Document, er
 	return &config.Document{
 		Format: 1, Version: "1",
 		Routes: []config.RouteDocument{{ID: "route", Name: "default", Strategy: "cheapest"}},
-		Roles:  []config.RoleDocument{{ID: "role", Permissions: []string{"tools.use"}}},
+		Roles:  []config.RoleDocument{{ID: "role", Permissions: []string{"tools.use", "knowledge.use"}}},
 		Teams: []config.TeamDocument{
 			{ID: "ours", DefaultRouteID: "route", PIIMode: "redact"}, {ID: "strangers", DefaultRouteID: "route", PIIMode: "redact"},
 		},
@@ -72,13 +73,20 @@ func (world *world) FetchSettings(context.Context, string) (*config.Document, er
 				{NameDocument: config.NameDocument{Kind: "tool", ID: "find", Name: "shop/find_order"}, IsAllowed: true},
 				{NameDocument: config.NameDocument{Kind: "tool", ID: "cancel", Name: "shop/cancel_order"}},
 				{NameDocument: config.NameDocument{Kind: "tool_server", ID: "chosen", Name: "support"}, IsAllowed: true},
+				{NameDocument: config.NameDocument{Kind: "tool", ID: "policies", Name: "policies/search"}, IsAllowed: true},
 			}},
-			{ID: 2},
+			{ID: 2, Things: []config.ThingDocument{
+				{NameDocument: config.NameDocument{Kind: "tool", ID: "policies", Name: "policies/search"}},
+			}},
 		},
 		ToolServers: []config.ToolServerDocument{{
 			ID: "shop", Name: "shop", URL: world.shop, DataLevel: world.level, Tools: []config.ToolDocument{
 				{ID: "cancel", Name: "cancel_order", Description: "Cancels", InputSchema: schema, Effect: "destroy"},
 				{ID: "find", Name: "find_order", Description: "Our own words", InputSchema: schema, Effect: "read"},
+			},
+		}, {
+			ID: "policies", Name: "policies", DataLevel: "restricted", IsKnowledge: true, Tools: []config.ToolDocument{
+				{ID: "policies", Name: "search", InputSchema: []byte(`{"type": "object", "properties": {"question": {"type": "string"}}}`), Effect: "read"},
 			},
 		}},
 		VirtualServers: []config.VirtualServerDocument{{ID: "chosen", Name: "support", Tools: []config.VirtualToolDocument{
@@ -122,6 +130,7 @@ func start(t *testing.T, change func(*world)) *world {
 		Settings: store, Traces: world,
 		Pipeline: pipeline.New(pipeline.Parts{PlacesPerModel: 1, Limiter: &world.limiter, Book: noBook{}, Approvals: world.people}),
 		Token:    "the-token", Client: providers.NewClientForCustomModels(true), Requests: 10, PerTeam: 10,
+		Knowledge: &Knowledge{Client: http.DefaultClient, Address: world.runtime, Token: "the-token"},
 	})
 	front := httptest.NewServer(server.Handler())
 	t.Cleanup(front.Close)

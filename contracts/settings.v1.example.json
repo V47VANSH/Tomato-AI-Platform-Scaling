@@ -168,6 +168,29 @@
   ],
   "tool_servers": [
     {
+      "id": "01900000-0000-7000-8000-000000000b01",
+      "name": "finance-policies",
+      "description": "The rules for expenses",
+      "url": "",
+      "credential_sealed": null,
+      "headers_sealed": null,
+      "sign_in": "key",
+      "data_level": "restricted",
+      "is_knowledge": true,
+      "result_level": "internal",
+      "tools": [
+        {
+          "id": "01900000-0000-7000-8000-000000000b01",
+          "name": "search",
+          "description": "Search in these documents: The rules for expenses",
+          "input_schema": { "type": "object", "properties": { "question": { "type": "string" } }, "required": ["question"] },
+          "call": null,
+          "effect": "read",
+          "needs_approval": false
+        }
+      ]
+    },
+    {
       "id": "01900000-0000-7000-8000-000000000a01",
       "name": "orders-shop",
       "description": "Orders of the shop",
@@ -176,6 +199,8 @@
       "headers_sealed": null,
       "sign_in": "key",
       "data_level": "confidential",
+      "is_knowledge": false,
+      "result_level": null,
       "tools": [
         {
           "id": "01900000-0000-7000-8000-000000000a12",
@@ -328,6 +353,7 @@
   ],
   "everyone": [
     { "kind": "route", "id": "01900000-0000-7000-8000-000000000301", "name": "default" },
+    { "kind": "tool", "id": "01900000-0000-7000-8000-000000000b01", "name": "finance-policies/search" },
     { "kind": "model", "id": "01900000-0000-7000-8000-000000000102", "name": "gemini-small" },
     { "kind": "model", "id": "01900000-0000-7000-8000-000000000101", "name": "groq-large" }
   ],

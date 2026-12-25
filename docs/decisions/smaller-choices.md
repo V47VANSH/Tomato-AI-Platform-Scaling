@@ -533,3 +533,18 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | "equal" does not look at capital letters, "other" does | Both then stop more and not less, if a tool takes "in" for "IN" | `internal/config/tool_rules.go` |
 | An application is known by its name and environment in a fingerprint, and not by its key | A new key does not lose the approvals that wait | `internal/pipeline/approvals.go` |
 | A refused call is remembered for an hour | A model would otherwise ask again at once, and people would click without reading | `repositories/tool_rules.py` |
+
+## Knowledge
+
+| Choice | Reason | Where |
+|---|---|---|
+| A passage has at most 1,200 letters, and never belongs to two headings | The small model reads about twice as much and no more. A passage about two things is similar to neither | `agent_runtime/knowledge/passages.py` |
+| Its place, "Refund rules. Refunds > Cold food", is in front when the model reads it | "It is paid in full" says nothing alone | `agent_runtime/knowledge/indexer.py` |
+| The two lists are joined by places, and not by points | Likeness of meaning and points for words are different scales. The place in a list means the same in both | `agent_runtime/knowledge/storage.py` |
+| Word files are read by hand from their XML | It is forty lines. The usual library brings a parser in C with it, for writing files too | `agent_runtime/knowledge/reader.py` |
+| Headings in Word are known by the name "heading 1" and not by the id of the style | A German Word calls the id "berschrift1", and the name stays English | `agent_runtime/knowledge/reader.py` |
+| A version that is "being read" for ten minutes is begun again | The process that read it is gone, for example after a restart | `agent_runtime/knowledge/storage.py` |
+| Documents are uploaded inside JSON, as base64 | It is a third larger, and every address of the console keeps one form with one check | `control_plane/api/knowledge.py` |
+| The Platform team sees which bases a team has, and not what is in them | It needs the names to give access, and no document for that | `sql_0029/2_row_rules.sql` |
+| "Today" is the day in India | A rule that ends on the 31st ends there at midnight | `sql_0029/1_tables.sql` |
+| The files of the small model come with a checksum | Docker stops if somebody has changed them at the other side | `embedder/Dockerfile` |

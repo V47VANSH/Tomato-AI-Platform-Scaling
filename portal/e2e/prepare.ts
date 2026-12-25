@@ -35,6 +35,7 @@ export default async function prepare(): Promise<() => void> {
 /** The teams stay, without people and as teams of a test, because their audit logs can never be deleted. */
 function tidyUp(): void {
   run(`
+    DELETE FROM knowledge.bases WHERE name LIKE '${TEST_SLUG}%'; -- with all that is in them
     BEGIN;
     -- No console can take the last admin from a team. This switches such rules off, for this moment only.
     SET LOCAL session_replication_role = replica;

@@ -26,6 +26,7 @@
 | `GATEWAY_COPIES` | 2 | How many gateways run. While Redis is away, each allows its share of the requests per minute |
 | `GATEWAY_ADDRESS` | `127.0.0.1:8090` | Where callers reach us |
 | `TOOL_GATEWAY_ADDRESS` | `127.0.0.1:8100` | The same for the gateway for tools, which reads all other variables too |
+| `GATEWAY_AGENT_RUNTIME` | `http://127.0.0.1:8200` | The agent runtime. Only the gateway for tools asks it, for searches in documents |
 | `GATEWAY_CONTROL_PLANE` | `http://127.0.0.1:8001` | The control plane's internal address |
 | `GATEWAY_REQUESTS` | 500 | Answers in progress at once. [Measured](../../../tests/load/README.md) for 2 cores |
 | `GATEWAY_REQUESTS_PER_TEAM`, `GATEWAY_REQUESTS_PER_MODEL` | 300, 400 | Of these, for one team, or by one model |

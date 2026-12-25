@@ -109,13 +109,13 @@
       "description": "Servers with tools that somebody has approved. A gateway for models can leave them out",
       "items": {
         "type": "object",
-        "required": ["id", "name", "description", "url", "credential_sealed", "headers_sealed", "sign_in", "data_level", "tools"],
+        "required": ["id", "name", "description", "url", "credential_sealed", "headers_sealed", "sign_in", "data_level", "is_knowledge", "result_level", "tools"],
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "#/$defs/id" },
           "name": { "$ref": "#/$defs/name", "description": "Part of its address: /mcp/{name}" },
           "description": { "type": "string" },
-          "url": { "type": "string", "description": "Where it is. Somebody typed it in, so a gateway refuses to connect if that is not on the public internet" },
+          "url": { "type": "string", "description": "Where it is. Somebody typed it in, so a gateway refuses to connect if that is not on the public internet. Empty for a knowledge base" },
           "credential_sealed": {
             "type": ["string", "null"],
             "pattern": "^[0-9a-f]{8}\\.[A-Za-z0-9+/]+=*$",
@@ -131,6 +131,11 @@
             "description": "key: everybody uses it with our key, or it needs none. person: everybody signs in there themselves, and an application cannot use it"
           },
           "data_level": { "$ref": "#/$defs/data_level", "description": "The most sensitive data that may be sent there" },
+          "is_knowledge": { "type": "boolean", "description": "Our own documents, with the one tool `search`. The gateway asks the agent runtime" },
+          "result_level": {
+            "oneOf": [{ "$ref": "#/$defs/data_level" }, { "type": "null" }],
+            "description": "How sensitive it is what its tools say. Null: nobody has said it"
+          },
           "tools": {
             "type": "array",
             "items": {

@@ -103,6 +103,7 @@ services:
     environment:
       <<: *gateway-settings
       TOOL_GATEWAY_ADDRESS: 0.0.0.0:8100
+      GATEWAY_AGENT_RUNTIME: http://agent-runtime:8200 # searches in our documents
       GOMEMLIMIT: 450MiB
       TOMATO_EVAL_HOOKS: 0 # those are only for models
     volumes: ["mcp-gateway-state:/state"]
@@ -192,6 +193,7 @@ services:
       CONTROL_PLATFORM_DB_PASSWORD: ${CONTROL_PLATFORM_DB_PASSWORD:?copy it from .env.example to .env}
       CONTROL_SNAPSHOT_DB_PASSWORD: ${CONTROL_SNAPSHOT_DB_PASSWORD:?copy it from .env.example to .env}
       INGESTER_DB_PASSWORD: ${INGESTER_DB_PASSWORD:?copy it from .env.example to .env}
+      AGENT_RUNTIME_DB_PASSWORD: ${AGENT_RUNTIME_DB_PASSWORD:?copy it from .env.example to .env}
       MOCK_PROVIDER_URL: ${MOCK_PROVIDER_URL-http://mock-provider:8900/v1} # empty in a real deployment
     depends_on:
       postgres:
@@ -234,6 +236,50 @@ services:
     healthcheck:
       # Python, because this image has no program for web requests. A 503 counts as a failure.
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8001/ready', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Reads the documents of the knowledge bases and searches in them. If it is down, only that does not work.
+  agent-runtime:
+    <<: *our-service
+    image: tomato/agent-runtime
+    build:
+      context: platform
+      args:
+        SERVICE: agent-runtime
+    command: ["python", "-m", "agent_runtime"]
+    mem_limit: 1g # most of it for the process that reads a file, which gets 768 MB at most
+    environment:
+      AGENT_RUNTIME_HOST: 0.0.0.0 # inside the network of these containers, and not published
+      AGENT_RUNTIME_DATABASE_HOST: postgres
+      AGENT_RUNTIME_DATABASE_PORT: 5432
+      AGENT_RUNTIME_DB_PASSWORD: ${AGENT_RUNTIME_DB_PASSWORD}
+      AGENT_RUNTIME_EMBEDDER_ADDRESS: http://embedder:8300
+      TOMATO_GATEWAY_TOKEN: ${TOMATO_GATEWAY_TOKEN}
+    depends_on:
+      prepare-database:
+        condition: service_completed_successfully
+      embedder:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8200/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Our own small language model. It turns texts into numbers that stand for their meaning, and nothing leaves our house for it.
+  embedder:
+    <<: *our-service
+    image: tomato/embedder
+    build:
+      context: platform
+      dockerfile: services/embedder/Dockerfile
+    mem_limit: 1g
+    environment:
+      EMBEDDER_HOST: 0.0.0.0 # inside the network of these containers, and not published
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8300/health', timeout=3)"]
       interval: 5s
       timeout: 5s
       retries: 12

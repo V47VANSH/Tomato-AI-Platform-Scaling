@@ -30,6 +30,8 @@ type Settings struct {
 	// AllowsPrivateURLs lets a custom model be on this computer or in its network. Only for development.
 	AllowsPrivateURLs bool
 
+	AgentRuntime string // searches in documents. Only the gateway for tools asks it
+
 	Ingester     string // compares our journal with the ledger
 	JournalToken string // proves to it that we are a gateway
 
@@ -54,6 +56,7 @@ const (
 	defaultAddress          = "127.0.0.1:8090"
 	defaultToolAddress      = "127.0.0.1:8100"
 	defaultControlPlane     = "http://127.0.0.1:8001"
+	defaultAgentRuntime     = "http://127.0.0.1:8200"
 	defaultRedis            = "redis://127.0.0.1:6380/0"
 	defaultTraceRedis       = "redis://127.0.0.1:6380/1"
 	defaultTracesWaiting    = 5000 // at most 35 KB each, so 170 MB
@@ -106,11 +109,12 @@ func ReadSettings(getenv func(name string) string) (Settings, error) {
 	return settings, read.problem
 }
 
-// ReadToolSettings reads them for the gateway for tools. It understands the same variables, except for its address. If both run
+// ReadToolSettings reads them for the gateway for tools. It understands the same variables, and has its own address. If both run
 // on one computer without any variable, each still has a folder of its own.
 func ReadToolSettings(getenv func(name string) string) (Settings, error) {
 	settings, problem := ReadSettings(getenv)
 	settings.Address = cmp.Or(getenv("TOOL_GATEWAY_ADDRESS"), defaultToolAddress)
+	settings.AgentRuntime = cmp.Or(getenv("GATEWAY_AGENT_RUNTIME"), defaultAgentRuntime)
 	settings.StateFolder = filepath.Join(settings.StateFolder, "tools")
 	return settings, problem
 }

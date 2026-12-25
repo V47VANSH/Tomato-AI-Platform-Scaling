@@ -32,6 +32,7 @@ type Parts struct {
 	Credentials config.Credentials // opens the keys of servers that we only look at
 	Token       string             // that the control plane proves itself with
 	Client      *http.Client       // connects to tool servers
+	Knowledge   *Knowledge         // searches in our documents
 	Keeper      SignInKeeper       // knows how people have signed in there
 	AllowsPlain bool               // people may sign in without https. Only for development
 	Requests    int                // at once

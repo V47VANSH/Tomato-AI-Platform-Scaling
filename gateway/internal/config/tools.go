@@ -15,6 +15,9 @@ type ToolServer struct {
 	Secrets    Secrets
 	IsPersonal bool      // everybody signs in there themselves (docs/decisions/0055)
 	DataLevel  DataLevel // the most sensitive data that may be sent there
+
+	IsKnowledge bool      // our own documents, and no server (docs/decisions/0057)
+	ResultLevel DataLevel // of what its tools say. Empty: nobody has said it
 }
 
 // Tool is something that a model can ask for.
@@ -72,6 +75,19 @@ func (server *ToolServer) MayGet(level DataLevel) bool {
 	return level.IsKnown() && slices.Index(dataLevels, level) <= slices.Index(dataLevels, server.DataLevel)
 }
 
+// What a role needs, for people and for applications.
+const (
+	useTools     = "tools.use"
+	useKnowledge = "knowledge.use"
+)
+
+func (server *ToolServer) neededRight() string {
+	if server.IsKnowledge {
+		return useKnowledge
+	}
+	return useTools
+}
+
 // FindDoor returns the door with this name, and the tools behind it that the caller may use now. isKnown is false if the
 // caller's team knows nothing there. That can also be a name of another team.
 func (settings *Settings) FindDoor(key *Key, name string, now time.Time) (door *ToolDoor, tools []OfferedTool, isKnown bool) {
@@ -81,7 +97,7 @@ func (settings *Settings) FindDoor(key *Key, name string, now time.Time) (door *
 	}
 	if door.IsVirtual { // whoever may use the door gets all that its team still has
 		permit, isKnown := key.Access.findTool(door.ID)
-		if !isKnown || !permit.IsValid(now) {
+		if !isKnown || !permit.IsValid(now) || !key.Allows(useTools) {
 			return door, nil, isKnown
 		}
 		for _, tool := range door.Tools {
@@ -94,7 +110,7 @@ func (settings *Settings) FindDoor(key *Key, name string, now time.Time) (door *
 	for _, tool := range door.Tools {
 		permit, isKnownTool := key.Access.findTool(tool.ID)
 		isKnown = isKnown || isKnownTool
-		if permit.IsValid(now) {
+		if permit.IsValid(now) && key.Allows(tool.Server.neededRight()) {
 			tools = append(tools, tool)
 		}
 	}
@@ -128,6 +144,13 @@ func (work *preparation) addTools(document Document, credentials Credentials) {
 		if !DataLevel(description.DataLevel).IsKnown() {
 			work.refuse("tool server %s has the unknown data level %q", description.Name, description.DataLevel)
 		}
+		var resultLevel DataLevel
+		if description.ResultLevel != nil {
+			resultLevel = *description.ResultLevel
+			if !resultLevel.IsKnown() {
+				work.refuse("the results of tool server %s have the unknown data level %q", description.Name, resultLevel)
+			}
+		}
 		secrets, err := credentials.Open(description.CredentialSealed, description.HeadersSealed, description.URL)
 		if err != nil { // all others go on, as with providers
 			slog.Error("the key of a tool server cannot be opened, so it is switched off", "server", description.Name, "error", err)
@@ -136,6 +159,7 @@ func (work *preparation) addTools(document Document, credentials Credentials) {
 		server := &ToolServer{
 			ID: description.ID, Name: description.Name, Address: description.URL, Secrets: secrets,
 			IsPersonal: description.SignIn == signInOfPerson, DataLevel: DataLevel(description.DataLevel),
+			IsKnowledge: description.IsKnowledge, ResultLevel: resultLevel,
 		}
 		door := &ToolDoor{ID: description.ID, Name: description.Name, Description: description.Description}
 		for _, one := range description.Tools {
@@ -181,6 +205,8 @@ type ToolServerDocument struct {
 	HeadersSealed    *string        `json:"headers_sealed"`
 	SignIn           string         `json:"sign_in"` // "key" or "person"
 	DataLevel        string         `json:"data_level"`
+	IsKnowledge      bool           `json:"is_knowledge"`
+	ResultLevel      *DataLevel     `json:"result_level"` // null: nobody has said it
 	Tools            []ToolDocument `json:"tools"`
 }
 

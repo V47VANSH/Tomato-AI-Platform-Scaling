@@ -1,0 +1,21 @@
+[project]
+name = "embedder"
+version = "0.1.0"
+description = "Turns a text into numbers that stand for its meaning, with a small model on our own processor"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "fastapi==0.168.4",
+  "numpy==2.5.5",
+  "onnxruntime==1.32.0",
+  "pydantic-settings==2.16.4",
+  "tokenizers==1.0.1",
+  "tomato-common",
+  "uvicorn==0.58.0",
+]
+
+[tool.uv.sources]
+tomato-common = { workspace = true }
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"

@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	stdjson "encoding/json" // what the library of the protocol expects
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"time"
 	"uuid"
@@ -38,12 +39,8 @@ func (server *Server) useTool(ctx context.Context, visit visit, tool config.Offe
 		question.Arguments = []byte("{}")
 	}
 	var original *mcp.CallToolResult
-	result, trace, problem := server.parts.Pipeline.UseTool(ctx, question, func(ctx context.Context) (pipeline.ToolResult, error) {
-		var answer *mcp.CallToolResult
-		err := server.callAs(ctx, visit.caller.Key, tool.Tool, func(secrets config.Secrets) (err error) {
-			answer, err = server.outside.Call(ctx, tool.Tool, secrets, question.Arguments)
-			return err
-		})
+	result, trace, problem := server.parts.Pipeline.UseTool(ctx, question, func(ctx context.Context, clean jsontext.Value) (pipeline.ToolResult, error) {
+		answer, err := server.call(ctx, visit.caller.Key, tool.Tool, question.Arguments, clean)
 		if err != nil {
 			return pipeline.ToolResult{}, err
 		}
@@ -59,6 +56,18 @@ func (server *Server) useTool(ctx context.Context, visit visit, tool config.Offe
 		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: text}}}
 	}
 	return withTexts(original, result.Texts)
+}
+
+// call asks our own documents, or the server of the tool.
+func (server *Server) call(ctx context.Context, key *config.Key, tool *config.Tool, arguments, clean jsontext.Value) (answer *mcp.CallToolResult, err error) {
+	if tool.Server.IsKnowledge {
+		return server.parts.Knowledge.Search(ctx, tool.Server, key, arguments, clean)
+	}
+	err = server.callAs(ctx, key, tool, func(secrets config.Secrets) (err error) {
+		answer, err = server.outside.Call(ctx, tool, secrets, arguments)
+		return err
+	})
+	return answer, err
 }
 
 // textsOf returns everything that a model could read in a result: its texts, the texts of files in it, and the structured

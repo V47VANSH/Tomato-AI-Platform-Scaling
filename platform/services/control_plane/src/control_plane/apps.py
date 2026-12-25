@@ -21,6 +21,7 @@ from control_plane.api import (
     eval_hook,
     guardrails,
     keys,
+    knowledge,
     limits,
     me,
     members,
@@ -98,6 +99,7 @@ def create_public_app(console: Console) -> FastAPI:
         tool_servers.create_router(rules, access, console.tool_servers, read_known_tool_servers()),
         tool_sign_ins.create_router(rules, console.tool_sign_ins),
         tool_rules.create_router(rules),
+        knowledge.create_router(rules),
     ):
         app.include_router(router)
     check_every_address_has_a_rule(app)

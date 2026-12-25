@@ -2059,6 +2059,195 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/knowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Knowledge Bases
+         * @description Those of this team, and those of others that it knows.
+         */
+        get: operations["list_knowledge_bases_api_teams__team_id__knowledge_get"];
+        put?: never;
+        /** Add Knowledge Base */
+        post: operations["add_knowledge_base_api_teams__team_id__knowledge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/knowledge-documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Choosable Documents
+         * @description Everything that this team can put into a combined knowledge base.
+         */
+        get: operations["list_choosable_documents_api_teams__team_id__knowledge_documents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/knowledge/{base_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Knowledge Base
+         * @description What is in one of this team.
+         */
+        get: operations["read_knowledge_base_api_teams__team_id__knowledge__base_id__get"];
+        /** Change Knowledge Base */
+        put: operations["change_knowledge_base_api_teams__team_id__knowledge__base_id__put"];
+        post?: never;
+        /**
+         * Remove Knowledge Base
+         * @description With all its documents.
+         */
+        delete: operations["remove_knowledge_base_api_teams__team_id__knowledge__base_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/knowledge/{base_id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Document
+         * @description It counts when a second person has approved it.
+         */
+        post: operations["add_document_api_teams__team_id__knowledge__base_id__documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/knowledge/{base_id}/documents/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Document */
+        put: operations["change_document_api_teams__team_id__knowledge__base_id__documents__document_id__put"];
+        post?: never;
+        /**
+         * Remove Document
+         * @description With all its versions.
+         */
+        delete: operations["remove_document_api_teams__team_id__knowledge__base_id__documents__document_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/knowledge/{base_id}/documents/{document_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Document Versions */
+        get: operations["list_document_versions_api_teams__team_id__knowledge__base_id__documents__document_id__versions_get"];
+        put?: never;
+        /**
+         * Add Document Version
+         * @description Until somebody has approved it, everybody still finds the old one.
+         */
+        post: operations["add_document_version_api_teams__team_id__knowledge__base_id__documents__document_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/knowledge/{base_id}/documents/{document_id}/versions/{version_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Document Version
+         * @description What a search can find in it, and what is different from the version that counts today.
+         */
+        get: operations["read_document_version_api_teams__team_id__knowledge__base_id__documents__document_id__versions__version_id__get"];
+        /**
+         * Decide About Document Version
+         * @description Approve, or refuse with a reason. Nobody approves what they have uploaded themselves.
+         */
+        put: operations["decide_about_document_version_api_teams__team_id__knowledge__base_id__documents__document_id__versions__version_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/knowledge/{base_id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Question
+         * @description It is asked again before each new version counts.
+         */
+        post: operations["save_question_api_teams__team_id__knowledge__base_id__questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/knowledge/{base_id}/questions/{question_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Question */
+        delete: operations["remove_question_api_teams__team_id__knowledge__base_id__questions__question_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2252,6 +2441,18 @@ export interface components {
             value: string;
         };
         /**
+         * Asked
+         * @description What was asked in 30 days.
+         */
+        Asked: {
+            /** Searches */
+            searches: number;
+            /** Without Answer */
+            without_answer: number;
+            /** Unanswered */
+            unanswered: string[];
+        };
+        /**
          * Attempt
          * @description One provider that was tried.
          */
@@ -2386,6 +2587,16 @@ export interface components {
             decided_at: string | null;
             /** Reason */
             reason: string | null;
+        };
+        /** ChangedLine */
+        ChangedLine: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "same" | "removed" | "added";
+            /** Text */
+            text: string;
         };
         /** ChannelForm */
         ChannelForm: {
@@ -2561,6 +2772,71 @@ export interface components {
         DefaultRoute: {
             /** Route Id */
             route_id: string | null;
+        };
+        /** DocumentFinding */
+        DocumentFinding: {
+            /** Kind */
+            kind: string;
+            /** Count */
+            count: number;
+            /** Example */
+            example: string;
+        };
+        /** DocumentVersion */
+        DocumentVersion: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** File Name */
+            file_name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "markdown" | "text" | "pdf" | "word";
+            /** Size */
+            size: number;
+            /** Valid From */
+            valid_from: string | null;
+            /** Valid Until */
+            valid_until: string | null;
+            /** Is Current */
+            is_current: boolean;
+            /** Uploaded By */
+            uploaded_by: string;
+            /** Is Mine */
+            is_mine: boolean;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "queued" | "reading" | "ready" | "failed";
+            /** Problem */
+            problem: string;
+            /** Findings */
+            findings: components["schemas"]["DocumentFinding"][];
+            /** Answers */
+            answers: components["schemas"]["SavedAnswer"][];
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "waiting" | "approved" | "refused";
+            /** Decided By */
+            decided_by: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Reason */
+            reason: string;
         };
         /**
          * Entry
@@ -2859,6 +3135,105 @@ export interface components {
             name: string;
             /** Rpm Limit */
             rpm_limit: number | null;
+        };
+        /** KnowledgeBase */
+        KnowledgeBase: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Is Combined */
+            is_combined: boolean;
+            /**
+             * Data Level
+             * @enum {string}
+             */
+            data_level: "public" | "internal" | "confidential" | "restricted";
+            /** Enabled */
+            enabled: boolean;
+            /** Team */
+            team: string;
+            /** Is Ours */
+            is_ours: boolean;
+            /** Has Team */
+            has_team: boolean;
+            /** Is Mine */
+            is_mine: boolean;
+            /** Documents */
+            documents: number;
+            /** Waiting */
+            waiting: number;
+        };
+        /** KnowledgeBaseForm */
+        KnowledgeBaseForm: {
+            /** Description */
+            description: string;
+            /**
+             * Data Level
+             * @default internal
+             * @enum {string}
+             */
+            data_level: "public" | "internal" | "confidential" | "restricted";
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Documents */
+            documents?: string[] | null;
+        };
+        /** KnowledgeDocument */
+        KnowledgeDocument: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Base Id
+             * Format: uuid
+             */
+            base_id: string;
+            /** Base */
+            base: string;
+            /** Name */
+            name: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Responsible Id */
+            responsible_id: string | null;
+            /** Responsible */
+            responsible: string | null;
+            /** Version */
+            version: number | null;
+            /** Valid Until */
+            valid_until: string | null;
+            /** Waiting */
+            waiting: number;
+            /** Failed */
+            failed: number;
+            /** Found */
+            found: number;
+        };
+        /** KnowledgeDocumentForm */
+        KnowledgeDocumentForm: {
+            /** Enabled */
+            enabled: boolean;
+            /** Responsible Id */
+            responsible_id: string | null;
+        };
+        /** KnowledgeInside */
+        KnowledgeInside: {
+            /** Documents */
+            documents: components["schemas"]["KnowledgeDocument"][];
+            /** Questions */
+            questions: components["schemas"]["SavedQuestion"][];
+            asked: components["schemas"]["Asked"];
         };
         /**
          * KnownModel
@@ -3293,7 +3668,7 @@ export interface components {
              * Thing Kind
              * @enum {string}
              */
-            thing_kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool";
+            thing_kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool" | "knowledge_base";
             /** Thing */
             thing: string;
             /**
@@ -3406,6 +3781,17 @@ export interface components {
             /** Document */
             document: string;
         };
+        /** NewDocumentVersion */
+        NewDocumentVersion: {
+            /** File Name */
+            file_name: string;
+            /** Content */
+            content: string;
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid Until */
+            valid_until?: string | null;
+        };
         /**
          * NewEndpoint
          * @description A provider account, with those of its models that nobody has approved yet.
@@ -3473,6 +3859,41 @@ export interface components {
             prefix: string;
             /** Secret */
             secret: string;
+        };
+        /** NewKnowledgeBase */
+        NewKnowledgeBase: {
+            /** Description */
+            description: string;
+            /**
+             * Data Level
+             * @default internal
+             * @enum {string}
+             */
+            data_level: "public" | "internal" | "confidential" | "restricted";
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Documents */
+            documents?: string[] | null;
+            /** Name */
+            name: string;
+        };
+        /** NewKnowledgeDocument */
+        NewKnowledgeDocument: {
+            /** File Name */
+            file_name: string;
+            /** Content */
+            content: string;
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid Until */
+            valid_until?: string | null;
+            /** Name */
+            name: string;
+            /** Responsible Id */
+            responsible_id?: string | null;
         };
         /** NewMember */
         NewMember: {
@@ -3617,6 +4038,16 @@ export interface components {
              * Format: uri
              */
             source_url: string;
+        };
+        /** NewSavedQuestion */
+        NewSavedQuestion: {
+            /** Question */
+            question: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
         };
         /** NewTeam */
         NewTeam: {
@@ -4234,6 +4665,30 @@ export interface components {
              */
             only_for: components["schemas"]["Condition"][];
         };
+        /** SavedAnswer */
+        SavedAnswer: {
+            /** Question */
+            question: string;
+            /** Is Found */
+            is_found: boolean;
+        };
+        /** SavedQuestion */
+        SavedQuestion: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Question */
+            question: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Document */
+            document: string;
+        };
         /**
          * SecretsForm
          * @description None: as before, so a new account has none.
@@ -4448,7 +4903,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool";
+            kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool" | "knowledge_base";
             /** Name */
             name: string;
             /** Box */
@@ -4960,6 +5415,23 @@ export interface components {
              */
             models: components["schemas"]["KnownModel"][];
         };
+        /** VersionDecision */
+        VersionDecision: {
+            /** Is Approved */
+            is_approved: boolean;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /** VersionText */
+        VersionText: {
+            /** Text */
+            text: string;
+            /** Changes */
+            changes: components["schemas"]["ChangedLine"][];
+        };
         /** VirtualServerForm */
         VirtualServerForm: {
             /**
@@ -5043,6 +5515,7 @@ export type AlertChannel = components['schemas']['AlertChannel'];
 export type Application = components['schemas']['Application'];
 export type ApplicationForm = components['schemas']['ApplicationForm'];
 export type ArgumentCondition = components['schemas']['ArgumentCondition'];
+export type Asked = components['schemas']['Asked'];
 export type Attempt = components['schemas']['Attempt'];
 export type BiggerCap = components['schemas']['BiggerCap'];
 export type BudgetInUse = components['schemas']['BudgetInUse'];
@@ -5050,6 +5523,7 @@ export type CallDecision = components['schemas']['CallDecision'];
 export type Cap = components['schemas']['Cap'];
 export type CapWish = components['schemas']['CapWish'];
 export type ChangeRequest = components['schemas']['ChangeRequest'];
+export type ChangedLine = components['schemas']['ChangedLine'];
 export type ChannelForm = components['schemas']['ChannelForm'];
 export type Check = components['schemas']['Check'];
 export type ChosenRole = components['schemas']['ChosenRole'];
@@ -5062,6 +5536,8 @@ export type Condition = components['schemas']['Condition'];
 export type Created = components['schemas']['Created'];
 export type Decision = components['schemas']['Decision'];
 export type DefaultRoute = components['schemas']['DefaultRoute'];
+export type DocumentFinding = components['schemas']['DocumentFinding'];
+export type DocumentVersion = components['schemas']['DocumentVersion'];
 export type Entry = components['schemas']['Entry'];
 export type FalseAlarms = components['schemas']['FalseAlarms'];
 export type Finding = components['schemas']['Finding'];
@@ -5077,6 +5553,11 @@ export type HttpValidationError = components['schemas']['HTTPValidationError'];
 export type JsonValue = components['schemas']['JsonValue'];
 export type Key = components['schemas']['Key'];
 export type KeyForm = components['schemas']['KeyForm'];
+export type KnowledgeBase = components['schemas']['KnowledgeBase'];
+export type KnowledgeBaseForm = components['schemas']['KnowledgeBaseForm'];
+export type KnowledgeDocument = components['schemas']['KnowledgeDocument'];
+export type KnowledgeDocumentForm = components['schemas']['KnowledgeDocumentForm'];
+export type KnowledgeInside = components['schemas']['KnowledgeInside'];
 export type KnownModel = components['schemas']['KnownModel'];
 export type KnownModels = components['schemas']['KnownModels'];
 export type KnownProviders = components['schemas']['KnownProviders'];
@@ -5100,9 +5581,12 @@ export type NewApplication = components['schemas']['NewApplication'];
 export type NewApplicationKey = components['schemas']['NewApplicationKey'];
 export type NewDataLevel = components['schemas']['NewDataLevel'];
 export type NewDocument = components['schemas']['NewDocument'];
+export type NewDocumentVersion = components['schemas']['NewDocumentVersion'];
 export type NewEndpoint = components['schemas']['NewEndpoint'];
 export type NewGrant = components['schemas']['NewGrant'];
 export type NewKey = components['schemas']['NewKey'];
+export type NewKnowledgeBase = components['schemas']['NewKnowledgeBase'];
+export type NewKnowledgeDocument = components['schemas']['NewKnowledgeDocument'];
 export type NewMember = components['schemas']['NewMember'];
 export type NewModel = components['schemas']['NewModel'];
 export type NewModelForm = components['schemas']['NewModelForm'];
@@ -5110,6 +5594,7 @@ export type NewOwnKey = components['schemas']['NewOwnKey'];
 export type NewPass = components['schemas']['NewPass'];
 export type NewPassword = components['schemas']['NewPassword'];
 export type NewPriceForm = components['schemas']['NewPriceForm'];
+export type NewSavedQuestion = components['schemas']['NewSavedQuestion'];
 export type NewTeam = components['schemas']['NewTeam'];
 export type NewToolServerForm = components['schemas']['NewToolServerForm'];
 export type NewTools = components['schemas']['NewTools'];
@@ -5138,6 +5623,8 @@ export type RoleInUse = components['schemas']['RoleInUse'];
 export type Route = components['schemas']['Route'];
 export type RouteForm = components['schemas']['RouteForm'];
 export type Rules = components['schemas']['Rules'];
+export type SavedAnswer = components['schemas']['SavedAnswer'];
+export type SavedQuestion = components['schemas']['SavedQuestion'];
 export type SecretsForm = components['schemas']['SecretsForm'];
 export type ServiceCall = components['schemas']['ServiceCall'];
 export type SignedInAt = components['schemas']['SignedInAt'];
@@ -5166,6 +5653,8 @@ export type TraceText = components['schemas']['TraceText'];
 export type UsedBy = components['schemas']['UsedBy'];
 export type ValidationError = components['schemas']['ValidationError'];
 export type Vendor = components['schemas']['Vendor'];
+export type VersionDecision = components['schemas']['VersionDecision'];
+export type VersionText = components['schemas']['VersionText'];
 export type VirtualServerForm = components['schemas']['VirtualServerForm'];
 export type WaitingCall = components['schemas']['WaitingCall'];
 export type WhereToSignIn = components['schemas']['WhereToSignIn'];
@@ -9623,6 +10112,508 @@ export interface operations {
                 "application/json": components["schemas"]["CallDecision"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_knowledge_bases_api_teams__team_id__knowledge_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeBase"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_knowledge_base_api_teams__team_id__knowledge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewKnowledgeBase"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_choosable_documents_api_teams__team_id__knowledge_documents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeDocument"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_knowledge_base_api_teams__team_id__knowledge__base_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                base_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeInside"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_knowledge_base_api_teams__team_id__knowledge__base_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                base_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KnowledgeBaseForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_knowledge_base_api_teams__team_id__knowledge__base_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                base_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_document_api_teams__team_id__knowledge__base_id__documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                base_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewKnowledgeDocument"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_document_api_teams__team_id__knowledge__base_id__documents__document_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                base_id: string;
+                document_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KnowledgeDocumentForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_document_api_teams__team_id__knowledge__base_id__documents__document_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                base_id: string;
+                document_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_document_versions_api_teams__team_id__knowledge__base_id__documents__document_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                base_id: string;
+                document_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentVersion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_document_version_api_teams__team_id__knowledge__base_id__documents__document_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                base_id: string;
+                document_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDocumentVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_document_version_api_teams__team_id__knowledge__base_id__documents__document_id__versions__version_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                base_id: string;
+                document_id: string;
+                version_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionText"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_about_document_version_api_teams__team_id__knowledge__base_id__documents__document_id__versions__version_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                base_id: string;
+                document_id: string;
+                version_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_question_api_teams__team_id__knowledge__base_id__questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                base_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSavedQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_question_api_teams__team_id__knowledge__base_id__questions__question_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                base_id: string;
+                question_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

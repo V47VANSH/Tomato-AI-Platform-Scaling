@@ -42,12 +42,14 @@ FROM (
 ) AS sorted_teams
 """
 
-# What everybody has, and for good. The lists of the callers say only what is different for them.
+# What everybody has, and for good. The lists of the callers say only what is different for them. A knowledge base
+# is a tool there, with the name that it has at the gateway.
 EVERYONE = """
-SELECT things.kind, things.id, things.name_for_others AS name
+SELECT CASE things.kind WHEN 'knowledge_base' THEN 'tool' ELSE things.kind END AS kind, things.id,
+  CASE things.kind WHEN 'knowledge_base' THEN things.name || '/search' ELSE things.name_for_others END AS name
 FROM control.usable_things(NULL) AS usable
 JOIN control.things ON things.id = usable.thing_id
-WHERE usable.ends_at IS NULL AND things.kind IN ('model', 'route', 'tool', 'tool_server')
+WHERE usable.ends_at IS NULL AND things.kind IN ('model', 'route', 'tool', 'tool_server', 'knowledge_base')
 ORDER BY name
 """
 
@@ -59,19 +61,24 @@ WITH usual AS MATERIALIZED (SELECT thing_id FROM control.usable_things(NULL) WHE
 SELECT callers.place - 1 AS place, (
   SELECT coalesce(jsonb_agg(to_jsonb(known) ORDER BY name), '[]')::text
   FROM (
-    SELECT DISTINCT ON (things.kind IN ('tool', 'tool_server'), name) things.kind, things.id, names.name,
+    SELECT DISTINCT ON (names.is_about_tools, name)
+      CASE things.kind WHEN 'knowledge_base' THEN 'tool' ELSE things.kind END AS kind, things.id, names.name,
       usable.thing_id IS NOT NULL AS is_allowed, usable.ends_at
     FROM control.known_things(callers.team) AS known (id)
     JOIN control.things ON things.id = known.id
-      AND things.kind IN ('model', 'route', 'tool', 'tool_server')
+      AND things.kind IN ('model', 'route', 'tool', 'tool_server', 'knowledge_base')
     CROSS JOIN LATERAL (
-      SELECT CASE WHEN things.team_id = callers.team THEN things.name ELSE name_for_others END
-    ) AS names (name)
+      SELECT things.kind IN ('tool', 'tool_server', 'knowledge_base'), CASE
+        WHEN things.kind = 'knowledge_base' THEN things.name || '/search'
+        WHEN things.team_id = callers.team THEN things.name
+        ELSE name_for_others
+      END
+    ) AS names (is_about_tools, name)
     LEFT JOIN control.usable_things(callers.team, callers.role, callers.person, callers.application) AS usable
       ON usable.thing_id = things.id
     LEFT JOIN usual ON usual.thing_id = things.id
     WHERE usual.thing_id IS NULL OR usable.thing_id IS NULL OR usable.ends_at IS NOT NULL
-    ORDER BY things.kind IN ('tool', 'tool_server'), name, things.kind = 'model' DESC,
+    ORDER BY names.is_about_tools, name, things.kind = 'model' DESC,
       things.team_id = callers.team DESC
   ) AS known
 ) AS things

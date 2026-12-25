@@ -37,6 +37,7 @@ not touched.
 | `test_guardrails.py` | Groups and policies: who may make them, for whom they count, and what other teams see of them |
 | `test_limits.py` | Limits: who may draw them and for whom, what was used, and that an alert reaches the chat room once |
 | `test_tool_servers.py`, `test_tool_sign_ins.py` | Tool servers: who adds, approves and sees them, and signing in there |
+| `test_knowledge.py` | Documents from the upload to the answer of a search. Here the agent runtime works on the same database, with its own user |
 | `test_tool_approvals.py`, `calls.py` | Calls of tools that wait: who sees them and decides, and that an approval counts once |
 | `test_findings.py` | What the guardrails found is counted once, false alarms can be marked, and a check asks only who was approved |
 | `test_console_routes.py` | A route that would not work is refused, and routes of others cannot be used |

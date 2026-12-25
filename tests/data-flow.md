@@ -774,3 +774,8 @@ The pretend shop in `gateway/internal/mockprovider/tools.go` answers. Its custom
 | A call that needs a person: nobody has decided, allowed, refused, a second time, with another value; nobody can be asked | It happens once, and only after the approval | `gateway/internal/tools/approvals_test.go`, `test_tool_approvals.py`, browser: `approvals` |
 | Eight gateways that use one approval at the same moment | One of them gets it | `test_tool_approvals.py` |
 | Who asked, a Developer, the Admin of another team | None of them can decide | `test_tool_approvals.py`, browser: `approvals` |
+| A PDF made by the browser, a Word file of a German Word with a table, Markdown with "#" inside code, a PDF with a password, an empty one, a file with a wrong ending | Its text with its headings, or a sentence that says what to do | `agent_runtime/tests/unit/test_reading.py`, browser: `knowledge` |
+| A document with an address, an order to a model, letters that nobody sees, a key | Shown before the approval without the data itself. A key stops it | the same, `test_knowledge.py` |
+| Whoever uploaded it, a second person, another team, a team that was given it, a team that loses it | Who approves and who finds what | `test_knowledge.py`, browser: `knowledge` |
+| Versions that begin later, are over, or are switched off | Nobody finds them | `test_knowledge.py` |
+| 22 questions in English, Hindi and Hinglish, and five about something else | Which small model we use, and where "not similar enough" begins | `embedder/tests/comparison` |
