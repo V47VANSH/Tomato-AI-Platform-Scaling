@@ -86,6 +86,8 @@ ACCEPTED = {
     "SECONDS_OF_DIFFERENCE = 11  # our clock and theirs are never exactly the same": "one second more or less",
     "login_token.py:14 NumberReplacer: "
     "SECONDS_OF_DIFFERENCE = 9  # our clock and theirs are never exactly the same": "the same",
+    "keys.py:11 NumberReplacer: PER_MINUTE_OF_A_PERSON = 59": "test_snapshot.py knows the number, and needs a database",
+    "keys.py:11 NumberReplacer: PER_MINUTE_OF_A_PERSON = 61": "the same",
     "people.py:11 ReplaceBinaryOperator_Sub_BitXor: "
     'LETTERS = "".join(sorted(set(string.ascii_letters) ^ set("lIoO")))': "all four are letters, so they go out too",
     "login.py:57 ReplaceComparisonOperator_Lt_NotEq: if self._read_at != self._asked_at:": (

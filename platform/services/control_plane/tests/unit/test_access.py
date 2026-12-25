@@ -54,6 +54,18 @@ def test_what_a_person_lacks_cannot_be_given_and_is_named() -> None:
     assert str(refusal.value) == "You can only give rights that you have yourself. Missing: budgets.edit, routes.edit."
 
 
+@pytest.mark.parametrize("theirs", [[], ["usage.read"], ["usage.read", "members.manage"]])
+def test_who_may_do_no_more_than_i_do_can_be_changed(theirs: list[str]) -> None:
+    access("usage.read", "members.manage").check_may_change(theirs)
+
+
+def test_who_may_do_more_than_i_do_cannot_be_changed() -> None:
+    changer = access("usage.read", "members.manage")
+    with pytest.raises(NotAllowed) as refusal:
+        changer.check_may_change(["usage.read", "routes.edit", "budgets.edit"])
+    assert str(refusal.value) == "This includes rights that you do not have yourself: budgets.edit, routes.edit."
+
+
 def test_platform_permissions_are_recognised_by_their_name() -> None:
     assert Permission.PLATFORM_TEAMS_MANAGE.is_platform
     assert not Permission.MEMBERS_MANAGE.is_platform

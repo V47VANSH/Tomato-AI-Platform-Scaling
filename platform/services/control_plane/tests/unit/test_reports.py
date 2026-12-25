@@ -88,3 +88,10 @@ def test_without_the_traces_the_money_is_still_there() -> None:
     overview = put_together(window, None, Sums(Use(spent_micro_inr=5), {}, {}, {}), {})
     assert (overview.has_traces, overview.total.spent_micro_inr, overview.total.requests) == (False, 5, 0)
     assert overview.total.p95_ms is None
+
+
+def test_a_number_that_is_missing_is_promised_as_null() -> None:
+    """The console's program is checked against this description. It may rely on the field, and must expect a null."""
+    description = Traffic.model_json_schema(mode="serialization")
+    assert set(description["required"]) == set(description["properties"])
+    assert {"type": "null"} in description["properties"]["p95_ms"]["anyOf"]
