@@ -60,6 +60,8 @@ def trace(team: str, **changes: object) -> dict[str, object]:
         "total_ms": 42,
         "request_redacted": {"messages": [{"role": "user", "content": "call [PHONE_1]"}]},
         "response_redacted": {"content": "done"},
+        "data_level": "confidential",
+        "labels": {"region": "south"},
         "started_at": NOW.isoformat(),
         **changes,
     }

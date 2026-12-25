@@ -98,7 +98,13 @@ def keys(story: Story, asha: Person, team: str) -> None:
     viewer = str(story.console.find_role(uuid.UUID(team), "Viewer"))
     about = {"name": "support-chat", "description": "Answers customers"}
     chat = story.do(asha, f"POST {TEAM}/applications", about, "application.created", team=team)["id"]
-    off = {"description": "Answers customers", "owner_id": str(asha.id), "is_disabled": True, "is_limited": False}
+    off = {
+        "description": "Answers customers",
+        "owner_id": str(asha.id),
+        "is_disabled": True,
+        "is_limited": False,
+        "data_level": None,
+    }
     address = f"PUT {TEAM}/applications/{{application}}"
     story.do(asha, address, off, "application.changed", team=team, application=chat)
     form = {"name": "Chat", "application_id": chat, "environment": "production", "role_id": viewer}

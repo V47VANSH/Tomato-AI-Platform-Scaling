@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from control_plane.api.forms import Created, Slug
 from control_plane.api.team_access import TeamRules
 from control_plane.domain.permissions import Permission
+from control_plane.domain.provider_accounts import DataLevel
 from control_plane.repositories import applications as rows
 from control_plane.services import applications
 from control_plane.services.visit import Visit
@@ -27,6 +28,7 @@ class ApplicationForm(BaseModel):
     owner_id: UUID | None
     is_disabled: bool
     is_limited: bool  # it gets only what the team has chosen for it by name
+    data_level: DataLevel | None  # its requests are at least so sensitive. None: nobody has chosen
 
 
 def create_router(rules: TeamRules) -> APIRouter:
@@ -54,6 +56,7 @@ def create_router(rules: TeamRules) -> APIRouter:
             form.owner_id,
             is_disabled=form.is_disabled,
             is_limited=form.is_limited,
+            data_level=form.data_level,
         )
 
     return router

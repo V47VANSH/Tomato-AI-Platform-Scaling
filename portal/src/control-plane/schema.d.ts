@@ -1448,6 +1448,8 @@ export interface components {
             is_disabled: boolean;
             /** Is Limited */
             is_limited: boolean;
+            /** Data Level */
+            data_level: ("public" | "internal" | "confidential" | "restricted") | null;
             /** Keys */
             keys: number;
             /**
@@ -1466,6 +1468,8 @@ export interface components {
             is_disabled: boolean;
             /** Is Limited */
             is_limited: boolean;
+            /** Data Level */
+            data_level: ("public" | "internal" | "confidential" | "restricted") | null;
         };
         /**
          * Attempt
@@ -3091,6 +3095,12 @@ export interface components {
             guardrail_actions: {
                 [key: string]: unknown;
             }[];
+            /** Data Level */
+            data_level: ("public" | "internal" | "confidential" | "restricted") | null;
+            /** Labels */
+            labels: {
+                [key: string]: string;
+            } | null;
             /** Overhead Ms */
             overhead_ms: number;
             /** Attempts */

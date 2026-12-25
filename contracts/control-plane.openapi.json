@@ -4931,6 +4931,23 @@
             "type": "boolean",
             "title": "Is Limited"
           },
+          "data_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "public",
+                  "internal",
+                  "confidential",
+                  "restricted"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Level"
+          },
           "keys": {
             "type": "integer",
             "title": "Keys"
@@ -4950,6 +4967,7 @@
           "owner",
           "is_disabled",
           "is_limited",
+          "data_level",
           "keys",
           "created_at"
         ],
@@ -4981,6 +4999,23 @@
           "is_limited": {
             "type": "boolean",
             "title": "Is Limited"
+          },
+          "data_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "public",
+                  "internal",
+                  "confidential",
+                  "restricted"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Level"
           }
         },
         "type": "object",
@@ -4988,7 +5023,8 @@
           "description",
           "owner_id",
           "is_disabled",
-          "is_limited"
+          "is_limited",
+          "data_level"
         ],
         "title": "ApplicationForm"
       },
@@ -9163,6 +9199,37 @@
             "type": "array",
             "title": "Guardrail Actions"
           },
+          "data_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "public",
+                  "internal",
+                  "confidential",
+                  "restricted"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Level"
+          },
+          "labels": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labels"
+          },
           "overhead_ms": {
             "type": "number",
             "title": "Overhead Ms"
@@ -9207,6 +9274,8 @@
           "kind",
           "strategy",
           "guardrail_actions",
+          "data_level",
+          "labels",
           "overhead_ms",
           "attempts"
         ],

@@ -4,9 +4,12 @@ import uuid
 from typing import Any
 
 import pytest
+from control_plane.domain.permissions import Permission
+from control_plane.repositories.snapshot import KEYS
 
 from .console import ConsoleForTests, Person
 from .teams import Team
+from .throwaway_server import Database
 
 
 @pytest.fixture
@@ -35,6 +38,7 @@ def test_switching_an_application_off_stops_all_its_keys(console: ConsoleForTest
             "owner_id": str(admin.id),
             "is_disabled": is_disabled,
             "is_limited": False,
+            "data_level": None,
         }
         return console.ask(admin, "PUT", f"{base}/{made['id']}", change)[0]
 
@@ -48,6 +52,30 @@ def test_switching_an_application_off_stops_all_its_keys(console: ConsoleForTest
     assert console.gateway_keys() >= {key["id"] for key in keys}
     application = next(one for one in console.ask(admin, "GET", base)[1] if one["id"] == made["id"])
     assert (application["owner"], application["keys"], application["description"]) == ("Admin", 2, "Decides refunds")
+
+
+def test_the_least_level_of_an_application(
+    console: ConsoleForTests, database: Database, team_a: Team, admin: Person
+) -> None:
+    assert console.ask(admin, "PUT", f"/api/teams/{team_a.id}/default-route", {"route_id": str(team_a.route)})[0] == 204
+    form = {
+        "name": "Key keeper",
+        "permissions": [Permission.APPLICATION_KEYS_MANAGE],
+    }
+    role = console.ask(admin, "POST", f"/api/teams/{team_a.id}/roles", form)[1]["id"]
+    keeper = console.add_person("keeper", team_a.id, uuid.UUID(role))
+    address = f"/api/teams/{team_a.id}/applications/{team_a.application}"
+
+    def set_level(person: Person, level: str | None) -> int:
+        change = {"description": "", "owner_id": None, "is_disabled": False, "is_limited": False, "data_level": level}
+        return console.ask(person, "PUT", address, change)[0]
+
+    # More sensitive: whoever manages applications can say so. Less sensitive: only who decides about access.
+    assert [set_level(keeper, level) for level in ("public", "internal", "confidential", None)] == [403, 204, 204, 403]
+    with database.transaction("control_snapshot") as snapshot:
+        rows = snapshot.execute(KEYS.encode()).fetchall()
+    assert "confidential" in {value for row in rows if row[0] == team_a.key for value in row if isinstance(value, str)}
+    assert set_level(admin, None) == 204
 
 
 def test_a_name_is_taken_only_once_in_a_team(console: ConsoleForTests, team_a: Team, team_b: Team) -> None:
@@ -78,7 +106,7 @@ def test_another_team_can_neither_see_nor_use_nor_change_it(
     ravi = console.add_person("ravi", team_b.id, "Admin")
     base = f"/api/teams/{team_b.id}"
     assert str(team_a.application) not in {one["id"] for one in console.ask(ravi, "GET", f"{base}/applications")[1]}
-    form = {"description": "", "owner_id": None, "is_disabled": True, "is_limited": False}
+    form = {"description": "", "owner_id": None, "is_disabled": True, "is_limited": False, "data_level": None}
     assert console.ask(ravi, "PUT", f"{base}/applications/{team_a.application}", form)[0] == 404
     key = {"name": "x", "environment": "staging", "role_id": str(team_b.role)}
     for application in (team_a.application, uuid.uuid4()):

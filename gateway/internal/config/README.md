@@ -7,6 +7,7 @@ Holds the settings that the control plane prepares, ready to be looked up. A req
 | `document.go` | The settings as they travel, field by field as in the [contract](../../../contracts/settings.v1.schema.json) |
 | `settings.go` | The same, ready for use: what a key, a team, a route and a model are |
 | `prepare.go` | Turns the first into the second, and refuses what does not fit together |
+| `data_levels.go` | How sensitive a request is, and which models may get it |
 | `rules.go` | What a route says about one of its models, and which requests may have it |
 | `credentials.go` | Finds the key of a provider: in our environment, or encrypted in the settings |
 | `store.go` | Holds the newest settings, and gets newer ones |

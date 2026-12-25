@@ -254,6 +254,7 @@ def test_one_request_with_every_attempt(
     ]
     assert (seen["overhead_ms"], seen["strategy"]) == (3.5, "fastest")
     assert seen["guardrail_actions"] == [{"kind": "phone", "count": 1}]
+    assert (seen["data_level"], seen["labels"]) == ("confidential", {"region": "south"})
     assert get(console, auditor, f"/api/teams/{team_a.id}/{address}") == seen
 
     # Under another team it does not exist, although the platform's user could read it.

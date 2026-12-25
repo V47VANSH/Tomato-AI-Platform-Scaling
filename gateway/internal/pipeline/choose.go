@@ -52,15 +52,19 @@ func (pipeline *Pipeline) choose(ctx context.Context, question Question, story *
 		if needs.Tools && !named.Facts.SupportsTools {
 			return nil, chat.InvalidRequest("tools", fmt.Sprintf("The model %q cannot use tools.", name))
 		}
+		if !named.MayGet(question.DataLevel) {
+			return nil, tooSensitive(fmt.Sprintf("The model %q", name), question.DataLevel)
+		}
 		choices = append(choices, choice{model: named})
 	}
 
-	var allowed, fitting []config.Target
+	var allowed, suiting []config.Target
+	var unsuitable *chat.Error
 	if mayUseRoute {
 		allowed = route.TargetsFor(caller.Team, now)
-		fitting = question.fitting(allowed)
+		suiting, unsuitable = question.suiting(route, allowed)
 	}
-	choices = append(choices, pipeline.order(ctx, question, route, fitting, needs, story)...)
+	choices = append(choices, pipeline.order(ctx, question, route, suiting, needs, story)...)
 	choices = withoutDoubles(choices)
 	if len(choices) > 0 && choices[0].model.Kind != config.Chat { // all models of a route are of one kind
 		return nil, wrongKind(name, choices[0].model.Kind)
@@ -74,22 +78,34 @@ func (pipeline *Pipeline) choose(ctx context.Context, question Question, story *
 		return nil, chat.Unavailable("No model of this route is switched on at the moment.", nothingSwitchedOn)
 	case len(allowed) == 0:
 		return nil, notAllowed(name)
-	case len(fitting) == 0:
-		return nil, notMeant(route)
+	case unsuitable != nil:
+		return nil, unsuitable
 	default:
 		return nil, chat.InvalidRequest("tools", fmt.Sprintf("No model of the route %q can use tools.", route.Name))
 	}
 }
 
-// fitting returns the models whose conditions this request meets.
-func (question Question) fitting(targets []config.Target) []config.Target {
-	var fitting []config.Target
+// suiting returns the models that may get this request, or says why there is none.
+func (question Question) suiting(route *config.Route, targets []config.Target) ([]config.Target, *chat.Error) {
+	var suiting []config.Target
+	mayAnyGetIt := false
 	for _, target := range targets {
+		if !target.Model.MayGet(question.DataLevel) {
+			continue
+		}
+		mayAnyGetIt = true
 		if target.Rules.Suit(question.Caller.Key, question.Labels) {
-			fitting = append(fitting, target)
+			suiting = append(suiting, target)
 		}
 	}
-	return fitting
+	switch {
+	case len(suiting) > 0:
+		return suiting, nil
+	case !mayAnyGetIt:
+		return nil, tooSensitive(fmt.Sprintf("Every model of the route %q", route.Name), question.DataLevel)
+	default:
+		return nil, notMeant(route)
+	}
 }
 
 // withoutDoubles leaves out what comes a second time, and models that only want to be the first choice but are not.
@@ -106,6 +122,10 @@ func withoutDoubles(choices []choice) []choice {
 
 func notAllowed(name string) *chat.Error {
 	return chat.PermissionDenied(fmt.Sprintf("You may not use %q. You can ask for access in the console.", name))
+}
+
+func tooSensitive(who string, level config.DataLevel) *chat.Error {
+	return chat.PermissionDenied(fmt.Sprintf("%s is only for data that is less sensitive. This request counts as %s.", who, level))
 }
 
 func notMeant(route *config.Route) *chat.Error {

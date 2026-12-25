@@ -141,7 +141,7 @@ func (platform *platform) describe(models []string) config.Document {
 		provider, upstream, _ := strings.Cut(name, "/")
 		if !seen[provider] {
 			seen[provider] = true
-			document.Providers = append(document.Providers, config.ProviderDocument{Name: provider, BaseURL: platform.mock.URL + "/v1"})
+			document.Providers = append(document.Providers, config.ProviderDocument{Name: provider, DataLevel: "internal", BaseURL: platform.mock.URL + "/v1"})
 		}
 		document.Models = append(document.Models, config.ModelDocument{
 			ID: "model " + name, Name: name, Kind: "chat", Provider: provider, UpstreamName: upstream, SupportsTools: true, ContextWindow: 10_000, InputPrice: int64(position),

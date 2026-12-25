@@ -6,6 +6,7 @@ import { CheckBox, Choice, Field, TextArea } from "@/components/field";
 import { NothingHere } from "@/components/nothing-here";
 import { Cell, Row, Table } from "@/components/table";
 import type { Application, Member } from "@/control-plane/schema";
+import { DATA_LEVELS } from "@/words/providers";
 
 type Parts = { team: string; applications: Application[]; people: Member[]; mayManage: boolean };
 
@@ -64,7 +65,8 @@ export function Applications({ team, applications, people, mayManage }: Parts) {
               <Cell isNumber>{one.is_disabled ? 0 : one.keys}</Cell>
               <Cell>
                 {one.is_disabled ? <Badge tone="warning">switched off</Badge> : <Badge tone="good">works</Badge>}{" "}
-                {one.is_limited && <Badge tone="info">only what was chosen</Badge>}
+                {one.is_limited && <Badge tone="info">only what was chosen</Badge>}{" "}
+                {one.data_level && <Badge>{DATA_LEVELS[one.data_level].name} data</Badge>}
               </Cell>
               {mayManage && (
                 <Cell>
@@ -78,6 +80,19 @@ export function Applications({ team, applications, people, mayManage }: Parts) {
                       submit="Save"
                     >
                       <About people={people} application={one} />
+                      <Choice
+                        label="Its requests are at least"
+                        name="data_level"
+                        defaultValue={one.data_level ?? ""}
+                        hint="Only models that may get such data are asked. A caller can say that a request is more sensitive, but not that it is less."
+                      >
+                        <option value="">As the caller says, and otherwise internal</option>
+                        {Object.entries(DATA_LEVELS).map(([level, { about }]) => (
+                          <option key={level} value={level}>
+                            {about}
+                          </option>
+                        ))}
+                      </Choice>
                       <CheckBox
                         label="Only what was chosen for it"
                         name="is_limited"

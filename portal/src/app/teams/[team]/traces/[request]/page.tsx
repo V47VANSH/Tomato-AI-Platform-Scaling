@@ -14,6 +14,7 @@ import { controlPlane } from "@/control-plane/client";
 import { readFrame, Rights } from "@/control-plane/frame";
 import type { Search } from "@/words/address";
 import { count, duration, exactRupees } from "@/words/numbers";
+import { DATA_LEVELS } from "@/words/providers";
 import { moment } from "@/words/times";
 import { CACHE, describeGuards } from "@/words/traces";
 
@@ -79,6 +80,13 @@ export default async function TracePage({ params, searchParams }: Parts) {
             ["Kind of caller", trace.actor_kind],
             ["For whom", trace.on_behalf_of ?? "for themselves"],
             ["Conversation", trace.session_id ?? "none"],
+            ["How sensitive", trace.data_level ? DATA_LEVELS[trace.data_level].about : "not known"],
+            [
+              "Labels",
+              Object.entries(trace.labels ?? {})
+                .map(([name, value]) => `${name} = ${value}`)
+                .join(", ") || "none",
+            ],
             [
               "Part of",
               trace.parent_request_id ? (

@@ -64,3 +64,33 @@ func TestAConversationStaysWithItsModelOnEveryGateway(t *testing.T) {
 		}
 	}
 }
+
+func TestConfidentialDataStaysAwayFromAnOrdinaryProvider(t *testing.T) {
+	platform := newPlatform(t, manyPlaces, "a/mock-ok", "b/mock-ok")
+	platform.document.Providers[1].DataLevel = "confidential"
+	confidential := "confidential"
+	platform.document.Keys = append(platform.document.Keys, describeKey(newKey("secret")))
+	platform.document.Keys[1].DataLevel = &confidential // its application says so for every request
+	platform.startGateway()
+	platform.waitUntilReady()
+
+	for _, testCase := range []struct{ key, claims, expected string }{
+		{"first", "", "a"}, {"first", "confidential", "b"}, {"secret", "", "b"}, {"secret", "public", "b"},
+	} {
+		_, header, answer := platform.post("/v1/chat/completions", newKey(testCase.key), anyQuestion, "X-Tomato-Data-Level", testCase.claims)
+		if got := header.Get("X-Tomato-Provider"); got != testCase.expected {
+			t.Errorf("%+v: %q answered: %s", testCase, got, answer)
+		}
+	}
+	for _, claims := range []string{"restricted", "secret"} {
+		before := platform.mockCalls.Load()
+		status, _, answer := platform.post("/v1/chat/completions", newKey("first"), anyQuestion, "X-Tomato-Data-Level", claims)
+		if (status != http.StatusForbidden && status != http.StatusBadRequest) || platform.mockCalls.Load() != before {
+			t.Errorf("%s: %d %s", claims, status, answer)
+		}
+	}
+	status, _, _ := platform.post("/v1/chat/completions", newKey("secret"), anyQuestion, "X-Tomato-Chaos", "fail-provider=b")
+	if status != http.StatusServiceUnavailable {
+		t.Errorf("nobody else may get it, and we got %d", status)
+	}
+}

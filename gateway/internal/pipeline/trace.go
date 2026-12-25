@@ -51,6 +51,10 @@ func (answer *Answer) Trace() records.Trace {
 		IsStream: story.wantStream, CacheResult: "bypass", // there is no cache yet
 		FallbackCount: answer.Fallbacks, Attempts: answer.describeAttempts(), Guardrails: findings,
 		Request: describeQuestion(story.question.Request), StartedAt: story.question.ArrivedAt.UTC(),
+		DataLevel: string(story.question.DataLevel), Labels: map[string]string{},
+	}
+	for name, value := range story.question.Labels {
+		trace.Labels[name] = story.hide(value)
 	}
 	if story.question.Session != "" {
 		session := story.hide(story.question.Session)

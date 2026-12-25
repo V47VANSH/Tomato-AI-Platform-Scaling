@@ -267,7 +267,7 @@ def test_an_application_that_is_limited_to_its_own_list(
 ) -> None:
     with database.transaction("control_app", team_a.id) as app:
         other = insert_key(app, team_a.id, role_id=team_a.role, application="another")
-    form = {"description": "", "owner_id": None, "is_disabled": False, "is_limited": True}
+    form = {"description": "", "owner_id": None, "is_disabled": False, "is_limited": True, "data_level": None}
     address = f"/api/teams/{team_a.id}/applications/{team_a.application}"
     assert console.ask(admin, "PUT", address, form)[0] == 204
     assert lists.give(admin, team_a.id, account.large, "application", to_id=str(team_a.application))[0] == 201

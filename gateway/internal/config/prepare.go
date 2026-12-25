@@ -74,6 +74,9 @@ func (work *preparation) addModels(document Document, credentials Credentials, c
 	connections := map[string]providers.Provider{}
 	for _, provider := range document.Providers {
 		providersByName[provider.Name] = provider
+		if !DataLevel(provider.DataLevel).IsKnown() {
+			work.refuse("provider %s has the unknown data level %q", provider.Name, provider.DataLevel)
+		}
 		if secrets, areThere := credentials.find(provider); areThere {
 			connections[provider.Name] = connect(provider, secrets)
 		}
@@ -92,7 +95,7 @@ func (work *preparation) addModels(document Document, credentials Credentials, c
 		}
 		ready := &Model{
 			ID: model.ID, Name: model.Name, Kind: ModelKind(model.Kind), UpstreamName: model.UpstreamName, PriceID: model.PriceID,
-			IsTest: provider.IsTest, Provider: connection,
+			DataLevel: DataLevel(provider.DataLevel), IsTest: provider.IsTest, Provider: connection,
 			CacheReadPrice: orElse(model.CacheReadPrice, model.InputPrice), CacheWritePrice: orElse(model.CacheWritePrice, model.InputPrice),
 			Facts: routing.Candidate{
 				Model: model.Name, Provider: model.Provider,
@@ -235,9 +238,16 @@ func (work *preparation) addKeys(keys []KeyDocument) {
 			// Also a copy from before there were access lists. Guessing could open something.
 			work.refuse("key %s has the unknown access list %d", key.ID, key.Access)
 		}
+		var leastLevel DataLevel
+		if key.DataLevel != nil {
+			leastLevel = DataLevel(*key.DataLevel)
+			if !leastLevel.IsKnown() {
+				work.refuse("key %s has the unknown data level %q", key.ID, *key.DataLevel)
+			}
+		}
 		work.settings.keys[key.Hash] = &Key{
 			ID: &key.ID, CountsAs: key.ID, Team: team, OwnerKind: key.OwnerKind, ActorID: key.ActorID,
-			Application: key.Application, Environment: key.Environment, ExpiresAt: key.ExpiresAt, PerMinute: key.RPMLimit,
+			Application: key.Application, Environment: key.Environment, ExpiresAt: key.ExpiresAt, PerMinute: key.RPMLimit, LeastLevel: leastLevel,
 			Access: access, uses: asSet(key.Uses), permissions: permissions,
 		}
 	}

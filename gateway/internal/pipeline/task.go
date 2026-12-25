@@ -50,6 +50,9 @@ func (pipeline *Pipeline) chooseForTask(ctx context.Context, question Question, 
 		if permit.Model.Kind != kind {
 			return nil, wrongKind(question.Request.Model, permit.Model.Kind)
 		}
+		if !permit.Model.MayGet(question.DataLevel) {
+			return nil, tooSensitive(fmt.Sprintf("The model %q", question.Request.Model), question.DataLevel)
+		}
 		return []choice{{model: permit.Model}}, nil
 	}
 	if permit.Route == nil {
@@ -63,11 +66,11 @@ func (pipeline *Pipeline) chooseForTask(ctx context.Context, question Question, 
 	if other := allowed[0].Model.Kind; other != kind { // all models of a route are of one kind
 		return nil, wrongKind(question.Request.Model, other)
 	}
-	fitting := question.fitting(allowed)
-	if len(fitting) == 0 {
-		return nil, notMeant(permit.Route)
+	suiting, problem := question.suiting(permit.Route, allowed)
+	if problem != nil {
+		return nil, problem
 	}
-	return withoutDoubles(pipeline.order(ctx, question, permit.Route, fitting, estimateNeeds(question.Request), story)), nil
+	return withoutDoubles(pipeline.order(ctx, question, permit.Route, suiting, estimateNeeds(question.Request), story)), nil
 }
 
 func wrongKind(name string, kind config.ModelKind) *chat.Error {

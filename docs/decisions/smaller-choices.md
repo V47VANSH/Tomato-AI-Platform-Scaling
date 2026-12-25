@@ -41,6 +41,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Whoever wants a new try after "too many requests" cannot have it. The next model is asked | The model rests for all gateways as long as its provider asks for, and our tries would make that longer | `internal/resilience/reaction.go` |
 | What is reserved from the budget counts with the first model's own `max_tokens` | It is what this model will be told | `internal/pipeline/bill.go` |
 | A route remembers a conversation under the hash of its name | Callers can write anything into the name, also a phone number | `internal/shared/conversations.go` |
+| A request without a level finds no model at all | It cannot happen, because every key gets one. If it does, our own code is wrong, and nothing leaves | `internal/config/data_levels.go` |
 | Labels have only plain letters, and at most ten are allowed | They are words to sort by. With free text somebody would put content into them | `internal/api/labels.go` |
 | In the form, rules are typed as lines such as `region = south, west` | Rows of small fields for each header, setting and condition would make a form of thirty fields | `portal`, `words/route-rules.ts` |
 
@@ -247,6 +248,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | `TOMATO_ENCRYPTION_KEY` can hold two keys | One can be replaced while everything runs | `internal/sealed`, `domain/sealing.py` |
 | Its name must not be that of another account or of a team, also not of one that the person cannot see | Callers write it in front of a model. Two of the same name would send requests to the wrong bill | `is_account_name_taken` in `sql_0016` |
 | Everybody in a team can read the list of known providers | It is public knowledge, and the pages of an account need the names in it | `api/provider_accounts.py` |
+| Without a choice, an application counts between public and internal when somebody changes its level | Its callers may say "public" themselves, so setting "public" takes a protection away, and setting "internal" adds one | `services/applications.py` |
 
 ## Anthropic's format
 

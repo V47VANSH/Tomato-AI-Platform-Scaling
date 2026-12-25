@@ -44,6 +44,7 @@ func TestTheTraceOfAFallback(t *testing.T) {
 				{Number: 2, Provider: "p-b", Model: "b", Outcome: "success", StatusCode: &ok, Breaker: "closed", LatencyMs: 1000},
 			},
 			Guardrails: []records.Finding{}, InputTokens: 5, OutputTokens: 2, Cost: 50, StartedAt: question.ArrivedAt.UTC(),
+			DataLevel: "internal", Labels: map[string]string{},
 		}
 		if !reflect.DeepEqual(trace, expected) {
 			t.Errorf("got\n%+v, expected\n%+v", trace, expected)

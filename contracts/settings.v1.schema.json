@@ -187,7 +187,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "hash", "team_id", "role_id", "owner_kind", "actor_id", "application", "environment", "uses", "rpm_limit", "expires_at", "access"],
+        "required": ["id", "hash", "team_id", "role_id", "owner_kind", "actor_id", "application", "environment", "uses", "rpm_limit", "expires_at", "access", "data_level"],
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "#/$defs/id" },
@@ -201,7 +201,11 @@
           "uses": { "type": "array", "items": { "enum": ["models", "tools", "agents", "customer_passes", "reports"] } },
           "rpm_limit": { "type": ["integer", "null"], "minimum": 1, "description": "Requests in any 60 seconds. Null means no limit" },
           "expires_at": { "type": ["string", "null"], "format": "date-time" },
-          "access": { "type": "integer", "minimum": 1, "description": "The id of an entry in \"access\"" }
+          "access": { "type": "integer", "minimum": 1, "description": "The id of an entry in \"access\"" },
+          "data_level": {
+            "enum": ["public", "internal", "confidential", "restricted", null],
+            "description": "Requests with this key are at least so sensitive. Null: nobody has chosen, so they are internal unless the caller says otherwise"
+          }
         }
       }
     },

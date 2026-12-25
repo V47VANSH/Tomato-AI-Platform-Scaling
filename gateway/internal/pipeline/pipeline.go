@@ -70,6 +70,9 @@ type Question struct {
 	// Labels are what the caller says about the request, such as "region": "south". The rules of a route can ask for them.
 	Labels map[string]string
 
+	// DataLevel says how sensitive the request is. Only models that may get such data are asked.
+	DataLevel config.DataLevel
+
 	// FailingProvider is the one that the chaos header wants to fail. Usually empty.
 	FailingProvider string
 }

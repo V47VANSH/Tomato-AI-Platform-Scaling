@@ -16,10 +16,12 @@ func TestATraceFollowsTheContract(t *testing.T) {
 		Attempts:   []Attempt{{Number: 1, Provider: "x", Model: "x", Outcome: "caller_left", StatusCode: &status, Breaker: "half_open", LatencyMs: 1}},
 		Guardrails: []Finding{{Kind: "phone", Count: 1}, {Kind: "schema_repair", Count: 1}}, InputTokens: 1, OutputTokens: 1, Cost: 1,
 		OverheadMs: 0.5, FirstTokenMs: &firstToken, TotalMs: 2, Request: []byte(`{}`), Response: []byte(`{}`), StartedAt: time.Now(),
+		DataLevel: "confidential", Labels: map[string]string{"region": "south"},
 	}
 	sparse := Trace{
 		Format: TraceFormat, RequestID: id, TeamID: id, ActorKind: "application", ActorID: id, Environment: "staging", Kind: "live",
 		Strategy: "cheapest", CacheResult: "bypass", Attempts: []Attempt{}, Guardrails: []Finding{}, Request: []byte(`{}`), StartedAt: time.Now().UTC(),
+		DataLevel: "internal", Labels: map[string]string{},
 	}
 	expectContract(t, "trace.v1.schema.json", map[string]any{"with everything": full, "with the least": sparse})
 }

@@ -20,6 +20,7 @@ paths:
         - $ref: '#/components/parameters/Cache'
         - $ref: '#/components/parameters/Session'
         - $ref: '#/components/parameters/Labels'
+        - $ref: '#/components/parameters/DataLevel'
         - $ref: '#/components/parameters/OnBehalfOf'
       requestBody:
         required: true
@@ -80,6 +81,7 @@ paths:
         - $ref: '#/components/parameters/Chaos'
         - $ref: '#/components/parameters/Session'
         - $ref: '#/components/parameters/Labels'
+        - $ref: '#/components/parameters/DataLevel'
       requestBody:
         required: true
         content:
@@ -114,6 +116,7 @@ paths:
         - $ref: '#/components/parameters/Chaos'
         - $ref: '#/components/parameters/Session'
         - $ref: '#/components/parameters/Labels'
+        - $ref: '#/components/parameters/DataLevel'
       requestBody:
         required: true
         content:
@@ -326,6 +329,11 @@ components:
       in: header
       description: What the caller wants to say about the request, at most ten. The rules of a route can ask for them.
       schema: { type: string, examples: ['region=south, tier=gold'] }
+    DataLevel:
+      name: X-Tomato-Data-Level
+      in: header
+      description: How sensitive the request is. Only models that may get such data are asked. Without it, the level of the application counts, or internal.
+      schema: { type: string, enum: [public, internal, confidential, restricted] }
     OnBehalfOf:
       name: X-Tomato-On-Behalf-Of
       in: header

@@ -153,7 +153,7 @@ func newWorld(t *testing.T) *world {
 	world.usePlaces(100)
 	world.document = config.Document{Format: 1, Version: "1"}
 	for position, name := range []string{"a", "b", "c", "pretend"} {
-		world.document.Providers = append(world.document.Providers, config.ProviderDocument{Name: "p-" + name, IsTest: name == "pretend"})
+		world.document.Providers = append(world.document.Providers, config.ProviderDocument{Name: "p-" + name, DataLevel: "internal", IsTest: name == "pretend"})
 		world.document.Models = append(world.document.Models, config.ModelDocument{
 			ID: "model " + name, Name: name, Kind: "chat", Provider: "p-" + name, UpstreamName: "upstream-" + name, SupportsTools: name != "a",
 			ContextWindow: 1000, InputPrice: int64(position + 1), OutputPrice: int64(position + 1),
@@ -279,7 +279,7 @@ func (world *world) question(team, model string) Question {
 		world.t.Fatal(problem)
 	}
 	caller := auth.Caller{Key: settings.FindKey(team), Settings: settings}
-	return Question{ID: "request", Caller: caller, Request: request, ArrivedAt: time.Now(), Session: "conversation"}
+	return Question{ID: "request", Caller: caller, Request: request, ArrivedAt: time.Now(), Session: "conversation", DataLevel: config.Internal}
 }
 
 func (world *world) ask(question Question) (Answer, *chat.Error) {

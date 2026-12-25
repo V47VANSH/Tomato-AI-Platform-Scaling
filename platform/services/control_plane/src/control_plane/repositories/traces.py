@@ -10,6 +10,8 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from control_plane.domain.provider_accounts import DataLevel
+
 LINES_ON_A_PAGE = 50
 
 Only = Literal["errors", "refused", "fallbacks", "cache_hits"]
@@ -68,6 +70,8 @@ class Trace(TraceLine):
     kind: str
     strategy: str
     guardrail_actions: list[dict[str, Any]]
+    data_level: DataLevel | None  # how sensitive the request was. None: older than this field
+    labels: dict[str, str] | None  # what the caller said about it
     overhead_ms: float  # our own part of the time
     attempts: list[Attempt]
 
@@ -118,7 +122,8 @@ ORDER BY started_at DESC, request_id DESC LIMIT :limit
 """  # noqa: S608
 
 READ_ONE = f"""
-SELECT {LINE}, parent_request_id, session_id, on_behalf_of, kind, strategy, guardrail_actions, overhead_ms
+SELECT {LINE}, parent_request_id, session_id, on_behalf_of, kind, strategy, guardrail_actions,
+  data_level, labels, overhead_ms
 FROM telemetry.traces WHERE request_id = :request_id AND team_id = :team_id
 """  # noqa: S608
 

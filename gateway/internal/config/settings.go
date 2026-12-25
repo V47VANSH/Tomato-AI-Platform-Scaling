@@ -30,7 +30,8 @@ type Model struct {
 	Kind         ModelKind
 	UpstreamName string // what the provider calls it
 	PriceID      string
-	IsTest       bool // only test teams may use it
+	DataLevel    DataLevel // the most sensitive data that may be sent there
+	IsTest       bool      // only test teams may use it
 	Provider     providers.Provider
 	Facts        routing.Candidate // what routing decides by
 
@@ -119,6 +120,7 @@ type Key struct {
 	Environment string
 	ExpiresAt   *time.Time // nil: never
 	PerMinute   *int       // requests in any 60 seconds. nil: no limit
+	LeastLevel  DataLevel  // its requests are at least so sensitive. Empty: nobody has chosen
 	Access      *Access    // which models and routes they may use
 	uses        map[string]bool
 	permissions map[string]bool

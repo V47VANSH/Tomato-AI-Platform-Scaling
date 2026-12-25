@@ -155,6 +155,7 @@ type KeyDocument struct {
 	RPMLimit    *int       `json:"rpm_limit"` // requests per minute. nil: no limit
 	ExpiresAt   *time.Time `json:"expires_at"`
 	Access      int        `json:"access"`
+	DataLevel   *string    `json:"data_level"` // the least level of its application's requests. nil: none was chosen
 }
 
 // MemberDocument is a person in a team. They need no API key if they come with a pass from the console.

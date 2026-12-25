@@ -29,6 +29,9 @@ type Trace struct {
 	ServedProvider *string `json:"served_provider"` // both nil: nobody answered
 	ServedModel    *string `json:"served_model"`
 
+	DataLevel string            `json:"data_level"`
+	Labels    map[string]string `json:"labels"` // what the caller said about the request
+
 	StatusCode    int       `json:"status_code"`
 	ErrorCode     *string   `json:"error_code,omitzero"` // can be there with status 200: a stream that broke off
 	IsStream      bool      `json:"is_stream"`

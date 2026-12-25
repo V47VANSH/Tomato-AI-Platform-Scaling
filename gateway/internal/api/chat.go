@@ -10,6 +10,7 @@ import (
 
 	"tomato-ai-platform/gateway/internal/auth"
 	"tomato-ai-platform/gateway/internal/chat"
+	"tomato-ai-platform/gateway/internal/config"
 	"tomato-ai-platform/gateway/internal/pipeline"
 )
 
@@ -17,6 +18,8 @@ const (
 	largestBody    = 10 << 20 // 10 MB, enough for a few pictures
 	longestUpload  = 30 * time.Second
 	longestSession = 128
+
+	dataLevelHeader = "X-Tomato-Data-Level" // how sensitive the request is, if the caller knows
 
 	// comeBackSoon is for a gateway that is full. A place becomes free within moments.
 	comeBackSoon = time.Second
@@ -151,6 +154,10 @@ func readQuestion(exchange *exchange, caller auth.Caller, read readBodyAs) (pipe
 	if problem != nil {
 		return pipeline.Question{}, problem
 	}
+	claimed := config.DataLevel(header.Get(dataLevelHeader))
+	if claimed != "" && !claimed.IsKnown() {
+		return pipeline.Question{}, chat.InvalidRequest(dataLevelHeader, "The level is public, internal, confidential or restricted.")
+	}
 
 	body, problem := readBody(exchange, largestBody)
 	if problem != nil {
@@ -162,7 +169,7 @@ func readQuestion(exchange *exchange, caller auth.Caller, read readBodyAs) (pipe
 	}
 	return pipeline.Question{
 		ID: exchange.id, Caller: caller, Request: request, ArrivedAt: exchange.arrivedAt,
-		Session: session, Labels: labels, FailingProvider: failingProvider,
+		Session: session, Labels: labels, DataLevel: caller.Key.LevelOf(claimed), FailingProvider: failingProvider,
 	}, nil
 }
 

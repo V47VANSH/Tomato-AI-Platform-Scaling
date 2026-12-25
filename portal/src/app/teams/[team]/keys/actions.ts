@@ -3,6 +3,7 @@
 import { change, type Outcome, refused } from "@/control-plane/answers";
 import { controlPlane } from "@/control-plane/client";
 import type { NewApplicationKey } from "@/control-plane/schema";
+import type { DataLevel } from "@/words/providers";
 import { optional, readWhole, text } from "@/words/form-values";
 
 const NOT_A_NUMBER = "Please write a whole number, or leave the field empty.";
@@ -30,6 +31,7 @@ export async function changeApplication(
     owner_id: text(form, "owner_id") || null,
     is_limited: form.has("is_limited"),
     is_disabled: form.has("is_disabled"),
+    data_level: (text(form, "data_level") || null) as DataLevel | null,
   };
   return change((await controlPlane()).PUT("/api/teams/{team_id}/applications/{application_id}", { params, body }));
 }

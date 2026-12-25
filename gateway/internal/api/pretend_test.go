@@ -92,7 +92,7 @@ func (world *world) FetchSettings(context.Context, string) (*config.Document, er
 	digest := sha256.Sum256([]byte(goodKey))
 	return &config.Document{
 		Format: 1, Version: "1",
-		Providers: []config.ProviderDocument{{Name: "one"}, {Name: "two"}},
+		Providers: []config.ProviderDocument{{Name: "one", DataLevel: "internal"}, {Name: "two", DataLevel: "internal"}},
 		Models: []config.ModelDocument{
 			{ID: "1", Name: "model-one", Kind: "chat", Provider: "one", ContextWindow: 1000, InputPrice: 1},
 			{ID: "2", Name: "model-two", Kind: "chat", Provider: "two", ContextWindow: 1000, InputPrice: 2},

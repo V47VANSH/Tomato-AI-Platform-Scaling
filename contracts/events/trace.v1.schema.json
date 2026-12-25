@@ -341,6 +341,22 @@
     "started_at": {
       "type": "string",
       "format": "date-time"
+    },
+    "data_level": {
+      "enum": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+      ],
+      "description": "How sensitive the request was"
+    },
+    "labels": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "What the caller said about the request, without personal data"
     }
   }
 }
