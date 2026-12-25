@@ -14,50 +14,64 @@ import (
 )
 
 const (
-	rounds           = 5
-	requestsPerRound = 1000
-	atOnce           = 200
-	looks            = 10
+	firstRequests = 2000 // they also fill what stays full, such as connections
+	moreRequests  = 8000
+	atOnce        = 200
+	looks         = 10
 
-	// mostGrowth is for the 2,000 requests of two rounds: 50 bytes for each. Without a leak it was never more than 46 KB.
+	// mostGrowth is 25 bytes for each of the later requests. Without a leak it was never more than 103 KB, also on a busy
+	// computer: one connection to Redis more or less has buffers of 64 KB.
 	// Do not run this test with -cpuprofile: the profile itself grows in the same memory, by 300 KB.
-	mostGrowth = 100 << 10
+	mostGrowth = 200 << 10
+
+	// moreGoroutines: a few of Go's own come and go.
+	moreGoroutines = 3
+
+	// patience is how often we measure before we call it a leak. That takes a minute.
+	patience = 30
 )
 
 // A gateway runs for months. Whatever a request leaves behind, in memory or as a goroutine (a task that Go runs beside
-// others), would one day fill it. So the same mixture of good and bad requests is sent again and again: after each round
-// the gateway must be as small as before.
+// others), would one day fill it. So after thousands of good and bad requests the gateway must be as small as before.
 func TestRequestsLeaveNothingBehind(t *testing.T) {
 	platform := newPlatform(t, manyPlaces, "a/mock-ok", "b/mock-breaks-midway")
-	// Each connection to Redis has buffers of 64 KB. With a number that comes and goes, they would hide a leak.
-	platform.settings.Redis += "?pool_size=4&min_idle_conns=4"
+	// Each connection to Redis has buffers of 64 KB, and those for many commands at once 256 KB. With a number that comes
+	// and goes, they would hide a leak.
+	platform.settings.Redis += "?pool_size=4&min_idle_conns=4&pipeline_read_buffer_size=1024&pipeline_write_buffer_size=1024"
 	platform.startGateway()
 	platform.waitUntilReady()
 	t.Cleanup(func() { platform.redis.Close() }) // whichever it is then. Closing each one here would keep them all in memory
 
-	var memory, tasks [rounds + 1]int // by the number of the round, from 1
-	for round := 1; round <= rounds; round++ {
-		platform.sendMixture(t)
-		memory[round], tasks[round] = platform.measure(t)
-		t.Logf("round %d: %d KB, %d goroutines", round, memory[round]>>10, tasks[round])
+	platform.sendMixture(t, firstRequests)
+	memoryBefore, tasksBefore := platform.measure(t)
+	for range 2 { // the smallest of three. Something that is still finishing here would hide a leak
+		memory, tasks := platform.measure(t)
+		memoryBefore, tasksBefore = min(memoryBefore, memory), min(tasksBefore, tasks)
 	}
 
-	// The first round fills what stays full, such as connections. After that a buffer more or less is no leak: a leak is
-	// what makes every later round bigger, also the smaller one of the last two.
-	if growth := min(memory[rounds-1], memory[rounds]) - memory[2]; growth > mostGrowth {
+	// On a busy computer Redis is late, and usage waits in the gateway until it has been handed in, sometimes for half a
+	// minute. That looks like a leak and goes away. A leak stays.
+	platform.sendMixture(t, moreRequests)
+	memory, tasks := platform.measure(t)
+	for look := 1; look < patience && (memory > memoryBefore+mostGrowth || tasks > tasksBefore+moreGoroutines); look++ {
+		memory, tasks = platform.measure(t)
+	}
+
+	t.Logf("%d KB became %d KB, %d goroutines became %d", memoryBefore>>10, memory>>10, tasksBefore, tasks)
+	if growth := memory - memoryBefore; growth > mostGrowth {
 		t.Errorf("memory grew by %d KB", growth>>10)
 	}
-	if left := min(tasks[rounds-1], tasks[rounds]); left > tasks[2]+3 { // a few of Go's own come and go
-		t.Errorf("%d goroutines became %d", tasks[2], left)
+	if tasks > tasksBefore+moreGoroutines {
+		t.Errorf("%d goroutines became %d", tasksBefore, tasks)
 	}
 }
 
-// sendMixture sends one round. Each kind of request ends in another way, because leaks hide in the ways that are rare.
-func (platform *platform) sendMixture(t *testing.T) {
+// sendMixture sends requests of five kinds. Each ends in another way, because leaks hide in the ways that are rare.
+func (platform *platform) sendMixture(t *testing.T, requests int) {
 	t.Helper()
 	places := make(chan struct{}, atOnce)
 	var all sync.WaitGroup
-	for number := range requestsPerRound {
+	for number := range requests {
 		places <- struct{}{}
 		all.Go(func() {
 			defer func() { <-places }()
@@ -135,8 +149,7 @@ func (platform *platform) measure(t *testing.T) (memory, goroutines int) {
 	http.DefaultClient.CloseIdleConnections()
 	platform.mock.CloseClientConnections()
 
-	// On a busy computer something may still be finishing, which looks like 100 KB of leak. So look several times within two
-	// seconds: the smallest number is what really stays.
+	// Something may still be finishing. So look several times within two seconds: the smallest number is what really stays.
 	memory, goroutines = math.MaxInt, math.MaxInt
 	for range looks {
 		time.Sleep(2 * time.Second / looks)

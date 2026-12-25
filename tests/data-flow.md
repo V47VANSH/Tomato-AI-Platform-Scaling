@@ -472,7 +472,7 @@ Unit tests are in `gateway/internal/api/`; `whole` is `gateway/tests/gateway/`, 
 
 | Set | Used | Test |
 |---|---|---|
-| By a request that ends well, whole and streamed; that breaks off; whose caller leaves; whose key is unknown | The next months | `memory_test.go`: `RequestsLeaveNothingBehind`, five rounds of 1,000. Both planted leaks were noticed: a kept text, and a goroutine that never ends |
+| By a request that ends well, whole and streamed; that breaks off; whose caller leaves; whose key is unknown | The next months | `memory_test.go`: `RequestsLeaveNothingBehind`, 2,000 requests and then 8,000 more. Both planted leaks were noticed: a kept request id, and a goroutine that never ends |
 
 ## Requests per minute and budgets
 
