@@ -180,6 +180,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 |---|---|---|
 | A request remembers the cap of that day. If it changes meanwhile, an approval is refused | Nobody should approve a different step from the one they read | `services/change_requests.py` |
 | Only one request for the same cap can wait | Otherwise nobody could say which of two was approved | `sql_0010` |
+| The database compares the kind of a request with the kind inside its proposal | The row rules look at the first, our code carries out the second. A team must not ask for one thing and mean another | `sql_0012` |
 | Approving, the new cap and both entries in the audit log are one transaction | An approval without its effect, or an effect without its name, is worse than an error | `services/change_requests.py` |
 | A refusal needs a reason, an approval does not | The team has to know what to do next | `services/change_requests.py` |
 | Each kind of request has its own address for the decision | Each needs another right, and the rule stands in the first line of an address | `api/change_requests.py` |

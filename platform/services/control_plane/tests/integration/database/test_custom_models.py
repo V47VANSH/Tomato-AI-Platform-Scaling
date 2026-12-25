@@ -8,6 +8,7 @@ from typing import Any
 import psycopg
 import pytest
 from control_plane.database.connection import connect
+from control_plane.domain.change_requests import BiggerCap, NewEndpoint
 from control_plane.domain.sealing import read_key
 from control_plane.services.gateway_settings import GatewaySettings
 from cryptography.exceptions import InvalidTag
@@ -452,7 +453,12 @@ def test_the_database_wants_a_second_person_too(database: Database, console: Con
 
 
 ASK = """INSERT INTO control.change_requests (team_id, kind, subject, proposal, note, requested_by)
-         VALUES (%s, %s, %s, '{}', 'Please', %s)"""
+         VALUES (%s, %s, %s, %s, 'Please', %s)"""
+# Complete, as our code writes them: they stay in the database, and other tests read the list of all of them.
+CAP = BiggerCap(period="month", from_micro_inr=1, to_micro_inr=2).model_dump_json()
+ENDPOINT = NewEndpoint.model_validate(
+    describe() | {"provider_id": uuid.uuid4(), "price_source": "Invented"}
+).model_dump_json()
 
 
 def test_nobody_asks_for_what_is_not_theirs_to_ask(
@@ -461,16 +467,16 @@ def test_nobody_asks_for_what_is_not_theirs_to_ask(
     """A team cannot ask for an endpoint, and the platform not in the name of a team or of somebody else."""
     subject = uuid.uuid4().hex
     refused: list[tuple[str, uuid.UUID, list[object]]] = [
-        ("control_app", team_a.id, [team_a.id, "endpoint", subject, maker.id]),
-        ("control_platform", PLATFORM, [PLATFORM, "budget_cap", subject, maker.id]),
-        ("control_platform", PLATFORM, [team_a.id, "endpoint", subject, maker.id]),
-        ("control_platform", PLATFORM, [PLATFORM, "endpoint", subject, boss.id]),
+        ("control_app", team_a.id, [team_a.id, "endpoint", subject, ENDPOINT, maker.id]),
+        ("control_platform", PLATFORM, [PLATFORM, "budget_cap", subject, CAP, maker.id]),
+        ("control_platform", PLATFORM, [team_a.id, "endpoint", subject, ENDPOINT, maker.id]),
+        ("control_platform", PLATFORM, [PLATFORM, "endpoint", subject, ENDPOINT, boss.id]),
     ]
     for user, team, values in refused:
         with pytest.raises(InsufficientPrivilege), database.transaction(user, team, maker.id) as connection:
             connection.execute(ASK, values)
     with database.transaction("control_platform", PLATFORM, maker.id) as platform:
-        platform.execute(ASK, [PLATFORM, "endpoint", subject, maker.id])
+        platform.execute(ASK, [PLATFORM, "endpoint", subject, ENDPOINT, maker.id])
 
     def withdraw(person: uuid.UUID) -> psycopg.Cursor[Any]:
         with database.transaction("control_platform", PLATFORM, person) as platform:
@@ -485,7 +491,7 @@ def test_nobody_asks_for_what_is_not_theirs_to_ask(
 
     # What somebody asked for as a member of a team can only be taken back there.
     with database.transaction("control_app", team_a.id, maker.id) as app:
-        app.execute(ASK, [team_a.id, "budget_cap", subject, maker.id])
+        app.execute(ASK, [team_a.id, "budget_cap", subject, CAP, maker.id])
     with pytest.raises(InsufficientPrivilege):
         withdraw(maker.id)
 

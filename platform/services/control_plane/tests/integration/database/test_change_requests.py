@@ -6,6 +6,7 @@ from typing import Any
 
 import psycopg
 import pytest
+from control_plane.domain.change_requests import BiggerCap
 from psycopg.errors import CheckViolation, InsufficientPrivilege
 
 from .console import PLATFORM, ConsoleForTests, Person
@@ -196,7 +197,9 @@ def test_two_decisions_at_the_same_moment_count_once(console: ConsoleForTests, c
 # What the database refuses by itself, if our code is ever wrong
 
 ASK = """INSERT INTO control.change_requests (team_id, kind, subject, proposal, note, requested_by)
-         VALUES (%s, 'budget_cap', 'month', '{}', 'why', %s) RETURNING id"""
+         VALUES (%s, 'budget_cap', 'month', %s, 'why', %s) RETURNING id"""
+# As our code writes it: the request stays in the database, and other tests read the list of all of them.
+WISH = BiggerCap(period="month", from_micro_inr=5 * RUPEE, to_micro_inr=9 * RUPEE).model_dump_json()
 
 
 @pytest.fixture
@@ -205,8 +208,10 @@ def request_id(database: Database, team_a: Team) -> uuid.UUID:
         return insert_request(app, team_a.id, team_a.person)
 
 
-def insert_request(connection: psycopg.Connection, team: uuid.UUID, person: uuid.UUID) -> uuid.UUID:
-    row = connection.execute(ASK, [team, person]).fetchone()
+def insert_request(
+    connection: psycopg.Connection, team: uuid.UUID, person: uuid.UUID, proposal: str = WISH
+) -> uuid.UUID:
+    row = connection.execute(ASK, [team, proposal, person]).fetchone()
     assert row is not None
     request: uuid.UUID = row[0]
     return request
@@ -221,13 +226,23 @@ def test_a_team_can_only_ask_in_its_own_name(database: Database, team_a: Team, t
             insert_request(app, team, person)
 
 
+@pytest.mark.parametrize("proposal", ["{}", '{"kind": null}', '{"kind": "endpoint"}'])
+def test_a_request_cannot_mean_something_else(database: Database, team_a: Team, proposal: str) -> None:
+    """The row rules look at the column. Our code carries out the proposal."""
+    with (
+        database.transaction("control_app", team_a.id, team_a.person) as app,
+        pytest.raises(CheckViolation, match="the_proposal_is_of_this_kind"),
+    ):
+        insert_request(app, team_a.id, team_a.person, proposal)
+
+
 @pytest.mark.parametrize(
     "change",
     [
         "status = 'approved', decided_at = now()",
         "status = 'approved', decided_at = now(), decided_by = gen_random_uuid()",
-        "proposal = '{}'",
-        "status = 'withdrawn', decided_at = now(), proposal = '{}'",  # nor rewrite what it once asked for
+        "proposal = proposal",
+        "status = 'withdrawn', decided_at = now(), proposal = proposal",  # nor rewrite what it once asked for
     ],
 )
 def test_a_team_can_never_approve(database: Database, team_a: Team, request_id: uuid.UUID, change: str) -> None:

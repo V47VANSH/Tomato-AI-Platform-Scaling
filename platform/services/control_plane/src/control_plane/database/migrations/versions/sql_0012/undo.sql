@@ -1,0 +1,1 @@
+ALTER TABLE control.change_requests DROP CONSTRAINT the_proposal_is_of_this_kind;

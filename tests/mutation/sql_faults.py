@@ -29,6 +29,7 @@ ADMINS = "sql_0007/1_the_last_admin.sql"
 LOCKS = "sql_0007/2_second_locks.sql"
 CAPS = "sql_0009/1_removing_a_budget.sql"
 REQUESTS = "sql_0010/1_change_requests.sql"
+ONE_KIND = "sql_0012/1_one_kind.sql"
 DAYS = "../telemetry/sql_0001/2_days.sql"
 TRACES = "../telemetry/sql_0001/3_adding.sql"
 HOURS = "../telemetry/sql_0002/1_traffic_by_hour.sql"
@@ -558,6 +559,18 @@ FAULTS = [
         REQUESTS,
         "FOR UPDATE TO control_platform\n  USING (status = 'waiting')",
         "FOR UPDATE TO control_platform\n  USING (true)",
+    ),
+    Fault(
+        "a request says nothing about what it is",
+        ONE_KIND,
+        "(proposal ->> 'kind') IS NOT DISTINCT FROM kind",
+        "proposal ->> 'kind' = kind",
+    ),
+    Fault(
+        "a request says one thing and means another",
+        ONE_KIND,
+        "(proposal ->> 'kind') IS NOT DISTINCT FROM kind",
+        "proposal ->> 'kind' IS NOT NULL",
     ),
     Fault(
         "a team reads the requests of others",
