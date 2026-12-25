@@ -360,6 +360,8 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Tests are chosen by data flow and judged by mutation tests | Coverage says only that a line ran | [Testing](../../tests/README.md) |
 | `startup/gateway.go` is left out of the mutation tests | It only connects parts. Tests with a whole gateway cover it, and are too slow to repeat for every break | `tests/mutation/run.py` |
 | Go mutation tests use 16 workers together, not one for each core and copy | 64 used up the memory of a PC. Tests that could not start then counted as noticed breaks | `tests/mutation/run.py` |
+| In the tests of the console's API, nobody may hear the sentence for the slower of two people, unless the test is about them | The database refuses what our own checks refuse, with the same status. So a test went on passing without the check, and with it went the sentence that says what to do | `tests/integration/database/console.py` |
+| Two people at the same moment are one open transaction and one person who waits for it | Eight at once met only by luck, and on a busy computer they came one after the other. The test then proved nothing and passed | `test_platform_teams.py`, `test_console_routes.py` |
 | Before anything is broken, the tests must pass on the whole code | A test that always failed once "noticed" every break, and the result looked perfect | `tests/mutation/run.py` |
 | A test that lost its connection is repeated, and does not count as a noticed break | Two breaks in the database rules once counted as noticed, only because Windows had no free port left | `tests/mutation/run.py` |
 | Mutation tests keep no compiled Python and read output as UTF-8 | On Windows some breaks were wrongly called "not noticed" | `tests/mutation/run.py` |

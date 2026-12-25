@@ -55,12 +55,18 @@ def test_a_new_team_with_its_first_admin(console: ConsoleForTests, boss: Person)
     assert [action for action, _, _ in console.read_changes(uuid.UUID(made["id"]), "team")] == ["team.created"]
 
 
-def test_one_name_wanted_by_eight_people_at_the_same_moment(console: ConsoleForTests, boss: Person) -> None:
-    """All of them see that it is free. The database gives it to one, and the others hear what happened."""
+def test_one_name_wanted_by_two_people_at_the_same_moment(
+    console: ConsoleForTests, database: Database, boss: Person
+) -> None:
+    """Both see that it is free. The database gives it to the first one, and the other one hears what happened."""
     form = {"slug": f"t-{uuid.uuid4().hex[:8]}", "name": "Dining"}
-    with ThreadPoolExecutor(8) as pool:
-        answers = pool.map(lambda _: console.ask(boss, "POST", "/api/platform/teams", form)[0], range(8))
-    assert sorted(answers) == [201, *[409] * 7]
+    with ThreadPoolExecutor(1) as pool:
+        with database.transaction("control_platform") as somebody:
+            somebody.execute("INSERT INTO control.teams (slug, name) VALUES (%(slug)s, %(name)s)", form)
+            slower = pool.submit(console.ask, boss, "POST", "/api/platform/teams", form, is_too_late=True)
+            database.wait_until_somebody_waits()
+        status, refusal = slower.result()  # the first one's team is saved now
+    assert (status, refusal["code"]) == (409, "conflict")
 
 
 def test_a_disabled_team_is_gone_for_its_people_and_can_come_back(

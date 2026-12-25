@@ -1,6 +1,5 @@
 """Routes, through the console's API."""
 
-import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
@@ -185,20 +184,12 @@ def test_a_route_that_is_removed_while_somebody_chooses_it(
     with ThreadPoolExecutor(1) as pool:
         with database.transaction("control_app", team_a.id) as somebody:
             somebody.execute("DELETE FROM control.routes WHERE id = %s", [route])
-            choice = pool.submit(console.ask, manager, *choose)  # it still sees the route, and has to wait
-            wait_until_somebody_waits(database)
+            # This one still sees the route, and has to wait.
+            choice = pool.submit(console.ask, manager, *choose, is_too_late=True)
+            database.wait_until_somebody_waits()
         status, refusal = choice.result()  # the removal is saved now
     assert (status, refusal["code"]) == (409, "conflict")
     assert console.ask(manager, *choose)[0] == 404
-
-
-def wait_until_somebody_waits(database: Database) -> None:
-    with database.connect("postgres") as administrator:
-        for _ in range(100):
-            if administrator.execute("SELECT FROM pg_locks WHERE NOT granted").fetchone() is not None:
-                return
-            time.sleep(0.05)
-    pytest.fail("nobody waits for the open transaction")
 
 
 def test_routes_of_others_cannot_be_used(

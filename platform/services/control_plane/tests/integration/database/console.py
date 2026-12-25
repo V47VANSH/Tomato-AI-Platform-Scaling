@@ -28,6 +28,7 @@ from .throwaway_server import Database
 PLATFORM = uuid.UUID("00000000-0000-7000-8000-000000000001")
 LOGIN_ADDRESS = "http://login.example"
 FIRST_ADMIN = "first.admin@tomato.example"
+SAME_MOMENT = "Somebody else has changed something here at the same moment"
 
 # Where names lead, so that no test needs the internet.
 NAMES = {
@@ -85,9 +86,14 @@ class ConsoleForTests:
         role: uuid.UUID = row[0]
         return role
 
-    def ask(self, person: Person, method: str, address: str, body: object = None) -> tuple[int, Any]:
-        """The status, and what the answer says."""
+    def ask(
+        self, person: Person, method: str, address: str, body: object = None, *, is_too_late: bool = False
+    ) -> tuple[int, Any]:
+        """The status, and what the answer says. is_too_late: somebody else was quicker by a moment."""
         answer = self.client.request(method, address, json=body, headers=person.headers)
+        # The database refuses with the same status as our own checks, but cannot say what to do. If anybody else hears
+        # its sentence, one of our checks is gone.
+        assert (SAME_MOMENT in answer.text) == is_too_late, answer.text
         return answer.status_code, answer.json() if answer.content else None
 
     def find_role(self, team: uuid.UUID, name: str) -> uuid.UUID:

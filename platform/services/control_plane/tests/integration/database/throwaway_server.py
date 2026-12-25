@@ -48,6 +48,15 @@ class Database:
             set_identity(connection, team, person)
             yield connection
 
+    def wait_until_somebody_waits(self) -> None:
+        """For the end of a transaction that a test holds open. So two things happen at once, without any luck."""
+        with self.connect("postgres") as administrator:
+            for _ in range(100):
+                if administrator.execute("SELECT FROM pg_locks WHERE NOT granted").fetchone() is not None:
+                    return
+                time.sleep(0.05)
+        pytest.fail("nobody waits for the open transaction")
+
     def migrator_address(self) -> URL:
         return URL.create("postgresql+psycopg", MIGRATOR, PASSWORD, "127.0.0.1", self.port, self.name)
 

@@ -169,6 +169,43 @@ FAULTS = [
         'NAME_IS_TAKEN = "23505"',
         'NAME_IS_TAKEN = ""',
     ),
+    # Our own checks come before the rules of the database, which cannot say what to do.
+    Fault(
+        "the name of another team is refused only by the database",
+        TEAMS,
+        "if await rows.is_slug_taken(visit.connection, slug):",
+        "if False:",
+    ),
+    Fault(
+        "the name of another role is refused only by the database",
+        ROLES,
+        "if await rows.is_name_taken(visit.connection, owner, name, except_for):",
+        "if False:",
+    ),
+    Fault(
+        "the name of another route is refused only by the database",
+        ROUTES,
+        "if await rows.is_name_taken(visit.connection, owner, wish.name, except_for):",
+        "if False:",
+    ),
+    Fault(
+        "the name of another provider is refused only by the database",
+        CUSTOM_ROWS,
+        "SELECT EXISTS (SELECT FROM control.providers WHERE name = :name AND",
+        "SELECT EXISTS (SELECT FROM control.providers WHERE name = :name AND false AND",
+    ),
+    Fault(
+        "a second wish for the same thing is refused only by the database",
+        REQUEST_ROWS,
+        "ON CONFLICT (team_id, kind, subject) WHERE status = 'waiting' DO NOTHING\n",
+        "",
+    ),
+    Fault(
+        "somebody who belongs to the team already is refused only by the database",
+        MEMBER_ROWS,
+        "ON CONFLICT DO NOTHING\n",
+        "",
+    ),
     Fault(
         "whoever chooses what is just being removed hears of our own mistake",
         PROBLEMS,
