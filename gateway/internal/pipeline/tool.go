@@ -74,6 +74,7 @@ type toolCall struct {
 func (work *toolCall) run(ctx context.Context) (ToolResult, *chat.Error) {
 	question, tool, team := &work.question, work.question.Tool, work.question.Caller.Key.Team
 	work.server = tool.Server
+	question.DataLevel = work.pipeline.raise(ctx, question.DataLevel, team, work.pipeline.namesOf(team, question.Session, nil))
 	original := chat.Call{Method: "call", ContentType: "application/json", Body: question.Arguments}
 	clean, hidden, _ := guardrails.HideInCall(original)
 	if !hidden.IsEmpty() {
@@ -159,6 +160,9 @@ func (work *toolCall) checkResult(ctx context.Context, asked Question, result To
 		outside[position] = work.answer.story.hidden.HideText(result.Texts[position])
 	}
 	problem := work.pipeline.checkOutside(ctx, asked, guard, map[guardrails.Place][]string{guardrails.AfterTool: outside})
+	if problem == nil {
+		problem = work.noteLevel(ctx, result)
+	}
 	if problem != nil {
 		return ToolResult{}, problem
 	}

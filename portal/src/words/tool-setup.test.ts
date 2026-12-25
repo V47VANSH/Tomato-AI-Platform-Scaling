@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { writeSetup } from "@/words/tool-setup";
+import { adviceFor, writeSetup } from "@/words/tool-setup";
 
 test("every program gets the address, a place for the key, and never a key", () => {
   const setup = writeSetup("shop", "https://ai.example/mcp/shop");
@@ -10,4 +10,9 @@ test("every program gets the address, a place for the key, and never a key", () 
   }
   expect(JSON.parse(setup["Cursor"]!).mcpServers.shop.url).toBe("https://ai.example/mcp/shop");
   expect(JSON.parse(setup["VS Code"]!).servers.shop.type).toBe("http");
+});
+
+test("a program hears what to do with sensitive answers", () => {
+  expect(adviceFor("confidential")).toContain("X-Tomato-Session");
+  expect(adviceFor("internal") + adviceFor(null)).toBe("");
 });

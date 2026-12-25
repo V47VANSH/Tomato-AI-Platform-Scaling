@@ -200,7 +200,7 @@ ORDER BY id
 TOOL_SERVERS = """
 SELECT servers.id, servers.name, servers.description, servers.url, servers.credential_ciphertext AS credential_sealed,
   servers.headers_ciphertext AS headers_sealed, servers.sign_in, servers.data_level,
-  false AS is_knowledge, NULL AS result_level,
+  false AS is_knowledge, servers.result_level,
   jsonb_agg(
     jsonb_build_object(
       'id', tools.id, 'name', tools.name, 'description', coalesce(tools.own_description, tools.description),

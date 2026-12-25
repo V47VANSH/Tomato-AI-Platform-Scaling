@@ -1845,6 +1845,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/tool-servers/{server_id}/result-level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Tool Result Level
+         * @description How sensitive its answers are. From then on, only models that may read them get them.
+         */
+        put: operations["set_tool_result_level_api_teams__team_id__tool_servers__server_id__result_level_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/virtual-servers": {
         parameters: {
             query?: never;
@@ -4542,6 +4562,11 @@ export interface components {
             /** Models */
             models: components["schemas"]["ModelInAccount"][];
         };
+        /** ResultLevel */
+        ResultLevel: {
+            /** Result Level */
+            result_level: ("public" | "internal" | "confidential" | "restricted") | null;
+        };
         /** RoleForm */
         RoleForm: {
             /** Name */
@@ -5136,6 +5161,8 @@ export interface components {
              * @enum {string}
              */
             data_level: "public" | "internal" | "confidential" | "restricted";
+            /** Result Level */
+            result_level: ("public" | "internal" | "confidential" | "restricted") | null;
             /** Header Names */
             header_names: string[];
             /** Has Credential */
@@ -5618,6 +5645,7 @@ export type PolicyCondition = components['schemas']['PolicyCondition'];
 export type PolicyForm = components['schemas']['PolicyForm'];
 export type Price = components['schemas']['Price'];
 export type ProviderAccount = components['schemas']['ProviderAccount'];
+export type ResultLevel = components['schemas']['ResultLevel'];
 export type RoleForm = components['schemas']['RoleForm'];
 export type RoleInUse = components['schemas']['RoleInUse'];
 export type Route = components['schemas']['Route'];
@@ -9665,6 +9693,40 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Switch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_tool_result_level_api_teams__team_id__tool_servers__server_id__result_level_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                server_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResultLevel"];
             };
         };
         responses: {

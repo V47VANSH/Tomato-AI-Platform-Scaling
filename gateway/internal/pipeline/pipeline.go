@@ -35,6 +35,7 @@ type Pipeline struct {
 	book          Book
 	conversations Conversations // nil: each request is on its own
 	approvals     Approvals
+	levels        Levels // nil: nothing is remembered about results of tools
 }
 
 // Parts are what a pipeline needs from outside.
@@ -44,6 +45,7 @@ type Parts struct {
 	Book           Book
 	Conversations  Conversations // may be nil
 	Approvals      Approvals     // nil: a call that needs a person is refused
+	Levels         Levels        // may be nil
 }
 
 // New returns a pipeline that has learned nothing yet.
@@ -57,6 +59,7 @@ func New(parts Parts) *Pipeline {
 		book:          parts.Book,
 		conversations: parts.Conversations,
 		approvals:     parts.Approvals,
+		levels:        parts.Levels,
 	}
 }
 
@@ -149,6 +152,7 @@ func (answer Answer) Finish(ctx context.Context) {
 
 // answer is the list of steps. The cheap ones come first, and nothing leaves before the guardrails have seen it.
 func (pipeline *Pipeline) answer(ctx context.Context, question Question, answer *Answer) *chat.Error {
+	question.DataLevel = pipeline.levelOf(ctx, question)
 	request, findings, problem := inspect(question.Request, question.Caller.Key.Team)
 	answer.Findings = findings
 	route := question.Caller.Key.Team.DefaultRoute

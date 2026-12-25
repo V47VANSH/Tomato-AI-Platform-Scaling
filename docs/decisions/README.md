@@ -84,5 +84,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0055](0055-sign-in-per-person-v1.md) | At some tool servers everybody works with their own account | Accepted |
 | [0056](0056-approval-of-calls-v1.md) | A person allows single calls of tools, with exactly these values | Accepted |
 | [0057](0057-knowledge-for-the-company-v1.md) | Knowledge for the whole company, where a second person approves each new version | Accepted |
+| [0058](0058-the-level-stays-with-the-conversation-v1.md) | What a sensitive tool said stays sensitive for the whole conversation | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

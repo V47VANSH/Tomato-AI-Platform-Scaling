@@ -25,6 +25,7 @@ ask the models:  for each, in order:  may it be asked?  ->  ask it  ->  learn fr
 | `service.go` | The same for a call of a web service ([decision](../../../docs/decisions/0049-web-services-v1.md)) |
 | `tool.go` | The same for a call of a tool ([decision](../../../docs/decisions/0053-tool-servers-v1.md)) |
 | `approvals.go` | A call of a tool that needs a person ([decision](../../../docs/decisions/0056-approval-of-calls-v1.md)) |
+| `levels.go` | What a sensitive tool said only goes to models that may read it ([decision](../../../docs/decisions/0058-the-level-stays-with-the-conversation-v1.md)) |
 | `estimate.go` | How long question and answer will probably be |
 | `permit.go` | May this model be asked now? Tells the breaker how it ended |
 | `broken_models.go` | Tells the other gateways about a broken model, and listens to them |

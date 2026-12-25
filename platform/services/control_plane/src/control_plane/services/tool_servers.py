@@ -213,6 +213,14 @@ def describe_for_approval(server_id: UUID, server: State, tools: Mapping[UUID, T
     )
 
 
+async def set_result_level(visit: Visit, server_id: UUID, result_level: DataLevel | None) -> None:
+    """At any time: whose server it is knows best what is behind it."""
+    old = await find_remote(visit, server_id)
+    await rows.set_result_level(visit.connection, server_id, result_level)
+    before, after = ({"name": old.name, "result_level": level} for level in (old.result_level, result_level))
+    await visit.record("tool.server_changed", "tool_servers", server_id, before=before, after=after)
+
+
 # Virtual servers
 
 

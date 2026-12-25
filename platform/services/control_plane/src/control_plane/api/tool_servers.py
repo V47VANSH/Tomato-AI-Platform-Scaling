@@ -47,6 +47,10 @@ class ToolServerForm(ToolSecretsForm):
         return NewServer(url=self.url, data_level=self.data_level, header_names=[], sign_in=self.sign_in)
 
 
+class ResultLevel(BaseModel):
+    result_level: DataLevel | None  # null: nobody has said it
+
+
 Document = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=LONGEST_DOCUMENT)]
 
 
@@ -138,6 +142,11 @@ def create_router(rules: TeamRules, access: PersonAccess, service: ToolServers, 
     async def switch_tool_server(visit: Annotated[Visit, may_manage], server_id: UUID, form: Switch) -> None:
         """With all its tools."""
         await servers.switch(visit, server_id, enabled=form.enabled)
+
+    @router.put(f"{one}/result-level", status_code=204)
+    async def set_tool_result_level(visit: Annotated[Visit, may_manage], server_id: UUID, form: ResultLevel) -> None:
+        """How sensitive its answers are. From then on, only models that may read them get them."""
+        await servers.set_result_level(visit, server_id, form.result_level)
 
     @router.delete(one, status_code=204)
     async def remove_tool_server(visit: Annotated[Visit, may_manage], server_id: UUID) -> None:

@@ -139,7 +139,7 @@ func (name NameDocument) isAboutTools() bool {
 }
 
 func (work *preparation) addTools(document Document, credentials Credentials) {
-	tools := map[string]*Tool{}
+	tools, highest := map[string]*Tool{}, UsualDataLevel // of what they say
 	for _, description := range document.ToolServers {
 		if !DataLevel(description.DataLevel).IsKnown() {
 			work.refuse("tool server %s has the unknown data level %q", description.Name, description.DataLevel)
@@ -150,6 +150,7 @@ func (work *preparation) addTools(document Document, credentials Credentials) {
 			if !resultLevel.IsKnown() {
 				work.refuse("the results of tool server %s have the unknown data level %q", description.Name, resultLevel)
 			}
+			highest = highest.AtLeast(resultLevel)
 		}
 		secrets, err := credentials.Open(description.CredentialSealed, description.HeadersSealed, description.URL)
 		if err != nil { // all others go on, as with providers
@@ -171,6 +172,9 @@ func (work *preparation) addTools(document Document, credentials Credentials) {
 			door.Tools = append(door.Tools, OfferedTool{Name: tool.Name, Tool: tool})
 		}
 		work.addDoor(door)
+	}
+	for _, team := range work.teams {
+		team.ToolsSayUpTo = highest
 	}
 	for _, description := range document.VirtualServers {
 		door := &ToolDoor{ID: description.ID, Name: description.Name, Description: description.Description, IsVirtual: true}

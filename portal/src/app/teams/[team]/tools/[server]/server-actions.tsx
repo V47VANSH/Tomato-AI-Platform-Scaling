@@ -9,6 +9,7 @@ import {
   replaceHeaders,
   replaceKey,
   setDataLevel,
+  setResultLevel,
   switchServer,
   takeBackApproval,
 } from "@/app/teams/[team]/tools/actions";
@@ -21,8 +22,9 @@ import {
 } from "@/app/teams/[team]/tools/fields";
 import { DataLevelField, HeadersField, KeyField } from "@/app/teams/[team]/providers/fields";
 import { FormDialog } from "@/components/dialog";
-import { TextArea } from "@/components/field";
+import { Choice, TextArea } from "@/components/field";
 import type { ToolServer } from "@/control-plane/schema";
+import { DATA_LEVELS } from "@/words/providers";
 import { stateOfTool } from "@/words/tools";
 
 export type May = {
@@ -162,6 +164,24 @@ function RemoteServer({ server, may }: { server: ToolServer; may: May }) {
             <HeadersField hint="One on each line. Empty: none." />
           </FormDialog>
         </>
+      )}
+      {may.manage && (
+        <FormDialog
+          open="Its answers"
+          title={`How sensitive is what ${server.name} answers?`}
+          about="Only models that may get such data will read it, for the rest of the conversation."
+          change={setResultLevel.bind(null, path)}
+          submit="Save"
+        >
+          <Choice label="Its answers are" name="result_level" defaultValue={server.result_level ?? ""}>
+            <option value="">Nobody has said it: like any other text</option>
+            {Object.entries(DATA_LEVELS).map(([level, { about }]) => (
+              <option key={level} value={level}>
+                {about}
+              </option>
+            ))}
+          </Choice>
+        </FormDialog>
       )}
       {may.runPlatform && server.is_approved && (
         <>

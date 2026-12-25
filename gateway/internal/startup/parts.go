@@ -86,7 +86,7 @@ func connectParts(ctx context.Context, settings Settings, getenv func(string) st
 
 	found.requests = pipeline.New(pipeline.Parts{
 		PlacesPerModel: settings.RequestsPerModel, Limiter: keeper, Book: book, Conversations: redis,
-		Approvals: approvals{ControlPlane: found.controlPlane, Box: box},
+		Approvals: approvals{ControlPlane: found.controlPlane, Box: box}, Levels: redis,
 	})
 	connectOthers(ctx, settings, box, redis, found.store, found.requests)
 	return found, nil

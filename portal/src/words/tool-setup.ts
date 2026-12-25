@@ -1,6 +1,14 @@
 /** What somebody pastes into a program, so that its model can use the tools behind an address of ours. */
 
+import type { DataLevel } from "@/words/providers";
+
 const asFile = (content: object) => JSON.stringify(content, null, 2);
+
+/** What a program has to do if the answers are sensitive. Then the gateway knows which models may read them. */
+export function adviceFor(level: DataLevel | null): string {
+  if (level !== "confidential" && level !== "restricted") return "";
+  return ` Its answers are ${level}. Please send a name for each conversation in the header X-Tomato-Session, to this address and to the models: only those that may read such data get them.`;
+}
 
 /** The key itself is in none of them. Each program has its own way to ask for it, or to read it from the environment. */
 export function writeSetup(name: string, address: string): Record<string, string> {

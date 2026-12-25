@@ -136,7 +136,7 @@ func notAllowed(name string) *chat.Error {
 }
 
 func tooSensitive(who string, level config.DataLevel) *chat.Error {
-	return chat.PermissionDenied(fmt.Sprintf("%s is only for data that is less sensitive. This request counts as %s.", who, level))
+	return chat.PermissionDenied(fmt.Sprintf("%s is only for data that is less sensitive. This request counts as %s, because of its key, its headers, or something that a tool has said in this conversation.", who, level))
 }
 
 func notMeant(route *config.Route) *chat.Error {

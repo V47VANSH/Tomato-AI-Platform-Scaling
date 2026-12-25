@@ -43,6 +43,7 @@ class ToolServer(BaseModel):
     kind: ServerKind
     url: str | None  # None: a virtual one, or that of another team
     data_level: DataLevel  # the most sensitive data that may be sent there
+    result_level: DataLevel | None  # how sensitive its answers are. None: nobody has said it
     header_names: list[str]  # the values are never shown
     has_credential: bool
     sign_in: SignInKind
@@ -68,6 +69,7 @@ class State:
     has_credential: bool
     header_names: list[str]
     data_level: DataLevel
+    result_level: DataLevel | None
     sign_in: SignInKind
     has_client: bool
     enabled: bool
@@ -108,7 +110,8 @@ listed AS (
 )
 SELECT servers.id, servers.team_id, control.name_of('team', servers.team_id) AS team,
   servers.team_id = :team_id AS is_ours,
-  servers.name, servers.description, servers.kind, servers.data_level, servers.has_credential, servers.enabled,
+  servers.name, servers.description, servers.kind, servers.data_level, servers.result_level,
+  servers.has_credential, servers.enabled,
   servers.sign_in, servers.has_client,
   EXISTS (
     SELECT FROM control.tool_sign_ins WHERE server_id = servers.id AND person_id = :person_id
@@ -134,7 +137,7 @@ IS_NAME_TAKEN = "SELECT control.is_server_name_taken(:name)"
 
 # FOR UPDATE: whoever changes it, asks for its approval or decides about it waits here for the others.
 LOCK = """
-SELECT name, description, kind, url, has_credential, header_names, data_level, sign_in, has_client,
+SELECT name, description, kind, url, has_credential, header_names, data_level, result_level, sign_in, has_client,
   enabled, is_approved, EXISTS (
     SELECT FROM control.change_requests WHERE kind = 'tool' AND subject = servers.id::text AND status = 'waiting'
   ) AS is_waiting
@@ -162,6 +165,7 @@ UPDATE control.tool_servers SET header_names = :header_names, headers_ciphertext
 DESCRIBE = "UPDATE control.tool_servers SET description = :description WHERE id = :server_id"
 SWITCH = "UPDATE control.tool_servers SET enabled = :enabled WHERE id = :server_id"
 REMOVE = "DELETE FROM control.tool_servers WHERE id = :server_id"
+SET_RESULT_LEVEL = "UPDATE control.tool_servers SET result_level = :result_level WHERE id = :server_id"
 SET_DATA_LEVEL = "UPDATE control.tool_servers SET data_level = :data_level WHERE id = :server_id"
 
 # What we found when we looked. A tool that is not what it was when somebody approved it needs a new approval.
@@ -337,6 +341,10 @@ async def remove(connection: AsyncConnection, server_id: UUID) -> None:
 
 async def set_data_level(connection: AsyncConnection, server_id: UUID, data_level: DataLevel) -> None:
     await connection.execute(text(SET_DATA_LEVEL), {"server_id": server_id, "data_level": data_level})
+
+
+async def set_result_level(connection: AsyncConnection, server_id: UUID, result_level: DataLevel | None) -> None:
+    await connection.execute(text(SET_RESULT_LEVEL), {"server_id": server_id, "result_level": result_level})
 
 
 async def read_keys(connection: AsyncConnection, server_id: UUID) -> SealedKeys:

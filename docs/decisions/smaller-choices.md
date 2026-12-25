@@ -548,3 +548,5 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | The Platform team sees which bases a team has, and not what is in them | It needs the names to give access, and no document for that | `sql_0029/2_row_rules.sql` |
 | "Today" is the day in India | A rule that ends on the 31st ends there at midnight | `sql_0029/1_tables.sql` |
 | The files of the small model come with a checksum | Docker stops if somebody has changed them at the other side | `embedder/Dockerfile` |
+| Levels are kept side by side for each conversation, and not only the highest | Two gateways can note at the same moment, and neither has to read first | `gateway/internal/shared/levels.go` |
+| How sensitive the answers of a server are, its own team says, without a second person | They know what is behind it, and a wrong word harms only their own data | `control_plane/services/tool_servers.py` |

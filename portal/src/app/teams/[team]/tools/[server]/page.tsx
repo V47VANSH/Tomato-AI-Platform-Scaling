@@ -20,7 +20,7 @@ import type { ToolServer } from "@/control-plane/schema";
 import { settings } from "@/settings";
 import { DATA_LEVELS } from "@/words/providers";
 import { moment } from "@/words/times";
-import { writeSetup } from "@/words/tool-setup";
+import { adviceFor, writeSetup } from "@/words/tool-setup";
 import { stateOfServer, stateOfTool } from "@/words/tools";
 
 export const metadata: Metadata = { title: "Tool server" };
@@ -76,7 +76,7 @@ export default async function ToolServerPage({ params }: Address) {
       <ToolsOfServer server={server} team={id} may={may} />
       <CodeCard
         title="Use it in a program"
-        about="With a key of this team that is made for tools, in TOMATO_API_KEY. Cursor reads the file .cursor/mcp.json, and VS Code .vscode/mcp.json."
+        about={`With a key of this team that is made for tools, in TOMATO_API_KEY. Cursor reads the file .cursor/mcp.json, and VS Code .vscode/mcp.json.${adviceFor(server.result_level)}`}
         choiceOf="Program"
         versions={writeSetup(server.name, address)}
       />
@@ -95,6 +95,7 @@ function factsOf(server: ToolServer, address: string): [string, React.ReactNode]
   if (server.description) facts.push(["What it is for", server.description]);
   if (server.kind === "virtual") return facts;
   facts.push(["Data up to", DATA_LEVELS[server.data_level].about]);
+  facts.push(["Its answers", server.result_level ? DATA_LEVELS[server.result_level].about : "nobody has said it"]);
   if (!server.url) return facts; // where the servers of others are, only they and the Platform team know
   return [
     ...facts,

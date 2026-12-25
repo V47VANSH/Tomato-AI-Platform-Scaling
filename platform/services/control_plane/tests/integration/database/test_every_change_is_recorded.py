@@ -242,6 +242,7 @@ def a_tool_server(story: Story, asha: Person, team: str) -> None:
     story.do(story.approver, decide, {"is_approved": True}, "request.approved", id=request)
     story.do(asha, f"PUT {own}/{{id}}/secrets", {"credential": "new"}, "tool.credential_replaced", **ids)
     story.do(asha, f"PUT {own}/{{id}}/switch", {"enabled": True}, "tool.server_changed", **ids)
+    story.do(asha, f"PUT {own}/{{id}}/result-level", {"result_level": "confidential"}, "tool.server_changed", **ids)
 
     chosen = {"description": "For the chat", "tools": [{"tool_id": ids["tool"], "name": "orders"}]}
     named, virtual = {"name": f"v-{uuid.uuid4().hex[:8]}"}, f"{TEAM}/virtual-servers"

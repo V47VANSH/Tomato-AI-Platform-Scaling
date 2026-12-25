@@ -6487,6 +6487,63 @@
         }
       }
     },
+    "/api/teams/{team_id}/tool-servers/{server_id}/result-level": {
+      "put": {
+        "tags": [
+          "tool servers"
+        ],
+        "summary": "Set Tool Result Level",
+        "description": "How sensitive its answers are. From then on, only models that may read them get them.",
+        "operationId": "set_tool_result_level_api_teams__team_id__tool_servers__server_id__result_level_put",
+        "parameters": [
+          {
+            "name": "server_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Server Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResultLevel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/teams/{team_id}/virtual-servers": {
       "post": {
         "tags": [
@@ -14093,6 +14150,32 @@
         ],
         "title": "ProviderAccount"
       },
+      "ResultLevel": {
+        "properties": {
+          "result_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "public",
+                  "internal",
+                  "confidential",
+                  "restricted"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "result_level"
+        ],
+        "title": "ResultLevel"
+      },
       "RoleForm": {
         "properties": {
           "name": {
@@ -15570,6 +15653,23 @@
             ],
             "title": "Data Level"
           },
+          "result_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "public",
+                  "internal",
+                  "confidential",
+                  "restricted"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Level"
+          },
           "header_names": {
             "items": {
               "type": "string"
@@ -15663,6 +15763,7 @@
           "kind",
           "url",
           "data_level",
+          "result_level",
           "header_names",
           "has_credential",
           "sign_in",

@@ -127,6 +127,7 @@ Access lists let everybody of the team in, because somebody can manage one singl
 | POST | `/api/teams/{team_id}/tool-servers/{server_id}/approval` | | | x | x | | | | |
 | PUT | `/api/teams/{team_id}/tool-servers/{server_id}/secrets` | | | | x | | | | |
 | PUT | `/api/teams/{team_id}/tool-servers/{server_id}/switch` | | | | x | | | | |
+| PUT | `/api/teams/{team_id}/tool-servers/{server_id}/result-level` | | | | x | | | | |
 | DELETE | `/api/teams/{team_id}/tool-servers/{server_id}` | | | | x | | | | |
 | POST | `/api/teams/{team_id}/tool-rules` | | | x | x | | | | |
 | PUT | `/api/teams/{team_id}/tool-rules/{rule_id}` | | | x | x | | | | |

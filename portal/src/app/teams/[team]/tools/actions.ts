@@ -123,6 +123,12 @@ export async function setDataLevel(path: Server, _: Outcome, form: FormData): Pr
   return change((await controlPlane()).PUT(address, { params: { path }, body }));
 }
 
+export async function setResultLevel(path: Server, _: Outcome, form: FormData): Promise<Outcome> {
+  const address = "/api/teams/{team_id}/tool-servers/{server_id}/result-level";
+  const body = { result_level: (text(form, "result_level") || null) as DataLevel | null };
+  return change((await controlPlane()).PUT(address, { params: { path }, body }));
+}
+
 export async function addVirtualServer(team_id: string, _: Outcome, form: FormData): Promise<Outcome> {
   const tools = readChoice(form);
   if (tools.length === 0) return refused(NO_TOOL);

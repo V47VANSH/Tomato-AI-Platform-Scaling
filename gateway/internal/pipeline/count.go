@@ -12,6 +12,7 @@ import (
 // CountTokens asks the model that would answer first how many tokens a question has. Nothing is answered and nothing is
 // paid, so there is no bill and no trace. The guardrails and the access list count all the same: the text leaves Tomato.
 func (pipeline *Pipeline) CountTokens(ctx context.Context, question Question) (int, *chat.Error) {
+	question.DataLevel = pipeline.levelOf(ctx, question)
 	request, _, problem := inspect(question.Request, question.Caller.Key.Team)
 	if problem != nil {
 		return 0, problem

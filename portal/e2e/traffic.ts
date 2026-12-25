@@ -77,7 +77,13 @@ export async function callService(key: string, call: string, content: object) {
 }
 
 /** One call of a tool, by the protocol for tools. Everything that came back, with the status in front if it was refused. */
-export async function useTool(key: string, server: string, tool: string, values: object): Promise<string> {
+export async function useTool(
+  key: string,
+  server: string,
+  tool: string,
+  values: object,
+  session = "",
+): Promise<string> {
   let answer: Response | undefined;
   await expect(async () => {
     answer = await fetch(`${GATEWAY}/mcp/${server}`, {
@@ -86,6 +92,7 @@ export async function useTool(key: string, server: string, tool: string, values:
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
         Accept: "application/json, text/event-stream",
+        "X-Tomato-Session": session,
       },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: tool, arguments: values } }),
     });

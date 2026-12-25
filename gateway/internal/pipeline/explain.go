@@ -47,6 +47,7 @@ const (
 // is paid and there is no trace. Budgets and rate limits are not looked at, because looking would count.
 func (pipeline *Pipeline) Explain(ctx context.Context, question Question) Explanation {
 	question.FailingProvider = "" // that is for trying out failures, and here nothing can fail
+	question.DataLevel = pipeline.levelOf(ctx, question)
 	request, _, problem := inspect(question.Request, question.Caller.Key.Team)
 	if problem != nil {
 		return Explanation{Refusal: problem}
