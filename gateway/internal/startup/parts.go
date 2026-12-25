@@ -110,7 +110,8 @@ func connectCache(ctx context.Context, settings Settings, found *parts) (pipelin
 	found.closeLater(database.Close)
 	connections := http.DefaultTransport.(*http.Transport).Clone()
 	connections.MaxIdleConnsPerHost = 50 // the usual number is 2, and then nearly every question would open a new one
-	answers := cache.Open(database, &cache.Embedder{Address: settings.Embedder, Client: &http.Client{Transport: connections}})
+	models := &cache.Embedder{Address: settings.Embedder, Client: &http.Client{Transport: connections}}
+	answers := cache.Open(database, models, settings.LongestCacheSearch)
 	found.closeLater(answers.Close)
 	return answers, nil
 }

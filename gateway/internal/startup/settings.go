@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"tomato-ai-platform/gateway/internal/api"
+	"tomato-ai-platform/gateway/internal/cache"
 )
 
 // Settings are chosen when the gateway starts. What can change while it runs comes from the control plane instead.
@@ -36,6 +37,10 @@ type Settings struct {
 	// first one there is no cache.
 	CacheDatabase string
 	Embedder      string
+
+	// LongestCacheSearch is how long a request waits for the cache at most. A slow processor needs more, or it finds only
+	// questions in the same words.
+	LongestCacheSearch time.Duration
 
 	Ingester     string // compares our journal with the ledger
 	JournalToken string // proves to it that we are a gateway
@@ -98,6 +103,8 @@ func ReadSettings(getenv func(name string) string) (Settings, error) {
 
 		CacheDatabase: read.text("GATEWAY_CACHE_DATABASE_URL", ""),
 		Embedder:      read.text("GATEWAY_EMBEDDER", defaultEmbedder),
+
+		LongestCacheSearch: read.duration("GATEWAY_LONGEST_CACHE_SEARCH", cache.UsualLongestSearch),
 
 		Ingester:     read.text("GATEWAY_INGESTER", defaultIngester),
 		JournalToken: read.required("TOMATO_JOURNAL_TOKEN"),

@@ -33,6 +33,7 @@ x-gateway: &gateway
     # Answers that are kept for the next one who asks the same. If one of these is down, every question is a new one.
     GATEWAY_CACHE_DATABASE_URL: postgresql://gateway:${GATEWAY_DB_PASSWORD}@postgres:5432/tomato
     GATEWAY_EMBEDDER: http://embedder:8300
+    GATEWAY_LONGEST_CACHE_SEARCH: ${GATEWAY_LONGEST_CACHE_SEARCH:-100ms}
     TOMATO_JOURNAL_TOKEN: ${TOMATO_JOURNAL_TOKEN:?copy it from .env.example to .env}
     TOMATO_GATEWAY_TOKEN: ${TOMATO_GATEWAY_TOKEN}
     TOMATO_ENCRYPTION_KEY: ${TOMATO_ENCRYPTION_KEY}

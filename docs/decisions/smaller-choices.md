@@ -331,6 +331,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 |---|---|---|
 | A field of a request that we do not know means: not from the cache | It could change the answer, and nobody would notice | `cache/question.go` |
 | Texts with more than 60 words or with a line break must be the very same | The judge has learned from single sentences | `cache/cache.go` |
+| How long a request waits for it can be chosen | 100 ms are enough for the judge on our computers. On a slow one it was always too late, so that only the same words were found | `GATEWAY_LONGEST_CACHE_SEARCH` |
 | Only answers that end by themselves, with at most 16 KB, are kept | Half an answer would be given to everybody | `pipeline/cached.go` |
 | Only answers of a model that would be asked now | A team may have lost the right to a model, or sends more sensitive data today | `pipeline/cached.go` |
 | The budget is checked before the cache | "Used up" should mean the same for everybody, and not depend on what somebody asked before | `pipeline/pipeline.go` |

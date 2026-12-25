@@ -90,14 +90,14 @@ func TestWhenItIsAHit(t *testing.T) {
 		"a text with lines":              {`Is this right?\nx = 1`, pretendStore{has: kept}, pretendModels{sure: 1}, Missed, 0},
 	} {
 		synctest.Test(t, func(t *testing.T) {
-			cache := Open(&testCase.store, &testCase.models)
+			cache := Open(&testCase.store, &testCase.models, UsualLongestSearch)
 			defer cache.Close()
 			begin := time.Now()
 			answer, result := cache.Find(t.Context(), ask(t, testCase.question), Policy{}, nil)
 			if result != testCase.want || (answer.Text != "") != (result != Missed) || testCase.models.asked != testCase.embedded {
 				t.Errorf("%s: got %q and %s, after %d questions to the model", name, answer.Text, result, testCase.models.asked)
 			}
-			if took := time.Since(begin); took > longestSearch {
+			if took := time.Since(begin); took > UsualLongestSearch {
 				t.Errorf("%s: it took %s", name, took)
 			}
 		})
@@ -108,7 +108,7 @@ func TestAfterAFailureItRests(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		kept := &Similar{Answer: Answer{Text: "Yes.", Model: "a"}}
 		store := &pretendStore{has: kept, words: "open", isDown: true}
-		cache := Open(store, &pretendModels{})
+		cache := Open(store, &pretendModels{}, UsualLongestSearch)
 		defer cache.Close()
 		question := ask(t, "open?")
 		_, whileDown := cache.Find(t.Context(), question, Policy{}, nil)
@@ -125,7 +125,7 @@ func TestAfterAFailureItRests(t *testing.T) {
 func TestAnswersAreWrittenBesideTheRequests(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		store := &pretendStore{}
-		cache := Open(store, &pretendModels{takes: time.Second})
+		cache := Open(store, &pretendModels{takes: time.Second}, UsualLongestSearch)
 		defer cache.Close()
 		begin := time.Now()
 		cache.Keep(ask(t, "Open?"), Answer{Text: "Yes."})
@@ -133,6 +133,7 @@ func TestAnswersAreWrittenBesideTheRequests(t *testing.T) {
 			t.Error("the caller had to wait")
 		}
 		time.Sleep(2 * time.Second)
+		synctest.Wait() // the time has passed, but only this makes sure that the other goroutine has finished writing
 		if len(store.written) != 1 || store.written[0].Text != "Yes." {
 			t.Errorf("written: %+v", store.written)
 		}

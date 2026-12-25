@@ -34,6 +34,7 @@
 | `TOMATO_EVAL_HOOKS`, `TOMATO_EVAL_ROUTE` | `0`, `default` | The evaluators' test hooks, and the shared route of their teams. The control plane needs the same two |
 | `TOMATO_EVAL_ALLOWANCE_INR` | 1000 | What all of these teams may spend together in a day, in rupees |
 | `GATEWAY_BEHIND_PROXY` | `0` | `1`: every call comes through our own proxy, so its header with the caller's address can be trusted |
+| `GATEWAY_LONGEST_CACHE_SEARCH` | `100ms` | How long a request waits for the cache at most. On a slow processor our two small models need more, and then only questions in the same words are found |
 | `GATEWAY_PAUSE_BEFORE_STOPPING` | `5s` | See above |
 
 The keys of the providers are read from the variables that the settings snapshot names, such as `GROQ_API_KEY`.

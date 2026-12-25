@@ -20,7 +20,7 @@ question  ->  may it use the cache?  ->  its place  ->  the same words there?  -
 - **A place is everything that must be exactly the same**, as one checksum: the route, how sensitive the request is, the policies of the team, everything before the last question, the settings of the request, and every word with a digit in the question. So order 1042 and order 1043 never meet.
 - **Being alike is not enough.** "Is it vegetarian?" and "Is it not vegetarian?" are 0.99 alike. A second model, the judge, has to be 90% sure that each of the two questions follows from the other. [How it was measured](../../../platform/services/embedder/tests/same_question/README.md).
 - **Most hits need no model:** the same words are found with one question to the database.
-- **It never holds up a request.** After 100 ms, or if anything fails, it is a miss. After a failure nobody asks for one second.
+- **It never holds up a request.** After 100 ms, or if anything fails, it is a miss. A slow processor can get [more](../startup/README.md#settings). After a failure nobody asks for one second.
 - **Answers are written after the last byte**, one after the other. If 1,000 wait, the next ones are not kept.
 - **What must not be shared is decided in two places:** by the form of the request here, and by what was found in it (personal data, secrets, policies) in [pipeline](../pipeline/README.md), `cached.go`.
 

@@ -10,9 +10,9 @@ import (
 )
 
 const (
-	// longestSearch is how long a caller waits for the cache. Nearly always it is a few milliseconds: only if there are
-	// answers to a question that is much alike, our models have to look at it.
-	longestSearch = 100 * time.Millisecond
+	// UsualLongestSearch is how long a caller waits for the cache at most. Nearly always it is a few milliseconds: only if there
+	// are answers to a question that is much alike, our models have to look at it.
+	UsualLongestSearch = 100 * time.Millisecond
 
 	// restAfterFailure is how long nobody asks after the database or a model did not answer, so that not every request
 	// waits for nothing.
@@ -81,12 +81,13 @@ type Similar struct {
 
 // Cache finds answers, and writes new ones down beside the requests.
 type Cache struct {
-	store    Store
-	models   Models
-	restsTo  atomic.Int64 // the moment, in nanoseconds since 1970
-	waiting  chan kept
-	stop     context.CancelFunc
-	finished sync.WaitGroup
+	store         Store
+	models        Models
+	longestSearch time.Duration
+	restsTo       atomic.Int64 // the moment, in nanoseconds since 1970
+	waiting       chan kept
+	stop          context.CancelFunc
+	finished      sync.WaitGroup
 }
 
 type kept struct {
@@ -94,10 +95,10 @@ type kept struct {
 	answer   Answer
 }
 
-// Open returns a cache that works until Close.
-func Open(store Store, models Models) *Cache {
+// Open returns a cache that works until Close. A search that takes longer than longestSearch is a miss.
+func Open(store Store, models Models, longestSearch time.Duration) *Cache {
 	ctx, stop := context.WithCancel(context.Background())
-	cache := &Cache{store: store, models: models, waiting: make(chan kept, mostWaiting), stop: stop}
+	cache := &Cache{store: store, models: models, longestSearch: longestSearch, waiting: make(chan kept, mostWaiting), stop: stop}
 	cache.finished.Go(func() { cache.write(ctx) })
 	return cache
 }
@@ -113,7 +114,7 @@ func (cache *Cache) Find(ctx context.Context, question Question, policy Policy, 
 	if time.Now().UnixNano() < cache.restsTo.Load() {
 		return Answer{}, Missed
 	}
-	limited, stop := context.WithTimeout(ctx, longestSearch)
+	limited, stop := context.WithTimeout(ctx, cache.longestSearch)
 	defer stop()
 	answer, result, err := cache.search(limited, question, policy, models)
 	if err != nil {

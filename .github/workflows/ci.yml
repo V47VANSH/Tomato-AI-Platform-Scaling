@@ -120,6 +120,8 @@ jobs:
       - name: Use the example settings
         run: cp .env.example .env
       - name: Start everything
+        env:
+          GATEWAY_LONGEST_CACHE_SEARCH: 2s # this computer is slow, and the tests ask what is found, not how fast
         run: >
           docker compose --env-file .env --env-file tests/test-hooks.env --env-file tests/pretend-login.env
           --env-file tests/pretend-support.env
