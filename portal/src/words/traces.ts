@@ -1,7 +1,7 @@
 /** The words of the gateway about a request, in the words of a person. */
 
 import type { Tone } from "@/components/badge";
-import type { Attempt, TraceLine } from "@/control-plane/schema";
+import type { Attempt, Trace, TraceLine } from "@/control-plane/schema";
 
 type Verdict = { word: string; tone: Tone };
 
@@ -37,7 +37,7 @@ export const CACHE: Record<string, string> = {
   bypass: "Not used for this request",
 };
 
-export const GUARDS: Record<string, string> = {
+const GUARDS: Record<string, string> = {
   phone: "phone number",
   email: "email address",
   aadhaar: "Aadhaar number",
@@ -45,3 +45,9 @@ export const GUARDS: Record<string, string> = {
   blocked_topic: "blocked topic",
   schema_repair: "answer brought into the asked form",
 };
+
+/** "2 × phone number, 1 × email address" */
+export function describeGuards({ guardrail_actions: found }: Pick<Trace, "guardrail_actions">): string {
+  if (found.length === 0) return "Nothing found";
+  return found.map(({ kind, count }) => `${count} × ${GUARDS[String(kind)] ?? kind}`).join(", ");
+}

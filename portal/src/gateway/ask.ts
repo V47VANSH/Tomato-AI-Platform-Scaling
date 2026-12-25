@@ -12,7 +12,6 @@ export type Question = {
   temperature?: number;
   max_tokens?: number;
   stream?: boolean;
-  stream_options?: { include_usage: boolean };
 };
 
 /**
@@ -26,6 +25,7 @@ export async function askGateway(
   team: string,
   question: Question,
   signal: AbortSignal,
+  headers: Record<string, string> = {},
 ): Promise<Response> {
   const path = { team_id: team };
   const given = await controlPlaneFor(session).POST("/api/teams/{team_id}/passes", { params: { path } });
@@ -35,7 +35,7 @@ export async function askGateway(
   }
   return fetch(`${settings.gateway}/v1/chat/completions`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${given.data.secret}`, "Content-Type": "application/json" },
+    headers: { ...headers, Authorization: `Bearer ${given.data.secret}`, "Content-Type": "application/json" },
     body: JSON.stringify(question),
     cache: "no-store",
     signal,

@@ -11,6 +11,10 @@ export const settings = {
   get gateway() {
     return readAddress("GATEWAY_URL");
   },
+  /** The same gateway as the teams' programs reach it. We only show it, in the code they can copy. */
+  get publicGateway() {
+    return readAddress("GATEWAY_PUBLIC_URL");
+  },
   get loginService() {
     return readAddress("SUPABASE_URL");
   },

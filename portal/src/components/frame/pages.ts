@@ -6,6 +6,7 @@ import {
   KeyRound,
   ListTree,
   type LucideIcon,
+  MessageSquareText,
   ShieldCheck,
   Split,
   UsersRound,
@@ -26,6 +27,7 @@ export const PAGES: { group: string; pages: Page[] }[] = [
   {
     group: "Gateway",
     pages: [
+      { path: "playground", name: "Playground", Icon: MessageSquareText },
       { path: "models", name: "Models", Icon: Cpu },
       { path: "routes", name: "Routes", Icon: Split },
       { path: "guardrails", name: "Guardrails", Icon: ShieldCheck },

@@ -12,11 +12,10 @@ import { PageHead } from "@/components/page-head";
 import { look } from "@/control-plane/answers";
 import { controlPlane } from "@/control-plane/client";
 import { readFrame, Rights } from "@/control-plane/frame";
-import type { Trace } from "@/control-plane/schema";
 import type { Search } from "@/words/address";
 import { count, duration, exactRupees } from "@/words/numbers";
 import { moment } from "@/words/times";
-import { CACHE, GUARDS } from "@/words/traces";
+import { CACHE, describeGuards } from "@/words/traces";
 
 export const metadata: Metadata = { title: "One request" };
 
@@ -96,11 +95,4 @@ export default async function TracePage({ params, searchParams }: Parts) {
       <Conversation path={path} mayRead={mayRead} wantsText={wantsText} />
     </>
   );
-}
-
-function describeGuards(trace: Trace): string {
-  if (trace.guardrail_actions.length === 0) return "Nothing found";
-  return trace.guardrail_actions
-    .map(({ kind, count: number }) => `${number} × ${GUARDS[String(kind)] ?? kind}`)
-    .join(", ");
 }

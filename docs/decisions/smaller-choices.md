@@ -406,3 +406,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | The connection test says so if another model answered | The gateway hides a failing model from callers, and here somebody wants to know exactly that. The reason comes from the trace | `models/test-connection.ts` |
 | After its approval, only the price, the quality and the key of a custom model can be changed | A second person has approved the address and the abilities as they are | `models/custom-models.tsx` |
 | The route of the test teams is shown without buttons | The form does not know the models of the mock provider, so saving would lose them | `routes/routes.tsx` |
+| The playground asks the gateway through the console, and gets a new pass for every question | The pass never reaches the browser, and a role that was taken away counts at the next question. Making one takes about 7 ms | `gateway/ask.ts` |
+| Only our own pages can ask there: the origin that the browser names must be ours | The browser would add the cookie also to what another website sends | `session/our-page.ts` |
+| Time and cost under an answer come from its trace, a second later | It is what the budget was charged. A sum of our own could differ | `playground/answer-facts.tsx` |
+| The code on the page is made without a library, and the tests run it | Three short texts. A quote or a line break in a message is where such code usually fails | `words/snippets.ts` |

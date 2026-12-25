@@ -679,3 +679,16 @@ and `test_hooks_test.go`.
 | A route of two models: moved, by weight "half", 100 and 0, chosen for "auto" | Which model answers, asked at the gateway each time | browser: `a_route` |
 | A route for all teams; the route "default"; the one of the test teams | What can be removed, and what a team sees | browser: `a_route_for_all_teams` |
 | A Viewer | Which buttons they do not have | browser: `a_Viewer_sees_models` |
+
+## The playground
+
+`browser` is `portal/e2e/playground.spec.ts`.
+
+| Set | Used | Test |
+|---|---|---|
+| An answer cut every 1, 2, 3, 7, 64 bytes: ₹, Hindi, an emoji, empty lines; without an end; with an error in the middle | Reading an answer word by word | `portal/src/gateway/events.test.ts` |
+| Origins: ours, behind a proxy, five others | Who may ask | `portal/src/session/our-page.test.ts` |
+| A message with both kinds of quotes, `$HOME`, backslashes and a line break | Bash and Node read the code and must find exactly this message | `portal/src/words/snippets.test.ts` |
+| Two questions; one that is stopped; a blocked topic; a model that breaks off; a phone number | What the page shows, and what the trace says | browser: `a_question_is_answered`, `Stop_ends`, `what_goes_wrong` |
+| The three codes as they stand on the page, with a real key | They run and get an answer. Python with OpenAI's own library | browser: `the_code_on_the_page` |
+| Without a session, from another website, as a Viewer | Refused | browser: `no_other_website` |

@@ -1,8 +1,7 @@
 "use server";
 
-import { controlPlane } from "@/control-plane/client";
-import type { Trace } from "@/control-plane/schema";
 import { askGateway } from "@/gateway/ask";
+import { findTrace } from "@/gateway/find-trace";
 import { currentSession } from "@/session/current";
 import { duration } from "@/words/numbers";
 import { judgeAttempt } from "@/words/traces";
@@ -34,22 +33,11 @@ export async function testConnection(team: string, model: string): Promise<Resul
   return { isGood: false, text: why ?? body?.error?.message ?? `The gateway said ${answer.status}.` };
 }
 
-/** What happened to this model. The trace of a request arrives about a second after its answer. */
+/** What happened to this model. */
 async function findReason(team: string, request: string | null, model: string): Promise<string | null> {
-  const trace = request && (await waitForTrace(team, request));
+  const trace = request && (await findTrace(team, request));
   const attempt = trace && trace.attempts.find((one) => one.model === model);
   if (!attempt) return null;
   const status = attempt.status_code ? ` (${attempt.status_code})` : "";
   return `It did not answer: ${judgeAttempt(attempt).word}${status}.`;
-}
-
-async function waitForTrace(team_id: string, request_id: string): Promise<Trace | null> {
-  const api = await controlPlane();
-  const params = { path: { team_id, request_id } };
-  for (let attempt = 0; attempt < 10; attempt++) {
-    const { data } = await api.GET("/api/teams/{team_id}/requests/{request_id}", { params });
-    if (data) return data;
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-  return null;
 }

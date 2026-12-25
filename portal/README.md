@@ -12,6 +12,7 @@ the first admin are in [tests/pretend-login.env](../tests/pretend-login.env). Wi
 
 ```
 browser  ->  server side of the console  ->  control plane  ->  database
+                                         ->  gateway  ->  a model           (the playground)
 ```
 
 The browser gets finished pages and never asks another service. The server side passes on who is signed in, and the control plane decides what they may see and change
@@ -30,9 +31,10 @@ Read [proxy.ts](src/proxy.ts) first, then `src/app/teams/[team]/layout.tsx` and 
 | Where | What |
 |---|---|
 | [src/proxy.ts](src/proxy.ts) | Every request comes through here first: is there a session, is it ending, what may the page load? |
-| [src/session/](src/session) | `login-service.ts` the three calls to Supabase, `cookie.ts` how a session is kept, `renewal.ts` when it is renewed, `doors.ts` who gets in without one, `safety-headers.ts` what a browser may do with our pages, `current.ts` the session for a page |
+| [src/session/](src/session) | `login-service.ts` the three calls to Supabase, `cookie.ts` how a session is kept, `renewal.ts` when it is renewed, `doors.ts` who gets in without one, `safety-headers.ts` what a browser may do with our pages, `our-page.ts` whether one of our own pages asks, `current.ts` the session for a page |
 | [src/control-plane/](src/control-plane) | `client.ts` the typed client, `answers.ts` what a refusal means for a page or a form, `frame.ts` who is signed in and what they may do, `schema.d.ts` made by a program |
-| [src/gateway/](src/gateway) | `ask.ts` asks a model in the name of whoever is signed in, with a pass that never reaches the browser |
+| [src/gateway/](src/gateway) | `ask.ts` asks a model in the name of whoever is signed in, with a pass that never reaches the browser. `events.ts` reads an answer word by word, `find-trace.ts` finds what was written down about it |
+| [src/app/api/playground/](src/app/api/playground) | The one address that a script of our pages calls. Everything else is a page or a form |
 | [src/app/](src/app) | The pages. The folder is the address. `actions.ts` beside a page holds its changes; they run on the server side |
 | [src/components/](src/components) | What several pages use. `frame/` is the menu around every page |
 | [src/components/charts/](src/components/charts) | `time-chart.tsx` the one kind of chart we need, `scale.ts` its sums |
@@ -52,7 +54,7 @@ In this folder, after `npm ci`:
 | `npm run test:browser` | Tests in a real browser. They need the platform with the pretend login, and once `npx playwright install chromium` |
 | `npm run generate` | Makes the client again after a change of the API. First write its description: `uv run python -m control_plane.describe_api` in `platform/` |
 
-`npm run dev` needs four settings, and `NEXT_TELEMETRY_DISABLED=1` keeps Next.js from reporting to its makers: `CONTROL_PLANE_URL=http://localhost:8000`, `GATEWAY_URL=http://localhost:8090`, `SUPABASE_URL=http://localhost:8901` and `SUPABASE_PUBLISHABLE_KEY=pretend-publishable`.
+`npm run dev` needs five settings, and `NEXT_TELEMETRY_DISABLED=1` keeps Next.js from reporting to its makers: `CONTROL_PLANE_URL=http://localhost:8000`, `GATEWAY_URL=http://localhost:8090`, `GATEWAY_PUBLIC_URL=http://localhost:8090`, `SUPABASE_URL=http://localhost:8901` and `SUPABASE_PUBLISHABLE_KEY=pretend-publishable`.
 
 ## Known limits
 
