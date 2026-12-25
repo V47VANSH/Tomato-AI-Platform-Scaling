@@ -7,9 +7,9 @@ Tomato has 40 product teams calling five LLM providers directly. The bill is unp
 outage took customer support down for three hours, nobody knows which prompt version is live, and customer
 phone numbers leak into logs. This platform puts one controlled door in front of every provider.
 
-> **Status: the gateway works, with budgets, guardrails and a complete record of what was used.** One command starts two
-> gateways, the control plane that gives them teams, keys and models, the ingester that stores usage and traces, and a mock
-> LLM provider. Login and console are next. This section will carry the live links once they exist.
+> **Status: the gateway and its console work.** Teams get keys, budgets, guardrails and routes in the console, try models
+> in its playground, and see what every request did and cost. One command starts all of it, with a mock LLM provider.
+> Prompts, evals and the cache are next. This section will carry the live links once they exist.
 
 ## What is in it
 
@@ -40,6 +40,8 @@ All numbers, with commit and machine: [results](tests/load/results.md).
 |---|---|
 | A budget holds, also for 50 requests at once through two gateways | [Contract tests](tests/contract/README.md) |
 | No phone number, email, Aadhaar or PAN number reaches a provider, a trace or a log | [Privacy tests](tests/privacy/README.md) search what the mock provider received, every file on every disk, and all logs |
+| Nobody sees or changes more than their role allows, and one team never sees another | Eight roles at every address of the console, [73 of them](platform/services/control_plane/tests/integration/database/who-may-do-what.md): what each may do is written by hand and compared with what the control plane answers |
+| Every change in the console names who made it | A [test](platform/services/control_plane/tests/integration/database/test_every_change_is_recorded.py) uses each address that changes something, and looks for its line in the audit log |
 | Every answer is billed exactly once, whichever service stops, and even if Redis forgets everything | [Chaos tests](tests/chaos/README.md): the count of the callers is compared with the ledger |
 | The tests would notice a mistake | [Mutation tests](tests/mutation/README.md) break the code in more than 1,700 small ways |
 
@@ -87,14 +89,26 @@ This starts everything built so far, creates the tables, and waits until all of 
 
 | Address | What |
 |---|---|
+| `http://localhost:3000` | **The console**. [How to get in](#open-the-console) |
 | `http://localhost:8090/v1` | **The gateway**, in OpenAI's format |
 | `http://localhost:8000/health` | Control plane |
 | `http://localhost:8900/v1` | [Mock provider](gateway/internal/mockprovider/README.md), a pretend LLM provider in OpenAI's format |
 | `localhost:5433`, `localhost:6380` | Postgres with pgvector, holding the main and telemetry databases, and Redis |
 
+### Open the console
+
+Employees sign in with Supabase. To look around without an account there, start everything with a pretend login service beside it:
+
+```
+docker compose --env-file .env --env-file tests/pretend-login.env up -d --wait
+```
+
+Then open `http://localhost:3000`. The email address and the password of the first admin are in [tests/pretend-login.env](tests/pretend-login.env).
+With your own Supabase project, fill in its three settings and the address of the first admin in `.env`, and leave the second file out.
+
 ### Ask your first question
 
-Create a team and a key. The key is shown only once:
+Create a team and a key in the console, or with these two commands. The key is shown only once:
 
 ```
 docker compose exec control-plane python -m control_plane.operate create-team support "Customer support"
