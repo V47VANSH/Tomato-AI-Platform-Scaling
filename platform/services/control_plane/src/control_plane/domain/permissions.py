@@ -80,7 +80,7 @@ MEANINGS = {
     Permission.ROUTES_EDIT: "Change routes",
     Permission.BUDGETS_EDIT: "Set budgets, up to the cap",
     Permission.MEMBERS_MANAGE: "Add and remove people, and choose their role",
-    Permission.APPLICATION_KEYS_MANAGE: "Make and revoke keys of applications",
+    Permission.APPLICATION_KEYS_MANAGE: "Make applications, switch them off, and manage their keys",
     Permission.ROLES_MANAGE: "Make and change custom roles",
     Permission.ROLE_ACCESS_MANAGE: "Choose which tools and knowledge each role gets",
     Permission.PLATFORM_SETTINGS_READ: "Read the settings of all teams",

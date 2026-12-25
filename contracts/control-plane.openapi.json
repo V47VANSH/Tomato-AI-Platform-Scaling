@@ -744,6 +744,161 @@
         }
       }
     },
+    "/api/teams/{team_id}/applications": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "List Applications",
+        "operationId": "list_applications_api_teams__team_id__applications_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Application"
+                  },
+                  "title": "Response List Applications Api Teams  Team Id  Applications Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Create Application",
+        "operationId": "create_application_api_teams__team_id__applications_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewApplication"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/applications/{application_id}": {
+      "put": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Change Application",
+        "description": "Switched off: none of its keys works, within a second. Switched on again: they work as before.",
+        "operationId": "change_application_api_teams__team_id__applications__application_id__put",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Application Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/teams/{team_id}/keys": {
       "get": {
         "tags": [
@@ -3727,6 +3882,103 @@
         "title": "AdminFromThePlatform",
         "description": "Somebody whom the Platform team, and not this team, made an admin here."
       },
+      "Application": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "owner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Id"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "is_disabled": {
+            "type": "boolean",
+            "title": "Is Disabled"
+          },
+          "keys": {
+            "type": "integer",
+            "title": "Keys"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "owner_id",
+          "owner",
+          "is_disabled",
+          "keys",
+          "created_at"
+        ],
+        "title": "Application"
+      },
+      "ApplicationForm": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Description"
+          },
+          "owner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Id"
+          },
+          "is_disabled": {
+            "type": "boolean",
+            "title": "Is Disabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "description",
+          "owner_id",
+          "is_disabled"
+        ],
+        "title": "ApplicationForm"
+      },
       "Attempt": {
         "properties": {
           "attempt_no": {
@@ -4521,6 +4773,18 @@
             ],
             "title": "Role"
           },
+          "application_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id"
+          },
           "application": {
             "type": "string",
             "title": "Application"
@@ -4590,6 +4854,7 @@
           "owner_id",
           "owner",
           "role",
+          "application_id",
           "application",
           "environment",
           "uses",
@@ -5033,6 +5298,39 @@
         ],
         "title": "NewAccount"
       },
+      "NewApplication": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Description",
+            "default": ""
+          },
+          "owner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "NewApplication"
+      },
       "NewApplicationKey": {
         "properties": {
           "name": {
@@ -5041,11 +5339,10 @@
             "minLength": 1,
             "title": "Name"
           },
-          "application": {
+          "application_id": {
             "type": "string",
-            "maxLength": 60,
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-            "title": "Application"
+            "format": "uuid",
+            "title": "Application Id"
           },
           "environment": {
             "type": "string",
@@ -5109,7 +5406,7 @@
         "type": "object",
         "required": [
           "name",
-          "application",
+          "application_id",
           "environment",
           "role_id"
         ],

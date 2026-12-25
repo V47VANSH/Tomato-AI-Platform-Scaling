@@ -10,12 +10,13 @@ from .throwaway_server import Database
 
 @dataclass
 class Team:
-    """A team with one person, one role and one route of its own, and one key."""
+    """A team with one person, one role and one route of its own, and one application with a key."""
 
     id: uuid.UUID
     person: uuid.UUID
     role: uuid.UUID
     route: uuid.UUID
+    application: uuid.UUID  # "support-chat"
     key: uuid.UUID
 
 
@@ -36,12 +37,13 @@ def create_team(database: Database) -> Team:
             "INSERT INTO control.routes (team_id, name, strategy) VALUES (%s, 'chat', 'cheapest') RETURNING id",
             team,
         )
+        application = find_or_insert_application(app, team, "support-chat")
         key = insert_key(app, team, role_id=role)
         app.execute(
             "INSERT INTO control.budgets (team_id, period, limit_micro_inr) VALUES (%s, 'month', 5000000)", [team]
         )
         app.execute("INSERT INTO control.guardrail_policies (team_id) VALUES (%s)", [team])
-    return Team(team, person, role, route, key)
+    return Team(team, person, role, route, application, key)
 
 
 def insert(connection: psycopg.Connection, statement: str, *values: object) -> uuid.UUID:
@@ -52,8 +54,20 @@ def insert(connection: psycopg.Connection, statement: str, *values: object) -> u
     return row[0]
 
 
+def find_or_insert_application(connection: psycopg.Connection, team: uuid.UUID, name: str) -> uuid.UUID:
+    connection.execute(
+        "INSERT INTO control.applications (team_id, name) VALUES (%s, %s) ON CONFLICT DO NOTHING", [team, name]
+    )
+    row = connection.execute(
+        "SELECT id FROM control.applications WHERE team_id = %s AND name = %s", [team, name]
+    ).fetchone()
+    assert row is not None
+    assert isinstance(row[0], uuid.UUID)
+    return row[0]
+
+
 def insert_key(connection: psycopg.Connection, team: uuid.UUID, **changes: object) -> uuid.UUID:
-    """Insert an ordinary application key, with some columns changed."""
+    """Insert an ordinary application key, with some columns changed. Its application is made if the team has none."""
     columns: dict[str, object] = {
         "team_id": team,
         "owner_kind": "application",
@@ -65,6 +79,8 @@ def insert_key(connection: psycopg.Connection, team: uuid.UUID, **changes: objec
         "environment": "production",
         **changes,
     }
+    if columns["owner_kind"] == "application":
+        columns["application_id"] = find_or_insert_application(connection, team, str(columns["application"]))
     names = ", ".join(columns)
     places = ", ".join(["%s"] * len(columns))
     return insert(

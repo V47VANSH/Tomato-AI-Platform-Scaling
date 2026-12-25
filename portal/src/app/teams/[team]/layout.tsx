@@ -37,7 +37,7 @@ export default async function TeamLayout({ params, children }: TeamPage & { chil
         </div>
         <TeamChoice current={frame.team} teams={me.teams} />
         <div className="min-h-0 flex-1 overflow-y-auto py-5">
-          <Menu team={id} />
+          <Menu team={id} isPlatform={frame.team.is_platform} />
         </div>
         <Account me={me} theme={theme} />
       </Drawer>

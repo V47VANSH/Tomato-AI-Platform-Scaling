@@ -12,6 +12,7 @@ from tomato_common.web import add_metrics_page, create_app
 
 from control_plane.api import (
     accounts,
+    applications,
     audit_log,
     change_requests,
     custom_models,
@@ -65,6 +66,7 @@ def create_public_app(console: Console) -> FastAPI:
         accounts.create_router(access, console.accounts),
         teams.create_router(rules),
         members.create_router(rules, access),
+        applications.create_router(rules),
         keys.create_router(rules),
         passes.create_router(rules, console.pass_keys),
         policies.create_router(rules),

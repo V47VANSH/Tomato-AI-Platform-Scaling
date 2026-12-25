@@ -14,6 +14,7 @@ from control_plane.database.connection import connect
 from control_plane.domain.addresses import NetworkAddress
 from control_plane.domain.passes import PassKeys
 from control_plane.domain.sealing import read_key
+from control_plane.repositories.snapshot import KEYS
 from control_plane.services.accounts import Accounts
 from control_plane.services.custom_models import CustomModels
 from control_plane.services.login import Login
@@ -127,6 +128,11 @@ class ConsoleForTests:
         session = answer.json()
         headers = {"Authorization": f"Bearer {session['access_token']}"}
         return Person(uuid.UUID(session["user"]["id"]), email, headers)
+
+    def gateway_keys(self) -> set[str]:
+        """The ids of all keys that the gateways accept at this moment."""
+        with self.database.transaction("control_snapshot") as snapshot:
+            return {str(row[0]) for row in snapshot.execute(KEYS.encode()).fetchall()}
 
     def read_changes(self, team: uuid.UUID | None, kind: str) -> list[tuple[str, Any, Any]]:
         """Action, before and after, of one kind of change in the audit log, the oldest first."""

@@ -19,9 +19,10 @@ from control_plane.services.visit import Visit
 class KeyWish:
     """What a new key should be able to do."""
 
-    application: str
+    application: str  # its name. For a person's own key, only a word for the reports
     environment: str
     role_id: UUID | None  # None: a person's own key, which always has the role of its owner
+    application_id: UUID | None = None  # None: a person's own key
     owner_id: UUID | None = None  # that person
     name: str = ""  # empty: named after its application
     uses: Sequence[str] = field(default=("models",))

@@ -52,9 +52,9 @@ def test_a_team_gets_a_key_and_loses_it(database: Database, capsys: pytest.Captu
         log = platform.execute(
             "SELECT action, actor_kind, actor_id, team_id::text, after::text FROM audit.audit_log ORDER BY id"
         ).fetchall()
-    assert [entry[0] for entry in log] == ["team.created", "key.created", "key.revoked"]
+    assert [entry[0] for entry in log] == ["team.created", "application.created", "key.created", "key.revoked"]
     assert {entry[1:4] for entry in log} == {("service", "operator command", team)}
-    assert key[:8] in log[1][4]
+    assert key[:8] in log[2][4]
     assert all(key not in entry[4] and stored[0][2] not in entry[4] for entry in log)  # neither the key nor its hash
 
 

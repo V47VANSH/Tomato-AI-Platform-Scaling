@@ -96,7 +96,12 @@ def people_and_roles(story: Story, asha: Person, team: str) -> None:
 
 def keys(story: Story, asha: Person, team: str) -> None:
     viewer = str(story.console.find_role(uuid.UUID(team), "Viewer"))
-    form = {"name": "Chat", "application": "support-chat", "environment": "production", "role_id": viewer}
+    about = {"name": "support-chat", "description": "Answers customers"}
+    chat = story.do(asha, f"POST {TEAM}/applications", about, "application.created", team=team)["id"]
+    off = {"description": "Answers customers", "owner_id": str(asha.id), "is_disabled": True}
+    address = f"PUT {TEAM}/applications/{{application}}"
+    story.do(asha, address, off, "application.changed", team=team, application=chat)
+    form = {"name": "Chat", "application_id": chat, "environment": "production", "role_id": viewer}
     key = story.do(asha, f"POST {TEAM}/keys", form, "key.created", team=team)["id"]
     story.do(asha, f"PUT {TEAM}/keys/{{key}}", {"name": "Chat", "rpm_limit": 5}, "key.changed", team=team, key=key)
     story.do(asha, f"DELETE {TEAM}/keys/{{key}}", None, "key.revoked", team=team, key=key)

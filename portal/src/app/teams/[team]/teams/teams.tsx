@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { changeTeam, createTeam, giveAdmin, setMonthCap } from "@/app/teams/[team]/keys/actions";
+import { changeTeam, createTeam, giveAdmin, setMonthCap } from "@/app/teams/[team]/teams/actions";
 import { Badge } from "@/components/badge";
 import { Card } from "@/components/card";
 import { FormDialog } from "@/components/dialog";

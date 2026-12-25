@@ -16,6 +16,7 @@ class Key(BaseModel):
     owner_id: UUID | None  # the person, for somebody's own key
     owner: str | None
     role: str | None  # None: the role that its owner has at this moment
+    application_id: UUID | None  # None: a person's own key
     application: str
     environment: str
     uses: list[str]
@@ -28,12 +29,14 @@ class Key(BaseModel):
 
 LIST_KEYS = """
 SELECT keys.id, keys.name, keys.prefix, keys.owner_kind, keys.owner_user_id AS owner_id, owners.display_name AS owner,
-  roles.name AS role, keys.application, keys.environment, keys.uses, keys.rpm_limit, keys.expires_at, keys.revoked_at,
-  keys.created_at,
+  roles.name AS role, keys.application_id, keys.application, keys.environment, keys.uses, keys.rpm_limit,
+  keys.expires_at, keys.revoked_at, keys.created_at,
   keys.revoked_at IS NULL AND (keys.expires_at IS NULL OR keys.expires_at > now())
+    AND applications.disabled_at IS NULL
     AND (keys.owner_kind <> 'person' OR (members.user_id IS NOT NULL AND owners.disabled_at IS NULL)) AS works
 FROM control.api_keys AS keys
 LEFT JOIN control.roles ON roles.id = keys.role_id
+LEFT JOIN control.applications ON applications.id = keys.application_id
 LEFT JOIN control.team_members AS members ON members.team_id = keys.team_id AND members.user_id = keys.owner_user_id
 LEFT JOIN control.users AS owners ON owners.id = keys.owner_user_id
 WHERE keys.team_id = :team_id
@@ -42,11 +45,11 @@ ORDER BY keys.created_at DESC
 
 ADD_KEY = """
 INSERT INTO control.api_keys (
-  team_id, role_id, owner_kind, owner_user_id, name, prefix, key_hash, uses, application, environment, rpm_limit,
-  expires_at
+  team_id, role_id, owner_kind, owner_user_id, name, prefix, key_hash, uses, application_id, application, environment,
+  rpm_limit, expires_at
 ) VALUES (
-  :team_id, :role_id, :owner_kind, :owner_id, :name, :prefix, :key_hash, :uses, :application, :environment, :rpm_limit,
-  :expires_at
+  :team_id, :role_id, :owner_kind, :owner_id, :name, :prefix, :key_hash, :uses, :application_id, :application,
+  :environment, :rpm_limit, :expires_at
 )
 RETURNING id
 """

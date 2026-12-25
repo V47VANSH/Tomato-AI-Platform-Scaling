@@ -1,45 +1,43 @@
 import type { Metadata } from "next";
 
+import { Applications } from "@/app/teams/[team]/keys/applications";
 import { Keys } from "@/app/teams/[team]/keys/keys";
-import { Teams } from "@/app/teams/[team]/keys/teams";
 import type { TeamPage } from "@/app/teams/[team]/layout";
 import { PageHead } from "@/components/page-head";
 import { look } from "@/control-plane/answers";
 import { controlPlane } from "@/control-plane/client";
-import { readFrame, readMe, readPlatformRights, Rights } from "@/control-plane/frame";
+import { readFrame, readMe, Rights } from "@/control-plane/frame";
 
-export const metadata: Metadata = { title: "Teams and keys" };
+export const metadata: Metadata = { title: "Applications and keys" };
 
 export default async function KeysPage({ params }: TeamPage) {
   const { team: id } = await params;
   const api = await controlPlane();
   const path = { params: { path: { team_id: id } } };
-  const [{ team, permissions }, me, keys, roles, platform] = await Promise.all([
+  const [{ permissions }, me, applications, keys, roles, people] = await Promise.all([
     readFrame(id),
     readMe(),
+    look(api.GET("/api/teams/{team_id}/applications", path)),
     look(api.GET("/api/teams/{team_id}/keys", path)),
     look(api.GET("/api/teams/{team_id}/roles", path)),
-    readPlatformRights(),
+    look(api.GET("/api/teams/{team_id}/members", path)),
   ]);
   const rights = new Rights(permissions);
-  const seesTeams = team.is_platform && platform.has("platform.settings.read");
-  const [teams, accounts] = seesTeams
-    ? await Promise.all([look(api.GET("/api/platform/teams")), look(api.GET("/api/platform/accounts"))])
-    : [[], []];
-
+  const mayManage = rights.has("application_keys.manage");
   return (
     <>
       <PageHead
-        title="Teams and keys"
-        about="A key is shown once, when it is made. A new or a revoked one counts within a second."
+        title="Applications and keys"
+        about="An application is a program that asks through the gateway. It has a key for each environment. A key is shown once, and a new or a stopped one counts within a second."
       />
-      {seesTeams && <Teams teams={teams} people={accounts.filter((one) => !one.is_disabled)} rights={platform} />}
+      <Applications team={id} applications={applications} people={people} mayManage={mayManage} />
       <Keys
         team={id}
         me={me.id}
         keys={keys}
+        applications={applications.filter((one) => !one.is_disabled)}
         roles={roles}
-        mayManage={rights.has("application_keys.manage")}
+        mayManage={mayManage}
         mayHaveOwn={rights.has("development_keys.create")}
       />
     </>

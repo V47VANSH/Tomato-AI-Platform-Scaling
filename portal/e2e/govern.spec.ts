@@ -22,7 +22,7 @@ test("a new employee, from the first click of a platform admin to their own team
   await dialog(page).getByRole("button", { name: "Close" }).click();
   await expect(row(page, email)).toContainText("temporary password");
 
-  await page.getByRole("link", { name: "Teams and keys" }).click();
+  await page.getByRole("link", { name: "Teams", exact: true }).click();
   await page.getByRole("button", { name: "New team" }).click();
   await dialog(page).getByLabel("Name", { exact: true }).fill(team);
   await dialog(page).getByLabel("Short name").fill(slug);
@@ -101,9 +101,13 @@ test("a key is shown once, works, and stops when it is revoked", async ({ page, 
   const { team, owner } = await makeTeam(admin.api, "Refunds");
   useThePretendProvider(team);
   await enter(owner, `/teams/${team.id}/keys`);
+  await page.getByRole("button", { name: "New application" }).click();
+  await dialog(page).getByLabel("Name").fill("refund-agent");
+  await dialog(page).getByLabel("Who answers for it").selectOption("Asha");
+  await dialog(page).getByRole("button", { name: "Create" }).click();
   await page.getByRole("button", { name: "New key" }).click();
   await dialog(page).getByLabel("Name").fill("Refund agent, live");
-  await dialog(page).getByLabel("Application").fill("refund-agent");
+  await dialog(page).getByLabel("Application").selectOption("refund-agent");
   await dialog(page).getByLabel("Environment").selectOption("Production");
   await dialog(page).getByLabel("Role").selectOption("Developer");
   await dialog(page).getByLabel("Requests a minute").fill("many");
@@ -213,7 +217,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await enter(owner, `/teams/${team.id}/${name}`);
       await expectEverybodyCanUse(page);
     }
-    for (const name of ["people", "keys"]) {
+    for (const name of ["people", "keys", "teams"]) {
       await enter(admin, "/");
       await page.goto(new URL(page.url()).pathname.replace("overview", name));
       await expectEverybodyCanUse(page);

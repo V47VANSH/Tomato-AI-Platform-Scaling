@@ -4,9 +4,34 @@ import { change, type Outcome, refused } from "@/control-plane/answers";
 import { controlPlane } from "@/control-plane/client";
 import type { NewApplicationKey } from "@/control-plane/schema";
 import { optional, readWhole, text } from "@/words/form-values";
-import { readRupees } from "@/words/numbers";
 
 const NOT_A_NUMBER = "Please write a whole number, or leave the field empty.";
+
+export async function createApplication(team_id: string, _: Outcome, form: FormData): Promise<Outcome> {
+  const body = {
+    name: text(form, "name"),
+    description: text(form, "description"),
+    owner_id: text(form, "owner_id") || null,
+  };
+  return change(
+    (await controlPlane()).POST("/api/teams/{team_id}/applications", { params: { path: { team_id } }, body }),
+  );
+}
+
+export async function changeApplication(
+  team_id: string,
+  application_id: string,
+  _: Outcome,
+  form: FormData,
+): Promise<Outcome> {
+  const params = { path: { team_id, application_id } };
+  const body = {
+    description: text(form, "description"),
+    owner_id: text(form, "owner_id") || null,
+    is_disabled: form.has("is_disabled"),
+  };
+  return change((await controlPlane()).PUT("/api/teams/{team_id}/applications/{application_id}", { params, body }));
+}
 
 export async function createKey(team_id: string, _: Outcome, form: FormData): Promise<Outcome> {
   const rpm_limit = optional(text(form, "rpm_limit"), readWhole);
@@ -15,7 +40,7 @@ export async function createKey(team_id: string, _: Outcome, form: FormData): Pr
   if (days === "wrong") return refused(NOT_A_NUMBER, "days");
   const body = {
     name: text(form, "name"),
-    application: text(form, "application"),
+    application_id: text(form, "application_id"),
     environment: text(form, "environment") as NewApplicationKey["environment"],
     role_id: text(form, "role_id"),
     uses: form.getAll("uses") as NewApplicationKey["uses"],
@@ -46,27 +71,4 @@ export async function revokeKey(team_id: string, key_id: string, isOwn: boolean)
   const api = await controlPlane();
   if (isOwn) return change(api.DELETE("/api/teams/{team_id}/own-keys/{key_id}", { params }));
   return change(api.DELETE("/api/teams/{team_id}/keys/{key_id}", { params }));
-}
-
-export async function createTeam(_: Outcome, form: FormData): Promise<Outcome> {
-  const body = { name: text(form, "name"), slug: text(form, "slug") };
-  return change((await controlPlane()).POST("/api/platform/teams", { body }));
-}
-
-export async function changeTeam(team_id: string, _: Outcome, form: FormData): Promise<Outcome> {
-  const body = { name: text(form, "name"), is_disabled: form.has("is_disabled") };
-  return change((await controlPlane()).PUT("/api/platform/teams/{team_id}", { params: { path: { team_id } }, body }));
-}
-
-export async function giveAdmin(team_id: string, _: Outcome, form: FormData): Promise<Outcome> {
-  const params = { path: { team_id, person_id: text(form, "person_id") } };
-  return change((await controlPlane()).PUT("/api/platform/teams/{team_id}/admins/{person_id}", { params }));
-}
-
-export async function setMonthCap(team_id: string, _: Outcome, form: FormData): Promise<Outcome> {
-  const cap_micro_inr = readRupees(text(form, "cap"));
-  if (cap_micro_inr === null) return refused("Please write an amount, like 50,000.", "cap");
-  const params = { path: { team_id, period: "month" as const } };
-  const body = { cap_micro_inr };
-  return change((await controlPlane()).PUT("/api/platform/teams/{team_id}/caps/{period}", { params, body }));
 }

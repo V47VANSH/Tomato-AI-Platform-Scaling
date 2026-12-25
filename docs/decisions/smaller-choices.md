@@ -166,6 +166,11 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 
 | Choice | Why | Where |
 |---|---|---|
+| The name of an application never changes | Costs, traces and reports are found by it. A second name for the past would split every sum | `sql_0014` |
+| A key carries the name of its application as well as its id, and a foreign key makes both the same | Gateways and reports work with the name. Without the rule, a mistake could write costs to the wrong application | `sql_0014` |
+| An application is switched off, never deleted | Its keys and its history must stay explainable | `services/applications.py` |
+| Whoever leaves the team no longer answers for its applications, and the console says "nobody" | A name that nobody can reach would look as if all were well | `repositories/applications.py` |
+| The terminal and the test hook make the application by themselves, the console asks for it | There somebody types one line. In the console, one sees who answers for it before a key exists | `services/applications.py` |
 | Nobody changes or removes a person or a role that may do more than they do | Otherwise somebody who only manages members could remove the admins | `domain/access.py` |
 | Whoever manages keys can revoke any key of the team, also one with a bigger role than their own | A leaked key has to be stopped by whoever hears of it first, and stopping it gives nobody more rights | `services/keys.py` |
 | A person finds colleagues to add only by the exact email address | A team does not learn who works in other teams | `services/members.py` |

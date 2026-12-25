@@ -1,0 +1,68 @@
+"""Applications: who answers for them, and switching all keys of one off together."""
+
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from control_plane.domain.problems import Conflict, Invalid, NotFound
+from control_plane.repositories import applications as rows
+from control_plane.repositories import members
+from control_plane.repositories.applications import Application
+from control_plane.repositories.audit import Actor, record
+from control_plane.services.visit import Visit
+
+
+async def create_application(visit: Visit, name: str, description: str, owner_id: UUID | None) -> UUID:
+    await check_owner(visit, owner_id)
+    application_id = await rows.add_application(
+        visit.connection, visit.team_id, name, description, owner_id, visit.person.id
+    )
+    if application_id is None:
+        raise Conflict(f'This team has an application "{name}" already.')
+    after = {"name": name, "description": description, "owner_id": owner_id}
+    await visit.record("application.created", "applications", application_id, after=after)
+    return application_id
+
+
+async def change_application(
+    visit: Visit, application_id: UUID, description: str, owner_id: UUID | None, *, is_disabled: bool
+) -> None:
+    """Its name stays, because costs and traces are found by it. Switched off: its keys stop within a second."""
+    old = await find_application(visit, application_id)
+    if owner_id != old.owner_id:
+        await check_owner(visit, owner_id)
+    await rows.change_application(
+        visit.connection, visit.team_id, application_id, description, owner_id, is_disabled=is_disabled
+    )
+    before = {"name": old.name, "description": old.description, "owner": old.owner, "is_disabled": old.is_disabled}
+    changed = await find_application(visit, application_id)
+    after = {
+        "name": changed.name,
+        "description": changed.description,
+        "owner": changed.owner,
+        "is_disabled": changed.is_disabled,
+    }
+    if after != before:
+        await visit.record("application.changed", "applications", application_id, before=before, after=after)
+
+
+async def find_application(visit: Visit, application_id: UUID) -> Application:
+    application = await rows.find_application(visit.connection, visit.team_id, application_id)
+    if application is None:
+        raise NotFound("There is no such application in this team.")
+    return application
+
+
+async def check_owner(visit: Visit, owner_id: UUID | None) -> None:
+    if owner_id is not None and await members.read_role_of(visit.connection, visit.team_id, owner_id) is None:
+        raise Invalid("Only somebody from this team can answer for it.")
+
+
+async def find_or_make(connection: AsyncConnection, actor: Actor, team_id: UUID, name: str) -> Application:
+    """For the terminal and the test hook, where nobody makes the application first."""
+    if made := await rows.add_application(connection, team_id, name):
+        await record(connection, actor, "application.created", "applications", made, {"name": name}, team_id)
+    application = await rows.find_by_name(connection, team_id, name)
+    if application is None:
+        raise LookupError(f"The application {name} cannot be made")
+    return application

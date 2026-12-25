@@ -21,6 +21,7 @@ from control_plane.domain.usage_report import INDIA, as_table
 from control_plane.repositories.audit import Actor
 from control_plane.repositories.roles import find_shared_role
 from control_plane.repositories.teams import find_team
+from control_plane.services.applications import find_or_make
 from control_plane.services.keys import KeyWish, create_key, revoke_by_prefix
 from control_plane.services.teams import create_team
 from control_plane.services.usage_report import report_usage
@@ -77,9 +78,9 @@ async def run(wish: argparse.Namespace) -> str:
                 raise LookupError(f"There is no team {wish.slug}")
             if wish.command == "create-key":
                 role_id = await find_shared_role(connection, "Viewer")  # asking models needs only the use "models"
-                _, key = await create_key(
-                    connection, ACTOR, team_id, KeyWish(wish.application, wish.environment, role_id)
-                )
+                application = await find_or_make(connection, ACTOR, team_id, wish.application)
+                key_wish = KeyWish(application.name, wish.environment, role_id, application_id=application.id)
+                _, key = await create_key(connection, ACTOR, team_id, key_wish)
                 return key.secret
             if not await revoke_by_prefix(connection, ACTOR, team_id, wish.prefix):
                 raise LookupError(f"{wish.slug} has no working key that begins with {wish.prefix}")

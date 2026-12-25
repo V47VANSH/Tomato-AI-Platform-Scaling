@@ -172,7 +172,12 @@ def test_making_changing_and_removing_a_role(console: ConsoleForTests, team_a: T
 
 def test_a_role_that_a_key_has_or_had_stays(console: ConsoleForTests, team_a: Team, admin: Person) -> None:
     role = console.make_role(team_a.id, "usage.read")
-    key = {"name": "bot", "application": "bot", "environment": "staging", "role_id": str(role)}
+    key = {
+        "name": "bot",
+        "application_id": str(team_a.application),
+        "environment": "staging",
+        "role_id": str(role),
+    }
     made = console.ask(admin, "POST", f"/api/teams/{team_a.id}/keys", key)[1]
     assert console.ask(admin, "DELETE", f"/api/teams/{team_a.id}/keys/{made['id']}")[0] == 204
     status, refusal = console.ask(admin, "DELETE", f"/api/teams/{team_a.id}/roles/{role}")

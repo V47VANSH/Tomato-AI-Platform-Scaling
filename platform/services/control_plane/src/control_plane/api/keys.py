@@ -7,12 +7,13 @@ from uuid import UUID
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from control_plane.api.forms import Name, PerMinute, Slug
+from control_plane.api.forms import Name, PerMinute
 from control_plane.api.team_access import TeamRules
 from control_plane.domain.keys import PER_MINUTE_OF_A_PERSON
 from control_plane.domain.permissions import Permission
 from control_plane.repositories import keys as rows
 from control_plane.services import keys
+from control_plane.services.applications import find_application
 from control_plane.services.keys import KeyWish
 from control_plane.services.members import find_role_to_give
 from control_plane.services.visit import Visit
@@ -20,7 +21,7 @@ from control_plane.services.visit import Visit
 
 class NewApplicationKey(BaseModel):
     name: Name
-    application: Slug  # together with the environment, every rupee has a known owner
+    application_id: UUID  # together with the environment, every rupee has a known owner
     environment: Literal["development", "staging", "production"]
     role_id: UUID
     uses: Annotated[set[Literal["models", "tools", "agents", "customer_passes"]], Field(min_length=1)] = {"models"}
@@ -59,8 +60,10 @@ def create_router(rules: TeamRules) -> APIRouter:
     @router.post("/keys", status_code=201)
     async def create_application_key(visit: Annotated[Visit, may_manage], form: NewApplicationKey) -> NewKey:
         role = await find_role_to_give(visit, form.role_id)
+        application = await find_application(visit, form.application_id)
         wish = KeyWish(
-            application=form.application,
+            application=application.name,
+            application_id=application.id,
             environment=form.environment,
             role_id=role.id,
             name=form.name,

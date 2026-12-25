@@ -15,13 +15,14 @@ def admin(console: ConsoleForTests, team_a: Team) -> Person:
     return console.add_person("admin", team_a.id, "Admin")
 
 
-def wish(role: uuid.UUID, **changes: object) -> dict[str, object]:
-    return {"name": "Chat", "application": "chat", "environment": "production", "role_id": str(role), **changes}
+def wish(team: Team, role: uuid.UUID | None = None, **changes: object) -> dict[str, object]:
+    ids = {"application_id": str(team.application), "role_id": str(role or team.role)}
+    return {"name": "Chat", "environment": "production", **ids, **changes}
 
 
 def test_a_new_key_is_shown_once_and_kept_as_a_hash(console: ConsoleForTests, team_a: Team, admin: Person) -> None:
     base = f"/api/teams/{team_a.id}/keys"
-    status, made = console.ask(admin, "POST", base, wish(team_a.role, rpm_limit=30, days=10, uses=["tools", "models"]))
+    status, made = console.ask(admin, "POST", base, wish(team_a, rpm_limit=30, days=10, uses=["tools", "models"]))
     assert status == 201
     assert made["secret"].startswith(made["prefix"])
 
@@ -46,7 +47,8 @@ def test_a_new_key_is_shown_once_and_kept_as_a_hash(console: ConsoleForTests, te
         "owner_id": None,
         "owner": None,
         "role": "Tester",
-        "application": "chat",
+        "application_id": str(team_a.application),
+        "application": "support-chat",
         "environment": "production",
         "uses": ["models", "tools"],
         "rpm_limit": 30,
@@ -58,14 +60,14 @@ def test_a_new_key_is_shown_once_and_kept_as_a_hash(console: ConsoleForTests, te
 def test_no_answer_of_the_console_may_be_kept(console: ConsoleForTests, team_a: Team, admin: Person) -> None:
     for address in ("/api/me", f"/api/teams/{team_a.id}/keys", f"/api/teams/{uuid.uuid4()}", "/api/nothing"):
         assert console.client.get(address, headers=admin.headers).headers["Cache-Control"] == "no-store"
-    answer = console.client.post(f"/api/teams/{team_a.id}/keys", json=wish(team_a.role), headers=admin.headers)
+    answer = console.client.post(f"/api/teams/{team_a.id}/keys", json=wish(team_a), headers=admin.headers)
     assert (answer.status_code, answer.headers["Cache-Control"]) == (201, "no-store")
 
 
 def test_a_key_that_nobody_revokes_works_for_ever_only_if_asked(
     console: ConsoleForTests, team_a: Team, admin: Person
 ) -> None:
-    made = console.ask(admin, "POST", f"/api/teams/{team_a.id}/keys", wish(team_a.role))[1]
+    made = console.ask(admin, "POST", f"/api/teams/{team_a.id}/keys", wish(team_a))[1]
     keys = console.ask(admin, "GET", f"/api/teams/{team_a.id}/keys")[1]
     key = next(key for key in keys if key["id"] == made["id"])
     assert (key["expires_at"], key["rpm_limit"], key["uses"]) == (None, None, ["models"])
@@ -74,7 +76,7 @@ def test_a_key_that_nobody_revokes_works_for_ever_only_if_asked(
 @pytest.mark.parametrize(
     "mistake",
     [
-        {"application": "Chat Bot"},
+        {"application_id": "Chat Bot"},
         {"environment": "moon"},
         {"uses": []},
         {"uses": ["reports"]},
@@ -86,7 +88,7 @@ def test_a_key_that_nobody_revokes_works_for_ever_only_if_asked(
 def test_a_wrong_wish_makes_no_key(
     console: ConsoleForTests, team_a: Team, admin: Person, mistake: dict[str, object]
 ) -> None:
-    status, refusal = console.ask(admin, "POST", f"/api/teams/{team_a.id}/keys", wish(team_a.role, **mistake))
+    status, refusal = console.ask(admin, "POST", f"/api/teams/{team_a.id}/keys", wish(team_a, None, **mistake))
     assert (status, refusal["field"].split(".")[0]) == (422, next(iter(mistake)))
 
 
@@ -96,14 +98,14 @@ def test_a_key_never_gets_more_than_its_maker_has(
     role = console.make_role(team_a.id, "application_keys.manage", "usage.read")
     helper = console.add_person("helper", team_a.id, role)
     base = f"/api/teams/{team_a.id}/keys"
-    assert console.ask(helper, "POST", base, wish(console.find_role(team_a.id, "Admin")))[0] == 403
-    assert console.ask(helper, "POST", base, wish(team_a.role))[0] == 201
-    assert console.ask(admin, "POST", base, wish(team_b.role))[0] == 404
+    assert console.ask(helper, "POST", base, wish(team_a, console.find_role(team_a.id, "Admin")))[0] == 403
+    assert console.ask(helper, "POST", base, wish(team_a))[0] == 201
+    assert console.ask(admin, "POST", base, wish(team_a, team_b.role))[0] == 404
 
 
 def test_whoever_manages_keys_can_stop_any_of_them(console: ConsoleForTests, team_a: Team, admin: Person) -> None:
     base = f"/api/teams/{team_a.id}/keys"
-    leaked = console.ask(admin, "POST", base, wish(console.find_role(team_a.id, "Admin")))[1]["id"]
+    leaked = console.ask(admin, "POST", base, wish(team_a, console.find_role(team_a.id, "Admin")))[1]["id"]
     helper = console.add_person("helper", team_a.id, console.make_role(team_a.id, "application_keys.manage"))
     assert console.ask(helper, "DELETE", f"{base}/{leaked}")[0] == 204
 

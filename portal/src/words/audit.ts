@@ -6,6 +6,7 @@ import { moment } from "@/words/times";
 
 /** What entries can be about. The word before the dot of an action, and its name in the filter. */
 export const KINDS_OF_A_TEAM = {
+  application: "Applications",
   key: "Keys",
   member: "People",
   role: "Roles",

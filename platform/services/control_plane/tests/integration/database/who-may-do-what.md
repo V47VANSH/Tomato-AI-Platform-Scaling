@@ -22,6 +22,7 @@ request of somebody else, or give a right that they do not have. Other tests che
 | GET | `/api/teams/{team_id}` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/members` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/roles` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/applications` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/keys` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/budgets` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/guardrails` | x | x | x | x | x | x | x | x |
@@ -45,6 +46,8 @@ request of somebody else, or give a right that they do not have. Other tests che
 | POST | `/api/teams/{team_id}/roles` | | | | x | | | | |
 | PUT | `/api/teams/{team_id}/roles/{role_id}` | | | | x | | | | |
 | DELETE | `/api/teams/{team_id}/roles/{role_id}` | | | | x | | | | |
+| POST | `/api/teams/{team_id}/applications` | | | | x | | | | |
+| PUT | `/api/teams/{team_id}/applications/{application_id}` | | | | x | | | | |
 | POST | `/api/teams/{team_id}/keys` | | | | x | | | | |
 | PUT | `/api/teams/{team_id}/keys/{key_id}` | | | | x | | | | |
 | DELETE | `/api/teams/{team_id}/keys/{key_id}` | | | | x | | | | |

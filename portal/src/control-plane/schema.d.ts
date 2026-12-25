@@ -262,6 +262,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Applications */
+        get: operations["list_applications_api_teams__team_id__applications_get"];
+        put?: never;
+        /** Create Application */
+        post: operations["create_application_api_teams__team_id__applications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/applications/{application_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Application
+         * @description Switched off: none of its keys works, within a second. Switched on again: they work as before.
+         */
+        put: operations["change_application_api_teams__team_id__applications__application_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/keys": {
         parameters: {
             query?: never;
@@ -1123,6 +1161,40 @@ export interface components {
              */
             at: string;
         };
+        /** Application */
+        Application: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Owner Id */
+            owner_id: string | null;
+            /** Owner */
+            owner: string | null;
+            /** Is Disabled */
+            is_disabled: boolean;
+            /** Keys */
+            keys: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ApplicationForm */
+        ApplicationForm: {
+            /** Description */
+            description: string;
+            /** Owner Id */
+            owner_id: string | null;
+            /** Is Disabled */
+            is_disabled: boolean;
+        };
         /**
          * Attempt
          * @description One provider that was tried.
@@ -1407,6 +1479,8 @@ export interface components {
             owner: string | null;
             /** Role */
             role: string | null;
+            /** Application Id */
+            application_id: string | null;
             /** Application */
             application: string;
             /** Environment */
@@ -1600,12 +1674,27 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** NewApplication */
+        NewApplication: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Owner Id */
+            owner_id?: string | null;
+        };
         /** NewApplicationKey */
         NewApplicationKey: {
             /** Name */
             name: string;
-            /** Application */
-            application: string;
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
             /**
              * Environment
              * @enum {string}
@@ -2331,6 +2420,8 @@ export interface components {
 }
 export type Account = components['schemas']['Account'];
 export type AdminFromThePlatform = components['schemas']['AdminFromThePlatform'];
+export type Application = components['schemas']['Application'];
+export type ApplicationForm = components['schemas']['ApplicationForm'];
 export type Attempt = components['schemas']['Attempt'];
 export type BiggerCap = components['schemas']['BiggerCap'];
 export type BudgetInUse = components['schemas']['BudgetInUse'];
@@ -2358,6 +2449,7 @@ export type ModelForm = components['schemas']['ModelForm'];
 export type ModelLine = components['schemas']['ModelLine'];
 export type ModelOfProvider = components['schemas']['ModelOfProvider'];
 export type NewAccount = components['schemas']['NewAccount'];
+export type NewApplication = components['schemas']['NewApplication'];
 export type NewApplicationKey = components['schemas']['NewApplicationKey'];
 export type NewCredential = components['schemas']['NewCredential'];
 export type NewEndpoint = components['schemas']['NewEndpoint'];
@@ -2922,6 +3014,106 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_applications_api_teams__team_id__applications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Application"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_application_api_teams__team_id__applications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewApplication"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_application_api_teams__team_id__applications__application_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationForm"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

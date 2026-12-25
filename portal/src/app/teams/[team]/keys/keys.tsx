@@ -6,7 +6,7 @@ import { FormDialog } from "@/components/dialog";
 import { CheckBox, Choice, Field } from "@/components/field";
 import { NothingHere } from "@/components/nothing-here";
 import { Cell, Row, Table } from "@/components/table";
-import type { Key, RoleInUse } from "@/control-plane/schema";
+import type { Application, Key, RoleInUse } from "@/control-plane/schema";
 import { count } from "@/words/numbers";
 import { day } from "@/words/times";
 
@@ -14,6 +14,7 @@ type Parts = {
   team: string;
   me: string;
   keys: Key[];
+  applications: Application[]; // that a new key can be for
   roles: RoleInUse[];
   mayManage: boolean;
   mayHaveOwn: boolean;
@@ -26,7 +27,7 @@ const USES = [
   { use: "customer_passes", label: "Make passes for customers" },
 ];
 
-export function Keys({ team, me, keys, roles, mayManage, mayHaveOwn }: Parts) {
+export function Keys({ team, me, keys, applications, roles, mayManage, mayHaveOwn }: Parts) {
   return (
     <Card
       title="Keys"
@@ -47,7 +48,7 @@ export function Keys({ team, me, keys, roles, mayManage, mayHaveOwn }: Parts) {
               <Field label="Days until it ends" name="days" type="number" min={1} max={90} defaultValue={30} required />
             </FormDialog>
           )}
-          {mayManage && <NewKey team={team} roles={roles} />}
+          {mayManage && applications.length > 0 && <NewKey team={team} applications={applications} roles={roles} />}
         </>
       }
     >
@@ -95,7 +96,9 @@ export function Keys({ team, me, keys, roles, mayManage, mayHaveOwn }: Parts) {
   );
 }
 
-function NewKey({ team, roles }: { team: string; roles: RoleInUse[] }) {
+type NewKeyParts = { team: string; applications: Application[]; roles: RoleInUse[] };
+
+function NewKey({ team, applications, roles }: NewKeyParts) {
   return (
     <FormDialog
       open="New key"
@@ -107,16 +110,13 @@ function NewKey({ team, roles }: { team: string; roles: RoleInUse[] }) {
     >
       <Field label="Name" name="name" placeholder="Refund agent, live" maxLength={100} required />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          label="Application"
-          name="application"
-          placeholder="refund-agent"
-          pattern="[a-z0-9]+(-[a-z0-9]+)*"
-          title="Small letters, digits and single dashes, like refund-agent"
-          maxLength={60}
-          hint="Cost and traces can be searched by it."
-          required
-        />
+        <Choice label="Application" name="application_id" hint="Cost and traces can be searched by it." required>
+          {applications.map((one) => (
+            <option key={one.id} value={one.id}>
+              {one.name}
+            </option>
+          ))}
+        </Choice>
         <Choice label="Environment" name="environment" defaultValue="development">
           <option value="development">Development</option>
           <option value="staging">Staging</option>
@@ -140,7 +140,7 @@ function NewKey({ team, roles }: { team: string; roles: RoleInUse[] }) {
 
 function State({ of: key }: { of: Key }) {
   if (key.revoked_at) return <Badge tone="neutral">revoked on {day(key.revoked_at)}</Badge>;
-  if (!key.works) return <Badge tone="warning">{isOver(key) ? "ended" : "its person left"}</Badge>;
+  if (!key.works) return <Badge tone="warning">{whyNot(key)}</Badge>;
   return (
     <>
       <Badge tone="good">works</Badge>
@@ -149,8 +149,9 @@ function State({ of: key }: { of: Key }) {
   );
 }
 
-function isOver(key: Key): boolean {
-  return key.expires_at !== null && new Date(key.expires_at) <= new Date();
+function whyNot(key: Key): string {
+  if (key.expires_at !== null && new Date(key.expires_at) <= new Date()) return "ended";
+  return key.application_id ? "application switched off" : "its person left";
 }
 
 function Changes({ team, of: key, mayManage, isOwn }: { team: string; of: Key; mayManage: boolean; isOwn: boolean }) {

@@ -10,6 +10,7 @@ from control_plane.domain.eval_team import EvalLimits, EvalTeamWish, check_uses,
 from control_plane.repositories import eval_teams as rows
 from control_plane.repositories.audit import Actor, record
 from control_plane.repositories.roles import find_shared_role
+from control_plane.services.applications import find_or_make
 from control_plane.services.keys import KeyWish, create_key
 from control_plane.services.teams import create_team
 
@@ -41,7 +42,15 @@ class EvalTeams:
             await rows.add_policies(connection, team_id, budget, wish.blocked_topics or [])
             expires_at = datetime.now(UTC) + timedelta(days=DAYS_A_KEY_WORKS)
             role_id = await find_shared_role(connection, "Viewer")
-            wish_for_key = KeyWish("evaluation", "development", role_id, rpm_limit=rpm, expires_at=expires_at)
+            application = await find_or_make(connection, ACTOR, team_id, "evaluation")
+            wish_for_key = KeyWish(
+                application.name,
+                "development",
+                role_id,
+                application_id=application.id,
+                rpm_limit=rpm,
+                expires_at=expires_at,
+            )
             _, key = await create_key(connection, ACTOR, team_id, wish_for_key)
             # The entry that count_uses counts. It is on the platform's own chain, and says where the caller came from.
             details: dict[str, object] = {"rpm": rpm, "budget_inr": budget, "topics": len(wish.blocked_topics or [])}

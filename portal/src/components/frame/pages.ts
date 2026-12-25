@@ -1,4 +1,5 @@
 import {
+  Building2,
   ChartLine,
   Cpu,
   FileClock,
@@ -14,34 +15,50 @@ import {
 } from "lucide-react";
 
 type Page = { path: string; name: string; Icon: LucideIcon };
+type Group = { group: string; pages: Page[]; isOfThePlatform?: boolean }; // only in the menu of the Platform team
 
-/** Every page of a team, in the groups of the menu. */
-export const PAGES: { group: string; pages: Page[] }[] = [
+/** Every page of a team, in the groups of the menu: what one sees, uses, builds, rules, watches, and who may do it. */
+export const PAGES: Group[] = [
   {
-    group: "Observe",
+    group: "Home",
     pages: [
       { path: "overview", name: "Overview", Icon: ChartLine },
-      { path: "traces", name: "Traces", Icon: ListTree },
+      { path: "change-requests", name: "Change requests", Icon: GitPullRequestArrow },
     ],
   },
   {
-    group: "Gateway",
+    group: "Use",
     pages: [
       { path: "playground", name: "Playground", Icon: MessageSquareText },
       { path: "models", name: "Models", Icon: Cpu },
       { path: "routes", name: "Routes", Icon: Split },
-      { path: "guardrails", name: "Guardrails", Icon: ShieldCheck },
     ],
   },
   {
-    group: "Govern",
+    group: "Rules",
     pages: [
-      { path: "people", name: "People and roles", Icon: UsersRound },
-      { path: "change-requests", name: "Change requests", Icon: GitPullRequestArrow },
-      { path: "keys", name: "Teams and keys", Icon: KeyRound },
+      { path: "guardrails", name: "Guardrails", Icon: ShieldCheck },
       { path: "budgets", name: "Budgets and limits", Icon: Wallet },
+    ],
+  },
+  {
+    group: "Watch",
+    pages: [
+      { path: "traces", name: "Traces", Icon: ListTree },
       { path: "audit-log", name: "Audit log", Icon: FileClock },
     ],
+  },
+  {
+    group: "People",
+    pages: [
+      { path: "people", name: "People and roles", Icon: UsersRound },
+      { path: "keys", name: "Applications and keys", Icon: KeyRound },
+    ],
+  },
+  {
+    group: "Platform",
+    isOfThePlatform: true,
+    pages: [{ path: "teams", name: "Teams", Icon: Building2 }],
   },
 ];
 

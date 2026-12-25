@@ -20,9 +20,18 @@ export async function makeKey(owner: Person, team: Team, application = "refund-a
   const params = { path: { team_id: team.id } };
   const roles = must(await owner.api.GET("/api/teams/{team_id}/roles", { params }));
   const role_id = roles.find((role) => role.name === "Developer")!.id;
-  const body = { name: `Key of ${application}`, application, environment: "staging" as const, role_id, uses: [] };
-  const uses = ["models" as const];
-  return must(await owner.api.POST("/api/teams/{team_id}/keys", { params, body: { ...body, uses } })).secret;
+  const applications = must(await owner.api.GET("/api/teams/{team_id}/applications", { params }));
+  const known = applications.find((one) => one.name === application);
+  const wish = { name: application, description: "" };
+  const { id } = known ?? must(await owner.api.POST("/api/teams/{team_id}/applications", { params, body: wish }));
+  const body = {
+    name: `Key of ${application}`,
+    application_id: id,
+    environment: "staging" as const,
+    role_id,
+    uses: ["models" as const],
+  };
+  return must(await owner.api.POST("/api/teams/{team_id}/keys", { params, body })).secret;
 }
 
 type Wish = { question?: string; model?: string; headers?: Record<string, string>; isStream?: boolean };

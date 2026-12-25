@@ -83,7 +83,8 @@ GROUP BY roles.id
 ORDER BY roles.id
 """
 
-# A person's key has the role which that person has in the team now. No longer a member, or disabled: no key.
+# A person's key has the role which that person has in the team now. No longer a member, or disabled: no key. The same
+# for an application that is switched off.
 KEYS = f"""
 WITH usable_teams AS ({TEAMS})
 SELECT keys.id, keys.key_hash AS hash, keys.team_id, coalesce(keys.role_id, members.role_id) AS role_id,
@@ -93,7 +94,9 @@ FROM control.api_keys AS keys
 JOIN usable_teams ON usable_teams.id = keys.team_id
 LEFT JOIN control.users AS owners ON owners.id = keys.owner_user_id
 LEFT JOIN control.team_members AS members ON members.team_id = keys.team_id AND members.user_id = keys.owner_user_id
+LEFT JOIN control.applications ON applications.id = keys.application_id
 WHERE keys.revoked_at IS NULL
+  AND applications.disabled_at IS NULL
   AND (keys.expires_at IS NULL OR keys.expires_at > now())
   AND owners.disabled_at IS NULL
   AND coalesce(keys.role_id, members.role_id) IS NOT NULL

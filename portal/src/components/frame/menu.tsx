@@ -6,11 +6,12 @@ import { usePathname } from "next/navigation";
 
 import { pageOf, PAGES } from "@/components/frame/pages";
 
-export function Menu({ team }: { team: string }) {
+export function Menu({ team, isPlatform }: { team: string; isPlatform: boolean }) {
   const current = pageOf(usePathname());
+  const groups = PAGES.filter(({ isOfThePlatform }) => isPlatform || !isOfThePlatform);
   return (
     <nav aria-label="Pages" className="grid gap-5 px-3">
-      {PAGES.map(({ group, pages }) => (
+      {groups.map(({ group, pages }) => (
         <div key={group}>
           <h2 className="text-muted px-2.5 pb-1.5 text-xs font-medium">{group}</h2>
           <ul className="grid gap-0.5">
