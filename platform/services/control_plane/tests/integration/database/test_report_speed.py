@@ -27,6 +27,8 @@ SELECT hour, md5(team::text)::uuid, 'default', 'model ' || model, 1200, 12, 100,
   array_fill(0::bigint, ARRAY[8]) || array_fill(100::bigint, ARRAY[12]) || array_fill(0::bigint, ARRAY[7])
 FROM generate_series(date_trunc('hour', now(), 'Asia/Kolkata') - interval '30 days', now(), interval '1 hour') AS hour,
   generate_series(1, {TEAMS}) AS team, generate_series(1, 3) AS model;
+-- A new database has room from today on, and these traces are from the last 22 hours.
+SELECT telemetry.add_day('traces', (now() AT TIME ZONE 'UTC')::date - 1);
 INSERT INTO telemetry.traces
 SELECT gen_random_uuid(), NULL, NULL, md5((number % {TEAMS} + 1)::text)::uuid, NULL, 'application', gen_random_uuid(),
   NULL, NULL, 'chat', 'production', 'live', 'default', 'fastest', 'auto', 'groq', 'model 1', NULL, 200,
