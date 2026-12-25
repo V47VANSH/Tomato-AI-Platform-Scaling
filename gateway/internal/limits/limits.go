@@ -32,7 +32,7 @@ const (
 	// longestWait is for one script. Redis usually answers in less than a millisecond (docs/architecture, "hot path").
 	longestWait = 100 * time.Millisecond
 
-	// reservationLasts is longer than any request, which takes 90 seconds at most.
+	// reservationLasts is longer than any request, which takes four and a half minutes at most.
 	reservationLasts = 5 * time.Minute
 
 	// signLasts is how long we recognise a request that is settled a second time.

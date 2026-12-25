@@ -30,6 +30,9 @@ type Request struct {
 	// Tomato is our own extension. A provider must never see it.
 	Tomato *Extension `json:"tomato,omitzero"`
 
+	// Original is nil if the caller speaks OpenAI's format.
+	Original *Original `json:"-"`
+
 	// Unknown holds all other fields, unread. "embed" puts them back at the same level when the request is written.
 	Unknown jsontext.Value `json:",embed"`
 }
@@ -67,7 +70,7 @@ type Extension struct {
 func ReadRequest(body []byte) (Request, *Error) {
 	var request Request
 	if err := json.Unmarshal(body, &request); err != nil {
-		return Request{}, explainUnreadable(err)
+		return Request{}, Unreadable(err)
 	}
 	if problem := request.check(); problem != nil {
 		return Request{}, problem

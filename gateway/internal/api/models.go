@@ -22,7 +22,9 @@ type listedModel struct {
 
 // listModels names what this key may put into the field "model": models and routes.
 func (server *Server) listModels(exchange *exchange) {
-	caller, problem := auth.Check(exchange.request.Context(), server.settings, exchange.request.Header.Get("Authorization"), time.Now())
+	// Claude Code asks here too. The header with the version of its format tells who is asking.
+	exchange.speaksAnthropic = exchange.request.Header.Get("Anthropic-Version") != ""
+	caller, problem := auth.Check(exchange.request.Context(), server.settings, exchange.credential(), time.Now())
 	if problem != nil {
 		exchange.refuse(problem)
 		return

@@ -142,6 +142,9 @@ type PassKeyDocument struct {
 
 const knownFormat = 1
 
+// AnthropicFormat is the one format of a provider that is not OpenAI's.
+const AnthropicFormat = "anthropic"
+
 // ReadDocument reads the settings from JSON. A field we do not know is ignored, so that the control plane can be updated
 // before the gateways.
 func ReadDocument(text []byte) (Document, error) {

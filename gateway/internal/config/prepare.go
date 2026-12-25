@@ -3,7 +3,6 @@ package config
 import (
 	"crypto/ed25519"
 	"fmt"
-	"log/slog"
 
 	"tomato-ai-platform/gateway/internal/providers"
 	"tomato-ai-platform/gateway/internal/routing"
@@ -74,10 +73,6 @@ func (work *preparation) addModels(document Document, credentials Credentials, c
 	connections := map[string]providers.Provider{}
 	for _, provider := range document.Providers {
 		providersByName[provider.Name] = provider
-		if provider.Format == "anthropic" {
-			slog.Warn("we cannot speak the format of a provider account yet, so it is switched off", "provider", provider.Name)
-			continue
-		}
 		if secrets, areThere := credentials.find(provider); areThere {
 			connections[provider.Name] = connect(provider, secrets)
 		}

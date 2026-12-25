@@ -67,6 +67,63 @@ paths:
           description: '`all_providers_failed`, or `service_unavailable` when limits or a key cannot be checked, or the gateway is full. A key we could not check is never reported as invalid'
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
 
+  /v1/messages:
+    post:
+      operationId: createMessage
+      summary: The same in Anthropic's Messages format, for programs such as Claude Code
+      description: >
+        Any model or route can be named, whichever format its provider speaks. If the provider speaks this format too, fields
+        and `anthropic-` headers that are not listed here go on unchanged.
+      security:
+        - teamKey: []
+        - anthropicKey: []
+      parameters:
+        - $ref: '#/components/parameters/Chaos'
+        - $ref: '#/components/parameters/Session'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessageRequest' }
+      responses:
+        '200':
+          description: >
+            A message. With `stream: true` the body is server-sent events with names, from `message_start` to `message_stop`.
+            The `X-Tomato-` headers are those of `/v1/chat/completions`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+            text/event-stream:
+              schema: { type: string }
+        default:
+          description: The same status codes as `/v1/chat/completions`. If a provider refused the request, `message` has its own words
+          content: { application/json: { schema: { $ref: '#/components/schemas/MessageError' } } }
+
+  /v1/messages/count_tokens:
+    post:
+      operationId: countMessageTokens
+      summary: Count the tokens of a question without asking it. Free
+      security:
+        - teamKey: []
+        - anthropicKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessageRequest' }
+      responses:
+        '200':
+          description: The provider's own count
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [input_tokens]
+                properties: { input_tokens: { type: integer } }
+        default:
+          description: As for `/v1/messages`. 404 when the provider of the model cannot count
+          content: { application/json: { schema: { $ref: '#/components/schemas/MessageError' } } }
+
   /v1/models:
     get:
       operationId: listModels
@@ -155,6 +212,7 @@ paths:
 components:
   securitySchemes:
     teamKey: { type: http, scheme: bearer, description: 'A team API key, or a five-minute pass from the console' }
+    anthropicKey: { type: apiKey, in: header, name: x-api-key, description: The same key, where programs for Anthropic's format put it }
 
   parameters:
     Chaos:
@@ -211,6 +269,42 @@ components:
                 label: { type: string, default: production }
                 version: { type: integer, description: Overrides `label` }
                 variables: { type: object, additionalProperties: { type: string } }
+    MessageRequest:
+      type: object
+      description: Anthropic's format. `max_tokens` is needed for an answer, and not for a count.
+      required: [model, messages]
+      additionalProperties: true
+      properties:
+        model: { type: string }
+        max_tokens: { type: integer }
+        messages: { type: array, minItems: 1, items: { type: object } }
+        system: { description: A text or a list of text blocks }
+        stream: { type: boolean, default: false }
+        tools: { type: array, items: { type: object } }
+    Message:
+      type: object
+      required: [id, type, role, content, stop_reason, usage]
+      additionalProperties: true
+      properties:
+        id: { type: string }
+        type: { const: message }
+        role: { const: assistant }
+        content: { type: array, items: { type: object } }
+        stop_reason: { type: string }
+        usage: { type: object }
+    MessageError:
+      type: object
+      description: Anthropic's error format.
+      required: [type, error, request_id]
+      properties:
+        type: { const: error }
+        error:
+          type: object
+          required: [type, message]
+          properties:
+            type: { type: string }
+            message: { type: string }
+        request_id: { type: string }
     ChatCompletion:
       type: object
       required: [id, object, created, model, choices, usage]

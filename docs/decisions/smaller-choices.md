@@ -240,6 +240,24 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Its name must not be that of another account or of a team, also not of one that the person cannot see | Callers write it in front of a model. Two of the same name would send requests to the wrong bill | `is_account_name_taken` in `sql_0016` |
 | Everybody in a team can read the list of known providers | It is public knowledge, and the pages of an account need the names in it | `api/provider_accounts.py` |
 
+## Anthropic's format
+
+| Choice | Why | Where |
+|---|---|---|
+| Headers that begin with `anthropic-` go on to the provider, whatever they are called. Only the one that names a workspace stays here | New abilities come with new headers. A workspace decides who pays, and that is ours to say | `internal/api/messages.go` |
+| The key may stand in `x-api-key`, but only at addresses of this format | Programs for this format put it there. At the old addresses nothing changes | `internal/api/exchange.go` |
+| Claude Code's name for a session counts as ours, if the caller sends none of our own | A conversation then stays with one model without any setting | `internal/api/chat.go` |
+| A provider that cannot count tokens answers 404 and not with a guess | The program then makes its own estimate, and knows that it is one | `internal/pipeline/count.go` |
+| Counting costs nothing and leaves no trace. Guardrails and access lists hold all the same | The text leaves the house too | `internal/pipeline/count.go` |
+| Without a limit from the caller, an answer may have 16,000 tokens | The format demands a number, and thinking counts too | `internal/anthropic/question_out.go` |
+| `temperature` and `top_p` are left out without an error | Nearly every program for OpenAI's format sends them, the newest models refuse them, and one route can have models of both kinds | `internal/anthropic/question_out.go` |
+| All instructions of the system come first, also those from the middle of a conversation | Older models refuse them in the middle | `internal/anthropic/question_out.go` |
+| "Any JSON object" becomes a sentence in the instructions | The format only knows schemas. We check the answer anyway | `internal/anthropic/question_out.go` |
+| Claude Code's line for Anthropic's billing is taken out for other providers | Anthropic takes it out itself. Another model would read it as an instruction | `internal/anthropic/question_in.go` |
+| The end of a text that a guardrail held back is sent before the text is closed, and not at the end of the answer | In this format every text has an end of its own, and nothing may follow it | `internal/guardrails/restored_stream.go` |
+| "Your credit is used up" counts as our mistake, although the provider says "bad request" | The caller cannot help it, and another model can answer | `internal/providers/refusal.go` |
+| A code is recognised by its field, its letters and at least 64 of them | The field "data" can also hold the text of a document, with a phone number in it | `internal/guardrails/request.go` |
+
 ## Reports in the console
 
 | Choice | Why | Where |

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"fmt"
 	"io"
 	"net/http"
@@ -21,45 +22,38 @@ const (
 	comeBackSoon = time.Second
 )
 
-// answerChat serves POST /v1/chat/completions. The order of its steps matters: the cheap checks come first, so that a
-// request that will be refused costs little.
-func (server *Server) answerChat(exchange *exchange) {
-	giveBack, isTaken := server.places.Take(1)
-	if !isTaken {
-		exchange.refuse(chat.Unavailable("The gateway is full. Please try again in a moment.", comeBackSoon))
-		return
-	}
-	defer giveBack()
+// dialect is a format in which callers ask. Everything between reading the question and writing the answer is the same.
+type dialect struct {
+	read      readBodyAs
+	sendWhole func(exchange *exchange, answer pipeline.Answer)
+	send      func(exchange *exchange, answer pipeline.Answer, request chat.Request) // piece by piece
+}
 
-	header := exchange.request.Header
-	caller, problem := auth.Check(exchange.request.Context(), server.settings, header.Get("Authorization"), time.Now())
+var openAI = dialect{
+	read: func(_ *exchange, body []byte) (chat.Request, *chat.Error) { return chat.ReadRequest(body) },
+	sendWhole: func(exchange *exchange, answer pipeline.Answer) {
+		answer.Whole.Model = answer.Model.Name
+		exchange.sendJSON(http.StatusOK, answer.Whole)
+	},
+	send: func(exchange *exchange, answer pipeline.Answer, request chat.Request) {
+		exchange.sendStream(answer.Stream, request.WantsUsage())
+	},
+}
+
+// answerChat serves POST /v1/chat/completions.
+func (server *Server) answerChat(exchange *exchange) {
+	server.answerIn(openAI, exchange)
+}
+
+func (server *Server) answerIn(dialect dialect, exchange *exchange) {
+	caller, leave, problem := server.enter(exchange)
 	if problem != nil {
 		exchange.refuse(problem)
 		return
 	}
-	exchange.note("team_id", caller.Key.Team.ID)
-	if caller.Key.ID != nil {
-		exchange.note("key_id", *caller.Key.ID)
-	} else {
-		exchange.note("person_id", caller.Key.ActorID) // came with a pass from the console
-	}
+	defer leave()
 
-	giveShareBack, isTaken := server.shares.Take(caller.Key.Team.ID)
-	if !isTaken {
-		exchange.refuse(chat.Unavailable("Your team has too many requests in progress. Please try again in a moment.", comeBackSoon))
-		return
-	}
-	defer giveShareBack()
-
-	size := expectedSize(exchange.request)
-	giveMemoryBack, isTaken := server.bodies.Take(size)
-	if !isTaken {
-		exchange.refuse(chat.Unavailable("The gateway is full. Please try again in a moment.", comeBackSoon))
-		return
-	}
-	defer giveMemoryBack()
-
-	question, problem := readQuestion(exchange, caller)
+	question, problem := readQuestion(exchange, caller, dialect.read)
 	if problem != nil {
 		exchange.refuse(problem)
 		return
@@ -79,12 +73,56 @@ func (server *Server) answerChat(exchange *exchange) {
 	defer answer.Finish(exchange.request.Context())
 	exchange.describeAnswer(answer)
 	if answer.Stream != nil {
-		exchange.sendStream(answer.Stream, question.Request.WantsUsage())
+		dialect.send(exchange, answer, question.Request)
 		return
 	}
-	answer.Whole.Model = answer.Model.Name
 	exchange.noteUsage(answer.Whole.Usage)
-	exchange.sendJSON(http.StatusOK, answer.Whole)
+	dialect.sendWhole(exchange, answer)
+}
+
+// enter lets a request in, or says why not. Whoever is let in must call leave at the end. The order of its steps matters:
+// the cheap checks come first, so that a request that will be refused costs little.
+func (server *Server) enter(exchange *exchange) (caller auth.Caller, leave func(), problem *chat.Error) {
+	var taken []func()
+	leave = func() {
+		for _, giveBack := range taken {
+			giveBack()
+		}
+	}
+	refuse := func(problem *chat.Error) (auth.Caller, func(), *chat.Error) {
+		leave()
+		return auth.Caller{}, nil, problem
+	}
+
+	giveBack, isTaken := server.places.Take(1)
+	if !isTaken {
+		return refuse(chat.Unavailable("The gateway is full. Please try again in a moment.", comeBackSoon))
+	}
+	taken = append(taken, giveBack)
+
+	caller, problem = auth.Check(exchange.request.Context(), server.settings, exchange.credential(), time.Now())
+	if problem != nil {
+		return refuse(problem)
+	}
+	exchange.note("team_id", caller.Key.Team.ID)
+	if caller.Key.ID != nil {
+		exchange.note("key_id", *caller.Key.ID)
+	} else {
+		exchange.note("person_id", caller.Key.ActorID) // came with a pass from the console
+	}
+
+	giveBack, isTaken = server.shares.Take(caller.Key.Team.ID)
+	if !isTaken {
+		return refuse(chat.Unavailable("Your team has too many requests in progress. Please try again in a moment.", comeBackSoon))
+	}
+	taken = append(taken, giveBack)
+
+	giveBack, isTaken = server.bodies.Take(expectedSize(exchange.request))
+	if !isTaken {
+		return refuse(chat.Unavailable("The gateway is full. Please try again in a moment.", comeBackSoon))
+	}
+	taken = append(taken, giveBack)
+	return caller, leave, nil
 }
 
 // expectedSize is what a body may take from our memory. A caller who does not say how long it is gets counted with the
@@ -96,13 +134,15 @@ func expectedSize(request *http.Request) int64 {
 	return min(request.ContentLength, largestBody)
 }
 
-func readQuestion(exchange *exchange, caller auth.Caller) (pipeline.Question, *chat.Error) {
+type readBodyAs = func(exchange *exchange, body []byte) (chat.Request, *chat.Error)
+
+func readQuestion(exchange *exchange, caller auth.Caller, read readBodyAs) (pipeline.Question, *chat.Error) {
 	header := exchange.request.Header
 	failingProvider, problem := pipeline.ReadChaos(header.Get("X-Tomato-Chaos"))
 	if problem != nil {
 		return pipeline.Question{}, problem
 	}
-	session := header.Get("X-Tomato-Session")
+	session := cmp.Or(header.Get("X-Tomato-Session"), header.Get("X-Claude-Code-Session-Id"))
 	if len(session) > longestSession {
 		return pipeline.Question{}, chat.InvalidRequest("X-Tomato-Session", fmt.Sprintf("A session name has at most %d characters.", longestSession))
 	}
@@ -111,7 +151,7 @@ func readQuestion(exchange *exchange, caller auth.Caller) (pipeline.Question, *c
 	if problem != nil {
 		return pipeline.Question{}, problem
 	}
-	request, problem := chat.ReadRequest(body)
+	request, problem := read(exchange, body)
 	if problem != nil {
 		return pipeline.Question{}, problem
 	}

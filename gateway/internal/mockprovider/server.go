@@ -1,6 +1,7 @@
 // Package mockprovider is a pretend LLM provider for tests.
 //
-// It speaks the OpenAI format, takes a known time to answer, and fails when a request asks it to.
+// It speaks the OpenAI format and, for a few models, Anthropic's. It takes a known time to answer, and fails when a request
+// asks it to.
 package mockprovider
 
 import "net/http"
@@ -20,6 +21,8 @@ func NewServer(settings Settings) http.Handler {
 	addresses := http.NewServeMux()
 	addresses.HandleFunc("GET /health", sayHealthy)
 	addresses.HandleFunc("POST /v1/chat/completions", provider.answerChat)
+	addresses.HandleFunc("POST /v1/messages", provider.answerMessage)
+	addresses.HandleFunc("POST /v1/messages/count_tokens", provider.countMessage)
 	addresses.HandleFunc("GET /mock/requests", provider.showRequests)
 	addresses.HandleFunc("DELETE /mock/requests", provider.clearRequests)
 	return addresses

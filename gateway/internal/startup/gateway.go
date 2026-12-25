@@ -25,8 +25,9 @@ const (
 	longestHeader  = 10 * time.Second // to arrive
 	idleConnection = 2 * time.Minute  // longer than a load balancer keeps one, so that it is never the one who is surprised
 
-	// longestFinish is how long open answers may take when we stop. No request lasts longer than 90 seconds.
-	longestFinish = 95 * time.Second
+	// longestFinish is how long open answers may take when we stop. The longest are those of providers with Anthropic's
+	// format: they may begin after 30 seconds and take 4 minutes. All others end within 90 seconds.
+	longestFinish = 275 * time.Second
 )
 
 // Run serves requests until ctx ends. Then it lets the open answers finish and returns.
@@ -42,6 +43,9 @@ func Run(ctx context.Context, settings Settings, getenv func(string) string) err
 			chosen = careful
 		}
 		account := providers.Account{Name: provider.Name, BaseURL: provider.BaseURL, Key: secrets.Key, Headers: secrets.Headers}
+		if provider.Format == config.AnthropicFormat {
+			return providers.NewAnthropicFormat(account, chosen, providers.AnthropicTimeLimits)
+		}
 		return providers.NewOpenAIFormat(account, chosen, providers.DefaultTimeLimits)
 	}
 	prepare := func(document config.Document) (*config.Settings, error) {

@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 
+	"tomato-ai-platform/gateway/internal/anthropic"
 	"tomato-ai-platform/gateway/internal/chat"
 )
 
@@ -15,6 +16,7 @@ import (
 func Collect(stream Stream) (chat.Completion, error) {
 	answer := chat.Completion{Object: "chat.completion"}
 	choices := map[int]*collectedChoice{}
+	var original anthropic.Whole // stays empty unless the caller speaks the provider's format
 	for {
 		chunk, err := stream.Next()
 		if err == io.EOF {
@@ -28,6 +30,9 @@ func Collect(stream Stream) (chat.Completion, error) {
 		if chunk.Usage != nil {
 			answer.Usage = *chunk.Usage
 		}
+		if chunk.Original != nil {
+			original.Add(*chunk.Original)
+		}
 		for _, piece := range chunk.Choices {
 			if choices[piece.Index] == nil {
 				choices[piece.Index] = &collectedChoice{}
@@ -39,6 +44,7 @@ func Collect(stream Stream) (chat.Completion, error) {
 	for _, index := range slices.Sorted(maps.Keys(choices)) {
 		answer.Choices = append(answer.Choices, choices[index].finish(index))
 	}
+	answer.Original = original.Message()
 	return answer, nil
 }
 

@@ -7,6 +7,7 @@ Start it from `gateway/` with `go run ./cmd/mockprovider`, then open http://loca
 | Address | Does |
 |---|---|
 | `POST /v1/chat/completions` | Answers in the OpenAI format, whole or streamed |
+| `POST /v1/messages`, `/v1/messages/count_tokens` | The same in Anthropic's format, always streamed. It has the models `mock-ok`, `mock-tool-call`, `mock-error-500`, `mock-echo`, which repeats the question, and `mock-refuses`, which does not know a field |
 | `GET /mock/requests` | Lists the chat requests it received, oldest first |
 | `DELETE /mock/requests` | Clears that list |
 | `GET /health` | Says it is running |
@@ -44,6 +45,7 @@ replaced by `[hidden]`. The list grows until it is cleared: dropping old entries
 | `failures.go` | The four ways to fail |
 | `request_log.go` | Remembers every chat request, shows the list and clears it |
 | `openai_format.go` | The shapes of requests, answers and errors |
+| `anthropic_format.go` | The answers in Anthropic's format |
 | `timing.go` | When each word is due, and waiting for it |
 | `sending.go` | Sends JSON and errors |
 | `settings.go` | Reads the settings below |

@@ -1,4 +1,4 @@
-"""A provider account: an address, a key, and the models behind it (docs/decisions/0042-provider-accounts-v1.md)."""
+"""A provider account: an address, a key, and the models behind it (docs/decisions/0042-provider-accounts-v2.md)."""
 
 from decimal import Decimal
 from typing import Literal

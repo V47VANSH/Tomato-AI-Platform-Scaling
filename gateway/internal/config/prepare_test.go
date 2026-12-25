@@ -186,18 +186,6 @@ func TestACustomModelWithAnotherAddressIsSwitchedOff(t *testing.T) {
 	}
 }
 
-func TestAnAccountInAFormatThatWeCannotSpeakIsSwitchedOff(t *testing.T) {
-	document := readExample(t)
-	document.Providers[3].Format = "anthropic"
-	settings, err := prepareWithAllKeys(document)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if settings.FindModel("own-server") != nil || settings.FindModel("groq-large") == nil {
-		t.Error("its model can be asked, or the others cannot")
-	}
-}
-
 func TestAProviderWhoseKeyIsMissingIsSwitchedOff(t *testing.T) {
 	withoutGroq := func(name string) string {
 		if name == "GROQ_API_KEY" {

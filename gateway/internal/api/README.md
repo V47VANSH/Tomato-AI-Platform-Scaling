@@ -7,6 +7,7 @@ The gateway's face to the outside: addresses, headers and bytes. What to do with
 | `server.go` | Every address, the health checks, and what runs around each call |
 | `exchange.go` | One call: sends the answer or the error, and collects the log line |
 | `chat.go` | `POST /v1/chat/completions`, step by step |
+| `messages.go` | `POST /v1/messages` and `/v1/messages/count_tokens`, for callers with Anthropic's format such as Claude Code |
 | `streamed.go` | Passes an answer on word by word |
 | `trace.go` | Adds the status and the times to the trace of a request |
 | `models.go` | `GET /v1/models` |

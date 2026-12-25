@@ -2,15 +2,18 @@
 
 Sends a chat request to an LLM provider and returns the answer in OpenAI's form, whichever provider it was.
 
-There is one adapter for all providers, because all of them offer OpenAI's format ([decision](../../../docs/decisions/0005-provider-adapters-v1.md)).
+There is one adapter for nearly all providers, because they offer OpenAI's format ([decision](../../../docs/decisions/0005-provider-adapters-v1.md)), and one for those that speak
+Anthropic's ([decision](../../../docs/decisions/0043-anthropics-format-v1.md)).
 Each has habits that would break a caller's program. The [recorded answers](testdata/README.md) show them, and this folder repairs them.
 
 | File, in reading order | Job |
 |---|---|
 | `provider.go` | The interfaces: what the rest of the gateway may expect |
 | `failure.go` | The nine ways an attempt can fail |
-| `openai_format.go` | The adapter: sends a request |
-| `stream.go` | Reads an answer piece by piece |
+| `sender.go` | What both adapters share: sends a request, keeps the time limits, finds out why it failed |
+| `openai_format.go` | The adapter for OpenAI's format |
+| `stream.go` | Reads an answer in OpenAI's format piece by piece |
+| `anthropic_format.go` | The adapter for Anthropic's format. The translation is in [anthropic](../anthropic/README.md) |
 | `differences.go` | Repairs what providers do differently |
 | `collect.go` | Puts the pieces together, for a caller who wants a whole answer |
 | `merge.go` | How `collect.go` joins fields that we do not know by name |

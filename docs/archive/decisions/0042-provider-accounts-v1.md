@@ -6,7 +6,7 @@
 ## Context
 
 Until now a provider came from a file of the installation, with its key in a variable of the server. A second account at the same provider, or a new provider, needed a change to that file and a restart. The
-console could only add a "custom model": one address with one model, prepared by the Platform team and then open to every team ([0011](0011-custom-models-and-mcp-v2.md)).
+console could only add a "custom model": one address with one model, prepared by the Platform team and then open to every team ([0011](../../decisions/0011-custom-models-and-mcp-v2.md)).
 
 That does not fit 40 teams. A team can have its own contract with a provider, its own free credit or its own server, and its costs and limits should not be mixed with those of others.
 
@@ -24,7 +24,7 @@ that no gateway knows the account. The one exception: the Platform team can try 
 refuses it. Otherwise somebody could have a harmless server approved and then put another address in its place. A key can be replaced at any time. A model that is added later waits for its own approval. The
 Platform team can take an approval back, and within a second nobody can use the account.
 
-**An approved account is a thing with an access list** ([0041](0041-one-way-to-give-access-v2.md)). The team that owns it has it, and can give the whole account or single models to others.
+**An approved account is a thing with an access list** ([0041](../../decisions/0041-one-way-to-give-access-v2.md)). The team that owns it has it, and can give the whole account or single models to others.
 
 **The name of a model begins with its account:** `groq/gpt-oss-120b` for an account of the Platform team, `refunds-openai/gpt-6-luna` for one of the team `refunds`. So two teams can add the same model without a
 conflict, and whoever reads a trace sees whose account was used. An account cannot have the name of a team, and a team not that of an account.
@@ -49,5 +49,5 @@ account does.
 - An account of a team costs that team's money at the provider, and is still counted in its budget here: the budget is about use, not about invoices.
 - Prices in the list are a start and get old. The approver sees where each one comes from, and a new price can be added at any time without changing old costs.
 - Accounts are switched off and never deleted, because traces and costs name them.
-- Who may add accounts and who may look after approved ones are two rights ([0015](0015-roles-and-permissions-v2.md)): `accounts.prepare` for managers and admins, `accounts.manage` for admins.
+- Who may add accounts and who may look after approved ones are two rights ([0015](../../decisions/0015-roles-and-permissions-v2.md)): `accounts.prepare` for managers and admins, `accounts.manage` for admins.
 - An account is one row more in the settings of every gateway, also when only one team uses it. With 40 teams and five accounts each that is 200 rows.

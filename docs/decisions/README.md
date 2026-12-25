@@ -68,6 +68,7 @@ The design changed several times before any code. The reasons matter as much as 
 | [0039](0039-what-happens-after-lost-records-v1.md) | After Redis lost something, the ledger fills the counters and the journal fills the ledger | Accepted |
 | [0040](0040-related-words-for-common-topics-v1.md) | Common topics bring their related words, and meaning stays off | Accepted |
 | [0041](0041-one-way-to-give-access-v2.md) | One way to give access to everything | Accepted |
-| [0042](0042-provider-accounts-v1.md) | Provider accounts are added in the console, by any team | Accepted |
+| [0042](0042-provider-accounts-v2.md) | Provider accounts are added in the console, by any team | Accepted |
+| [0043](0043-anthropics-format-v1.md) | Anthropic's format in both directions, with the original beside our own shapes | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

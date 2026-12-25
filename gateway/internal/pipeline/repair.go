@@ -58,6 +58,7 @@ func findProblems(request inspected, answer *chat.Completion) (wrong string, pro
 func askAgain(request chat.Request, hidden *guardrails.Hidden, wrong string, problems []string) chat.Request {
 	please := fmt.Sprintf("Your answer does not follow the required JSON schema:\n- %s\nAnswer again, only with the corrected JSON.",
 		hidden.HideText(strings.Join(problems, "\n- ")))
+	request.Original = nil // it does not know about this
 	request.Messages = append(slices.Clone(request.Messages), say("assistant", hidden.HideText(wrong)), say("user", please))
 	return request
 }

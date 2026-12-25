@@ -1,6 +1,7 @@
 package guardrails
 
 import (
+	"encoding/json/jsontext"
 	"errors"
 	"io"
 	"strings"
@@ -175,3 +176,31 @@ func TestWithoutPersonalDataTheStreamIsNotTouched(t *testing.T) {
 		t.Error("it was wrapped for nothing")
 	}
 }
+
+// In Anthropic's format a text has an end of its own, before the answer ends. What was held back must come there.
+func TestAHeldBackEndComesWithTheEndOfItsText(t *testing.T) {
+	_, hidden, err := HidePersonalData(chat.Request{Messages: []chat.Message{{Role: "user", Content: jsontext.Value(`"98765 43210"`)}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	words := "see [PHONE"
+	stream := RestoreStream(&endingStream{pieces: []chat.Chunk{
+		{Choices: []chat.ChunkChoice{{Delta: chat.Delta{Content: &words}}}, Original: &chat.OriginalEvent{}},
+		{Choices: []chat.ChunkChoice{{}}, Original: &chat.OriginalEvent{EndsText: true}},
+	}}, hidden)
+	first, _ := stream.Next()
+	last, _ := stream.Next()
+	if *first.Choices[0].Delta.Content != "see " || last.Choices[0].Delta.Content == nil || *last.Choices[0].Delta.Content != "[PHONE" {
+		t.Errorf("got %+v and %+v", first.Choices, last.Choices)
+	}
+}
+
+type endingStream struct{ pieces []chat.Chunk }
+
+func (stream *endingStream) Next() (chat.Chunk, error) {
+	next := stream.pieces[0]
+	stream.pieces = stream.pieces[1:]
+	return next, nil
+}
+
+func (stream *endingStream) Close() {}

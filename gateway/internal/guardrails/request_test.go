@@ -1,6 +1,7 @@
 package guardrails
 
 import (
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"strings"
 	"testing"
@@ -185,5 +186,25 @@ func TestRestoringLeavesWhatIsNotOurs(t *testing.T) {
 		if restored := hidden.Restore(text); restored != expected {
 			t.Errorf("%q became %q, not %q", text, restored, expected)
 		}
+	}
+}
+
+// The original in Anthropic's format goes to the provider, so it must be as clean as our own shapes.
+func TestAnOriginalIsCleanedToo(t *testing.T) {
+	signature := strings.Repeat("c2lnbmF0dXJl/9876543210/", 4)
+	body := `{"metadata":{"user_id":"ravi@example.com"},"messages":[{"role":"assistant","content":[` +
+		`{"type":"thinking","signature":"` + signature + `"},` +
+		`{"type":"tool_use","input":{"phone":9876543210,"count":3}},` +
+		`{"type":"document","source":{"type":"text","data":"call 98765 43210"}}]}]}`
+	clean, _, err := HidePersonalData(chat.Request{Original: &chat.Original{Body: jsontext.Value(body)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := `{"metadata":{"user_id":"[EMAIL_1]"},"messages":[{"role":"assistant","content":[` +
+		`{"type":"thinking","signature":"` + signature + `"},` +
+		`{"type":"tool_use","input":{"phone":"[PHONE_1]","count":3}},` +
+		`{"type":"document","source":{"type":"text","data":"call [PHONE_2]"}}]}]}`
+	if got := string(clean.Original.Body); got != expected {
+		t.Errorf("got\n%s\nexpected\n%s", got, expected)
 	}
 }

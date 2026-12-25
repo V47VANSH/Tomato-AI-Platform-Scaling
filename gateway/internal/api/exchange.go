@@ -9,6 +9,7 @@ import (
 	"time"
 	"uuid"
 
+	"tomato-ai-platform/gateway/internal/anthropic"
 	"tomato-ai-platform/gateway/internal/chat"
 )
 
@@ -24,6 +25,8 @@ type exchange struct {
 	arrivedAt time.Time
 	status    int
 	failure   string // the code of what went wrong, also after status 200
+
+	speaksAnthropic bool // errors must have that format, and the key may stand in "x-api-key"
 
 	// For the trace. Both end when the answer begins.
 	ours      time.Duration // the part of the time that is not the providers'
@@ -82,7 +85,17 @@ func (exchange *exchange) write(data []byte) (isDelivered bool) {
 	return err == nil
 }
 
-// refuse sends an error in OpenAI's format.
+// credential is what the caller proves with who they are, as the header "Authorization" would have it. Programs for
+// Anthropic's format send the key in a header of their own, or in both.
+func (exchange *exchange) credential() string {
+	header := exchange.request.Header
+	if key := header.Get("X-Api-Key"); key != "" && header.Get("Authorization") == "" && exchange.speaksAnthropic {
+		return "Bearer " + key
+	}
+	return header.Get("Authorization")
+}
+
+// refuse sends an error in the format of the caller.
 func (exchange *exchange) refuse(problem *chat.Error) {
 	exchange.failure = problem.Code
 	exchange.note("error", problem.Code)
@@ -90,6 +103,10 @@ func (exchange *exchange) refuse(problem *chat.Error) {
 		// Whole seconds, rounded up: whoever comes back too early is refused again.
 		seconds := int(math.Ceil(problem.RetryAfter.Seconds()))
 		exchange.response.Header().Set("Retry-After", strconv.Itoa(seconds))
+	}
+	if exchange.speaksAnthropic {
+		exchange.sendJSON(problem.Status, anthropic.WriteError(problem, exchange.id))
+		return
 	}
 	exchange.sendJSON(problem.Status, problem.Body())
 }

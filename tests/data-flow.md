@@ -706,3 +706,15 @@ and `test_hooks_test.go`.
 | Two questions; one that is stopped; a blocked topic; a model that breaks off; a phone number | What the page shows, and what the trace says | browser: `a_question_is_answered`, `an_answer_appears`, `what_goes_wrong` |
 | The three codes as they stand on the page, with a real key | They run and get an answer. Python with OpenAI's own library | browser: `the_code_on_the_page` |
 | Without a session, from another website, as a Viewer | Refused | browser: `no_other_website` |
+
+## Anthropic's format
+
+The answers come from the mock provider, which speaks the format for five of its models.
+
+| Set | Used | Test |
+|---|---|---|
+| A conversation with thoughts, a tool call, its result, a picture and a tool of Anthropic | Both translations of a question, and the original | `gateway/internal/anthropic/question_test.go` |
+| An answer with a thought, words, a sign of life, a tool call in pieces and tokens from the cache | As pieces, as events, as a whole message | `gateway/internal/anthropic/answer_test.go` |
+| A phone number in the question, which the model repeats in pieces of five letters | It never leaves, and the caller reads it again. Also in a tool call, in the text of a document, and beside a signature | `gateway/tests/gateway/messages_test.go`, `guardrails/request_test.go` |
+| Headers of the format, one of them with somebody else's workspace; the key in `x-api-key`; a wrong key; a model of another team | What goes on to the provider, and what is refused | `gateway/tests/gateway/messages_test.go` |
+| A provider that is overloaded, one that refuses a field, one that cannot count tokens | The next model, the provider's own words, no guess | `gateway/tests/gateway/messages_test.go` |

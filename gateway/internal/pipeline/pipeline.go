@@ -21,7 +21,8 @@ import (
 )
 
 // latestStart is when we stop trying: no attempt begins later than this after the request arrived. One attempt takes a
-// minute at most, so nobody waits longer than 90 seconds (docs/decisions/0029).
+// minute at most, so nobody waits longer than 90 seconds (docs/decisions/0029). Only providers with Anthropic's format may
+// take longer (0043).
 const latestStart = 30 * time.Second
 
 // Pipeline is shared by all requests. It holds what they learn from each other.

@@ -31,5 +31,7 @@ func explain(failure *providers.Failure) *chat.Error {
 	if failure.Explanation != "" {
 		message = fmt.Sprintf("The provider %s refused the request: %s", failure.Provider, failure.Explanation)
 	}
-	return chat.InvalidRequest("", message)
+	problem := chat.InvalidRequest("", message)
+	problem.Quote = failure.Explanation
+	return problem
 }

@@ -64,6 +64,8 @@ func (server *Server) Handler() http.Handler {
 		})
 	}
 	handle("POST /v1/chat/completions", server.answerChat)
+	handle("POST /v1/messages", server.answerMessages)
+	handle("POST /v1/messages/count_tokens", server.countTokens)
 	handle("GET /v1/models", server.listModels)
 	handle("GET /health", server.sayHealthy)
 	handle("GET /ready", server.sayReady)

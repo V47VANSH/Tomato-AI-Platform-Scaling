@@ -44,8 +44,8 @@ x-gateway: &gateway
   depends_on:
     control-plane:
       condition: service_healthy
-  # Docker waits only 10 seconds by itself and then cuts off every open answer. The longest one takes 90.
-  stop_grace_period: 105s
+  # Docker waits only 10 seconds by itself and then cuts off every open answer. The longest one takes 270.
+  stop_grace_period: 285s
   healthcheck:
     test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8090/ready"]
     interval: 5s

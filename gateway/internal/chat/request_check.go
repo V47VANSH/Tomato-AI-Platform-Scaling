@@ -39,8 +39,8 @@ func (request Request) check() *Error {
 	return nil
 }
 
-// explainUnreadable says where the JSON is wrong. It never repeats the caller's text, because an error may be logged.
-func explainUnreadable(err error) *Error {
+// Unreadable says where the JSON is wrong. It never repeats the caller's text, because an error may be logged.
+func Unreadable(err error) *Error {
 	// errors.AsType looks for an error of this type inside err, like "except SemanticError as wrongType" in Python.
 	if wrongType, ok := errors.AsType[*json.SemanticError](err); ok && wrongType.JSONPointer != "" {
 		field := readableField(string(wrongType.JSONPointer))

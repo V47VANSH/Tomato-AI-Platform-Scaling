@@ -13,6 +13,9 @@ type Error struct {
 	Message    string        // for people
 	Param      string        // the field that is wrong, if it is one field
 	RetryAfter time.Duration // when to try again. 0 means that we cannot say
+
+	// Quote is the provider's own message, if it refused the request. Claude Code looks for certain words in it.
+	Quote string
 }
 
 // The codes a caller can get. They are fixed in contracts/gateway.openapi.yaml.

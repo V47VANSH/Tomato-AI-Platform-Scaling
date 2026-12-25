@@ -59,8 +59,10 @@ func copyWithoutKey(headers http.Header) map[string]string {
 	for name, values := range headers { // one name can come with several values
 		copied[name] = strings.Join(values, ", ")
 	}
-	if _, hasKey := copied["Authorization"]; hasKey {
-		copied["Authorization"] = "[hidden]"
+	for _, name := range []string{"Authorization", "X-Api-Key"} {
+		if _, hasKey := copied[name]; hasKey {
+			copied[name] = "[hidden]"
+		}
 	}
 	return copied
 }

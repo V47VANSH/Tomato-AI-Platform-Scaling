@@ -1,7 +1,7 @@
 // Package providers sends requests to LLM providers and reads their answers.
 //
-// All providers claim to speak OpenAI's format, and each does it a little differently. This package hides the
-// differences, so nothing outside it needs to know which provider answered.
+// Most providers claim to speak OpenAI's format, and each does it a little differently. Some speak Anthropic's. This package
+// hides the differences, so nothing outside it needs to know which provider answered.
 package providers
 
 import (
@@ -23,6 +23,11 @@ type Provider interface {
 	// Stream returns as soon as the first words are there. Until then, a failure can still be hidden by asking another
 	// provider. The caller must close the stream. Who needs the answer in one piece gives the stream to Collect.
 	Stream(ctx context.Context, request chat.Request) (Stream, error)
+}
+
+// TokenCounter is a provider that can also count a question without answering it.
+type TokenCounter interface {
+	CountTokens(ctx context.Context, request chat.Request) (int, error)
 }
 
 // Stream hands out an answer piece by piece.

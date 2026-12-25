@@ -13,10 +13,7 @@ import (
 // and "data: [DONE]" at the end.
 func (exchange *exchange) sendStream(stream providers.Stream, wantsUsage bool) {
 	defer stream.Close()
-	header := exchange.response.Header()
-	header.Set("Cache-Control", "no-cache")
-	header.Set("X-Accel-Buffering", "no") // asks a proxy in front of us to pass each piece on at once
-	exchange.begin(http.StatusOK, "text/event-stream")
+	exchange.beginStream()
 
 	for {
 		chunk, err := stream.Next()
@@ -25,11 +22,8 @@ func (exchange *exchange) sendStream(stream providers.Stream, wantsUsage bool) {
 			return
 		}
 		if err != nil {
-			// The status 200 has left long ago. An event with an error is all that we can still say. Without [DONE], a
-			// program knows that the answer is not whole.
-			exchange.failure = nameBreak(err)
-			exchange.note("broke_off", err.Error())
-			exchange.sendEventJSON(chat.Unavailable("The provider broke off in the middle of the answer.", 0).Body())
+			// Without [DONE], a program knows that the answer is not whole.
+			exchange.sendEventJSON(exchange.noteBreak(err).Body())
 			return
 		}
 		if chunk.Usage != nil {
@@ -42,6 +36,21 @@ func (exchange *exchange) sendStream(stream providers.Stream, wantsUsage bool) {
 			return
 		}
 	}
+}
+
+func (exchange *exchange) beginStream() {
+	header := exchange.response.Header()
+	header.Set("Cache-Control", "no-cache")
+	header.Set("X-Accel-Buffering", "no") // asks a proxy in front of us to pass each piece on at once
+	exchange.begin(http.StatusOK, "text/event-stream")
+}
+
+// noteBreak is for an answer that ends too early. The status 200 has left long ago, so an event with this error is all that
+// we can still say.
+func (exchange *exchange) noteBreak(err error) *chat.Error {
+	exchange.failure = nameBreak(err)
+	exchange.note("broke_off", err.Error())
+	return chat.Unavailable("The provider broke off in the middle of the answer.", 0)
 }
 
 func (exchange *exchange) sendEventJSON(value any) (isDelivered bool) {

@@ -14,8 +14,10 @@ import (
 // ourMistakes are words by which a provider says 400 "bad request" about our key or our model name. The status alone
 // would blame the caller.
 var ourMistakes = []string{
-	"valid api key",  // Gemini: "Please pass a valid API key"
-	"valid model id", // OpenRouter: "no-such-model is not a valid model ID"
+	"valid api key",    // Gemini: "Please pass a valid API key"
+	"valid model id",   // OpenRouter: "no-such-model is not a valid model ID"
+	"credit balance",   // Anthropic: "Your credit balance is too low to access the Anthropic API"
+	"api usage limits", // Anthropic: "You have reached your specified API usage limits"
 }
 
 // longestRest protects us from a provider that sends nonsense. A daily quota is the longest wait that makes sense.

@@ -22,7 +22,7 @@ func HidePersonalData(request chat.Request) (chat.Request, *Hidden, error) {
 		hidden.learn(text)
 		return text
 	}
-	if _, err := changeTexts(request, learn); err != nil {
+	if err := learnFrom(request, learn); err != nil {
 		return chat.Request{}, nil, err
 	}
 	if hidden.IsEmpty() {
@@ -33,6 +33,17 @@ func HidePersonalData(request chat.Request) (chat.Request, *Hidden, error) {
 		return chat.Request{}, nil, err
 	}
 	return clean, hidden, nil
+}
+
+// learnFrom shows every text to learn. An original has all texts of the request, and also those that our shapes leave out.
+func learnFrom(request chat.Request, learn func(string) string) error {
+	if request.Original != nil {
+		work := changer{change: learn}
+		work.changeJSON(request.Original.Body, inText)
+		return work.problem
+	}
+	_, err := changeTexts(request, learn)
+	return err
 }
 
 // changeTexts calls change for every text of a request, and returns a copy with the results.
@@ -54,6 +65,11 @@ func changeTexts(request chat.Request, change func(string) string) (chat.Request
 		request.ResponseFormat = &format
 	}
 	request.Unknown = work.changeJSON(request.Unknown, inText)
+	if request.Original != nil {
+		original := *request.Original // a copy
+		original.Body = work.changeJSON(original.Body, inText)
+		request.Original = &original
+	}
 	return request, work.problem
 }
 
@@ -106,9 +122,9 @@ func (work *changer) changeJSON(value jsontext.Value, where place) jsontext.Valu
 
 func (work *changer) changeToken(kind jsontext.Kind, text string, reader *jsontext.Decoder, where place) string {
 	switch {
-	case kind == '0' && where == inArguments:
+	case kind == '0' && (where == inArguments || isInputOfTool(reader.StackPointer())):
 		return work.change(text)
-	case kind != '"' || isData(text):
+	case kind != '"' || isData(text) || isEncoded(reader.StackPointer(), text):
 		return text
 	case strings.HasPrefix(text, "{") && strings.HasSuffix(string(reader.StackPointer()), "/function/arguments"):
 		// JSON inside a text. It must still be JSON afterwards, or the provider refuses the request.
@@ -129,6 +145,27 @@ func isData(text string) bool {
 	beginning := text[:min(len(text), 100)]
 	return strings.HasPrefix(beginning, "data:") && strings.Contains(beginning, ";base64,")
 }
+
+// isInputOfTool recognises the arguments of a tool call in Anthropic's format: /messages/3/content/1/input/phone
+func isInputOfTool(field jsontext.Pointer) bool {
+	steps := strings.Split(string(field), "/")
+	return len(steps) > 5 && steps[1] == "messages" && steps[3] == "content" && steps[5] == "input"
+}
+
+// shortestCode is shorter than every signature and picture, and longer than every number of a person.
+const shortestCode = 64
+
+// isEncoded recognises pictures, signatures and other codes in Anthropic's format, where they stand in a field of their own.
+// The name of the field is not enough: "data" can also be the text of a document.
+func isEncoded(field jsontext.Pointer, text string) bool {
+	switch field.LastToken() {
+	case "data", "signature", "encrypted_content", "encrypted_index":
+		return len(text) >= shortestCode && strings.Trim(text, codeLetters) == ""
+	}
+	return false
+}
+
+const codeLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=-_"
 
 // isOpaque recognises a field that somebody else must get back unchanged: Google's signature, and recorded speech.
 func isOpaque(field jsontext.Pointer) bool {

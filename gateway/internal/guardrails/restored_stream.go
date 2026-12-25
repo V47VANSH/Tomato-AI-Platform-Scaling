@@ -62,6 +62,9 @@ func (restored *restoredStream) Next() (chat.Chunk, error) {
 	}
 	for position := range chunk.Choices {
 		restored.restoreChoice(&chunk.Choices[position])
+		if chunk.Original != nil && chunk.Original.EndsText {
+			restored.release(&chunk.Choices[position])
+		}
 	}
 	restored.last = chunk
 	return chunk, nil

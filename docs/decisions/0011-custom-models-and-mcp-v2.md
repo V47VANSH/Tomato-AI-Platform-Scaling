@@ -9,7 +9,7 @@ Teams need to add their own models and tools, as they can in TrueFoundry's conso
 
 ## Decision
 
-- A model of one's own is a model in a provider account, like every other ([0042](0042-provider-accounts-v1.md)). Budgets, guardrails, traces and fallback apply with no special case.
+- A model of one's own is a model in a provider account, like every other ([0042](0042-provider-accounts-v2.md)). Budgets, guardrails, traces and fallback apply with no special case.
 - MCP registry, access and virtual servers live in a separate `mcp-gateway` service that uses the same team keys. It is written in Go and shares the gateway's code for keys, permissions and redaction ([0002](0002-go-python-typescript-v1.md)).
 - The platform's own MCP server is the first entry in that registry.
 - Tools can be switched on or off one by one, tried from the console and given a clearer description for the model.

@@ -8,6 +8,10 @@ import (
 
 // RestoreAnswer returns a whole answer with the personal data back in it. The answer that came in is not changed.
 func (hidden *Hidden) RestoreAnswer(answer chat.Completion) chat.Completion {
+	if len(answer.Original) > 0 && !hidden.IsEmpty() {
+		work := changer{change: hidden.Restore}
+		answer.Original = work.changeJSON(answer.Original, inText)
+	}
 	return changeAnswer(answer, hidden.Restore)
 }
 

@@ -11,6 +11,9 @@ type Completion struct {
 	Choices []Choice       `json:"choices"`
 	Usage   Usage          `json:"usage"`
 	Unknown jsontext.Value `json:",embed"`
+
+	// Original is the same answer in the format of the caller, if the provider speaks it too. Otherwise it is empty.
+	Original jsontext.Value `json:"-"`
 }
 
 // Choice is one of several answers to the same question. Nearly always there is only one.
@@ -56,6 +59,10 @@ type Chunk struct {
 	Choices []ChunkChoice  `json:"choices"`
 	Usage   *Usage         `json:"usage,omitzero"` // only in the last chunk, and only if the caller asked for it
 	Unknown jsontext.Value `json:",embed"`
+
+	// Original is the event that this piece was made of, if the caller speaks the provider's format. Then a piece can also
+	// have nothing else in it: every event is passed on.
+	Original *OriginalEvent `json:"-"`
 }
 
 // ChunkChoice is what one chunk adds to one of the answers.
