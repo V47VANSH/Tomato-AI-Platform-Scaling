@@ -399,3 +399,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | A button in a line says for a screen reader whom it is about: "Remove: Ravi" | Ten buttons called "Remove" cannot be told apart by ear | `components/dialog.tsx` |
 | A refused form keeps what was typed | Nobody types an address twice because the role was wrong. By itself, React empties the form | `components/form.tsx` |
 | The team's own pages say for 30 days that the Platform team gave it an admin | Nobody can prevent it, so at least nobody can miss it | `components/admins-from-the-platform.tsx` |
+| While a request for a bigger cap waits, the budget shows it in place of the button | Nobody asks twice, and nobody wonders whether it was sent | `budgets/page.tsx` |
+| Words for the audit log are made from the names that were stored. Only the odd ones are on a list | A new kind of entry can be read without a change of the console | `words/audit.ts` |
+| A team reads "the Platform team" and no name | The database gives a team only the names of its own people. The Platform team sees the names in its own view | `words/audit.ts` |
+| The chain of the audit log is checked when somebody asks for it | 300,000 entries take about three seconds. The control plane watches the newest entries by itself | `audit-log/page.tsx` |

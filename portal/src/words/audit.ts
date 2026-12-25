@@ -1,0 +1,103 @@
+/** What the audit log keeps for programs, in words for people. */
+
+import type { Entry } from "@/control-plane/schema";
+import { exactRupees } from "@/words/numbers";
+import { moment } from "@/words/times";
+
+/** What entries can be about. The word before the dot of an action, and its name in the filter. */
+export const KINDS_OF_A_TEAM = {
+  key: "Keys",
+  member: "People",
+  role: "Roles",
+  budget: "Budgets and caps",
+  guardrail: "Guardrails",
+  route: "Routes",
+  request: "Change requests",
+  message: "Messages that were read",
+  team: "The team itself",
+};
+export const KINDS_OF_THE_PLATFORM = {
+  user: "Accounts",
+  provider: "Providers",
+  model: "Models",
+  price: "Prices",
+  route: "Shared routes",
+  role: "Roles for all teams",
+  request: "Requests for custom models",
+};
+
+// Only those that would sound strange if they were taken apart. "key.created" is "key created" by itself.
+const ACTIONS: Record<string, string> = {
+  "budget.cap_set": "cap set",
+  "member.added": "added to the team",
+  "member.admin_assigned": "made admin by the Platform team",
+  "member.removed": "removed from the team",
+  "member.role_changed": "role of a person changed",
+  "message.read": "messages of a request read",
+  "provider.credential_replaced": "key of a provider replaced",
+  "provider.prepared": "custom model prepared",
+  "route.default_chosen": "default route chosen",
+  "user.created": "account created",
+  "user.disabled": "account disabled",
+  "user.enabled": "account enabled",
+  "user.password_changed": "own password chosen",
+  "user.password_replaced": "temporary password given",
+};
+
+/** "key.created"  ->  "Key created". An action that nobody has put on the list is still readable. */
+export function actionName(action: string): string {
+  const name = ACTIONS[action] ?? action.replace(/[._]/g, " "); // "cache.switched_off"  ->  "cache switched off"
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-/; // "01a2aa5f-ba94-720a-b519-3701ab6befa4"
+
+/** Which person, key, role or budget it was about. Null if only an id is known: nobody can read that. */
+export function subjectOf({ person, before, after, entity_id }: Entry): string | null {
+  const name = after?.name ?? before?.name;
+  if (person) return person;
+  if (typeof name === "string") return name;
+  return ID.test(entity_id) ? null : entity_id;
+}
+
+// A team cannot see who is in the Platform team. But nobody else can do these to it.
+const BY_THE_PLATFORM_TEAM = ["budget.cap_set", "member.admin_assigned", "request.approved", "request.refused"];
+
+/** Who did it, also if it was no person or somebody whose name this team cannot see. */
+export function actorOf({ actor, actor_kind, actor_id, action }: Entry): string {
+  if (actor) return actor;
+  if (actor_kind === "person") {
+    const isOfPlatform = BY_THE_PLATFORM_TEAM.includes(action) || action.startsWith("team.");
+    return isOfPlatform ? "The Platform team" : "Somebody who left";
+  }
+  return actor_kind === "service" ? "The platform itself" : `The ${actor_kind} ${actor_id}`;
+}
+
+export type Difference = { name: string; before: string | null; after: string | null };
+
+/** What the change changed. Null on one side: there was, or is, nothing. */
+export function differences({ before, after }: Pick<Entry, "before" | "after">): Difference[] {
+  const names = new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})]);
+  const all = [...names].map((name) => ({
+    name: nameOf(name),
+    before: before && name in before ? valueOf(name, before[name]) : null,
+    after: after && name in after ? valueOf(name, after[name]) : null,
+  }));
+  return all.filter((one) => one.before !== one.after);
+}
+
+/** "limit_micro_inr"  ->  "limit" */
+function nameOf(name: string): string {
+  return name.replace(/_micro_inr/, "").replaceAll("_", " ");
+}
+
+const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d/; // "2026-12-25T10:30:00Z"
+
+function valueOf(name: string, value: unknown): string {
+  if (value === null || value === undefined || value === "") return "none";
+  if (typeof value === "boolean") return value ? "yes" : "no";
+  if (typeof value === "number") return name.includes("micro_inr") ? exactRupees(value) : value.toLocaleString("en-US");
+  if (Array.isArray(value)) return value.map((one) => valueOf("", one)).join(", ") || "none";
+  if (typeof value === "object") return JSON.stringify(value);
+  return TIME.test(String(value)) ? moment(String(value)) : String(value);
+}

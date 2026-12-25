@@ -11,7 +11,7 @@ import { PageHead } from "@/components/page-head";
 import { look } from "@/control-plane/answers";
 import { controlPlane } from "@/control-plane/client";
 import { readFrame, readPlatformRights, Rights } from "@/control-plane/frame";
-import type { BudgetInUse } from "@/control-plane/schema";
+import type { BiggerCap, BudgetInUse } from "@/control-plane/schema";
 import { count, rupees, share, typedRupees } from "@/words/numbers";
 
 export const metadata: Metadata = { title: "Budgets and limits" };
@@ -25,11 +25,16 @@ const PERIODS = [
 export default async function BudgetsPage({ params }: TeamPage) {
   const { team: id } = await params;
   const path = { params: { path: { team_id: id } } };
-  const [{ permissions }, platform, budgets] = await Promise.all([
+  const api = await controlPlane();
+  const [{ permissions }, platform, budgets, requests] = await Promise.all([
     readFrame(id),
     readPlatformRights(),
-    look((await controlPlane()).GET("/api/teams/{team_id}/budgets", path)),
+    look(api.GET("/api/teams/{team_id}/budgets", path)),
+    look(api.GET("/api/teams/{team_id}/change-requests", path)),
   ]);
+  const wishes = requests.filter((one) => one.status === "waiting").map((one) => one.proposal);
+  const wishFor = (period: string) =>
+    wishes.find((wish): wish is BiggerCap => wish.kind === "budget_cap" && wish.period === period);
   const mayEdit = new Rights(permissions).has("budgets.edit");
   const maySetCaps = platform.has("platform.budget_caps.manage");
   return (
@@ -42,7 +47,15 @@ export default async function BudgetsPage({ params }: TeamPage) {
         {PERIODS.map((one) => {
           const budget = budgets.find(({ period }) => period === one.period);
           return (
-            <Budget key={one.period} team={id} {...one} budget={budget} mayEdit={mayEdit} maySetCaps={maySetCaps} />
+            <Budget
+              key={one.period}
+              team={id}
+              {...one}
+              budget={budget}
+              wish={wishFor(one.period)}
+              mayEdit={mayEdit}
+              maySetCaps={maySetCaps}
+            />
           );
         })}
       </div>
@@ -62,11 +75,12 @@ export default async function BudgetsPage({ params }: TeamPage) {
 type Parts = (typeof PERIODS)[number] & {
   team: string;
   budget: BudgetInUse | undefined;
+  wish: BiggerCap | undefined; // that waits for a decision
   mayEdit: boolean;
   maySetCaps: boolean;
 };
 
-function Budget({ team, period, name, begins, budget, mayEdit, maySetCaps }: Parts) {
+function Budget({ team, period, name, begins, budget, wish, mayEdit, maySetCaps }: Parts) {
   const limit = budget?.limit_micro_inr ?? null;
   const tokens = budget?.limit_tokens ?? null;
   const cap = budget?.cap_micro_inr ?? null;
@@ -77,7 +91,12 @@ function Budget({ team, period, name, begins, budget, mayEdit, maySetCaps }: Par
         <Limit title="Rupees" used={budget?.spent_micro_inr ?? 0} limit={limit} write={rupees} />
         <Limit title="Tokens" used={budget?.spent_tokens ?? 0} limit={tokens} write={count} />
         <p className="text-muted text-xs">
-          {cap === null ? "The Platform team has set no cap." : `The Platform team allows at most ${rupees(cap)}.`}
+          {cap === null ? "The Platform team has set no cap." : `The Platform team allows at most ${rupees(cap)}.`}{" "}
+          {wish && (
+            <Link href={`/teams/${team}/change-requests`} prefetch={false} className="text-ink underline">
+              {rupees(wish.to_micro_inr)} was asked for and waits.
+            </Link>
+          )}
         </p>
         <div className="flex flex-wrap gap-2">
           {mayEdit && (
@@ -117,7 +136,7 @@ function Budget({ team, period, name, begins, budget, mayEdit, maySetCaps }: Par
               isDanger
             />
           )}
-          {mayEdit && cap !== null && (
+          {mayEdit && cap !== null && !wish && (
             <FormDialog
               open="Ask for a bigger cap"
               of={name}

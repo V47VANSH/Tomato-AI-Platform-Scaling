@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Waiting } from "@/app/teams/[team]/change-requests/waiting";
 import { ByModel, ByTeam } from "@/app/teams/[team]/overview/tables";
 import { nameSteps } from "@/app/teams/[team]/overview/steps";
 import type { TeamPage } from "@/app/teams/[team]/layout";
@@ -40,6 +41,7 @@ export default async function OverviewPage({ params, searchParams }: TeamPage & 
   return (
     <>
       <AdminsFromThePlatform frame={frame} />
+      {team.is_platform && platform.has("platform.settings.read") && <Waiting team={id} />}
       <PageHead
         title="Overview"
         about={isForAll ? "All teams together." : `What ${team.name} asked, what it cost, and how it went.`}

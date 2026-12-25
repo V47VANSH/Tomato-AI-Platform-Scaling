@@ -653,3 +653,17 @@ and `test_hooks_test.go`.
 | Whole numbers: zero, a million written in two ways, five kinds of nonsense | Every number in a form | `words/form-values.test.ts` |
 | A Viewer and a Developer | Which buttons they do not have | browser: `a_Viewer`, `a_developer` |
 | Every page of the menu, 360 points wide, for a team and for the Platform team | No page moves sideways on a phone | `portal/e2e/sign-in.spec.ts`: `no_page_is_wider` |
+
+## What needs two people, and who did what
+
+`browser` is `portal/e2e/decide.spec.ts`.
+
+| Set | Used | Test |
+|---|---|---|
+| A wish for ₹80,000 a month instead of ₹50,000: approved, refused with a reason, withdrawn | From the budget to the decision, to the new cap and the audit log | browser: `a_team_asks`, `who_refuses` |
+| The same wish, asked by somebody who may decide about others | They cannot decide about their own | browser: `nobody_decides` |
+| Two people, changes of guardrails, people and caps | Searching by kind and by person | browser: `the_audit_log_says` |
+| 57 entries | Pages of 50 | browser: `a_long_audit_log` |
+| 5 entries, of which the administrator of the database then changes one | The check names it | browser: `a_changed_entry_is_found` |
+| Reading the messages of a request | It is in the log, with a link to the request | browser: `whoever_reads` |
+| Entries as they are stored: money, times, lists, yes and no, taken away, without a name | How they are written | `portal/src/words/audit.test.ts` |

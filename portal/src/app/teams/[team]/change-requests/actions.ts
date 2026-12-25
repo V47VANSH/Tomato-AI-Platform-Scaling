@@ -1,0 +1,34 @@
+"use server";
+
+import { change, type Outcome } from "@/control-plane/answers";
+import { controlPlane } from "@/control-plane/client";
+import type { ChangeRequest } from "@/control-plane/schema";
+import { text } from "@/words/form-values";
+
+type Kind = ChangeRequest["proposal"]["kind"];
+
+/** A cap and a custom model have an address each, because each needs another right. */
+export async function decide(
+  kind: Kind,
+  request_id: string,
+  is_approved: boolean,
+  _: Outcome,
+  form: FormData,
+): Promise<Outcome> {
+  const body = { is_approved, reason: text(form, "reason") || null };
+  const params = { path: { request_id } };
+  const api = await controlPlane();
+  if (kind === "budget_cap") {
+    return change(api.PUT("/api/platform/change-requests/bigger-caps/{request_id}", { params, body }));
+  }
+  return change(api.PUT("/api/platform/change-requests/endpoints/{request_id}", { params, body }));
+}
+
+export async function withdraw(kind: Kind, team_id: string, request_id: string): Promise<Outcome> {
+  const api = await controlPlane();
+  if (kind === "budget_cap") {
+    const params = { path: { team_id, request_id } };
+    return change(api.DELETE("/api/teams/{team_id}/change-requests/{request_id}", { params }));
+  }
+  return change(api.DELETE("/api/platform/change-requests/{request_id}", { params: { path: { request_id } } }));
+}

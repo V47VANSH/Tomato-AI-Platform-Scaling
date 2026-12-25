@@ -37,6 +37,7 @@ function tidyUp(): void {
     DELETE FROM control.team_members WHERE user_id IN (SELECT id FROM person);
     DELETE FROM control.users WHERE id IN (SELECT id FROM person);
     UPDATE control.teams SET is_eval = true, status = 'disabled' WHERE slug LIKE '${TEST_SLUG}%';
+    DELETE FROM control.change_requests WHERE team_id IN (SELECT id FROM control.teams WHERE slug LIKE '${TEST_SLUG}%');
     COMMIT;
   `);
 }

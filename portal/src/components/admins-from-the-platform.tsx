@@ -9,8 +9,8 @@ import { day } from "@/words/times";
 export function AdminsFromThePlatform({ frame }: { frame: Frame }) {
   return frame.admins_from_the_platform.map(({ person, at }) => (
     <Notice key={person + at} kind="warning">
-      The Platform team made <strong>{person}</strong> an admin of this team on {day(at)}. The audit log says who it
-      was.
+      The Platform team made <strong>{person}</strong> an admin of this team on {day(at)}. If you do not know why, ask
+      them.
     </Notice>
   ));
 }
