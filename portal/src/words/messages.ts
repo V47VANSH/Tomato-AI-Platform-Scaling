@@ -10,11 +10,16 @@ const NAMES: Record<string, string> = {
   tool: "Result of a tool",
 };
 
-/** Both come from outside: a caller can send anything. So nothing about their form is taken for granted. */
+/**
+ * A caller can send anything, so nothing about the form is taken for granted. The answer is what the gateway wrote down:
+ * {"content": "…", "tool_calls": "find {…}"}.
+ */
 export function readMessages({ request, response }: { request?: unknown; response?: unknown }): Message[] {
   const asked = list(field(request, "messages")).map(readMessage);
-  const answered = list(field(response, "choices")).map((choice) => readMessage(field(choice, "message")));
-  return [...asked, ...answered].filter((message) => message !== null);
+  const said = readContent(field(response, "content"));
+  const calls = readContent(field(response, "tool_calls"));
+  const words = [said, calls && `wants to use ${calls}`].filter(Boolean).join("\n\n");
+  return [...asked, words ? { who: NAMES.assistant!, words } : null].filter((message) => message !== null);
 }
 
 function readMessage(message: unknown): Message | null {

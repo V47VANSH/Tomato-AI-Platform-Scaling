@@ -54,6 +54,7 @@ test("a team sees its requests, from the sum down to one attempt", async ({ page
   await expect(page.getByText("Where is my order?")).toBeHidden();
   await page.getByRole("link", { name: "Read the messages" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Where is my order?" })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "a fixed answer from the mock" })).toBeVisible();
   await expect(page.locator("body")).not.toContainText("9876543210");
 });
 

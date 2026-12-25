@@ -15,11 +15,11 @@ test("a question and its answer", () => {
       },
     ],
   };
-  const response = { choices: [{ message: { role: "assistant", content: "A tomato." } }] };
+  const response = { content: "A tomato.", tool_calls: "buy {}" };
   expect(readMessages({ request, response })).toEqual([
     { who: "Instructions", words: "Be short." },
     { who: "Question", words: "What is this?\n(image_url)" },
-    { who: "Answer", words: "A tomato." },
+    { who: "Answer", words: "A tomato.\n\nwants to use buy {}" },
   ]);
 });
 
@@ -41,7 +41,7 @@ test.each([
   {},
   { request: null, response: null },
   { request: "text", response: 5 },
-  { request: { messages: "text" }, response: { choices: [null, {}, 7] } },
+  { request: { messages: "text" }, response: { content: null, tool_calls: null } },
   { request: { messages: [null, 1, "text"] } },
 ])("nothing that a caller sent can break the page: %j", (kept) => {
   expect(readMessages(kept)).toEqual([]);
