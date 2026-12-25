@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { MyThings, OtherThings } from "@/app/teams/[team]/access/things";
+import { MyLimits } from "@/app/teams/[team]/access/my-limits";
 import type { TeamPage } from "@/app/teams/[team]/layout";
 import { Card } from "@/components/card";
 import { Choices } from "@/components/choices";
@@ -17,9 +18,10 @@ export default async function AccessPage({ params, searchParams }: TeamPage & { 
   const [{ team }, search] = [await params, await searchParams];
   const api = await controlPlane();
   const path = { params: { path: { team_id: team } } };
-  const [things, applications] = await Promise.all([
+  const [things, applications, limits] = await Promise.all([
     look(api.GET("/api/teams/{team_id}/things", path)),
     look(api.GET("/api/teams/{team_id}/applications", path)),
+    look(api.GET("/api/teams/{team_id}/my-limits", path)),
   ]);
   const kind = readText(search.kind);
   const shown = things.filter((thing) => !kind || thing.kind === kind);
@@ -31,6 +33,7 @@ export default async function AccessPage({ params, searchParams }: TeamPage & { 
         title="My access"
         about="Everything that you may use in this team, and what you can ask for. A role says what you may do, and this list what you may do it with."
       />
+      {limits.length > 0 && <MyLimits limits={limits} />}
       <Choices
         label="What to show"
         options={[

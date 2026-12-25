@@ -232,6 +232,38 @@
       "message": "Please ask without internal names."
     }
   ],
+  "limits": [
+    {
+      "id": "01900000-0000-7000-8000-000000000951",
+      "name": "Each person",
+      "is_companys": true,
+      "is_for_all": true,
+      "team_ids": [],
+      "for_each": "person",
+      "period": "day",
+      "limit_micro_inr": 200000000,
+      "limit_tokens": null,
+      "limit_requests": 2000,
+      "only_warns": false,
+      "only_for": [],
+      "except": []
+    },
+    {
+      "id": "01900000-0000-7000-8000-000000000952",
+      "name": "The big model",
+      "is_companys": false,
+      "is_for_all": false,
+      "team_ids": ["01900000-0000-7000-8000-000000000501"],
+      "for_each": "together",
+      "period": "week",
+      "limit_micro_inr": null,
+      "limit_tokens": 5000000,
+      "limit_requests": null,
+      "only_warns": true,
+      "only_for": [{ "about": "model", "label": "", "values": ["groq-large"] }],
+      "except": [{ "about": "environment", "label": "", "values": ["production"] }]
+    }
+  ],
   "everyone": [
     { "kind": "route", "id": "01900000-0000-7000-8000-000000000301", "name": "default" },
     { "kind": "model", "id": "01900000-0000-7000-8000-000000000102", "name": "gemini-small" },

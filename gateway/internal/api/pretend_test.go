@@ -145,7 +145,7 @@ func newWorld(t *testing.T) *world {
 // admitAll is a limiter without limits. Tests with pretended time cannot use a network, and so no Redis.
 type admitAll struct{}
 
-func (admitAll) Admit(context.Context, *config.Key, string, limits.Amount) (*limits.Admission, *limits.Refusal, error) {
+func (admitAll) Admit(context.Context, limits.Ask) (*limits.Admission, *limits.Refusal, error) {
 	return &limits.Admission{}, nil, nil
 }
 

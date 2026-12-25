@@ -30,7 +30,12 @@ type desk struct {
 	redis  *miniredis.Miniredis
 	client *redis.Client
 	time   time.Time
-	number int // of the next request
+	number int                   // of the next request
+	limits []config.CountedLimit // that count for each request
+}
+
+func (desk *desk) asks(key *config.Key, request string, estimate Amount) Ask {
+	return Ask{Request: request, Key: key, Limits: desk.limits, Estimate: estimate}
 }
 
 func newDesk(t *testing.T) *desk {
@@ -67,7 +72,7 @@ func teamWith(budgets ...config.Budget) *config.Team {
 func (desk *desk) admit(key *config.Key, estimate Amount) (*Admission, *Refusal) {
 	desk.t.Helper()
 	desk.number++
-	admission, refusal, err := desk.Admit(context.Background(), key, "request "+strconv.Itoa(desk.number), estimate)
+	admission, refusal, err := desk.Admit(context.Background(), desk.asks(key, "request "+strconv.Itoa(desk.number), estimate))
 	if err != nil {
 		desk.t.Fatal(err)
 	}
@@ -234,7 +239,7 @@ func TestFiftyRequestsAtOnceCannotOverspend(t *testing.T) {
 	var all sync.WaitGroup
 	for number := range 50 {
 		all.Go(func() {
-			admission, _, err := desk.Admit(context.Background(), key, fmt.Sprint("at once ", number), Amount{MicroRupees: 3 * rupee})
+			admission, _, err := desk.Admit(context.Background(), desk.asks(key, fmt.Sprint("at once ", number), Amount{MicroRupees: 3 * rupee}))
 			if err != nil {
 				t.Error(err)
 			}
@@ -324,7 +329,7 @@ func TestARequestThatIsAskedTwiceReservesOnce(t *testing.T) {
 	key := keyOf(teamWith())
 	key.PerMinute = pointer(5)
 	for range 2 {
-		admission, _, err := desk.Admit(context.Background(), key, "the same", Amount{MicroRupees: 5, Tokens: 6})
+		admission, _, err := desk.Admit(context.Background(), Ask{Key: key, Request: "the same", Estimate: Amount{MicroRupees: 5, Tokens: 6}})
 		if err != nil || admission == nil || *admission.PlacesLeft != 4 {
 			t.Fatalf("got %+v and %v", admission, err)
 		}
@@ -467,7 +472,7 @@ func TestWithoutRedisThereIsAnErrorAndNoRefusal(t *testing.T) {
 	admission := desk.mustAdmit(keyOf(teamWith()), Amount{})
 	desk.redis.Close()
 
-	got, refusal, err := desk.Admit(context.Background(), keyOf(teamWith()), "x", Amount{})
+	got, refusal, err := desk.Admit(context.Background(), Ask{Key: keyOf(teamWith()), Request: "x", Estimate: Amount{}})
 	if got != nil || refusal != nil || err == nil {
 		t.Errorf("got %+v, %+v and %v", got, refusal, err)
 	}
@@ -495,7 +500,7 @@ func TestASilentRedisIsGivenUp(t *testing.T) {
 	limits := New(connectToSilence(t), 0)
 
 	begin := time.Now()
-	if _, _, err := limits.Admit(context.Background(), keyOf(teamWith()), "x", Amount{}); err == nil {
+	if _, _, err := limits.Admit(context.Background(), Ask{Key: keyOf(teamWith()), Request: "x", Estimate: Amount{}}); err == nil {
 		t.Error("it was admitted without an answer")
 	}
 	if err := limits.Settle(context.Background(), &Admission{}, Amount{}, nil); err == nil {

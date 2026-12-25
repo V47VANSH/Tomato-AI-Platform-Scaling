@@ -681,6 +681,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Limits
+         * @description Who has used how much is only there for who may see the usage of the team.
+         */
+        get: operations["list_limits_api_teams__team_id__limits_get"];
+        put?: never;
+        /**
+         * Create Limit
+         * @description A limit for other teams also needs platform.budget_caps.manage.
+         */
+        post: operations["create_limit_api_teams__team_id__limits_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/my-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Limits
+         * @description The limits for each person, with what I have used.
+         */
+        get: operations["list_my_limits_api_teams__team_id__my_limits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/limits/{limit_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Limit */
+        put: operations["change_limit_api_teams__team_id__limits__limit_id__put"];
+        post?: never;
+        /** Remove Limit */
+        delete: operations["remove_limit_api_teams__team_id__limits__limit_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Alerts
+         * @description The newest 50: who has used 75, 90, 95 or 100 percent.
+         */
+        get: operations["list_alerts_api_teams__team_id__alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/alert-channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Channels */
+        get: operations["list_channels_api_teams__team_id__alert_channels_get"];
+        put?: never;
+        /**
+         * Add Channel
+         * @description The address is a secret, and nobody can read it here again.
+         */
+        post: operations["add_channel_api_teams__team_id__alert_channels_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/alert-channels/{channel_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Channel */
+        post: operations["test_channel_api_teams__team_id__alert_channels__channel_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/alert-channels/{channel_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Channel */
+        delete: operations["remove_channel_api_teams__team_id__alert_channels__channel_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/models": {
         parameters: {
             query?: never;
@@ -1585,6 +1722,59 @@ export interface components {
              */
             at: string;
         };
+        /** Alert */
+        Alert: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Team */
+            team: string;
+            /** Name */
+            name: string;
+            /** Subject */
+            subject: string;
+            /** Period */
+            period: string;
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "money" | "tokens" | "requests";
+            /** Percent */
+            percent: number;
+            /** Used */
+            used: number;
+            /** Allowed */
+            allowed: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AlertChannel */
+        AlertChannel: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "slack" | "webhook";
+            /** Host */
+            host: string;
+            /** Last Sent At */
+            last_sent_at: string | null;
+            /** Last Problem */
+            last_problem: string;
+        };
         /** Application */
         Application: {
             /**
@@ -1753,6 +1943,21 @@ export interface components {
             /** Reason */
             reason: string | null;
         };
+        /** ChannelForm */
+        ChannelForm: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "slack" | "webhook";
+            /**
+             * Address
+             * Format: password
+             */
+            address: string;
+        };
         /** Check */
         Check: {
             /** Entries */
@@ -1767,6 +1972,43 @@ export interface components {
              * Format: uuid
              */
             role_id: string;
+        };
+        /**
+         * CompanyLimit
+         * @description What a team is told about a limit of the company. Its own use is only known if the limit is for each team.
+         */
+        CompanyLimit: {
+            /** Micro Inr */
+            micro_inr: number;
+            /** Tokens */
+            tokens: number;
+            /** Requests */
+            requests: number;
+            /** Limit Micro Inr */
+            limit_micro_inr: number | null;
+            /** Limit Tokens */
+            limit_tokens: number | null;
+            /** Limit Requests */
+            limit_requests: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * For Each
+             * @enum {string}
+             */
+            for_each: "together" | "team" | "person" | "application" | "model";
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "minute" | "hour" | "day" | "week" | "month" | "quarter" | "total";
+            /** Only Warns */
+            only_warns: boolean;
         };
         /**
          * CompanyPolicy
@@ -2169,12 +2411,110 @@ export interface components {
             /** Vendors */
             vendors: components["schemas"]["Vendor"][];
         };
+        /** Limit */
+        Limit: {
+            /** Limit Micro Inr */
+            limit_micro_inr: number | null;
+            /** Limit Tokens */
+            limit_tokens: number | null;
+            /** Limit Requests */
+            limit_requests: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Covers
+             * @enum {string}
+             */
+            covers: "own" | "all" | "chosen";
+            /** Chosen Teams */
+            chosen_teams: string[];
+            /**
+             * For Each
+             * @enum {string}
+             */
+            for_each: "together" | "team" | "person" | "application" | "model";
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "minute" | "hour" | "day" | "week" | "month" | "quarter" | "total";
+            /** Only Warns */
+            only_warns: boolean;
+            /** Only For */
+            only_for: components["schemas"]["PolicyCondition"][];
+            /** Exceptions */
+            exceptions: components["schemas"]["PolicyCondition"][];
+            /**
+             * Used By
+             * @default []
+             */
+            used_by: components["schemas"]["UsedBy"][];
+        };
+        /** LimitForm */
+        LimitForm: {
+            /** Name */
+            name: string;
+            /**
+             * Covers
+             * @default own
+             * @enum {string}
+             */
+            covers: "own" | "all" | "chosen";
+            /**
+             * Chosen Teams
+             * @default []
+             */
+            chosen_teams: string[];
+            /**
+             * For Each
+             * @enum {string}
+             */
+            for_each: "together" | "team" | "person" | "application" | "model";
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "minute" | "hour" | "day" | "week" | "month" | "quarter" | "total";
+            /** Limit Micro Inr */
+            limit_micro_inr?: number | null;
+            /** Limit Tokens */
+            limit_tokens?: number | null;
+            /** Limit Requests */
+            limit_requests?: number | null;
+            /**
+             * Only Warns
+             * @default false
+             */
+            only_warns: boolean;
+            /**
+             * Only For
+             * @default []
+             */
+            only_for: components["schemas"]["PolicyCondition"][];
+            /**
+             * Exceptions
+             * @default []
+             */
+            exceptions: components["schemas"]["PolicyCondition"][];
+        };
         /** Limits */
         Limits: {
             /** Limit Micro Inr */
             limit_micro_inr?: number | null;
             /** Limit Tokens */
             limit_tokens?: number | null;
+        };
+        /** LimitsOfTeam */
+        LimitsOfTeam: {
+            /** Own */
+            own: components["schemas"]["Limit"][];
+            /** Companys */
+            companys: components["schemas"]["CompanyLimit"][];
         };
         /**
          * Me
@@ -2817,6 +3157,40 @@ export interface components {
             models: components["schemas"]["ModelLine"][];
             /** Teams */
             teams: components["schemas"]["TeamNumbers"][];
+        };
+        /**
+         * OwnLimit
+         * @description A limit for each person, with what the person who asks has used.
+         */
+        OwnLimit: {
+            /** Micro Inr */
+            micro_inr: number;
+            /** Tokens */
+            tokens: number;
+            /** Requests */
+            requests: number;
+            /** Limit Micro Inr */
+            limit_micro_inr: number | null;
+            /** Limit Tokens */
+            limit_tokens: number | null;
+            /** Limit Requests */
+            limit_requests: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Is Companys */
+            is_companys: boolean;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "minute" | "hour" | "day" | "week" | "month" | "quarter" | "total";
+            /** Only Warns */
+            only_warns: boolean;
         };
         /** OwnPassword */
         OwnPassword: {
@@ -3635,6 +4009,17 @@ export interface components {
             /** Response */
             response: unknown;
         };
+        /** UsedBy */
+        UsedBy: {
+            /** Micro Inr */
+            micro_inr: number;
+            /** Tokens */
+            tokens: number;
+            /** Requests */
+            requests: number;
+            /** Subject */
+            subject: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -3683,6 +4068,8 @@ export type AccessWish = components['schemas']['AccessWish'];
 export type Account = components['schemas']['Account'];
 export type AccountForm = components['schemas']['AccountForm'];
 export type AdminFromThePlatform = components['schemas']['AdminFromThePlatform'];
+export type Alert = components['schemas']['Alert'];
+export type AlertChannel = components['schemas']['AlertChannel'];
 export type Application = components['schemas']['Application'];
 export type ApplicationForm = components['schemas']['ApplicationForm'];
 export type Attempt = components['schemas']['Attempt'];
@@ -3691,8 +4078,10 @@ export type BudgetInUse = components['schemas']['BudgetInUse'];
 export type Cap = components['schemas']['Cap'];
 export type CapWish = components['schemas']['CapWish'];
 export type ChangeRequest = components['schemas']['ChangeRequest'];
+export type ChannelForm = components['schemas']['ChannelForm'];
 export type Check = components['schemas']['Check'];
 export type ChosenRole = components['schemas']['ChosenRole'];
+export type CompanyLimit = components['schemas']['CompanyLimit'];
 export type CompanyPolicy = components['schemas']['CompanyPolicy'];
 export type Condition = components['schemas']['Condition'];
 export type Created = components['schemas']['Created'];
@@ -3715,7 +4104,10 @@ export type KeyForm = components['schemas']['KeyForm'];
 export type KnownModel = components['schemas']['KnownModel'];
 export type KnownModels = components['schemas']['KnownModels'];
 export type KnownProviders = components['schemas']['KnownProviders'];
+export type Limit = components['schemas']['Limit'];
+export type LimitForm = components['schemas']['LimitForm'];
 export type Limits = components['schemas']['Limits'];
+export type LimitsOfTeam = components['schemas']['LimitsOfTeam'];
 export type Me = components['schemas']['Me'];
 export type Member = components['schemas']['Member'];
 export type Model = components['schemas']['Model'];
@@ -3744,6 +4136,7 @@ export type Note = components['schemas']['Note'];
 export type Numbers = components['schemas']['Numbers'];
 export type OtherTeam = components['schemas']['OtherTeam'];
 export type Overview = components['schemas']['Overview'];
+export type OwnLimit = components['schemas']['OwnLimit'];
 export type OwnPassword = components['schemas']['OwnPassword'];
 export type Page = components['schemas']['Page'];
 export type PastRequest = components['schemas']['PastRequest'];
@@ -3778,6 +4171,7 @@ export type Trace = components['schemas']['Trace'];
 export type TraceLine = components['schemas']['TraceLine'];
 export type TracePage = components['schemas']['TracePage'];
 export type TraceText = components['schemas']['TraceText'];
+export type UsedBy = components['schemas']['UsedBy'];
 export type ValidationError = components['schemas']['ValidationError'];
 export type Vendor = components['schemas']['Vendor'];
 export type $defs = Record<string, never>;
@@ -5403,6 +5797,324 @@ export interface operations {
             path: {
                 request_id: string;
                 policy_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_limits_api_teams__team_id__limits_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LimitsOfTeam"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_limit_api_teams__team_id__limits_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LimitForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_limits_api_teams__team_id__my_limits_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnLimit"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_limit_api_teams__team_id__limits__limit_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                limit_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LimitForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_limit_api_teams__team_id__limits__limit_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                limit_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_alerts_api_teams__team_id__alerts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alert"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_channels_api_teams__team_id__alert_channels_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertChannel"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_channel_api_teams__team_id__alert_channels_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_channel_api_teams__team_id__alert_channels__channel_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_channel_api_teams__team_id__alert_channels__channel_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
                 team_id: string;
             };
             cookie?: never;

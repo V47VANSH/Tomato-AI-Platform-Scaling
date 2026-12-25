@@ -13,7 +13,7 @@ a gateway's journal, five minutes later, over HTTP  ->  the ledger, if something
 | `run.go` | Connects the parts and stops them. **Start here** |
 | `mover.go` | Takes records out of one line in Redis, and only removes them when the database has them |
 | `database.go` | The few functions that we may call in Postgres |
-| `keeper.go` | Prepares the tables for the next days, and fills the counters of the budgets if Redis has lost them |
+| `keeper.go` | Prepares the tables for the next days, and fills the counters of the budgets and limits if Redis has lost them |
 | `door.go` | Its addresses: `/health`, `/ready`, and the one for the journals |
 | `settings.go` | What can be chosen at the start |
 

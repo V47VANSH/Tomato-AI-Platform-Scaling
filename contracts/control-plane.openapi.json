@@ -2470,6 +2470,489 @@
         }
       }
     },
+    "/api/teams/{team_id}/limits": {
+      "get": {
+        "tags": [
+          "limits"
+        ],
+        "summary": "List Limits",
+        "description": "Who has used how much is only there for who may see the usage of the team.",
+        "operationId": "list_limits_api_teams__team_id__limits_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitsOfTeam"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "limits"
+        ],
+        "summary": "Create Limit",
+        "description": "A limit for other teams also needs platform.budget_caps.manage.",
+        "operationId": "create_limit_api_teams__team_id__limits_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LimitForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/my-limits": {
+      "get": {
+        "tags": [
+          "limits"
+        ],
+        "summary": "List My Limits",
+        "description": "The limits for each person, with what I have used.",
+        "operationId": "list_my_limits_api_teams__team_id__my_limits_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OwnLimit"
+                  },
+                  "title": "Response List My Limits Api Teams  Team Id  My Limits Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/limits/{limit_id}": {
+      "put": {
+        "tags": [
+          "limits"
+        ],
+        "summary": "Change Limit",
+        "operationId": "change_limit_api_teams__team_id__limits__limit_id__put",
+        "parameters": [
+          {
+            "name": "limit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Limit Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LimitForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "limits"
+        ],
+        "summary": "Remove Limit",
+        "operationId": "remove_limit_api_teams__team_id__limits__limit_id__delete",
+        "parameters": [
+          {
+            "name": "limit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Limit Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/alerts": {
+      "get": {
+        "tags": [
+          "limits"
+        ],
+        "summary": "List Alerts",
+        "description": "The newest 50: who has used 75, 90, 95 or 100 percent.",
+        "operationId": "list_alerts_api_teams__team_id__alerts_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Alert"
+                  },
+                  "title": "Response List Alerts Api Teams  Team Id  Alerts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/alert-channels": {
+      "get": {
+        "tags": [
+          "limits"
+        ],
+        "summary": "List Channels",
+        "operationId": "list_channels_api_teams__team_id__alert_channels_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AlertChannel"
+                  },
+                  "title": "Response List Channels Api Teams  Team Id  Alert Channels Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "limits"
+        ],
+        "summary": "Add Channel",
+        "description": "The address is a secret, and nobody can read it here again.",
+        "operationId": "add_channel_api_teams__team_id__alert_channels_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/alert-channels/{channel_id}/test": {
+      "post": {
+        "tags": [
+          "limits"
+        ],
+        "summary": "Test Channel",
+        "operationId": "test_channel_api_teams__team_id__alert_channels__channel_id__test_post",
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Channel Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/alert-channels/{channel_id}": {
+      "delete": {
+        "tags": [
+          "limits"
+        ],
+        "summary": "Remove Channel",
+        "operationId": "remove_channel_api_teams__team_id__alert_channels__channel_id__delete",
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Channel Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/teams/{team_id}/models": {
       "get": {
         "tags": [
@@ -5558,6 +6041,122 @@
         "title": "AdminFromThePlatform",
         "description": "Somebody whom the Platform team, and not this team, made an admin here."
       },
+      "Alert": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "team": {
+            "type": "string",
+            "title": "Team"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "what": {
+            "type": "string",
+            "enum": [
+              "money",
+              "tokens",
+              "requests"
+            ],
+            "title": "What"
+          },
+          "percent": {
+            "type": "integer",
+            "title": "Percent"
+          },
+          "used": {
+            "type": "integer",
+            "title": "Used"
+          },
+          "allowed": {
+            "type": "integer",
+            "title": "Allowed"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "team",
+          "name",
+          "subject",
+          "period",
+          "what",
+          "percent",
+          "used",
+          "allowed",
+          "created_at"
+        ],
+        "title": "Alert"
+      },
+      "AlertChannel": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "slack",
+              "webhook"
+            ],
+            "title": "Kind"
+          },
+          "host": {
+            "type": "string",
+            "title": "Host"
+          },
+          "last_sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sent At"
+          },
+          "last_problem": {
+            "type": "string",
+            "title": "Last Problem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "host",
+          "last_sent_at",
+          "last_problem"
+        ],
+        "title": "AlertChannel"
+      },
       "Application": {
         "properties": {
           "id": {
@@ -6039,6 +6638,39 @@
         ],
         "title": "ChangeRequest"
       },
+      "ChannelForm": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "slack",
+              "webhook"
+            ],
+            "title": "Kind"
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "format": "password",
+            "title": "Address",
+            "writeOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "address"
+        ],
+        "title": "ChannelForm"
+      },
       "Check": {
         "properties": {
           "entries": {
@@ -6077,6 +6709,108 @@
           "role_id"
         ],
         "title": "ChosenRole"
+      },
+      "CompanyLimit": {
+        "properties": {
+          "micro_inr": {
+            "type": "integer",
+            "title": "Micro Inr"
+          },
+          "tokens": {
+            "type": "integer",
+            "title": "Tokens"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "limit_micro_inr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Micro Inr"
+          },
+          "limit_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Tokens"
+          },
+          "limit_requests": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Requests"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "for_each": {
+            "type": "string",
+            "enum": [
+              "together",
+              "team",
+              "person",
+              "application",
+              "model"
+            ],
+            "title": "For Each"
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "minute",
+              "hour",
+              "day",
+              "week",
+              "month",
+              "quarter",
+              "total"
+            ],
+            "title": "Period"
+          },
+          "only_warns": {
+            "type": "boolean",
+            "title": "Only Warns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "micro_inr",
+          "tokens",
+          "requests",
+          "limit_micro_inr",
+          "limit_tokens",
+          "limit_requests",
+          "id",
+          "name",
+          "for_each",
+          "period",
+          "only_warns"
+        ],
+        "title": "CompanyLimit",
+        "description": "What a team is told about a limit of the company. Its own use is only known if the limit is for each team."
       },
       "CompanyPolicy": {
         "properties": {
@@ -7184,6 +7918,258 @@
         ],
         "title": "KnownProviders"
       },
+      "Limit": {
+        "properties": {
+          "limit_micro_inr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Micro Inr"
+          },
+          "limit_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Tokens"
+          },
+          "limit_requests": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Requests"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "covers": {
+            "type": "string",
+            "enum": [
+              "own",
+              "all",
+              "chosen"
+            ],
+            "title": "Covers"
+          },
+          "chosen_teams": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Chosen Teams"
+          },
+          "for_each": {
+            "type": "string",
+            "enum": [
+              "together",
+              "team",
+              "person",
+              "application",
+              "model"
+            ],
+            "title": "For Each"
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "minute",
+              "hour",
+              "day",
+              "week",
+              "month",
+              "quarter",
+              "total"
+            ],
+            "title": "Period"
+          },
+          "only_warns": {
+            "type": "boolean",
+            "title": "Only Warns"
+          },
+          "only_for": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCondition"
+            },
+            "type": "array",
+            "title": "Only For"
+          },
+          "exceptions": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCondition"
+            },
+            "type": "array",
+            "title": "Exceptions"
+          },
+          "used_by": {
+            "items": {
+              "$ref": "#/components/schemas/UsedBy"
+            },
+            "type": "array",
+            "title": "Used By",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "limit_micro_inr",
+          "limit_tokens",
+          "limit_requests",
+          "id",
+          "name",
+          "covers",
+          "chosen_teams",
+          "for_each",
+          "period",
+          "only_warns",
+          "only_for",
+          "exceptions"
+        ],
+        "title": "Limit"
+      },
+      "LimitForm": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "covers": {
+            "type": "string",
+            "enum": [
+              "own",
+              "all",
+              "chosen"
+            ],
+            "title": "Covers",
+            "default": "own"
+          },
+          "chosen_teams": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Chosen Teams",
+            "default": []
+          },
+          "for_each": {
+            "type": "string",
+            "enum": [
+              "together",
+              "team",
+              "person",
+              "application",
+              "model"
+            ],
+            "title": "For Each"
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "minute",
+              "hour",
+              "day",
+              "week",
+              "month",
+              "quarter",
+              "total"
+            ],
+            "title": "Period"
+          },
+          "limit_micro_inr": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Micro Inr"
+          },
+          "limit_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Tokens"
+          },
+          "limit_requests": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Requests"
+          },
+          "only_warns": {
+            "type": "boolean",
+            "title": "Only Warns",
+            "default": false
+          },
+          "only_for": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCondition"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Only For",
+            "default": []
+          },
+          "exceptions": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCondition"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Exceptions",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "for_each",
+          "period"
+        ],
+        "title": "LimitForm"
+      },
       "Limits": {
         "properties": {
           "limit_micro_inr": {
@@ -7215,6 +8201,30 @@
         },
         "type": "object",
         "title": "Limits"
+      },
+      "LimitsOfTeam": {
+        "properties": {
+          "own": {
+            "items": {
+              "$ref": "#/components/schemas/Limit"
+            },
+            "type": "array",
+            "title": "Own"
+          },
+          "companys": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyLimit"
+            },
+            "type": "array",
+            "title": "Companys"
+          }
+        },
+        "type": "object",
+        "required": [
+          "own",
+          "companys"
+        ],
+        "title": "LimitsOfTeam"
       },
       "Me": {
         "properties": {
@@ -8784,6 +9794,101 @@
           "teams"
         ],
         "title": "Overview"
+      },
+      "OwnLimit": {
+        "properties": {
+          "micro_inr": {
+            "type": "integer",
+            "title": "Micro Inr"
+          },
+          "tokens": {
+            "type": "integer",
+            "title": "Tokens"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "limit_micro_inr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Micro Inr"
+          },
+          "limit_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Tokens"
+          },
+          "limit_requests": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Requests"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_companys": {
+            "type": "boolean",
+            "title": "Is Companys"
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "minute",
+              "hour",
+              "day",
+              "week",
+              "month",
+              "quarter",
+              "total"
+            ],
+            "title": "Period"
+          },
+          "only_warns": {
+            "type": "boolean",
+            "title": "Only Warns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "micro_inr",
+          "tokens",
+          "requests",
+          "limit_micro_inr",
+          "limit_tokens",
+          "limit_requests",
+          "id",
+          "name",
+          "is_companys",
+          "period",
+          "only_warns"
+        ],
+        "title": "OwnLimit",
+        "description": "A limit for each person, with what the person who asks has used."
       },
       "OwnPassword": {
         "properties": {
@@ -10897,6 +12002,34 @@
         ],
         "title": "TraceText",
         "description": "Question and answer. Personal data was taken out before they were saved."
+      },
+      "UsedBy": {
+        "properties": {
+          "micro_inr": {
+            "type": "integer",
+            "title": "Micro Inr"
+          },
+          "tokens": {
+            "type": "integer",
+            "title": "Tokens"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          }
+        },
+        "type": "object",
+        "required": [
+          "micro_inr",
+          "tokens",
+          "requests",
+          "subject"
+        ],
+        "title": "UsedBy"
       },
       "ValidationError": {
         "properties": {

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { askForBiggerCap, removeBudget, setBudget, setCap } from "@/app/teams/[team]/budgets/actions";
+import { Alerts, Channels } from "@/app/teams/[team]/budgets/alerts";
+import { CompanyLimits, Limits } from "@/app/teams/[team]/budgets/limits";
 import type { TeamPage } from "@/app/teams/[team]/layout";
 import { Card } from "@/components/card";
 import { FormDialog } from "@/components/dialog";
@@ -26,17 +28,24 @@ export default async function BudgetsPage({ params }: TeamPage) {
   const { team: id } = await params;
   const path = { params: { path: { team_id: id } } };
   const api = await controlPlane();
-  const [{ permissions }, platform, budgets, requests] = await Promise.all([
+  const [{ team, permissions }, platform, budgets, requests, limits, channels, members] = await Promise.all([
     readFrame(id),
     readPlatformRights(),
     look(api.GET("/api/teams/{team_id}/budgets", path)),
     look(api.GET("/api/teams/{team_id}/change-requests", path)),
+    look(api.GET("/api/teams/{team_id}/limits", path)),
+    look(api.GET("/api/teams/{team_id}/alert-channels", path)),
+    look(api.GET("/api/teams/{team_id}/members", path)),
   ]);
   const wishes = requests.filter((one) => one.status === "waiting").map((one) => one.proposal);
   const wishFor = (period: string) =>
     wishes.find((wish): wish is BiggerCap => wish.kind === "budget_cap" && wish.period === period);
-  const mayEdit = new Rights(permissions).has("budgets.edit");
+  const rights = new Rights(permissions);
+  const mayEdit = rights.has("budgets.edit");
   const maySetCaps = platform.has("platform.budget_caps.manage");
+  const allTeams = team.is_platform && maySetCaps ? await look(api.GET("/api/platform/teams")) : undefined;
+  const maySeeUsage = rights.has("usage.read") || platform.has("platform.usage.read");
+  const alerts = maySeeUsage ? await look(api.GET("/api/teams/{team_id}/alerts", path)) : null;
   return (
     <>
       <PageHead
@@ -59,6 +68,16 @@ export default async function BudgetsPage({ params }: TeamPage) {
           );
         })}
       </div>
+      {limits.companys.length > 0 && <CompanyLimits limits={limits.companys} />}
+      <Limits
+        team={id}
+        limits={limits.own}
+        people={Object.fromEntries(members.map((member) => [member.id, member.email]))}
+        allTeams={allTeams?.map((one) => ({ id: one.id, name: one.name }))}
+        mayEdit={mayEdit}
+      />
+      {alerts && <Alerts alerts={alerts} />}
+      <Channels team={id} channels={channels} mayEdit={mayEdit} />
       <Card title="Requests a minute">
         <p className="text-muted max-w-2xl">
           Each key can have a limit of its own. It is set{" "}

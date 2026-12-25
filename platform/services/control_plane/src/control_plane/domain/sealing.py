@@ -8,6 +8,7 @@ import binascii
 import hashlib
 import os
 
+from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 FORMAT = b"tomato-settings-1"  # comes first, so that a later format can be told apart
@@ -49,6 +50,19 @@ def seal_credential(key: bytes, credential: str, address: str) -> str:
     nonce = os.urandom(NONCE_BYTES)
     sealed = nonce + AESGCM(key).encrypt(nonce, credential.encode(), f"{CREDENTIAL_FORMAT}\n{address}".encode())
     return f"{name_key(key)}.{base64.b64encode(sealed).decode()}"
+
+
+def open_credential(key: bytes, sealed: str, address: str) -> str:
+    """The opposite of seal_credential. ValueError: it was sealed with another key, or for something else."""
+    name, _, content = sealed.partition(".")
+    if name != name_key(key):
+        raise ValueError("it was sealed with another key")
+    try:
+        whole = base64.b64decode(content, validate=True)
+        purpose = f"{CREDENTIAL_FORMAT}\n{address}".encode()
+        return AESGCM(key).decrypt(whole[:NONCE_BYTES], whole[NONCE_BYTES:], purpose).decode()
+    except (InvalidTag, binascii.Error) as error:
+        raise ValueError("it was changed, or sealed for something else") from error
 
 
 def name_key(key: bytes) -> str:

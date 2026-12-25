@@ -229,6 +229,17 @@ Tests are in `gateway/internal/guardrails/`.
 | Findings of two teams, one trace sent twice, a mark for a false alarm by the wrong team | The page of the team, the page of the Platform team | `test_findings.py` |
 | An invented key, and a pattern for "mock provider" | Question, whole and streamed answer, the page of the trace; a team under a rule of the company | browser: `guardrails.spec.ts` |
 
+## A limit and its alerts
+
+| Set | Used | Test |
+|---|---|---|
+| Each period, one second before its end and at its end, on the clock of India | The counter, "begins anew at" | `limits/drawn_test.go`: `EveryPeriodBeginsAndEndsInIndia` |
+| Two persons, an application, two models; a limit of 0, of money, tokens and requests | Who is refused, which model answers, what the refusal says | `limits/drawn_test.go`, `pipeline/limits_test.go` |
+| Use below 75%, over several steps at once, the same step twice | One alert for each step | `limits/drawn_test.go`: `AlertsComeOnceForEachStep` |
+| By a team, by the Platform team for all and for chosen teams; changed by a team that it is for | The settings of the gateways, or a refusal | `test_limits.py` |
+| The same alert twice, a channel that does not answer, an address inside our network, a channel of another team | The chat room, the page of the team | `test_limits.py` |
+| Two requests with a limit of two | The refusal, the page "Budgets", "My access" | browser: `limits.spec.ts` |
+
 ## A JSON schema of a caller
 
 | Set | Used | Test |

@@ -10,6 +10,7 @@ Holds the settings that the control plane prepares, ready to be looked up. A req
 | `data_levels.go` | How sensitive a request is, and which models may get it |
 | `rules.go` | What a route says about one of its models, and which requests may have it |
 | `policies.go` | Which checks run for a request, and what happens when they find something ([decision](../../../docs/decisions/0050-guardrail-groups-and-policies-v1.md)) |
+| `limits.go` | Which limits count for a request, and for whom ([decision](../../../docs/decisions/0052-limits-and-alerts-v1.md)) |
 | `credentials.go` | Finds the key of a provider: in our environment, or encrypted in the settings |
 | `store.go` | Holds the newest settings, and gets newer ones |
 | `keep_current.go` | Asks for newer ones after a message, and every ten seconds |

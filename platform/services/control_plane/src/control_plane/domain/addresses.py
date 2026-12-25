@@ -73,6 +73,14 @@ def read_endpoint(text: str, *, allows_private: bool) -> Endpoint:
     return Endpoint(f"{parts.scheme}://{parts.netloc.lower()}{path}", host, port or USUAL_PORTS[parts.scheme])
 
 
+def read_whole_address(text: str, *, allows_private: bool) -> Endpoint:
+    """The same rules for an address that is used exactly as it is, such as that of a chat room."""
+    endpoint = read_endpoint(text.partition("?")[0], allows_private=allows_private)
+    if not re.fullmatch(r"[!-~]+", text) or "#" in text:
+        raise Invalid(NO_ADDRESS)
+    return Endpoint(text, endpoint.host, endpoint.port)
+
+
 def check_found(found: Sequence[NetworkAddress], *, allows_private: bool) -> None:
     """found: everything that the name of an endpoint leads to. One bad address among them is enough to refuse it."""
     if not found:

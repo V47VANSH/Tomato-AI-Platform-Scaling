@@ -28,6 +28,7 @@ type outsideCheck struct {
 	check  config.PolicyCheck
 	place  guardrails.Place
 	text   string
+	route  string // of the request, because a limit can be about it
 }
 
 var placesOutside = []guardrails.Place{guardrails.InQuestion, guardrails.AfterTool, guardrails.InAnswer, guardrails.BeforeTool}
@@ -65,7 +66,7 @@ func (pipeline *Pipeline) checkOutside(ctx context.Context, question Question, g
 		for _, check := range policy.Checks {
 			for _, place := range placesOutside {
 				if text := strings.Join(texts[place], "\n\n"); check.AsksOutside() && policy.LooksAt(place) && text != "" {
-					checks = append(checks, outsideCheck{policy: policy, check: check, place: place, text: text})
+					checks = append(checks, outsideCheck{policy: policy, check: check, place: place, text: text, route: guard.situation.Route})
 				}
 			}
 		}
@@ -116,12 +117,15 @@ func (pipeline *Pipeline) askOutside(ctx context.Context, question Question, che
 	key := *question.Caller.Key
 	key.PerMinute = nil
 	question.Caller.Key = &key
-	question.ID, question.Request = uuid.NewV7().String(), request
-	var answer Answer
+	question.ID, question.Request, question.isCheck = uuid.NewV7().String(), request, true
+	answer := Answer{story: story{route: check.route}}
 	if problem := pipeline.openBill(ctx, question, choice{model: model}, &answer); problem != nil {
 		return isUnknown
 	}
 	defer answer.Finish(ctx)
+	if isAdmitted, _ := pipeline.admitModel(ctx, question, choice{model: model}, answer.bill); !isAdmitted {
+		return isUnknown
+	}
 
 	permit := pipeline.enter(question, model)
 	if permit == nil {

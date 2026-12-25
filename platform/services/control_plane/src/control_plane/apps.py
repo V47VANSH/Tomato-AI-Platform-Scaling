@@ -21,6 +21,7 @@ from control_plane.api import (
     eval_hook,
     guardrails,
     keys,
+    limits,
     me,
     members,
     passes,
@@ -40,6 +41,7 @@ from control_plane.api.team_access import TeamRules
 from control_plane.database.connection import Database, is_database_ready
 from control_plane.domain.passes import PassKeys
 from control_plane.services.accounts import Accounts
+from control_plane.services.alerts import AlertChannels
 from control_plane.services.eval_teams import EvalTeams
 from control_plane.services.gateway_settings import GatewaySettings
 from control_plane.services.login import Login
@@ -55,6 +57,7 @@ class Console:
     accounts: Accounts
     provider_accounts: ProviderAccounts
     pass_keys: PassKeys
+    alert_channels: AlertChannels
 
 
 def create_public_app(console: Console) -> FastAPI:
@@ -75,6 +78,7 @@ def create_public_app(console: Console) -> FastAPI:
         passes.create_router(rules, console.pass_keys),
         policies.create_router(rules),
         guardrails.create_router(rules),
+        limits.create_router(rules, console.alert_channels),
         routes.create_router(rules),
         change_requests.create_router(rules, access),
         audit_log.create_router(rules, access),

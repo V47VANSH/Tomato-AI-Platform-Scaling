@@ -7,15 +7,29 @@ import (
 	"time"
 )
 
-// ledgerOf returns a pretend ledger, and checks for which day and month it is asked.
-func ledgerOf(t *testing.T, teams ...Spent) ReadSpent {
-	return func(_ context.Context, day, month time.Time) ([]Spent, error) {
+// pretendLedger answers with a function of the test, and knows the use of some limits.
+type pretendLedger struct {
+	spent   func(ctx context.Context, day, month time.Time) ([]Spent, error)
+	counted []Counted
+}
+
+func (ledger pretendLedger) ReadSpent(ctx context.Context, day, month time.Time) ([]Spent, error) {
+	return ledger.spent(ctx, day, month)
+}
+
+func (ledger pretendLedger) ReadCounted(context.Context) ([]Counted, error) {
+	return ledger.counted, nil
+}
+
+// ledgerOf checks for which day and month it is asked.
+func ledgerOf(t *testing.T, teams ...Spent) pretendLedger {
+	return pretendLedger{spent: func(_ context.Context, day, month time.Time) ([]Spent, error) {
 		t.Helper()
 		if !day.Equal(time.Date(2026, 12, 24, 0, 0, 0, 0, india)) || !month.Equal(time.Date(2026, 12, 1, 0, 0, 0, 0, india)) {
 			t.Errorf("asked for %s and %s", day, month)
 		}
 		return teams, nil
-	}
+	}}
 }
 
 func TestAnEmptyRedisCountsNothing(t *testing.T) {
@@ -23,7 +37,7 @@ func TestAnEmptyRedisCountsNothing(t *testing.T) {
 	key := keyOf(teamWith())
 	before := desk.mustAdmit(key, Amount{})
 	desk.redis.FlushAll()
-	if _, _, err := desk.Admit(t.Context(), key, "r", Amount{}); !errors.Is(err, errEmpty) {
+	if _, _, err := desk.Admit(t.Context(), Ask{Key: key, Request: "r"}); !errors.Is(err, errEmpty) {
 		t.Errorf("admitted: %v", err)
 	}
 	if err := desk.Settle(t.Context(), before, Amount{MicroRupees: 5}, []byte("{}")); !errors.Is(err, errEmpty) {
@@ -40,7 +54,7 @@ func TestAnEmptyRedisCountsNothing(t *testing.T) {
 func TestTheLedgerFillsTheCounters(t *testing.T) {
 	desk := newDesk(t)
 	desk.redis.FlushAll()
-	spent := Spent{Team: "team", Day: Amount{1, 10}, Month: Amount{2, 20}, Ever: Amount{3, 30}}
+	spent := Spent{Team: "team", Day: Amount{1, 10, 0}, Month: Amount{2, 20, 0}, Ever: Amount{3, 30, 0}}
 	if err := Refill(t.Context(), desk.client, ledgerOf(t, spent, Spent{Team: "other"}), noon); err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +79,7 @@ func TestCountersThatAreRightStayAsTheyAre(t *testing.T) {
 		t.Error("the ledger was asked")
 		return nil, nil
 	}
-	if err := Refill(t.Context(), desk.client, never, noon); err != nil {
+	if err := Refill(t.Context(), desk.client, pretendLedger{spent: never}, noon); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -75,12 +89,12 @@ func TestTheSecondIngesterOverwritesNothing(t *testing.T) {
 	desk := newDesk(t)
 	desk.redis.FlushAll()
 	slow := func(ctx context.Context, day, month time.Time) ([]Spent, error) {
-		if err := Refill(ctx, desk.client, ledgerOf(t, Spent{Team: "team", Ever: Amount{7, 7}}), noon); err != nil {
+		if err := Refill(ctx, desk.client, ledgerOf(t, Spent{Team: "team", Ever: Amount{7, 7, 0}}), noon); err != nil {
 			t.Error(err)
 		}
-		return []Spent{{Team: "team", Ever: Amount{1, 1}}}, nil
+		return []Spent{{Team: "team", Ever: Amount{1, 1, 0}}}, nil
 	}
-	if err := Refill(t.Context(), desk.client, slow, noon); err != nil {
+	if err := Refill(t.Context(), desk.client, pretendLedger{spent: slow}, noon); err != nil {
 		t.Fatal(err)
 	}
 	if spent := desk.redis.HGet("tomato:bud:{team}:total", "spent"); spent != "7" {
@@ -92,7 +106,7 @@ func TestWithoutALedgerNothingIsFilled(t *testing.T) {
 	desk := newDesk(t)
 	desk.redis.FlushAll()
 	broken := errors.New("the database is away")
-	err := Refill(t.Context(), desk.client, func(context.Context, time.Time, time.Time) ([]Spent, error) { return nil, broken }, noon)
+	err := Refill(t.Context(), desk.client, pretendLedger{spent: func(context.Context, time.Time, time.Time) ([]Spent, error) { return nil, broken }}, noon)
 	if !errors.Is(err, broken) || desk.redis.Exists(Ready) {
 		t.Errorf("got %v", err)
 	}

@@ -26,6 +26,7 @@ const OUTCOMES: Record<string, Verdict> = {
   connection_error: { word: "could not be reached", tone: "bad" },
   stream_broken: { word: "broke off in the middle", tone: "bad" },
   skipped_open_breaker: { word: "left out: it kept failing before", tone: "neutral" },
+  over_limit: { word: "left out: a limit for it is used up", tone: "neutral" },
   caller_left: { word: "the caller hung up", tone: "neutral" },
 };
 

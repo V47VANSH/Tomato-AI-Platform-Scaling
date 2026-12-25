@@ -59,7 +59,7 @@ func TestTheTimesOfATrace(t *testing.T) {
 // slowLimiter needs a second, and it is our own time.
 type slowLimiter struct{ admitAll }
 
-func (slowLimiter) Admit(context.Context, *config.Key, string, limits.Amount) (*limits.Admission, *limits.Refusal, error) {
+func (slowLimiter) Admit(context.Context, limits.Ask) (*limits.Admission, *limits.Refusal, error) {
 	time.Sleep(time.Second)
 	return &limits.Admission{}, nil, nil
 }

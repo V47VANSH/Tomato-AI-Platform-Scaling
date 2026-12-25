@@ -10,9 +10,9 @@ Admit: "this will cost about ₹3"  ->  reserved ₹3   ->  the provider answers
 |---|---|
 | `money.go` | Amounts, and the price of a request |
 | `limits.go` | `Admit` and `Settle`. **Start here** |
-| `counters.go` | Which counters a request belongs to: the day, the month, all time, and for test teams the shared allowance |
+| `counters.go` | Which counters a request belongs to: the budgets of its team, the [limits](../../../docs/decisions/0052-limits-and-alerts-v1.md) that count for it, and for test teams the shared allowance |
 | `admit.lua` | Runs inside Redis: check the limits and reserve |
-| `settle.lua` | Runs inside Redis: replace the reservation by the real cost, and hand the usage record on |
+| `settle.lua` | Runs inside Redis: replace the reservation by the real cost, hand the usage record on, and say so when 75, 90, 95 or 100% are reached |
 | `keeper.go` | What the gateway really asks. It uses the rows above, notices when Redis is away, and hands in later what Redis has missed |
 | `outage.go` | What one gateway allows by itself during that time |
 | `refill.go` | Fills the counters from the ledger when Redis is empty. The [ingester](../ingester/README.md) calls it |
@@ -26,6 +26,8 @@ Admit: "this will cost about ₹3"  ->  reserved ₹3   ->  the provider answers
 - **An error is not a refusal.** It means that Redis did not answer.
 - **Money is a whole number** of micro-rupees. ₹1 is 1,000,000.
 
+- **A limit about a model gets an admission of its own** for each model that is tried (`Ask.IsPart`). It counts only in that limit, so nothing is counted twice.
+
 ## When Redis is away
 
 ```
@@ -37,7 +39,8 @@ Redis answers: count there  ->  it is away: count alone  ->  every second: is it
 | For each gateway alone | Limit |
 |---|---|
 | Requests per minute | Its share: with two gateways half of the key's limit, but at least one |
-| A budget | A hundredth of it. A budget that was empty before stays empty |
+| A limit for a minute | Its share, in the same way |
+| A budget, and every other limit | A hundredth of it. A budget that was empty before stays empty |
 | Time | 15 minutes. After that nobody can say what the teams have spent, and callers get a 503 |
 
 Why: [ADR 0019](../../../docs/decisions/0019-redis-outage-v1.md).

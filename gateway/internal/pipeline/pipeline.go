@@ -75,6 +75,8 @@ type Question struct {
 
 	// FailingProvider is the one that the chaos header wants to fail. Usually empty.
 	FailingProvider string
+
+	isCheck bool // a policy asks, and not the caller
 }
 
 // Answer is what came out. Attempts and Findings are filled in even if there is no answer. Whoever gets an answer must call
@@ -117,6 +119,8 @@ type Attempt struct {
 const (
 	Answered = "answered"
 	Skipped  = "skipped" // the model is resting, broken or full. It was not asked
+
+	OverLimit = "over_limit" // a limit for this model has nothing left. It was not asked
 )
 
 // Ask gets the answer.
@@ -226,6 +230,9 @@ func (pipeline *Pipeline) askModels(ctx context.Context, question Question, choi
 	if last := answer.Attempts[len(answer.Attempts)-1].failure; last != nil && last.Kind == providers.CallersMistake {
 		return explain(last)
 	}
+	if last := answer.Attempts[len(answer.Attempts)-1]; last.Result == OverLimit {
+		return explainRefusal(answer.bill.refusal, question.Caller.Key)
+	}
 	return chat.AllProvidersFailed(pipeline.soonestRecovery(question, choices))
 }
 
@@ -233,6 +240,10 @@ func (pipeline *Pipeline) askModels(ctx context.Context, question Question, choi
 // models is of no use.
 func (pipeline *Pipeline) askModel(ctx context.Context, question Question, choice choice, answer *Answer) (found bool, problem *chat.Error) {
 	model := choice.model
+	if isAdmitted, problem := pipeline.admitModel(ctx, question, choice, answer.bill); !isAdmitted {
+		answer.Attempts = append(answer.Attempts, Attempt{Model: model.Name, Provider: model.Facts.Provider, Result: OverLimit})
+		return false, problem
+	}
 	for tries := 1; ; tries++ {
 		if time.Since(question.ArrivedAt) >= latestStart {
 			return false, chat.AllProvidersFailed(time.Second)

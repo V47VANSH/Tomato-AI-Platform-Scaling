@@ -11,14 +11,17 @@ from tomato_common.redaction import Redactor, find_secrets
 
 from control_plane.api.service_access import ServiceAccess
 from control_plane.apps import Console, create_internal_app, create_public_app
+from control_plane.clients.channels import connect_channels
 from control_plane.clients.login_service import LoginService, connect_login_service
 from control_plane.clients.names import look_up
 from control_plane.database.connection import Database, connect
 from control_plane.domain.eval_team import EvalLimits
 from control_plane.domain.passes import PassKeys
 from control_plane.domain.sealing import read_key
+from control_plane.repositories.alerts_in_redis import AlertsInRedis
 from control_plane.repositories.settings_in_redis import SettingsInRedis, connect_redis
 from control_plane.services.accounts import Accounts
+from control_plane.services.alerts import AlertChannels, Alerting
 from control_plane.services.announcer import Announcer
 from control_plane.services.audit_watch import AuditWatch
 from control_plane.services.catalog import read_known_providers
@@ -40,7 +43,7 @@ def main() -> None:
 
 
 async def serve(settings: Settings) -> None:
-    """Run both apps in one process until it is told to stop, and two small tasks beside them."""
+    """Run both apps in one process until it is told to stop, and three small tasks beside them."""
     database = connect(settings)
     redis = connect_redis(settings.redis_url.get_secret_value())
     pass_keys = PassKeys(settings.pass_signing_key.get_secret_value())
@@ -48,7 +51,9 @@ async def serve(settings: Settings) -> None:
     sealed_copy = SettingsInRedis(redis, read_key(settings.encryption_key.get_secret_value()))
     access = ServiceAccess({"gateway": settings.gateway_token.get_secret_value()})
     login_connection = connect_login_service(settings.login_address)
-    console = create_console(settings, database, login_connection, pass_keys)
+    channels = connect_channels(look_up, allows_private=settings.allow_private_urls)
+    alert_channels = AlertChannels(read_key(settings.encryption_key.get_secret_value()), channels)
+    console = create_console(settings, database, login_connection, pass_keys, alert_channels)
     public = create_server(create_public_app(console), settings.host, settings.port)
     internal = create_server(
         create_internal_app(database, access, gateway_settings, create_eval_teams(settings, database)),
@@ -57,17 +62,26 @@ async def serve(settings: Settings) -> None:
     )
     announcing = asyncio.create_task(Announcer(gateway_settings, sealed_copy).run())
     watching = asyncio.create_task(AuditWatch(database.platform).run())
+    alerting = asyncio.create_task(Alerting(AlertsInRedis(redis), database.platform, alert_channels).run())
     try:
         await asyncio.gather(public.serve(), internal.serve())
     finally:
         announcing.cancel()
         watching.cancel()
+        alerting.cancel()
+        await channels.close()
         await login_connection.aclose()
         await redis.aclose()
         await database.close()
 
 
-def create_console(settings: Settings, database: Database, http: httpx2.AsyncClient, pass_keys: PassKeys) -> Console:
+def create_console(
+    settings: Settings,
+    database: Database,
+    http: httpx2.AsyncClient,
+    pass_keys: PassKeys,
+    alert_channels: AlertChannels,
+) -> Console:
     """Without the address of a login service nobody can sign in. The rest of the control plane works all the same."""
     service = LoginService(http, settings.login_secret_key.get_secret_value()) if settings.login_address else None
     return Console(
@@ -81,6 +95,7 @@ def create_console(settings: Settings, database: Database, http: httpx2.AsyncCli
             allows_private=settings.allow_private_urls,
         ),
         pass_keys=pass_keys,
+        alert_channels=alert_channels,
     )
 
 

@@ -34,7 +34,7 @@ func (desk *keptDesk) redisIsDown(isDown bool) {
 
 func (desk *keptDesk) ask(key *config.Key, estimate Amount) (*Admission, *Refusal, error) {
 	desk.number++
-	return desk.keeper.Admit(context.Background(), key, fmt.Sprint("request ", desk.number), estimate)
+	return desk.keeper.Admit(context.Background(), desk.asks(key, fmt.Sprint("request ", desk.number), estimate))
 }
 
 func (desk *keptDesk) mustAsk(key *config.Key, estimate Amount) *Admission {
@@ -234,7 +234,7 @@ func TestACallerWhoLeavesIsNoOutage(t *testing.T) {
 	desk := newKeptDesk(t, 1)
 	ctx, leave := context.WithCancel(context.Background())
 	leave()
-	if _, _, err := desk.keeper.Admit(ctx, keyOf(teamWith()), "x", Amount{}); err == nil || desk.keeper.isAlone() {
+	if _, _, err := desk.keeper.Admit(ctx, Ask{Key: keyOf(teamWith()), Request: "x"}); err == nil || desk.keeper.isAlone() {
 		t.Errorf("got %v; alone: %t", err, desk.keeper.isAlone())
 	}
 }
@@ -304,7 +304,7 @@ func TestARedisThatIsLateForEverybodyIsAway(t *testing.T) {
 func TestARealRedisThatSaysNothingIsAwayAfterFiveAsks(t *testing.T) {
 	keeper := NewKeeper(New(connectToSilence(t), 0), 1)
 	begin := time.Now()
-	if admission, _, err := keeper.Admit(t.Context(), keyOf(teamWith()), "x", Amount{}); admission == nil {
+	if admission, _, err := keeper.Admit(t.Context(), Ask{Key: keyOf(teamWith()), Request: "x"}); admission == nil {
 		t.Fatal(err)
 	}
 	if took := time.Since(begin); !keeper.isAlone() || took < (mostAsks-1)*longestWait || took > 3*time.Second {

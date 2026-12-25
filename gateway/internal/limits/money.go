@@ -9,6 +9,17 @@ package limits
 type Amount struct {
 	MicroRupees int64 // ₹1 is 1,000,000. A whole number, because amounts with a point are rounded differently each time
 	Tokens      int64 // of question and answer together
+	Requests    int64 // 1, or 0 for one that a request of somebody else has caused
+}
+
+func (amount Amount) plus(other Amount) Amount {
+	return Amount{
+		MicroRupees: amount.MicroRupees + other.MicroRupees, Tokens: amount.Tokens + other.Tokens, Requests: amount.Requests + other.Requests,
+	}
+}
+
+func (amount Amount) negative() Amount {
+	return Amount{MicroRupees: -amount.MicroRupees, Tokens: -amount.Tokens, Requests: -amount.Requests}
 }
 
 const perMillion = 1_000_000

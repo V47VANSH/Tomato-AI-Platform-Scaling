@@ -78,6 +78,25 @@
     "occurred_at": {
       "type": "string",
       "format": "date-time"
+    },
+    "counted_in": {
+      "type": "array",
+      "description": "The limits that this request counts for. Absent: none. Those of one minute are left out",
+      "items": {
+        "type": "object",
+        "required": ["limit_id", "subject", "counter", "ends_at"],
+        "additionalProperties": false,
+        "properties": {
+          "limit_id": { "type": "string", "format": "uuid" },
+          "subject": { "type": "string", "description": "For whom: together, or team:, person:, application: or model: with an id or a name" },
+          "counter": { "type": "string", "description": "Limit, subject and period in one name" },
+          "ends_at": { "type": ["string", "null"], "format": "date-time", "description": "When it begins anew. Null: never" }
+        }
+      }
+    },
+    "is_check": {
+      "type": "boolean",
+      "description": "A policy has asked a model, and not the caller. It costs money, and counts as no request"
     }
   }
 }

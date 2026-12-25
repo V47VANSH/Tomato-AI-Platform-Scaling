@@ -43,6 +43,7 @@ const direct = "direct"
 var outcomes = map[string]string{
 	Answered:                       "success",
 	Skipped:                        "skipped_open_breaker",
+	OverLimit:                      "over_limit",
 	string(providers.Unreachable):  "connection_error",
 	string(providers.TooSlow):      "timeout",
 	string(providers.TimedOut):     "timeout",

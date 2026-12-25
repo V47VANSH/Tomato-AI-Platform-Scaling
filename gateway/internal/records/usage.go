@@ -19,6 +19,17 @@ type Usage struct {
 	Cost         int64     `json:"cost_micro_inr"`
 	IsEstimated  bool      `json:"is_estimated"` // the provider did not say, so we counted
 	OccurredAt   time.Time `json:"occurred_at"`  // decides into which day and month it falls. Part of the ledger's key
+
+	CountedIn []CountedIn `json:"counted_in,omitzero"` // the limits that it counts for
+	IsCheck   bool        `json:"is_check,omitzero"`   // a policy has asked, and not the caller. It costs money, and is no request
+}
+
+// CountedIn is one limit that a request counts for.
+type CountedIn struct {
+	LimitID string     `json:"limit_id"`
+	Subject string     `json:"subject"` // for whom, such as "person:4f0c…"
+	Counter string     `json:"counter"` // limit, subject and period together
+	EndsAt  *time.Time `json:"ends_at"` // when it begins anew. nil: never
 }
 
 // UsageFormat is the number in the field "v".

@@ -23,6 +23,7 @@ type Document struct {
 
 	GuardrailGroups []GuardrailGroupDocument `json:"guardrail_groups"`
 	Policies        []PolicyDocument         `json:"policies"` // only those that are switched on
+	Limits          []LimitDocument          `json:"limits"`
 
 	Everyone []NameDocument    `json:"everyone"` // what every caller may use
 	Access   []AccessDocument  `json:"access"`
@@ -158,6 +159,23 @@ type PolicyDocument struct {
 	OnlyFor     []ConditionDocument `json:"only_for"`
 	Except      []ConditionDocument `json:"except"`
 	Message     string              `json:"message"`
+}
+
+// LimitDocument is one more line that a request must not cross.
+type LimitDocument struct {
+	ID          string              `json:"id"`
+	Name        string              `json:"name"`
+	IsCompanys  bool                `json:"is_companys"`
+	IsForAll    bool                `json:"is_for_all"`
+	TeamIDs     []string            `json:"team_ids"`
+	ForEach     string              `json:"for_each"` // "together", "team", "person", "application" or "model"
+	Period      string              `json:"period"`
+	MicroRupees *int64              `json:"limit_micro_inr"` // nil: money is not limited
+	Tokens      *int64              `json:"limit_tokens"`
+	Requests    *int64              `json:"limit_requests"`
+	OnlyWarns   bool                `json:"only_warns"`
+	OnlyFor     []ConditionDocument `json:"only_for"`
+	Except      []ConditionDocument `json:"except"`
 }
 
 // NameDocument says what a name in a request means.

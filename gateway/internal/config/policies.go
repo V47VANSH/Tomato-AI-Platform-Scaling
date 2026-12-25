@@ -63,12 +63,17 @@ type Situation struct {
 
 // AppliesTo says whether the policy is meant for a request.
 func (policy *Policy) AppliesTo(situation Situation) bool {
-	for _, condition := range policy.onlyFor {
+	return suits(situation, policy.onlyFor, policy.except)
+}
+
+// suits says whether all of the first conditions hold, and none of the second.
+func suits(situation Situation, onlyFor, except []Condition) bool {
+	for _, condition := range onlyFor {
 		if !condition.holds(situation) {
 			return false
 		}
 	}
-	return !slices.ContainsFunc(policy.except, func(condition Condition) bool { return condition.holds(situation) })
+	return !slices.ContainsFunc(except, func(condition Condition) bool { return condition.holds(situation) })
 }
 
 // AsksOutside says whether the policy has a check that somebody else does.
@@ -125,20 +130,7 @@ func (work *preparation) addPolicies(groups []GuardrailGroupDocument, policies [
 		if policy.Checks = checks[document.GroupID]; policy.Checks == nil {
 			work.refuse("policy %s uses the unknown group %s", document.Name, document.GroupID)
 		}
-		if document.IsForAll {
-			for _, team := range work.teams {
-				team.addPolicy(policy)
-			}
-			continue
-		}
-		for _, id := range document.TeamIDs {
-			team := work.teams[id]
-			if team == nil {
-				work.refuse("policy %s is for the unknown team %s", document.Name, id)
-				continue
-			}
-			team.addPolicy(policy)
-		}
+		work.forTeams("policy "+document.Name, document.IsForAll, document.TeamIDs, func(team *Team) { team.addPolicy(policy) })
 	}
 }
 

@@ -1,5 +1,6 @@
 """A console to test with: our real API and database, and the pretend login service. Nothing needs a network."""
 
+import json
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -9,6 +10,7 @@ from typing import Any
 
 import httpx2
 from control_plane.apps import Console, create_public_app
+from control_plane.clients.channels import Channels
 from control_plane.clients.login_service import LoginService
 from control_plane.database.connection import connect
 from control_plane.domain.addresses import NetworkAddress
@@ -16,6 +18,7 @@ from control_plane.domain.passes import PassKeys
 from control_plane.domain.sealing import read_key
 from control_plane.repositories.snapshot import KEYS
 from control_plane.services.accounts import Accounts
+from control_plane.services.alerts import AlertChannels, Alerting
 from control_plane.services.catalog import read_known_providers
 from control_plane.services.login import Login
 from control_plane.services.provider_accounts import ProviderAccounts
@@ -61,6 +64,9 @@ class ConsoleForTests:
         self.client = client
         self.login = login  # the pretend login service
         self.database = database
+        self.chat_rooms: list[httpx2.Request] = []  # what was sent to the channels of alerts
+        self.line = PretendLine()
+        self.alerting: Alerting | None = None
 
     def add_person(self, name: str = "asha", team: uuid.UUID | None = None, role: str | uuid.UUID = "Viewer") -> Person:
         """Somebody with an account in both places. role: a default one by its name, or a custom one by its id."""
@@ -131,6 +137,16 @@ class ConsoleForTests:
         headers = {"Authorization": f"Bearer {session['access_token']}"}
         return Person(uuid.UUID(session["user"]["id"]), email, headers)
 
+    def handle_alerts(self, *alerts: dict[str, object]) -> None:
+        """As if the gateways had put these into Redis."""
+        assert self.alerting is not None
+        assert self.client.portal is not None
+        self.line.entries = [
+            (str(number), {name: value if isinstance(value, str) else json.dumps(value) for name, value in one.items()})
+            for number, one in enumerate(alerts)
+        ]
+        self.client.portal.call(self.alerting.look)
+
     def gateway_keys(self) -> set[str]:
         """The ids of all keys that the gateways accept at this moment."""
         with self.database.transaction("control_snapshot") as snapshot:
@@ -155,26 +171,56 @@ class ConsoleForTests:
         return [(str(row[0]), str(row[1])) for row in rows]
 
 
+class PretendLine:
+    """The line of alerts, without Redis."""
+
+    def __init__(self) -> None:
+        self.entries: list[tuple[str, dict[str, str]]] = []
+
+    async def read(self) -> list[tuple[str, dict[str, str]]]:
+        return self.entries
+
+    async def remove(self, ids: list[str]) -> None:
+        self.entries = [entry for entry in self.entries if entry[0] not in ids]
+
+
 @contextmanager
 def run_console(database: Database, settings: Settings, *, sign_up_open: bool = False) -> Iterator[ConsoleForTests]:
     mock_login = create_mock_login(LoginSettings(SUPABASE_URL=LOGIN_ADDRESS, sign_up_open=sign_up_open))
     http = httpx2.AsyncClient(transport=httpx2.ASGITransport(app=mock_login), base_url=LOGIN_ADDRESS)
     service = LoginService(http, "pretend-secret")
     connections = connect(settings)
+    sent: list[httpx2.Request] = []
+
+    def receive(request: httpx2.Request) -> httpx2.Response:
+        sent.append(request)
+        return httpx2.Response(500 if "broken" in request.url.path else 200)
+
+    rooms = Channels(
+        httpx2.AsyncClient(transport=httpx2.MockTransport(receive)),
+        look_up,
+        allows_private=settings.allow_private_urls,
+    )
+    sealing_key = read_key(settings.encryption_key.get_secret_value())
+    channels = AlertChannels(sealing_key, rooms)
     console = Console(
         database=connections,
         login=Login(service, issuer=f"{LOGIN_ADDRESS}/auth/v1"),
         accounts=Accounts(connections, service, FIRST_ADMIN),
         provider_accounts=ProviderAccounts(
-            read_key(settings.encryption_key.get_secret_value()),
+            sealing_key,
             look_up,
             read_known_providers(),
             allows_private=settings.allow_private_urls,
         ),
         pass_keys=PassKeys(settings.pass_signing_key.get_secret_value()),
+        alert_channels=channels,
     )
     # "with" keeps one event loop for all requests. Connections to the database belong to the loop that opened them.
     with TestClient(create_public_app(console), raise_server_exceptions=False) as client:
-        yield ConsoleForTests(client, TestClient(mock_login), database)
+        tests = ConsoleForTests(client, TestClient(mock_login), database)
+        tests.chat_rooms = sent
+        tests.alerting = Alerting(tests.line, connections.platform, channels)
+        yield tests
         assert client.portal is not None
         client.portal.call(connections.close)

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -226,16 +227,21 @@ type pretendLimiter struct {
 	refusal    *limits.Refusal
 	isDown     bool
 	placesLeft *int
+	usedUp     string // the subject of a limit with nothing left
+	asked      []limits.Ask
 	estimates  []limits.Amount
 	settled    []limits.Amount
 	records    []string
 }
 
-func (limiter *pretendLimiter) Admit(_ context.Context, _ *config.Key, _ string, estimate limits.Amount) (*limits.Admission, *limits.Refusal, error) {
+func (limiter *pretendLimiter) Admit(_ context.Context, ask limits.Ask) (*limits.Admission, *limits.Refusal, error) {
 	limiter.lock.Lock()
 	defer limiter.lock.Unlock()
-	limiter.estimates = append(limiter.estimates, estimate)
+	limiter.asked = append(limiter.asked, ask)
+	limiter.estimates = append(limiter.estimates, ask.Estimate)
 	switch {
+	case ask.IsPart && slices.ContainsFunc(ask.Limits, func(limit config.CountedLimit) bool { return limit.Subject == limiter.usedUp }):
+		return nil, &limits.Refusal{Reason: limits.NoMoneyLeft, Period: config.PerDay, Limit: ask.Limits[0].Limit}, nil
 	case limiter.isDown:
 		return nil, nil, errors.New("Redis is down")
 	case limiter.refusal != nil:

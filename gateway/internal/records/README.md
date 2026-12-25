@@ -7,4 +7,5 @@ What a request leaves behind. The gateway writes these records, and the [ingeste
 |---|---|
 | `usage.go` | What a request cost. The bill of a team is made of these, so none may be lost or counted twice |
 | `trace.go` | What happened to a request. It explains and nothing depends on it, so it may be dropped |
+| `alert.go` | Whose budget or limit an alert is about. The control plane reads these |
 | `streams.go` | Where both wait in Redis |

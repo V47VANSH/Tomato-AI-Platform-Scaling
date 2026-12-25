@@ -313,6 +313,14 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | What a crashed gateway reserved is given back by the next request of the team, and not by a job | No extra program that can fail. Without a next request, nobody misses the money | `limits/admit.lua` |
 | Redis gets 100 ms to answer | It usually needs about one. A caller should not wait for a broken one | `limits/limits.go` |
 | Mistakes in the Redis scripts are written by hand for the mutation test | The tool for Go does not read Lua | `tests/mutation/lua_faults.py` |
+| The check of a policy costs money, but does not count as a request | Somebody with a limit of ten requests has asked ten questions, and does not know how many checks the company runs | `pipeline/outside_checks.go` |
+| Limits for a minute are left out of the ledger | They are over before the record arrives there | `limits/limits.go` |
+| A changed amount begins its alerts again, and a limit of 0 has none | 75% of the new amount is news. "0 of 0 used" is not | `limits/settle.lua` |
+| Alerts wait in Redis until the database has them, and 10,000 at most | They are not lost when the control plane restarts, and cannot fill Redis when it stays away | `limits/settle.lua`, `services/alerts.py` |
+| A message to Slack has only the field `text`, one to an own program also the numbers | Nothing then depends on what Slack does with fields that it does not describe | `services/alerts.py` |
+| A message goes to the address that was checked, not to the name again | A name can lead to the public internet for the check and into our network a moment later | `clients/channels.py` |
+| "Used now" shows the amount that is used up first | A limit can have three amounts, and only the nearest one will stop somebody | `words/limits.ts` |
+| The bar turns yellow at 75%, where the first alert comes | Two different borders would only confuse | `components/meter.tsx` |
 
 ## The bill of a request
 

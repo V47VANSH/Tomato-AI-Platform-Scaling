@@ -23,7 +23,7 @@ const (
 type Keeper struct {
 	Redis   *redis.Client
 	Prepare []func(context.Context) error
-	Spent   limits.ReadSpent
+	Ledger  limits.Ledger
 
 	isReady    atomic.Bool
 	preparedAt time.Time // zero: not yet
@@ -81,7 +81,7 @@ func (keeper *Keeper) refill(ctx context.Context) error {
 	if waiting > 0 {
 		return errUsageWaits
 	}
-	if err := limits.Refill(ctx, keeper.Redis, keeper.Spent, time.Now()); err != nil {
+	if err := limits.Refill(ctx, keeper.Redis, keeper.Ledger, time.Now()); err != nil {
 		return err
 	}
 	slog.Info("Redis was empty. The counters of the budgets are filled from the ledger")

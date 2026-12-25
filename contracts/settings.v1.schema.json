@@ -4,7 +4,7 @@
   "title": "Settings snapshot v1",
   "description": "Everything the gateway needs to know about providers, models, routes, teams, keys and people. The control plane prepares it, and each gateway holds the newest one in memory. What must not be used is left out: switched-off providers and models, disabled teams and people, revoked and expired keys.",
   "type": "object",
-  "required": ["v", "version", "providers", "models", "routes", "roles", "teams", "guardrail_groups", "policies", "everyone", "access", "keys", "members", "pass_keys"],
+  "required": ["v", "version", "providers", "models", "routes", "roles", "teams", "guardrail_groups", "policies", "limits", "everyone", "access", "keys", "members", "pass_keys"],
   "additionalProperties": false,
   "properties": {
     "v": { "const": 1 },
@@ -178,6 +178,33 @@
           "only_for": { "$ref": "#/$defs/conditions", "description": "All of these must hold, or the policy does not apply" },
           "except": { "$ref": "#/$defs/conditions", "description": "If one of these holds, the policy does not apply" },
           "message": { "type": "string", "description": "What a refused caller reads. Empty: the usual words" }
+        }
+      }
+    },
+    "limits": {
+      "type": "array",
+      "description": "Lines that a request must not cross, besides the budgets of its team. It must fit into all that count for it",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "is_companys", "is_for_all", "team_ids", "for_each", "period", "limit_micro_inr", "limit_tokens", "limit_requests", "only_warns", "only_for", "except"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "type": "string", "minLength": 1 },
+          "is_companys": { "type": "boolean", "description": "Made by the Platform team, for other teams too" },
+          "is_for_all": { "type": "boolean", "description": "For all teams" },
+          "team_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "description": "For these teams, if it is not for all" },
+          "for_each": {
+            "enum": ["together", "team", "person", "application", "model"],
+            "description": "Whose use is added up. Each one has the whole limit for itself. A program is no person, and a person no application"
+          },
+          "period": { "enum": ["minute", "hour", "day", "week", "month", "quarter", "total"], "description": "By the calendar and clock of India" },
+          "limit_micro_inr": { "$ref": "#/$defs/limit" },
+          "limit_tokens": { "$ref": "#/$defs/limit" },
+          "limit_requests": { "$ref": "#/$defs/limit" },
+          "only_warns": { "type": "boolean", "description": "Nobody is refused, but somebody is told" },
+          "only_for": { "$ref": "#/$defs/conditions", "description": "All of these must hold, or the limit does not count" },
+          "except": { "$ref": "#/$defs/conditions", "description": "If one of these holds, the limit does not count" }
         }
       }
     },

@@ -75,9 +75,9 @@ func asRefusal(err error) error {
 	return err
 }
 
-// PrepareMonths creates the next parts of the ledger.
+// PrepareMonths creates the next parts of the ledger, and drops what nobody needs any more of the limits.
 func (database *Database) PrepareMonths(ctx context.Context) error {
-	_, err := database.pool.Exec(ctx, "SELECT billing.prepare_months()")
+	_, err := database.pool.Exec(ctx, "SELECT billing.prepare_months(), billing.forget_limit_use()")
 	return err
 }
 
@@ -87,7 +87,7 @@ func (database *Database) PrepareDays(ctx context.Context) error {
 	return err
 }
 
-// ReadSpent is a limits.ReadSpent.
+// ReadSpent and ReadCounted make this a limits.Ledger.
 func (database *Database) ReadSpent(ctx context.Context, beginOfDay, beginOfMonth time.Time) ([]limits.Spent, error) {
 	rows, err := database.pool.Query(ctx, `
 		SELECT team_id::text, day_micro_inr, day_tokens, month_micro_inr, month_tokens, total_micro_inr, total_tokens
@@ -104,4 +104,21 @@ func (database *Database) ReadSpent(ctx context.Context, beginOfDay, beginOfMont
 		return nil, fmt.Errorf("the ledger cannot be read: %w", err)
 	}
 	return teams, nil
+}
+
+// ReadCounted returns what was used of all limits whose period is not over.
+func (database *Database) ReadCounted(ctx context.Context) ([]limits.Counted, error) {
+	rows, err := database.pool.Query(ctx, "SELECT counter, ends_at, micro_inr, tokens, requests FROM billing.limits_in_use()")
+	if err != nil {
+		return nil, err
+	}
+	all, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (counted limits.Counted, err error) {
+		used := &counted.Used
+		err = row.Scan(&counted.Counter, &counted.EndsAt, &used.MicroRupees, &used.Tokens, &used.Requests)
+		return counted, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("the use of the limits cannot be read: %w", err)
+	}
+	return all, nil
 }

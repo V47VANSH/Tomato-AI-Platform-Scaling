@@ -237,6 +237,7 @@
               "connection_error",
               "stream_broken",
               "skipped_open_breaker",
+              "over_limit",
               "caller_left"
             ]
           },

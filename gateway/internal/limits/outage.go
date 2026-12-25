@@ -35,9 +35,9 @@ func newOutage(now time.Time) *outage {
 }
 
 // admitAlone decides like admit.lua, with what this gateway knows.
-func (keeper *Keeper) admitAlone(key *config.Key, request string, estimate Amount) (*Admission, *Refusal, error) {
+func (keeper *Keeper) admitAlone(ask Ask) (*Admission, *Refusal, error) {
 	now := keeper.redis.now()
-	admission := keeper.redis.newAdmission(key, request, now)
+	admission := keeper.redis.newAdmission(ask, now)
 
 	keeper.lock.Lock()
 	defer keeper.lock.Unlock()
@@ -49,20 +49,23 @@ func (keeper *Keeper) admitAlone(key *config.Key, request string, estimate Amoun
 		return nil, nil, errTooLong
 	}
 	for _, counter := range admission.counters {
+		if !counter.refuses() {
+			continue
+		}
 		if budget, isUsedUp := keeper.usedUp[counter.key]; isUsedUp && !budget.isOver(now) {
 			refusal := budget.refusal
-			refusal.RetryAfter = counter.resetsIn
+			refusal.RetryAfter = counter.window.resetsIn
 			return nil, &refusal, nil
 		}
 		if refusal := counter.refuseNothing(); refusal != nil {
 			return nil, refusal, nil
 		}
-		if counter.isAllowanceUsed(outage.used[counter.key]) {
+		if counter.isAllowanceUsed(outage.used[counter.key], keeper.gateways) {
 			return nil, nil, errNoneLeft
 		}
 	}
 
-	if key.PerMinute != nil {
+	if key := ask.Key; key.PerMinute != nil && !ask.IsPart {
 		share := max(*key.PerMinute/keeper.gateways, 1)
 		accepted := lastMinute(outage.accepted[key.CountsAs], now)
 		if len(accepted) >= share {
@@ -72,31 +75,36 @@ func (keeper *Keeper) admitAlone(key *config.Key, request string, estimate Amoun
 		left := share - len(accepted) - 1
 		admission.PlacesLeft = &left
 	}
-	outage.add(admission, estimate)
-	outage.reserved[request] = estimate
+	outage.add(admission, ask.Estimate)
+	outage.reserved[ask.Request] = ask.Estimate
 	return admission, nil, nil
 }
 
 // refuseNothing is for a budget of nothing. It is used up without asking anybody.
 func (counter counter) refuseNothing() *Refusal {
-	refusal := &Refusal{Period: counter.limit.Period, IsShared: counter.isShared, RetryAfter: counter.resetsIn}
 	switch limit := counter.limit; {
-	case limit.MicroRupees != nil && *limit.MicroRupees == 0:
-		refusal.Reason = NoMoneyLeft
-	case limit.Tokens != nil && *limit.Tokens == 0:
-		refusal.Reason = NoTokensLeft
-	default:
-		return nil
+	case isNothing(limit.MicroRupees):
+		return counter.refusal(NoMoneyLeft)
+	case isNothing(limit.Tokens):
+		return counter.refusal(NoTokensLeft)
+	case isNothing(limit.Requests):
+		return counter.refusal(NoRequestsLeft)
 	}
-	return refusal
+	return nil
 }
 
+func isNothing(limit *int64) bool { return limit != nil && *limit == 0 }
+
 // isAllowanceUsed compares without dividing, so that a hundredth of a small budget is not rounded to nothing.
-func (counter counter) isAllowanceUsed(used Amount) bool {
-	limit := counter.limit
-	return limit.MicroRupees != nil && used.MicroRupees*allowance >= *limit.MicroRupees ||
-		limit.Tokens != nil && used.Tokens*allowance >= *limit.Tokens
+func (counter counter) isAllowanceUsed(used Amount, gateways int) bool {
+	limit, part := counter.limit, int64(allowance)
+	if limit.Period == config.PerMinute { // it begins anew in a moment. So each gateway takes its full share
+		part = int64(gateways)
+	}
+	return isReached(limit.MicroRupees, used.MicroRupees*part) || isReached(limit.Tokens, used.Tokens*part) || isReached(limit.Requests, used.Requests*part)
 }
+
+func isReached(limit *int64, used int64) bool { return limit != nil && used >= *limit }
 
 // lastMinute drops the requests that are 60 seconds old.
 func lastMinute(accepted []time.Time, now time.Time) []time.Time {
@@ -108,8 +116,7 @@ func lastMinute(accepted []time.Time, now time.Time) []time.Time {
 
 func (outage *outage) add(admission *Admission, amount Amount) {
 	for _, counter := range admission.counters {
-		used := outage.used[counter.key]
-		outage.used[counter.key] = Amount{MicroRupees: used.MicroRupees + amount.MicroRupees, Tokens: used.Tokens + amount.Tokens}
+		outage.used[counter.key] = outage.used[counter.key].plus(amount)
 	}
 }
 
@@ -117,5 +124,5 @@ func (outage *outage) add(admission *Admission, amount Amount) {
 func (outage *outage) settle(done settlement) {
 	reserved := outage.reserved[done.admission.request]
 	delete(outage.reserved, done.admission.request)
-	outage.add(done.admission, Amount{MicroRupees: done.used.MicroRupees - reserved.MicroRupees, Tokens: done.used.Tokens - reserved.Tokens})
+	outage.add(done.admission, done.used.plus(reserved.negative()))
 }

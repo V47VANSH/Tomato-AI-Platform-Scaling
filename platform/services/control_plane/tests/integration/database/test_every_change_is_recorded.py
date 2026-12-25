@@ -128,9 +128,18 @@ def limits_and_routes(story: Story, asha: Person, team: str, model: str) -> None
     form = {"pii_mode": "block", "blocked_topics": ["weather"], "schema_repair": True}
     story.do(asha, f"PUT {TEAM}/guardrails", form, "guardrail.changed", team=team)
 
+    wish: dict[str, Any] = {"name": "Each person", "for_each": "person", "period": "day", "limit_requests": 5}
+    new = {"team": team, "limit": story.do(asha, f"POST {TEAM}/limits", wish, "budget.limit_created", team=team)["id"]}
+    story.do(asha, f"PUT {TEAM}/limits/{{limit}}", wish | {"limit_requests": 6}, "budget.limit_changed", **new)
+    story.do(asha, f"DELETE {TEAM}/limits/{{limit}}", None, "budget.limit_removed", **new)
+    room = {"name": "On call", "kind": "slack", "address": "https://models.example/room"}
+    new["room"] = story.do(asha, f"POST {TEAM}/alert-channels", room, "budget.channel_added", team=team)["id"]
+    story.do(asha, f"POST {TEAM}/alert-channels/{{room}}/test", None, "budget.channel_tested", **new)
+    story.do(asha, f"DELETE {TEAM}/alert-channels/{{room}}", None, "budget.channel_removed", **new)
+
     checks: dict[str, Any] = {"name": "no-secrets", "checks": [{"kind": "secrets"}]}
     group = story.do(asha, f"POST {TEAM}/guardrail-groups", checks, "guardrail.group_created", team=team)["id"]
-    wish: dict[str, Any] = {"name": "No secrets", "group_id": group, "places": ["question"]}
+    wish = {"name": "No secrets", "group_id": group, "places": ["question"]}
     policy = story.do(asha, f"POST {TEAM}/policies", wish, "guardrail.policy_created", team=team)["id"]
     place = {"team": team, "group_id": group, "policy_id": policy}
     story.do(asha, f"PUT {TEAM}/policies/{{policy_id}}", wish | {"is_on": False}, "guardrail.policy_changed", **place)

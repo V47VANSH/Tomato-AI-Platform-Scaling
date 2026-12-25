@@ -160,6 +160,24 @@ WHERE is_for_all OR team_ids <> '{{}}'
 ORDER BY id
 """  # noqa: S608  both parts are written in this file
 
+# In the same way, limits.
+LIMITS = f"""
+WITH usable_teams AS ({TEAMS})
+SELECT * FROM (
+  SELECT id, name, covers <> 'own' AS is_companys, covers = 'all' AS is_for_all,
+    ARRAY(
+      SELECT usable_teams.id FROM usable_teams
+      WHERE (covers = 'own' AND usable_teams.id = limits.team_id)
+        OR (covers = 'chosen' AND usable_teams.id = ANY (chosen_teams))
+      ORDER BY 1
+    ) AS team_ids,
+    for_each, period, limit_micro_inr, limit_tokens, limit_requests, only_warns, only_for, exceptions AS except
+  FROM control.limits
+) AS found
+WHERE is_for_all OR team_ids <> '{{}}'
+ORDER BY id
+"""  # noqa: S608  both parts are written in this file
+
 LISTS = {
     "providers": PROVIDERS,
     "models": USABLE_MODELS,
@@ -168,6 +186,7 @@ LISTS = {
     "teams": TEAMS,
     "guardrail_groups": GUARDRAIL_GROUPS,
     "policies": POLICIES,
+    "limits": LIMITS,
     "keys": KEYS,
     "members": MEMBERS,
 }

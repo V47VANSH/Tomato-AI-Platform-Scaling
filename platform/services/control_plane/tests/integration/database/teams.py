@@ -59,6 +59,22 @@ def create_team(database: Database) -> Team:
                VALUES (%s, %s, %s, %s)""",
             [team, uuid.uuid4(), uuid.uuid4(), person],
         )
+        app.execute(
+            """INSERT INTO control.limits (team_id, name, for_each, period, limit_requests, only_warns)
+               VALUES (%s, 'Usual', 'together', 'total', 1000000, true)""",
+            [team],
+        )
+        app.execute(
+            """INSERT INTO control.alert_channels (team_id, name, kind, address_sealed, host)
+               VALUES (%s, 'Usual', 'webhook', 'x', 'models.example')""",
+            [team],
+        )
+    with database.transaction("control_platform") as platform:
+        platform.execute(
+            """INSERT INTO control.alerts (team_id, name, period, counter, what, percent, used, allowed)
+               VALUES (%s, '', 'month', %s, 'money', 75, 75, 100)""",
+            [team, str(team)],
+        )
     return Team(team, person, role, route, application, key)
 
 

@@ -5,6 +5,7 @@ import (
 	_ "embed" // lets the lines "//go:embed" below put a file into the program
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -37,9 +38,6 @@ const (
 
 	// signLasts is how long we recognise a request that is settled a second time.
 	signLasts = time.Hour
-
-	// keptAfterPeriod is for requests that begin before midnight and end after it.
-	keptAfterPeriod = 24 * time.Hour
 )
 
 // Client is the part of a connection to Redis that we use.
@@ -65,6 +63,18 @@ func New(client Client, testAllowance int64) *Limits {
 	return &Limits{client: client, testAllowance: testAllowance, now: time.Now, wait: longestWait}
 }
 
+// Ask is the question whether a request may go on.
+type Ask struct {
+	Request  string // its id. Asking twice with the same one reserves once
+	Key      *config.Key
+	Limits   []config.CountedLimit // that count for it, besides the budgets of its team
+	Estimate Amount
+
+	// IsPart: the request was admitted before, and this is only about the limits of one model that it goes to. The budgets of
+	// the team and the requests per minute do not count a second time.
+	IsPart bool
+}
+
 // Admission is the permission for one request. Whoever has one must settle it.
 type Admission struct {
 	request  string
@@ -83,30 +93,43 @@ type Refusal struct {
 	Reason     Reason
 	Period     config.Period // of the budget
 	IsShared   bool          // it is the allowance of all test teams together
+	Limit      *config.Limit // nil: it is a budget of the team, or the requests per minute of the key
 	RetryAfter time.Duration // 0: waiting does not help
+
+	counter string // its name
 }
 
-// Reason is one of the three limits.
+// Reason is what there is nothing left of.
 type Reason string
 
 // The reasons.
 const (
-	TooManyRequests Reason = "rate"
+	TooManyRequests Reason = "rate" // in one minute, with this key
 	NoMoneyLeft     Reason = "money"
 	NoTokensLeft    Reason = "tokens"
+	NoRequestsLeft  Reason = "requests"
 )
 
 // Admit asks whether a request may go on, and reserves the estimate. Exactly one of the three results is set. An error
 // means that Redis did not answer or has lost its counters. It says nothing about the limits.
-func (limits *Limits) Admit(ctx context.Context, key *config.Key, request string, estimate Amount) (*Admission, *Refusal, error) {
+func (limits *Limits) Admit(ctx context.Context, ask Ask) (*Admission, *Refusal, error) {
 	ctx, cancel := context.WithTimeout(ctx, limits.wait)
 	defer cancel()
 
-	admission := limits.newAdmission(key, request, limits.now())
-	keys := append([]string{"tomato:rl:{" + admission.team + "}:" + key.CountsAs, admission.openReservations(), admission.reservation(), Ready}, admission.counterKeys()...)
-	values := []any{request, numberOrNothing(key.PerMinute), estimate.MicroRupees, estimate.Tokens, reservationLasts.Milliseconds()}
+	admission := limits.newAdmission(ask, limits.now())
+	perMinute := ask.Key.PerMinute
+	if ask.IsPart {
+		perMinute = nil
+	}
+	keys := append([]string{"tomato:rl:{" + admission.team + "}:" + ask.Key.CountsAs, admission.openReservations(), admission.reservation(), Ready}, admission.counterKeys()...)
+	estimate := ask.Estimate
+	values := []any{ask.Request, numberOrNothing(perMinute), estimate.MicroRupees, estimate.Tokens, estimate.Requests, reservationLasts.Milliseconds()}
 	for _, counter := range admission.counters {
-		values = append(values, numberOrNothing(counter.limit.MicroRupees), numberOrNothing(counter.limit.Tokens), counter.forgetAfter())
+		limit := counter.limit
+		if !counter.refuses() {
+			limit = config.Budget{}
+		}
+		values = append(values, numberOrNothing(limit.MicroRupees), numberOrNothing(limit.Tokens), numberOrNothing(limit.Requests), counter.forgetAfter())
 	}
 
 	answer, err := admitScript.Run(ctx, limits.client, keys, values...).Slice()
@@ -123,8 +146,8 @@ func (limits *Limits) Admit(ctx context.Context, key *config.Key, request string
 	return admission, nil, nil
 }
 
-func (limits *Limits) newAdmission(key *config.Key, request string, now time.Time) *Admission {
-	return &Admission{request: request, team: key.Team.ID, At: now, counters: countersOf(key.Team, limits.testAllowance, now)}
+func (limits *Limits) newAdmission(ask Ask, now time.Time) *Admission {
+	return &Admission{request: ask.Request, team: ask.Key.Team.ID, At: now, counters: countersOf(ask, limits.testAllowance, now)}
 }
 
 // Check says whether Redis can count for us. It writes something, because a Redis whose memory is full still answers.
@@ -164,12 +187,8 @@ func (admission *Admission) read(answer []any) (*Refusal, error) {
 	case "rate":
 		return &Refusal{Reason: TooManyRequests, RetryAfter: time.Duration(number) * time.Millisecond}, nil
 	case "budget":
-		counter := admission.counters[number-1]
-		reason := NoMoneyLeft
-		if answer[2] == "tokens" {
-			reason = NoTokensLeft
-		}
-		return &Refusal{Reason: reason, Period: counter.limit.Period, IsShared: counter.isShared, RetryAfter: counter.resetsIn}, nil
+		reason, _ := answer[2].(string)
+		return admission.counters[number-1].refusal(Reason(reason)), nil
 	}
 	return nil, errUnknownAnswer
 }
@@ -181,10 +200,11 @@ func (limits *Limits) Settle(ctx context.Context, admission *Admission, used Amo
 	defer cancel()
 
 	sign := admission.reservation() + ":settled"
-	keys := append([]string{admission.openReservations(), admission.reservation(), sign, UsageRecords, Ready}, admission.counterKeys()...)
-	values := []any{used.MicroRupees, used.Tokens, int(signLasts.Seconds()), record}
+	keys := append([]string{admission.openReservations(), admission.reservation(), sign, UsageRecords, Ready, records.AlertStream}, admission.counterKeys()...)
+	values := []any{used.MicroRupees, used.Tokens, used.Requests, int(signLasts.Seconds()), record}
 	for _, counter := range admission.counters {
-		values = append(values, counter.forgetAfter())
+		limit := counter.limit
+		values = append(values, numberOrNothing(limit.MicroRupees), numberOrNothing(limit.Tokens), numberOrNothing(limit.Requests), counter.forgetAfter(), counter.about())
 	}
 	result, err := settleScript.Run(ctx, limits.client, keys, values...).Int()
 	if err == nil && result == -1 {
@@ -212,12 +232,20 @@ func (admission *Admission) counterKeys() []string {
 	return keys
 }
 
-// forgetAfter returns seconds, or 0 for a counter that is kept for ever.
-func (counter counter) forgetAfter() int {
-	if counter.resetsIn == 0 {
-		return 0
+// CountedIn tells the ledger which limits this request counts for. It leaves out those of a minute: nobody needs them later.
+func (admission *Admission) CountedIn() []records.CountedIn {
+	var all []records.CountedIn
+	for _, counter := range admission.counters {
+		if counter.drawnBy == nil || counter.limit.Period == config.PerMinute {
+			continue
+		}
+		entry := records.CountedIn{LimitID: counter.drawnBy.ID, Subject: counter.drawnBy.Subject, Counter: strings.TrimPrefix(counter.key, limitCounters)}
+		if counter.window.resetsIn > 0 {
+			entry.EndsAt = new(admission.At.Add(counter.window.resetsIn).UTC())
+		}
+		all = append(all, entry)
 	}
-	return int((counter.resetsIn + keptAfterPeriod).Seconds())
+	return all
 }
 
 // numberOrNothing writes a limit for a script, in which "" means that there is none. The square brackets make one function

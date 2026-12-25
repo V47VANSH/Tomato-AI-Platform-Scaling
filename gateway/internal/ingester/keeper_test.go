@@ -15,14 +15,19 @@ import (
 	"tomato-ai-platform/gateway/internal/records"
 )
 
-func noSpend(context.Context, time.Time, time.Time) ([]limits.Spent, error) {
-	return []limits.Spent{{Team: "team", Ever: limits.Amount{MicroRupees: 5}}}, nil
+// pretendLedger knows one team, or fails.
+type pretendLedger struct{ problem error }
+
+func (ledger pretendLedger) ReadSpent(context.Context, time.Time, time.Time) ([]limits.Spent, error) {
+	return []limits.Spent{{Team: "team", Ever: limits.Amount{MicroRupees: 5}}}, ledger.problem
 }
+
+func (ledger pretendLedger) ReadCounted(context.Context) ([]limits.Counted, error) { return nil, nil }
 
 func TestAnEmptyRedisIsFilledWhenAllUsageIsStored(t *testing.T) {
 	log := readLog(t)
 	client, server := newRedis(t)
-	keeper := &Keeper{Redis: client, Spent: noSpend}
+	keeper := &Keeper{Redis: client, Ledger: pretendLedger{}}
 	if err := client.XAdd(t.Context(), &redis.XAddArgs{Stream: records.UsageStream, ID: "1-1", Values: []any{"a", "b"}}).Err(); err != nil {
 		t.Fatal(err)
 	}
@@ -33,7 +38,7 @@ func TestAnEmptyRedisIsFilledWhenAllUsageIsStored(t *testing.T) {
 	if err := keeper.look(t.Context()); err != nil || server.HGet("tomato:bud:{team}:total", "spent") != "5" {
 		t.Fatalf("got %v", err)
 	}
-	keeper.Spent = nil // is not needed any more
+	keeper.Ledger = nil // is not needed any more
 	if err := keeper.look(t.Context()); err != nil {
 		t.Error(err)
 	}
@@ -42,12 +47,12 @@ func TestAnEmptyRedisIsFilledWhenAllUsageIsStored(t *testing.T) {
 	}
 	server.FlushAll()
 	away := errors.New("away")
-	keeper.Spent = func(context.Context, time.Time, time.Time) ([]limits.Spent, error) { return nil, away }
+	keeper.Ledger = pretendLedger{problem: away}
 	if err := keeper.look(t.Context()); !errors.Is(err, away) || server.Exists(limits.Ready) {
 		t.Errorf("without the ledger: %v", err)
 	}
 	// The database of the traces is away. The budgets do not need it.
-	keeper.Spent = noSpend
+	keeper.Ledger = pretendLedger{}
 	keeper.Prepare = []func(context.Context) error{func(context.Context) error { return away }}
 	keeper.preparedAt = time.Time{}
 	if err := keeper.look(t.Context()); err == nil || !server.Exists(limits.Ready) {

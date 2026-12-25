@@ -25,6 +25,10 @@ request of somebody else, or give a right that they do not have. Other tests che
 | GET | `/api/teams/{team_id}/applications` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/keys` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/budgets` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/limits` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/my-limits` | x | x | x | x | | | | |
+| GET | `/api/teams/{team_id}/alerts` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/alert-channels` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/guardrails` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/guardrail-groups` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/policies` | x | x | x | x | x | x | x | x |
@@ -65,6 +69,12 @@ request of somebody else, or give a right that they do not have. Other tests che
 | POST | `/api/teams/{team_id}/passes` | | x | x | x | | | | |
 | PUT | `/api/teams/{team_id}/budgets/{period}` | | | x | x | | | | |
 | DELETE | `/api/teams/{team_id}/budgets/{period}` | | | x | x | | | | |
+| POST | `/api/teams/{team_id}/limits` | | | x | x | | | | |
+| PUT | `/api/teams/{team_id}/limits/{limit_id}` | | | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/limits/{limit_id}` | | | x | x | | | | |
+| POST | `/api/teams/{team_id}/alert-channels` | | | x | x | | | | |
+| POST | `/api/teams/{team_id}/alert-channels/{channel_id}/test` | | | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/alert-channels/{channel_id}` | | | x | x | | | | |
 | PUT | `/api/teams/{team_id}/guardrails` | | | x | x | | | | |
 | POST | `/api/teams/{team_id}/guardrail-groups` | | | x | x | | | | |
 | PUT | `/api/teams/{team_id}/guardrail-groups/{group_id}` | | | x | x | | | | |

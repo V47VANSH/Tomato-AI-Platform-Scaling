@@ -57,10 +57,10 @@ func TestWhatARequestCosts(t *testing.T) {
 		answer.Finish(t.Context())
 
 		// The first model costs 1 and 10 micro-rupees for each token.
-		if estimate := world.limiter.estimates[0]; estimate != (limits.Amount{MicroRupees: 210, Tokens: 30}) {
+		if estimate := world.limiter.estimates[0]; estimate != (limits.Amount{MicroRupees: 210, Tokens: 30, Requests: 1}) {
 			t.Errorf("reserved %+v", estimate)
 		}
-		if settled := world.limiter.settled; len(settled) != 1 || settled[0] != (limits.Amount{MicroRupees: 25, Tokens: 7}) {
+		if settled := world.limiter.settled; len(settled) != 1 || settled[0] != (limits.Amount{MicroRupees: 25, Tokens: 7, Requests: 1}) {
 			t.Errorf("settled %+v", settled)
 		}
 		key := "key of team"

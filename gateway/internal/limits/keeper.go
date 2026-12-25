@@ -9,8 +9,6 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
-
-	"tomato-ai-platform/gateway/internal/config"
 )
 
 const (
@@ -63,24 +61,24 @@ func NewKeeper(redis *Limits, gateways int) *Keeper {
 
 // Admit is the same as Limits.Admit, but it only fails if Redis has been away for too long, or a team has used its small
 // allowance for that time.
-func (keeper *Keeper) Admit(ctx context.Context, key *config.Key, request string, estimate Amount) (*Admission, *Refusal, error) {
+func (keeper *Keeper) Admit(ctx context.Context, ask Ask) (*Admission, *Refusal, error) {
 	answersBefore := keeper.answers.Load()
-	for ask := 1; ask <= mostAsks && !keeper.isAlone(); ask++ {
-		admission, refusal, err := keeper.redis.Admit(ctx, key, request, estimate) // asking twice reserves once
+	for times := 1; times <= mostAsks && !keeper.isAlone(); times++ {
+		admission, refusal, err := keeper.redis.Admit(ctx, ask)
 		if err == nil {
 			keeper.answers.Add(1)
-			keeper.remember(key.Team, refusal)
+			keeper.remember(ask, refusal)
 			return admission, refusal, nil
 		}
 		if ctx.Err() != nil { // the caller left. That says nothing about Redis
 			return nil, nil, err
 		}
-		nobodyHasAnAnswer := ask == mostAsks && keeper.answers.Load() == answersBefore
+		nobodyHasAnAnswer := times == mostAsks && keeper.answers.Load() == answersBefore
 		if !isLate(err) || nobodyHasAnAnswer {
 			keeper.beginOutage(err)
 		}
 	}
-	return keeper.admitAlone(key, request, estimate)
+	return keeper.admitAlone(ask)
 }
 
 // isLate tells a Redis that has not answered in time from one that cannot count.
@@ -210,7 +208,7 @@ func (keeper *Keeper) putBack(settlements []settlement) {
 }
 
 // remember takes note of budgets with nothing left. Such a team stays refused when Redis goes away.
-func (keeper *Keeper) remember(team *config.Team, refusal *Refusal) {
+func (keeper *Keeper) remember(ask Ask, refusal *Refusal) {
 	if refusal != nil && refusal.Reason == TooManyRequests {
 		return // it says nothing about money
 	}
@@ -220,12 +218,11 @@ func (keeper *Keeper) remember(team *config.Team, refusal *Refusal) {
 	if refusal == nil && len(keeper.usedUp) == 0 {
 		return // nearly always
 	}
-	for _, counter := range countersOf(team, keeper.redis.testAllowance, now) {
-		isThisOne := refusal != nil && counter.limit.Period == refusal.Period && counter.isShared == refusal.IsShared
+	for _, counter := range countersOf(ask, keeper.redis.testAllowance, now) {
 		switch {
 		case refusal == nil:
 			delete(keeper.usedUp, counter.key)
-		case isThisOne:
+		case counter.key == refusal.counter:
 			keeper.usedUp[counter.key] = empty{refusal: *refusal, until: endOf(counter, now)}
 		}
 	}
@@ -237,10 +234,10 @@ func (keeper *Keeper) remember(team *config.Team, refusal *Refusal) {
 }
 
 func endOf(counter counter, now time.Time) time.Time {
-	if counter.resetsIn == 0 {
+	if counter.window.resetsIn == 0 {
 		return time.Time{}
 	}
-	return now.Add(counter.resetsIn)
+	return now.Add(counter.window.resetsIn)
 }
 
 func (budget empty) isOver(now time.Time) bool {

@@ -83,6 +83,7 @@ type Team struct {
 	Budgets       []Budget // a request must fit into all of them. None: nothing is limited
 	PersonalData  PersonalDataMode
 	BlockedTopics []string
+	Limits        []*Limit  // more of the same, finer: for each person, for one model, and the company's
 	Policies      []*Policy // checks that go beyond these simple ones
 	RepairsSchema bool      // ask once more when an answer breaks the caller's JSON schema
 }
@@ -92,6 +93,7 @@ type Budget struct {
 	Period      Period
 	MicroRupees *int64 // nil: money is not limited. 0: nothing may be spent
 	Tokens      *int64 // the same for tokens of questions and answers together
+	Requests    *int64 // the same for requests. Only a Limit has it
 }
 
 // Period is how long a budget lasts until it begins anew.
@@ -99,10 +101,17 @@ type Period string
 
 // The periods. PerTeam never begins anew.
 const (
-	PerDay   Period = "day"
-	PerMonth Period = "month"
-	PerTeam  Period = "total"
+	PerMinute  Period = "minute"
+	PerHour    Period = "hour"
+	PerDay     Period = "day"
+	PerWeek    Period = "week"
+	PerMonth   Period = "month"
+	PerQuarter Period = "quarter"
+	PerTeam    Period = "total"
 )
+
+// The budget of a team only has a day, a month and everything.
+var knownPeriods = []Period{PerMinute, PerHour, PerDay, PerWeek, PerMonth, PerQuarter, PerTeam}
 
 // PersonalDataMode is what happens to a request with a phone number in it. There is no "off".
 type PersonalDataMode string
@@ -131,8 +140,11 @@ type Key struct {
 	permissions map[string]bool
 }
 
-// OwnedByPerson is the OwnerKind of an employee's own key, and of a pass.
-const OwnedByPerson = "person"
+// Whose a key can be. OwnedByPerson is also for a pass.
+const (
+	OwnedByPerson      = "person"
+	OwnedByApplication = "application"
+)
 
 // PassKey checks who signed a pass.
 type PassKey struct{ public ed25519.PublicKey }

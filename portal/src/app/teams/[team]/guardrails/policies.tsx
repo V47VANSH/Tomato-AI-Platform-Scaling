@@ -1,14 +1,13 @@
 import { removePolicy, savePolicy } from "@/app/teams/[team]/guardrails/actions";
-import { CoverFields } from "@/app/teams/[team]/guardrails/cover-fields";
+import { AimFields, describeAim } from "@/app/teams/[team]/guardrails/aim-fields";
 import { Badge } from "@/components/badge";
 import { Card } from "@/components/card";
 import { FormDialog } from "@/components/dialog";
-import { CheckBox, Choice, Field, TextArea } from "@/components/field";
+import { CheckBox, Choice, Field } from "@/components/field";
 import { NothingHere } from "@/components/nothing-here";
 import { Cell, Row, Table } from "@/components/table";
 import type { CompanyPolicy, GuardrailGroup, Policy } from "@/control-plane/schema";
 import { describeKinds, describePlaces, PLACES } from "@/words/checks";
-import { describeConditions, writeConditions } from "@/words/conditions";
 
 /** Rules that the Platform team made. A team sees that they are there, and cannot change them. */
 export function CompanyPolicies({ policies }: { policies: CompanyPolicy[] }) {
@@ -96,25 +95,6 @@ export function Policies({ policies, mayEdit, ...choices }: Parts) {
   );
 }
 
-function describeAim({ covers, chosen_teams, only_for, exceptions }: Policy, people: Record<string, string>): string {
-  const count = chosen_teams.length;
-  const chosen = count === 1 ? "one chosen team" : `${count} chosen teams`;
-  const words = [covers === "all" ? "all teams" : covers === "chosen" ? chosen : "every request of this team"];
-  for (const condition of describeConditions(withEmails(only_for, people))) words.push(`only ${condition}`);
-  for (const condition of describeConditions(withEmails(exceptions, people))) words.push(`not ${condition}`);
-  return words.join("; ");
-}
-
-/** The database knows people by their id. */
-function withEmails(conditions: Policy["only_for"], people: Record<string, string>): Policy["only_for"] {
-  return conditions.map((condition) =>
-    condition.about === "person" ? { ...condition, values: condition.values.map((id) => people[id] ?? id) } : condition,
-  );
-}
-
-const CONDITION_HINT =
-  "One in each line. application, environment, person (by email), model and route are known. Every other name is a label of the request.";
-
 function PolicyDialog({ team, groups, people, allTeams, policy }: Choices & { policy?: Policy }) {
   const isGone = policy && !groups.some((group) => group.id === policy.group_id); // it was taken back from the team
   return (
@@ -157,23 +137,7 @@ function PolicyDialog({ team, groups, people, allTeams, policy }: Choices & { po
           />
         ))}
       </fieldset>
-      {allTeams && <CoverFields teams={allTeams} covers={policy?.covers} chosen={policy?.chosen_teams} />}
-      <TextArea
-        label="Only for these requests"
-        name="only_for"
-        rows={2}
-        defaultValue={policy && writeConditions(withEmails(policy.only_for, people))}
-        placeholder={"environment = production\nmodel = groq-large, gemini-small"}
-        hint={`All must hold. ${CONDITION_HINT}`}
-      />
-      <TextArea
-        label="But not for these"
-        name="exceptions"
-        rows={2}
-        defaultValue={policy && writeConditions(withEmails(policy.exceptions, people))}
-        placeholder="application = security-tests"
-        hint="One of them is enough."
-      />
+      <AimFields aim={policy} people={people} allTeams={allTeams} example="application = security-tests" />
       <Field
         label="What a refused caller reads"
         name="message"

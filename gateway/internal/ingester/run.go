@@ -52,7 +52,7 @@ func Run(ctx context.Context, settings Settings) error {
 	us := uuid.NewV7().String()
 	usage := &Mover{Redis: redis.Client(), Stream: records.UsageStream, AtOnce: records.MostAtOnce, Us: us, Save: ledger.AddUsage}
 	traces := &Mover{Redis: traceRedis.Client(), Stream: records.TraceStream, AtOnce: tracesAtOnce, Us: us, Save: telemetry.AddTraces}
-	keeper := &Keeper{Redis: redis.Client(), Spent: ledger.ReadSpent, Prepare: []func(context.Context) error{ledger.PrepareMonths, telemetry.PrepareDays}}
+	keeper := &Keeper{Redis: redis.Client(), Ledger: ledger, Prepare: []func(context.Context) error{ledger.PrepareMonths, telemetry.PrepareDays}}
 
 	var all sync.WaitGroup
 	defer all.Wait() // before the connections close: what is deferred last runs first
