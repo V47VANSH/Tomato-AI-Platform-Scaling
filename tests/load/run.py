@@ -10,6 +10,7 @@ of a partial run go to raw/, which Git ignores. Close other heavy programs first
 Needs Docker and Python, and nothing installed.
 """
 
+import base64
 import csv
 import json
 import os
@@ -33,16 +34,18 @@ WARM_UP_SECONDS = 2  # before the callers of a web address are counted
 COMPOSE = [
     *("docker", "compose", "-p", PROJECT, "--env-file", str(REPOSITORY / ".env.example")),
     *("--env-file", str(REPOSITORY / "tests/test-hooks.env")),
+    *("--env-file", str(REPOSITORY / "tests/pretend-login.env")),
     *("-f", str(REPOSITORY / "compose.yaml"), "-f", str(HERE / "compose.yaml")),
 ]
 
 # Cores each service may use. The same numbers as in compose.yaml here.
 CORES = {
     **{"gateway-alone": 2, "gateway-1": 2, "gateway-2": 2, "proxy": 2},
-    **{"mock-provider": 4, "control-plane": 0.5, "postgres": 2, "redis": 1, "ingester": 1},
+    **{"mock-provider": 4, "control-plane": 0.5, "postgres": 2, "redis": 1, "ingester": 1, "portal": 1},
 }
 CHAT = "/v1/chat/completions"
 GATEWAY_TOKEN = "local-dev-only-gateway"  # the public one of .env.example
+BUSY_TEAM = "teams/00000000-0000-7000-8000-000000001001"  # one of the 40 with a month of data, from database/seed.sql
 
 
 @dataclass
@@ -58,6 +61,8 @@ class LoadTest:
     model: str = "auto"
     stream: bool = True
     key: str = ""  # empty: the key of a test team
+    is_console: bool = False  # the caller is somebody who has signed in to the console
+    expected: str = ""  # what a good answer contains
     seconds: int = SECONDS
 
 
@@ -137,6 +142,50 @@ TESTS = [
         "control-plane",
         "http://control-plane:8001/ready",
         [1, 10, 50, 200],
+    ),
+    LoadTest(
+        "console-api",
+        "How often can the numbers of a team's Overview be read, with a month of data of 40 busy teams?",
+        "control-plane",
+        f"http://control-plane:8000/api/{BUSY_TEAM}/overview?span=day",
+        [1, 10, 50],
+        is_console=True,
+        expected="mock-a-ok",
+    ),
+    LoadTest(
+        "console-api-month",
+        "The slowest page: a month of all teams together",
+        "control-plane",
+        "http://control-plane:8000/api/platform/overview?span=month",
+        [1, 10, 50],
+        is_console=True,
+        expected="Team 1040",
+    ),
+    LoadTest(
+        "console-api-traces",
+        "The newest errors among 200,000 requests of the last day",
+        "control-plane",
+        f"http://control-plane:8000/api/{BUSY_TEAM}/requests?only=errors",
+        [1, 10, 50],
+        is_console=True,
+        expected="stream_broken",
+    ),
+    LoadTest(
+        "console-frame",
+        "The console alone, on one core: its sign-in page, for which it asks nobody",
+        "portal",
+        "http://portal:3000/sign-in",
+        [1, 10, 50],
+        expected="Password",
+    ),
+    LoadTest(
+        "console-page",
+        "A whole page of a team, as a browser gets it. For this one the console asks the control plane three times",
+        "portal",
+        f"http://portal:3000/{BUSY_TEAM}/overview?span=day",
+        [1, 10, 50],
+        is_console=True,
+        expected="mock-a-ok",
     ),
     LoadTest(
         "team-page",
@@ -226,8 +275,9 @@ def run(command: list[str], text: str | None = None) -> str:
 def start_platform() -> None:
     print("starting a separate copy of the platform ...", flush=True)
     run([*COMPOSE, "up", "--detach", "--wait", "--build"])
-    seed = (HERE / "database/seed.sql").read_text(encoding="utf-8")
-    run([*COMPOSE, "exec", "-T", "postgres", "psql", "-U", "tomato", "-d", "tomato", "-v", "ON_ERROR_STOP=1"], seed)
+    for database, file in (("tomato", "seed.sql"), ("tomato_telemetry", "seed_telemetry.sql")):
+        psql = ["psql", "-U", "tomato", "-d", database, "-v", "ON_ERROR_STOP=1"]
+        run([*COMPOSE, "exec", "-T", "postgres", *psql], (HERE / "database" / file).read_text(encoding="utf-8"))
 
 
 def create_team() -> str:
@@ -235,6 +285,30 @@ def create_team() -> str:
     wishes = '{"rpm": 1000000, "budget_inr": 1000000}'  # we measure the hardware, and not the limits of a team
     ask = ["wget", "-q", "-O", "-", "--post-data", wishes, "http://127.0.0.1:8090/api/eval/team"]
     return str(json.loads(run([*COMPOSE, "exec", "-T", "gateway-1", *ask]))["api_key"])
+
+
+SIGN_IN = """
+import json
+from urllib.request import Request, urlopen
+body = json.dumps({"email": "admin@tomato.example", "password": "only-for-trying-1"}).encode()
+sign_in = "http://mock-login:8901/auth/v1/token?grant_type=password"
+session = urlopen(Request(sign_in, body, {"apikey": "pretend-publishable", "Content-Type": "application/json"})).read()
+me = Request("http://127.0.0.1:8000/api/me", headers={"Authorization": "Bearer " + json.loads(session)["access_token"]})
+urlopen(me)  # the first one to sign in gets an account as the platform's admin
+print(session.decode())
+"""
+
+
+def sign_in() -> tuple[str, str]:
+    """The login of the platform's first admin, and the cookie in which the console keeps it."""
+    given = json.loads(run([*COMPOSE, "exec", "-T", "control-plane", "python", "-c", SIGN_IN]))
+    session = {
+        "accessToken": given["access_token"],
+        "renewWith": given["refresh_token"],
+        "endsAt": given["expires_at"],
+    }
+    cookie = base64.urlsafe_b64encode(json.dumps(session).encode()).decode().rstrip("=")
+    return session["accessToken"], f"tomato-session={cookie}"
 
 
 def forget_requests() -> None:
@@ -261,11 +335,15 @@ class Sent:
 
 
 def send_requests(test: LoadTest, callers: int, team_key: str) -> Sent:
+    token, cookie = sign_in() if test.is_console else ("", "")
+    is_stream = test.target.endswith(CHAT) and test.stream
     choices = {
         "ADDRESS": test.target,
         "MODEL": test.model,
         "STREAM": "true" if test.stream else "false",
-        "KEY": test.key or team_key,
+        "KEY": token or test.key or team_key,
+        "COOKIE": cookie,
+        "EXPECTED": "[DONE]" if is_stream else test.expected,  # the last word of a stream
         "WARM_UP_SECONDS": WARM_UP_SECONDS,
     }
     environment = [text for name, value in choices.items() for text in ("-e", f"{name}={value}")]

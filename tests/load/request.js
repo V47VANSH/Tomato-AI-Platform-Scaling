@@ -7,13 +7,15 @@ import { Counter, Trend } from "k6/metrics";
 
 const address = __ENV.ADDRESS;
 const isChat = address.endsWith("/chat/completions");
-const isStream = __ENV.STREAM === "true";
 const chatRequest = JSON.stringify({
   model: __ENV.MODEL,
-  stream: isStream,
+  stream: __ENV.STREAM === "true",
   messages: [{ role: "user", content: "Where is my order?" }],
 });
-const withKey = { headers: { Authorization: `Bearer ${__ENV.KEY}` } };
+const asCaller = {
+  headers: { Authorization: `Bearer ${__ENV.KEY}`, Cookie: __ENV.COOKIE },
+  redirects: 0, // the console sends whoever is not signed in to another page, which would look like an answer
+};
 
 // All callers connect at the same instant at the beginning, as real ones never do. That is not what we want to know.
 const warmUpMs = Number(__ENV.WARM_UP_SECONDS) * 1000;
@@ -30,9 +32,9 @@ export const options = {
 
 export default function () {
   const isCounted = Date.now() - exec.scenario.startTime >= warmUpMs;
-  const answer = isChat ? http.post(address, chatRequest, withKey) : http.get(address, withKey);
-  // A stream that was cut off also has the status 200. Only [DONE] shows that it is complete.
-  const isComplete = !isChat || !isStream || (answer.body || "").includes("[DONE]");
+  const answer = isChat ? http.post(address, chatRequest, asCaller) : http.get(address, asCaller);
+  // A stream that was cut off also has the status 200, and so has a page that says "something went wrong".
+  const isComplete = (answer.body || "").includes(__ENV.EXPECTED);
   if (answer.status === 200 && isComplete) {
     if (isCounted) {
       answered.add(1);
