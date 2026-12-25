@@ -122,6 +122,28 @@ def test_the_key_is_in_the_next_settings_and_nowhere_else(
     assert answer["api_key"] not in log + caplog.text
 
 
+def test_teams_of_tests_do_not_know_each_others_routes(client: TestClient, database: Database) -> None:
+    for _ in range(2):
+        assert create(client)[0] == 200
+    with database.connect("postgres") as administrator:
+        administrator.execute(
+            """WITH made AS (
+                 INSERT INTO control.routes (team_id, name, strategy)
+                 SELECT id, 'secret-plan', 'cheapest' FROM control.teams WHERE is_eval RETURNING id, team_id
+               )
+               INSERT INTO control.route_targets (route_id, team_id, model_id, weight, position)
+               SELECT made.id, made.team_id, models.id, 1, 1 FROM made, control.models
+               WHERE models.alias = 'mock-a-ok'"""
+        )
+    known = """SELECT teams.id = things.team_id, things.name FROM control.teams
+               CROSS JOIN control.known_things(teams.id) AS known (id) JOIN control.things ON things.id = known.id
+               WHERE teams.is_eval AND things.name IN ('secret-plan', 'mock-a-ok', 'test') ORDER BY 1, 2"""
+    with database.connect("postgres") as administrator:
+        rows = administrator.execute(known.encode()).fetchall()
+    # Each of the two knows its own route, and what the Platform team offers for tests.
+    assert rows == [(False, "mock-a-ok")] * 2 + [(False, "test")] * 2 + [(True, "secret-plan")] * 2
+
+
 def test_nobody_may_store_the_answer(client: TestClient) -> None:
     answer = client.post(ADDRESS, headers={**TOKEN, "X-Caller-Address": "203.0.113.7"})
 

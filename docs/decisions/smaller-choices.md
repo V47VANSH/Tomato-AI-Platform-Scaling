@@ -142,6 +142,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | The settings hold once what everyone may use, and for each caller only what differs | 100 teams with 2,500 people and 400 models: 1 MB in 0.6 s. With full lists it was 10.7 MB in 3.5 s | `repositories/access_for_gateways.py` |
 | Callers with the same list share it, by a number | Most people of a team may use the same things | `repositories/access_for_gateways.py` |
 | A model wins over a route of the same name, and what belongs to the team over what others gave it | A name must mean one thing, and nobody else can change what a team's own name means | `repositories/access_for_gateways.py` |
+| A team of tests knows the test models and routes of the Platform team, but not what another team of tests has made | Every team of the test hook is such a team, and whoever uses one must not see what another one builds | `database/migrations/versions/sql_0018` |
 
 ## Login
 
