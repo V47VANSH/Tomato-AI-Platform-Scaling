@@ -70,27 +70,30 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "team_id", "name", "strategy", "targets"],
+        "required": ["id", "team_id", "name", "strategy", "targets", "keeps_model_s", "slow_after_ms"],
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "#/$defs/id" },
           "team_id": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }], "description": "Null for a route that all teams share" },
           "name": { "type": "string", "minLength": 1 },
-          "strategy": { "enum": ["cheapest", "fastest", "best_quality", "weighted"] },
+          "strategy": { "enum": ["cheapest", "fastest", "best_quality", "weighted", "in_order"] },
           "targets": {
             "type": "array",
             "description": "In the order that the team chose. Only models that the team of the route has got: whoever may use the route needs no access to them",
             "items": {
               "type": "object",
-              "required": ["model", "weight", "ends_at"],
+              "required": ["model", "weight", "ends_at", "rules"],
               "additionalProperties": false,
               "properties": {
                 "model": { "$ref": "#/$defs/name" },
                 "weight": { "type": "integer", "minimum": 0 },
-                "ends_at": { "$ref": "#/$defs/end", "description": "When the team that owns the route loses this model" }
+                "ends_at": { "$ref": "#/$defs/end", "description": "When the team that owns the route loses this model" },
+                "rules": { "anyOf": [{ "$ref": "#/$defs/rules" }, { "type": "null" }] }
               }
             }
-          }
+          },
+          "keeps_model_s": { "type": "integer", "minimum": 0, "description": "How long a conversation stays with the model that answered it. 0: it does not" },
+          "slow_after_ms": { "type": "integer", "minimum": 0, "description": "A model whose first word lately took longer goes to the end. 0: none does" }
         }
       }
     },
@@ -238,6 +241,42 @@
     "limit": { "type": ["integer", "null"], "minimum": 0 },
     "price": { "type": "integer", "minimum": 0, "description": "For a million tokens, in micro-rupees: ₹1 is 1,000,000" },
     "end": { "type": ["string", "null"], "format": "date-time", "description": "A gateway checks it for every request. Null: it does not end" },
-    "data_level": { "enum": ["public", "internal", "confidential", "restricted"], "description": "How sensitive data is, the least first" }
+    "data_level": { "enum": ["public", "internal", "confidential", "restricted"], "description": "How sensitive data is, the least first" },
+    "rules": {
+      "type": "object",
+      "description": "What a route says about one of its models. A field that is missing means: as usual",
+      "additionalProperties": false,
+      "properties": {
+        "tries": { "type": "integer", "minimum": 1, "description": "How often the model is asked before the next one" },
+        "pause_ms": { "type": "integer", "minimum": 1, "description": "Between two tries" },
+        "first_word_ms": { "type": "integer", "minimum": 1, "description": "The longest wait for the first word" },
+        "go_on_after": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 400, "maximum": 499 },
+          "description": "Statuses that usually end a request, and after which the next model is asked all the same"
+        },
+        "is_never_stand_in": { "type": "boolean", "description": "True: the model is only asked if it is the first choice" },
+        "settings": {
+          "type": "object",
+          "description": "Fields of OpenAI's format that take the place of the caller's",
+          "properties": { "temperature": { "type": "number" }, "max_tokens": { "type": "integer", "minimum": 1 } }
+        },
+        "headers": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Sent along to the provider. Never secret" },
+        "only_for": {
+          "type": "array",
+          "description": "All of these must hold, or the model is left out",
+          "items": {
+            "type": "object",
+            "required": ["about", "values"],
+            "additionalProperties": false,
+            "properties": {
+              "about": { "enum": ["application", "environment", "label"] },
+              "label": { "type": "string", "description": "Which label, if the condition is about one" },
+              "values": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    }
   }
 }

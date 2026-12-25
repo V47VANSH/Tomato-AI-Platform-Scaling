@@ -5369,6 +5369,51 @@
         ],
         "title": "ChosenRole"
       },
+      "Condition": {
+        "properties": {
+          "about": {
+            "type": "string",
+            "enum": [
+              "application",
+              "environment",
+              "label"
+            ],
+            "title": "About"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_.-]{0,39}$"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ],
+            "title": "Label",
+            "default": ""
+          },
+          "values": {
+            "items": {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Values"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "about",
+          "values"
+        ],
+        "title": "Condition"
+      },
       "Created": {
         "properties": {
           "id": {
@@ -5778,6 +5823,7 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "JsonValue": {},
       "Key": {
         "properties": {
           "id": {
@@ -8186,9 +8232,18 @@
               "cheapest",
               "fastest",
               "best_quality",
-              "weighted"
+              "weighted",
+              "in_order"
             ],
             "title": "Strategy"
+          },
+          "keeps_model_s": {
+            "type": "integer",
+            "title": "Keeps Model S"
+          },
+          "slow_after_ms": {
+            "type": "integer",
+            "title": "Slow After Ms"
           },
           "targets": {
             "items": {
@@ -8209,6 +8264,8 @@
           "has_team",
           "is_mine",
           "strategy",
+          "keeps_model_s",
+          "slow_after_ms",
           "targets"
         ],
         "title": "Route"
@@ -8227,7 +8284,8 @@
               "cheapest",
               "fastest",
               "best_quality",
-              "weighted"
+              "weighted",
+              "in_order"
             ],
             "title": "Strategy"
           },
@@ -8239,6 +8297,20 @@
             "maxItems": 10,
             "minItems": 1,
             "title": "Targets"
+          },
+          "keeps_model_s": {
+            "type": "integer",
+            "maximum": 3600.0,
+            "minimum": 0.0,
+            "title": "Keeps Model S",
+            "default": 0
+          },
+          "slow_after_ms": {
+            "type": "integer",
+            "maximum": 60000.0,
+            "minimum": 0.0,
+            "title": "Slow After Ms",
+            "default": 0
           }
         },
         "type": "object",
@@ -8248,6 +8320,103 @@
           "targets"
         ],
         "title": "RouteForm"
+      },
+      "Rules": {
+        "properties": {
+          "tries": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tries"
+          },
+          "pause_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5000.0,
+                "minimum": 50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Ms"
+          },
+          "first_word_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 60000.0,
+                "minimum": 500.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Word Ms"
+          },
+          "go_on_after": {
+            "items": {
+              "type": "integer",
+              "maximum": 499.0,
+              "minimum": 400.0
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Go On After",
+            "default": []
+          },
+          "is_never_stand_in": {
+            "type": "boolean",
+            "title": "Is Never Stand In",
+            "default": false
+          },
+          "settings": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "maxProperties": 20,
+            "title": "Settings",
+            "default": {}
+          },
+          "headers": {
+            "patternProperties": {
+              "^[A-Za-z0-9-]+$": {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1,
+                "pattern": "^[ -~]*$"
+              }
+            },
+            "propertyNames": {
+              "maxLength": 100
+            },
+            "type": "object",
+            "maxProperties": 10,
+            "title": "Headers",
+            "default": {}
+          },
+          "only_for": {
+            "items": {
+              "$ref": "#/components/schemas/Condition"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Only For",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Rules"
       },
       "SecretsForm": {
         "properties": {
@@ -8345,6 +8514,9 @@
           "is_usable": {
             "type": "boolean",
             "title": "Is Usable"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/Rules"
           }
         },
         "type": "object",
@@ -8353,7 +8525,8 @@
           "model",
           "provider",
           "weight",
-          "is_usable"
+          "is_usable",
+          "rules"
         ],
         "title": "Target"
       },
@@ -8370,6 +8543,16 @@
             "minimum": 0.0,
             "title": "Weight",
             "default": 1
+          },
+          "rules": {
+            "$ref": "#/components/schemas/Rules",
+            "default": {
+              "go_on_after": [],
+              "is_never_stand_in": false,
+              "settings": {},
+              "headers": {},
+              "only_for": []
+            }
           }
         },
         "type": "object",

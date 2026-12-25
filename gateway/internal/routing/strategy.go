@@ -32,6 +32,7 @@ var strategies = map[string]Strategy{
 	"fastest":      fastest{},
 	"best_quality": bestQuality{},
 	"weighted":     weighted{},
+	"in_order":     inOrder{},
 }
 
 // Find returns the strategy with this name, and false if there is none.
@@ -40,13 +41,19 @@ func Find(name string) (Strategy, bool) {
 	return strategy, exists
 }
 
-// An empty struct has no values. These four types only carry their method.
+// An empty struct has no values. These types only carry their method.
 type (
 	cheapest    struct{}
 	fastest     struct{}
 	bestQuality struct{}
 	weighted    struct{}
+	inOrder     struct{}
 )
+
+// Order keeps the order that the team chose.
+func (inOrder) Order(candidates []Candidate, _ Situation) []Candidate {
+	return sortedBy(candidates, func(Candidate) float64 { return 0 })
+}
 
 // Order asks the model first that should cost least for this request. A cheap question can have an expensive answer, so
 // both lengths count.
@@ -102,6 +109,21 @@ func (weighted) Order(candidates []Candidate, situation Situation) []Candidate {
 		// This formula turns an even draw into one where a model with twice the weight wins twice as often.
 		return -math.Log(draw(situation.Session, candidate.Model)) / float64(candidate.Weight)
 	})
+}
+
+// SlowLast moves the models to the end that are slow at the moment. Among each other they keep their order, and so do the
+// others.
+func SlowLast(candidates []Candidate, isSlow func(model string) bool) []Candidate {
+	quick := keep(candidates, func(candidate Candidate) bool { return !isSlow(candidate.Model) })
+	slow := keep(candidates, func(candidate Candidate) bool { return isSlow(candidate.Model) })
+	return append(quick, slow...)
+}
+
+// First moves one model to the front, if it is there.
+func First(candidates []Candidate, model string) []Candidate {
+	chosen := keep(candidates, func(candidate Candidate) bool { return candidate.Model == model })
+	others := keep(candidates, func(candidate Candidate) bool { return candidate.Model != model })
+	return append(chosen, others...)
 }
 
 // draw returns a number above 0 and at most 1. It looks random but is always the same for the same two names.

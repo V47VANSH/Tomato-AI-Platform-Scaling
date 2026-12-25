@@ -4,6 +4,7 @@
 package config
 
 import (
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
 	"time"
@@ -61,12 +62,42 @@ type RouteDocument struct {
 	Name     string           `json:"name"`
 	Strategy string           `json:"strategy"`
 	Targets  []TargetDocument `json:"targets"`
+
+	KeepsModelSeconds int `json:"keeps_model_s"` // how long a conversation stays with its model. 0: it does not
+	SlowAfterMs       int `json:"slow_after_ms"` // a model whose first word takes longer goes to the end. 0: none does
 }
 
 type TargetDocument struct {
 	Model  string     `json:"model"`
 	Weight int        `json:"weight"`
 	EndsAt *time.Time `json:"ends_at"` // when the team of the route loses this model. nil: never
+
+	Rules *RulesDocument `json:"rules"` // nil: none
+}
+
+// RulesDocument is what a route says about one of its models. A field that is missing means "as usual".
+type RulesDocument struct {
+	Tries          int                 `json:"tries"`
+	PauseMs        int                 `json:"pause_ms"`
+	FirstWordMs    int                 `json:"first_word_ms"`
+	GoOnAfter      []int               `json:"go_on_after"`
+	IsNeverStandIn bool                `json:"is_never_stand_in"`
+	Settings       ModelSettings       `json:"settings"`
+	Headers        map[string]string   `json:"headers"`
+	OnlyFor        []ConditionDocument `json:"only_for"`
+}
+
+// ModelSettings take the place of what the caller wrote, under the names of OpenAI's format.
+type ModelSettings struct {
+	Temperature *float64                  `json:"temperature,omitzero"`
+	MaxTokens   *int                      `json:"max_tokens,omitzero"`
+	Others      map[string]jsontext.Value `json:",embed"`
+}
+
+type ConditionDocument struct {
+	About  string   `json:"about"` // "application", "environment" or "label"
+	Label  string   `json:"label"`
+	Values []string `json:"values"`
 }
 
 type RoleDocument struct {

@@ -2,7 +2,9 @@ package pipeline
 
 import (
 	"cmp"
+	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"tomato-ai-platform/gateway/internal/chat"
@@ -21,7 +23,7 @@ const nothingSwitchedOn = 30 * time.Second
 //
 // Which names a caller knows and may use is in their access list. A name that only another team knows is "anything else".
 // It notes in the story by which route and strategy it went.
-func (pipeline *Pipeline) choose(question Question, story *story) ([]*config.Model, *chat.Error) {
+func (pipeline *Pipeline) choose(ctx context.Context, question Question, story *story) ([]choice, *chat.Error) {
 	caller, name, now := question.Caller.Key, question.Request.Model, time.Now()
 	permit, isKnown := caller.Access.Find(name)
 	named, route := permit.Model, cmp.Or(permit.Route, caller.Team.DefaultRoute)
@@ -34,7 +36,7 @@ func (pipeline *Pipeline) choose(question Question, story *story) ([]*config.Mod
 		return nil, notAllowed(name)
 	}
 	if question.Request.Task != "" {
-		return pipeline.chooseForTask(question, permit, story)
+		return pipeline.chooseForTask(ctx, question, permit, story)
 	}
 	if named != nil && named.Kind != config.Chat {
 		return nil, wrongKind(name, named.Kind)
@@ -45,28 +47,26 @@ func (pipeline *Pipeline) choose(question Question, story *story) ([]*config.Mod
 	}
 
 	needs := estimateNeeds(question.Request)
-	var models []*config.Model
+	var choices []choice
 	if named != nil {
 		if needs.Tools && !named.Facts.SupportsTools {
 			return nil, chat.InvalidRequest("tools", fmt.Sprintf("The model %q cannot use tools.", name))
 		}
-		models = append(models, named)
+		choices = append(choices, choice{model: named})
 	}
 
-	var allowed []config.Target
+	var allowed, fitting []config.Target
 	if mayUseRoute {
 		allowed = route.TargetsFor(caller.Team, now)
+		fitting = question.fitting(allowed)
 	}
-	for _, model := range pipeline.order(question, route.Strategy, allowed, needs) {
-		if model != named {
-			models = append(models, model)
-		}
+	choices = append(choices, pipeline.order(ctx, question, route, fitting, needs, story)...)
+	choices = withoutDoubles(choices)
+	if len(choices) > 0 && choices[0].model.Kind != config.Chat { // all models of a route are of one kind
+		return nil, wrongKind(name, choices[0].model.Kind)
 	}
-	if len(models) > 0 && models[0].Kind != config.Chat { // all models of a route are of one kind
-		return nil, wrongKind(name, models[0].Kind)
-	}
-	if len(models) > 0 {
-		return models, nil
+	if len(choices) > 0 {
+		return choices, nil
 	}
 
 	switch {
@@ -74,36 +74,75 @@ func (pipeline *Pipeline) choose(question Question, story *story) ([]*config.Mod
 		return nil, chat.Unavailable("No model of this route is switched on at the moment.", nothingSwitchedOn)
 	case len(allowed) == 0:
 		return nil, notAllowed(name)
+	case len(fitting) == 0:
+		return nil, notMeant(route)
 	default:
 		return nil, chat.InvalidRequest("tools", fmt.Sprintf("No model of the route %q can use tools.", route.Name))
 	}
+}
+
+// fitting returns the models whose conditions this request meets.
+func (question Question) fitting(targets []config.Target) []config.Target {
+	var fitting []config.Target
+	for _, target := range targets {
+		if target.Rules.Suit(question.Caller.Key, question.Labels) {
+			fitting = append(fitting, target)
+		}
+	}
+	return fitting
+}
+
+// withoutDoubles leaves out what comes a second time, and models that only want to be the first choice but are not.
+func withoutDoubles(choices []choice) []choice {
+	var kept []choice
+	for position, one := range choices {
+		isDouble := slices.ContainsFunc(kept, func(other choice) bool { return other.model == one.model })
+		if !isDouble && (position == 0 || !one.rules.IsNeverStandIn) {
+			kept = append(kept, one)
+		}
+	}
+	return kept
 }
 
 func notAllowed(name string) *chat.Error {
 	return chat.PermissionDenied(fmt.Sprintf("You may not use %q. You can ask for access in the console.", name))
 }
 
+func notMeant(route *config.Route) *chat.Error {
+	return chat.InvalidRequest("model", fmt.Sprintf("No model of the route %q is meant for this request. The conditions are about the application, its environment and the labels.", route.Name))
+}
+
 // order lets the route's strategy decide. It works on facts about the models, so we translate there and back.
-func (pipeline *Pipeline) order(question Question, strategy routing.Strategy, targets []config.Target, needs routing.Needs) []*config.Model {
-	byName := map[string]*config.Model{}
+func (pipeline *Pipeline) order(ctx context.Context, question Question, route *config.Route, targets []config.Target, needs routing.Needs, story *story) []choice {
+	byName := map[string]choice{}
 	var candidates []routing.Candidate
 	for position, target := range targets {
 		candidate := target.Model.Facts // a copy
 		candidate.Position, candidate.Weight = position, target.Weight
 		candidates = append(candidates, candidate)
-		byName[target.Model.Name] = target.Model
+		byName[target.Model.Name] = choice{model: target.Model, rules: target.Rules}
 	}
 
+	now := time.Now()
 	situation := routing.Situation{
-		Needs:   needs,
-		Session: cmp.Or(question.Session, question.ID), // without a name, each request is a conversation of its own
-		FirstWord: func(model string) (time.Duration, bool) {
-			return pipeline.speeds.FirstWord(model, time.Now())
-		},
+		Needs:     needs,
+		Session:   cmp.Or(question.Session, question.ID), // without a name, each request is a conversation of its own
+		FirstWord: func(model string) (time.Duration, bool) { return pipeline.speeds.FirstWord(model, now) },
 	}
-	var models []*config.Model
-	for _, candidate := range strategy.Order(routing.Capable(candidates, needs), situation) {
-		models = append(models, byName[candidate.Model])
+	ordered := route.Strategy.Order(routing.Capable(candidates, needs), situation)
+	if route.SlowAfter > 0 {
+		ordered = routing.SlowLast(ordered, func(model string) bool { return pipeline.speeds.IsSlow(model, now, route.SlowAfter) })
 	}
-	return models
+	if conversation := conversationIn(question, route); conversation != "" && pipeline.conversations != nil {
+		story.keptBy = route
+		if model, isKnown := pipeline.conversations.ModelOf(ctx, conversation); isKnown {
+			ordered = routing.First(ordered, model) // if it may still be asked
+		}
+	}
+
+	var choices []choice
+	for _, candidate := range ordered {
+		choices = append(choices, byName[candidate.Model])
+	}
+	return choices
 }

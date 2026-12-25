@@ -25,7 +25,7 @@ var taskPaths = map[chat.Task]string{
 
 // Work is part of the interface Worker.
 func (provider *OpenAIFormat) Work(ctx context.Context, request chat.Request) (chat.Completion, error) {
-	answer, err := provider.open(ctx, taskPaths[request.Task], tasks.WriteQuestion(request), provider.proof())
+	answer, err := provider.open(ctx, request, taskPaths[request.Task], tasks.WriteQuestion(request), provider.proof())
 	if err != nil {
 		return chat.Completion{}, err
 	}

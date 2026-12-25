@@ -28,7 +28,7 @@ func (provider *OpenAIFormat) Stream(ctx context.Context, request chat.Request) 
 	if err != nil {
 		return nil, &Failure{Kind: CallersMistake, Provider: provider.account.Name, Cause: err}
 	}
-	answer, err := provider.open(ctx, "/chat/completions", body, provider.proof())
+	answer, err := provider.open(ctx, request, "/chat/completions", body, provider.proof())
 	if err != nil {
 		return nil, err
 	}

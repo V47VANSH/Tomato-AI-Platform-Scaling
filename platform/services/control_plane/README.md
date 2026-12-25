@@ -25,6 +25,7 @@ Owns all settings: teams, people, keys, models, routes. It gives the gateways th
 | `src/control_plane/services/accounts.py`, `domain/people.py`, `api/me.py`, `api/accounts.py` | The first admin, accounts with a temporary password, disabled ones |
 | `src/control_plane/services/visit.py` | One request of a signed-in person: who, with which rights, in which transaction, and into which audit log |
 | `src/control_plane/api/team_access.py`, `api/teams.py`, `api/members.py`, `api/keys.py`, `api/policies.py`, `api/routes.py` | **The addresses of one team**, each with its rule. The work is in `services/` under the same names, the SQL in `repositories/` |
+| `src/control_plane/domain/route_rules.py` | What a route may say about one of its models. The same shape is the form, what is stored, and what the gateways get |
 | `src/control_plane/domain/passes.py`, `api/passes.py` | **A pass**: with it somebody in the console asks the gateway for five minutes, without an API key |
 | `src/control_plane/api/change_requests.py`, `services/change_requests.py` | **What nobody may do alone.** Somebody asks for a bigger cap, a provider account or access, and somebody else decides |
 | `src/control_plane/api/provider_accounts.py`, `services/provider_accounts.py`, `repositories/provider_accounts.py`, `domain/provider_accounts.py` | **Provider accounts**: an address, a key and models. Add one, ask a second person to approve it, look after it |

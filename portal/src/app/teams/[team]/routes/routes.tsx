@@ -12,6 +12,7 @@ import { Cell, Row, Table } from "@/components/table";
 import type { Outcome } from "@/control-plane/answers";
 import type { Model, Route } from "@/control-plane/schema";
 import { MODEL_KINDS } from "@/words/providers";
+import { describeRules } from "@/words/route-rules";
 
 type Actions = {
   save: (route: string | null, before: Outcome, form: FormData) => Promise<Outcome>;
@@ -64,7 +65,7 @@ export function Routes({ team, title, about, routes, models, mayEdit, isOfThePla
                 {route.owner && <Badge>from {route.owner}</Badge>}{" "}
                 {!route.is_mine && <Badge tone="warning">not for you yet</Badge>}{" "}
                 {isForTests(route) && <Badge>only for teams of tests</Badge>}
-                <span className="text-muted block text-xs">{STRATEGIES[route.strategy].name}</span>
+                <span className="text-muted block text-xs">{describeRoute(route)}</span>
               </Cell>
               <Cell isWide>
                 {route.owner ? <span className="text-muted">chosen by {route.owner}</span> : <Targets route={route} />}
@@ -87,15 +88,25 @@ export function Routes({ team, title, about, routes, models, mayEdit, isOfThePla
   );
 }
 
+function describeRoute({ strategy, keeps_model_s, slow_after_ms }: Route): string {
+  const words = [STRATEGIES[strategy].name];
+  if (keeps_model_s) words.push(`a conversation stays ${Math.ceil(keeps_model_s / 60)} minutes with its model`);
+  if (slow_after_ms) words.push(`slower than ${slow_after_ms} ms goes to the end`);
+  return words.join("; ");
+}
+
 function Targets({ route }: { route: Route }) {
   const all = route.targets.reduce((sum, { weight }) => sum + weight, 0);
   return (
     <ol className="flex flex-wrap gap-x-4 gap-y-1">
-      {route.targets.map(({ model_id, model, weight, is_usable }) => (
+      {route.targets.map(({ model_id, model, weight, is_usable, rules }) => (
         <li key={model_id} className={is_usable ? "" : "text-muted line-through"}>
           <code>{model}</code>
           {route.strategy === "weighted" && <span className="text-muted"> {Math.round((100 * weight) / all)}%</span>}
           {!is_usable && <span className="sr-only"> (switched off)</span>}
+          {describeRules(rules).length > 0 && (
+            <span className="text-muted block text-xs">{describeRules(rules).join("; ")}</span>
+          )}
         </li>
       ))}
     </ol>

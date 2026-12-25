@@ -147,6 +147,11 @@ func readQuestion(exchange *exchange, caller auth.Caller, read readBodyAs) (pipe
 		return pipeline.Question{}, chat.InvalidRequest("X-Tomato-Session", fmt.Sprintf("A session name has at most %d characters.", longestSession))
 	}
 
+	labels, problem := readLabels(header.Get(labelsHeader))
+	if problem != nil {
+		return pipeline.Question{}, problem
+	}
+
 	body, problem := readBody(exchange, largestBody)
 	if problem != nil {
 		return pipeline.Question{}, problem
@@ -156,7 +161,8 @@ func readQuestion(exchange *exchange, caller auth.Caller, read readBodyAs) (pipe
 		return pipeline.Question{}, problem
 	}
 	return pipeline.Question{
-		ID: exchange.id, Caller: caller, Request: request, ArrivedAt: exchange.arrivedAt, Session: session, FailingProvider: failingProvider,
+		ID: exchange.id, Caller: caller, Request: request, ArrivedAt: exchange.arrivedAt,
+		Session: session, Labels: labels, FailingProvider: failingProvider,
 	}, nil
 }
 

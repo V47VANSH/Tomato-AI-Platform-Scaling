@@ -6,7 +6,6 @@ package pipeline
 
 import (
 	"context"
-	"math/rand/v2"
 	"net/http"
 	"time"
 
@@ -34,6 +33,7 @@ type Pipeline struct {
 	tellBroken    TellBroken       // nil if there is nobody to tell
 	limiter       Limiter
 	book          Book
+	conversations Conversations // nil: each request is on its own
 }
 
 // Parts are what a pipeline needs from outside.
@@ -41,6 +41,7 @@ type Parts struct {
 	PlacesPerModel int // how many requests one model may work on
 	Limiter        Limiter
 	Book           Book
+	Conversations  Conversations // may be nil
 }
 
 // New returns a pipeline that has learned nothing yet.
@@ -52,6 +53,7 @@ func New(parts Parts) *Pipeline {
 		places:        overload.NewShares(parts.PlacesPerModel),
 		limiter:       parts.Limiter,
 		book:          parts.Book,
+		conversations: parts.Conversations,
 	}
 }
 
@@ -62,8 +64,11 @@ type Question struct {
 	Request   chat.Request
 	ArrivedAt time.Time
 
-	// Session keeps a conversation with one model, if its route shares the requests by weight. Empty: the caller named none.
+	// Session keeps a conversation with one model, if its route wants that. Empty: the caller named none.
 	Session string
+
+	// Labels are what the caller says about the request, such as "region": "south". The rules of a route can ask for them.
+	Labels map[string]string
 
 	// FailingProvider is the one that the chaos header wants to fail. Usually empty.
 	FailingProvider string
@@ -86,8 +91,10 @@ type Answer struct {
 	PerMinute  *int // what the key may send in a minute. nil: no limit
 	PlacesLeft *int // of these. nil: not known
 
-	bill  *bill // nil until the request is admitted
-	story story // for the trace
+	bill     *bill                 // nil until the request is admitted
+	choice   choice                // that answered
+	remember func(context.Context) // which model answered this conversation
+	story    story                 // for the trace
 }
 
 // Attempt is one try with one model.
@@ -98,6 +105,8 @@ type Attempt struct {
 	Status   int    // of the provider's answer. 0: there was none
 	Breaker  string // its state when the attempt began
 	Took     time.Duration
+
+	failure *providers.Failure // nil: it answered, or was not asked
 }
 
 // The results of an attempt that are no failure.
@@ -122,6 +131,9 @@ func (answer Answer) Finish(ctx context.Context) {
 	if answer.bill != nil {
 		answer.bill.settle(ctx)
 	}
+	if answer.remember != nil {
+		answer.remember(ctx)
+	}
 }
 
 // answer is the list of steps. The cheap ones come first, and nothing leaves before the guardrails have seen it.
@@ -140,14 +152,14 @@ func (pipeline *Pipeline) answer(ctx context.Context, question Question, answer 
 		question.Request.Stream = false // an answer can only be checked when it is whole
 	}
 
-	models, problem := pipeline.choose(question, &answer.story)
+	choices, problem := pipeline.choose(ctx, question, &answer.story)
 	if problem != nil {
 		return problem
 	}
-	if problem := pipeline.openBill(ctx, question, models[0], answer); problem != nil {
+	if problem := pipeline.openBill(ctx, question, choices[0], answer); problem != nil {
 		return problem
 	}
-	if problem := pipeline.askModels(ctx, question, models, answer); problem != nil {
+	if problem := pipeline.askModels(ctx, question, choices, answer); problem != nil {
 		return problem
 	}
 	if answer.Stream != nil {
@@ -172,24 +184,31 @@ func (pipeline *Pipeline) answer(ctx context.Context, question Question, answer 
 	return nil
 }
 
-func (pipeline *Pipeline) askModels(ctx context.Context, question Question, models []*config.Model, answer *Answer) *chat.Error {
-	for position, model := range models {
-		found, problem := pipeline.askModel(ctx, question, model, answer)
+func (pipeline *Pipeline) askModels(ctx context.Context, question Question, choices []choice, answer *Answer) *chat.Error {
+	for position, choice := range choices {
+		found, problem := pipeline.askModel(ctx, question, choice, answer)
 		if problem != nil {
 			return problem
 		}
 		if found {
-			answer.Model, answer.Fallbacks = model, position
+			answer.Model, answer.Fallbacks, answer.choice = choice.model, position, choice
+			pipeline.rememberLater(answer)
 			return nil
 		}
 	}
-	return chat.AllProvidersFailed(pipeline.soonestRecovery(question, models))
+	// A route can demand to go on after a refusal. If the last model refuses too, the request is probably wrong, and coming
+	// back later would not help.
+	if last := answer.Attempts[len(answer.Attempts)-1].failure; last != nil && last.Kind == providers.CallersMistake {
+		return explain(last)
+	}
+	return chat.AllProvidersFailed(pipeline.soonestRecovery(question, choices))
 }
 
-// askModel tries one model, twice if that may help. found says whether it answered. A problem means that asking other
+// askModel tries one model, more than once if that may help. found says whether it answered. A problem means that asking other
 // models is of no use.
-func (pipeline *Pipeline) askModel(ctx context.Context, question Question, model *config.Model, answer *Answer) (found bool, problem *chat.Error) {
-	for isSecondAttempt := false; ; isSecondAttempt = true {
+func (pipeline *Pipeline) askModel(ctx context.Context, question Question, choice choice, answer *Answer) (found bool, problem *chat.Error) {
+	model := choice.model
+	for tries := 1; ; tries++ {
 		if time.Since(question.ArrivedAt) >= latestStart {
 			return false, chat.AllProvidersFailed(time.Second)
 		}
@@ -202,38 +221,38 @@ func (pipeline *Pipeline) askModel(ctx context.Context, question Question, model
 		}
 
 		begin := time.Now()
-		failure := pipeline.try(ctx, question, model, permit, answer)
+		failure := pipeline.try(ctx, question, choice, permit, answer)
 		attempt.Took = time.Since(begin)
 		if failure == nil {
 			attempt.Result, attempt.Status = Answered, http.StatusOK
 			answer.Attempts = append(answer.Attempts, attempt)
 			return true, nil
 		}
-		attempt.Result, attempt.Status = string(failure.Kind), failure.Status
+		attempt.Result, attempt.Status, attempt.failure = string(failure.Kind), failure.Status, failure
 		answer.Attempts = append(answer.Attempts, attempt)
 
-		switch resilience.ReactTo(failure.Kind, isSecondAttempt).Next {
+		switch choice.patience().NextAfter(failure, tries) {
 		case resilience.NextModel:
 			return false, nil
 		case resilience.GiveUp:
 			return false, explain(failure)
 		}
-		if !pause(ctx, resilience.PauseBeforeRetry(rand.Float64())) {
+		if !pause(ctx, choice.pause()) {
 			return false, callerLeft
 		}
 	}
 }
 
 // try asks the model once. It puts the answer into its place, or returns why there is none.
-func (pipeline *Pipeline) try(ctx context.Context, question Question, model *config.Model, permit *permit, answer *Answer) *providers.Failure {
+func (pipeline *Pipeline) try(ctx context.Context, question Question, choice choice, permit *permit, answer *Answer) *providers.Failure {
+	model := choice.model
 	if question.wantsToFail(model) {
 		failure := &providers.Failure{Kind: providers.Chaos, Provider: model.Facts.Provider}
 		permit.finish(failure)
 		return failure
 	}
 
-	request := question.Request
-	request.Model = model.UpstreamName
+	request := choice.request(question.Request)
 	if request.Task != "" {
 		return pipeline.tryTask(ctx, request, model, permit, answer)
 	}
@@ -242,6 +261,9 @@ func (pipeline *Pipeline) try(ctx context.Context, question Question, model *con
 	if err != nil {
 		failure := asFailure(err)
 		permit.finish(failure)
+		if failure.Kind == providers.TooSlow { // otherwise only good answers would count
+			pipeline.speeds.AddAtLeast(model.Name, time.Now(), time.Since(begin))
+		}
 		return failure
 	}
 	pipeline.speeds.Add(model.Name, time.Now(), time.Since(begin))

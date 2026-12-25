@@ -9,11 +9,11 @@ from pydantic import BaseModel, Field, StringConstraints
 from control_plane.api.forms import Created
 from control_plane.api.team_access import TeamRules
 from control_plane.domain.permissions import Permission
+from control_plane.domain.route_rules import Rules
 from control_plane.repositories import routes as rows
-from control_plane.repositories.routes import Strategy
+from control_plane.repositories.routes import NewRoute, NewTarget, Strategy
 from control_plane.services import routes
 from control_plane.services.access import look_as
-from control_plane.services.routes import RouteWish
 from control_plane.services.visit import Visit
 
 # "support-chat", "gpt-4.1-mini": what a caller writes as the model. No other letters, so nobody has to guess them.
@@ -23,6 +23,7 @@ RouteName = Annotated[str, StringConstraints(max_length=60, pattern=r"^[a-z0-9]+
 class TargetForm(BaseModel):
     model_id: UUID
     weight: Annotated[int, Field(ge=0, le=100)] = 1  # only "weighted" looks at it
+    rules: Rules = Rules()
 
 
 class RouteForm(BaseModel):
@@ -30,8 +31,12 @@ class RouteForm(BaseModel):
     strategy: Strategy
     targets: Annotated[list[TargetForm], Field(min_length=1, max_length=10)]  # the first choice first
 
-    def as_wish(self) -> RouteWish:
-        return RouteWish(self.name, self.strategy, [(target.model_id, target.weight) for target in self.targets])
+    keeps_model_s: Annotated[int, Field(ge=0, le=3600)] = 0  # a conversation stays with its model
+    slow_after_ms: Annotated[int, Field(ge=0, le=60_000)] = 0  # a model that is slower goes to the end. 0: none does
+
+    def as_wish(self) -> NewRoute:
+        targets = [NewTarget(target.model_id, target.weight, target.rules) for target in self.targets]
+        return NewRoute(self.name, self.strategy, self.keeps_model_s, self.slow_after_ms, targets)
 
 
 class DefaultRoute(BaseModel):

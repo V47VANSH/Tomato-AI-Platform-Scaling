@@ -36,6 +36,13 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | ~~An unmeasured speed comes first.~~ Replaced: one request in twenty tries it, the others ask it last | In the first real trial somebody met a slow model every few minutes, and 500 streams would all have gone to it at once | `internal/routing/strategy.go` |
 | A measured speed is forgotten after 5 minutes | A slow model gets no requests, so nobody would see it recover | `internal/routing/speeds.go` |
 | Our estimate of a request's length only orders the models. It never refuses | An estimate can be wrong, and the provider knows better | `internal/pipeline/estimate.go` |
+| A model counts as slow only after three answers | One bad moment would send everybody to the second choice for five minutes | `internal/routing/speeds.go` |
+| A model that was cut off for being slow is noted with the time that we waited, but only if that is more than we knew | Otherwise only its good answers would count. And a route with a short limit must not make it look fast for the others | `internal/routing/speeds.go` |
+| Whoever wants a new try after "too many requests" cannot have it. The next model is asked | The model rests for all gateways as long as its provider asks for, and our tries would make that longer | `internal/resilience/reaction.go` |
+| What is reserved from the budget counts with the first model's own `max_tokens` | It is what this model will be told | `internal/pipeline/bill.go` |
+| A route remembers a conversation under the hash of its name | Callers can write anything into the name, also a phone number | `internal/shared/conversations.go` |
+| Labels have only plain letters, and at most ten are allowed | They are words to sort by. With free text somebody would put content into them | `internal/api/labels.go` |
+| In the form, rules are typed as lines such as `region = south, west` | Rows of small fields for each header, setting and condition would make a form of thirty fields | `portal`, `words/route-rules.ts` |
 
 ## The gateway at its edge
 

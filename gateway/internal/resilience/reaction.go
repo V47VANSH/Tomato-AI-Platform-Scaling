@@ -3,6 +3,8 @@
 package resilience
 
 import (
+	"cmp"
+	"slices"
 	"time"
 
 	"tomato-ai-platform/gateway/internal/providers"
@@ -49,13 +51,30 @@ var reactions = map[providers.FailureKind]Reaction{
 	providers.CallerLeft: {GiveUp, Unknown},
 }
 
-// ReactTo looks the failure up. A second attempt with the same model is allowed once.
-func ReactTo(kind providers.FailureKind, isSecondAttempt bool) Reaction {
-	reaction := reactions[kind]
-	if reaction.Next == SameModelAgain && isSecondAttempt {
-		reaction.Next = NextModel
+// OutcomeOf is what the circuit breaker learns from a failure.
+func OutcomeOf(kind providers.FailureKind) Outcome {
+	return reactions[kind].Outcome
+}
+
+// usualTries is how often one model is asked if its route says nothing else.
+const usualTries = 2
+
+// Patience is what a route can say about failures of one model. An empty field means "as usual".
+type Patience struct {
+	Tries     int
+	GoOnAfter []int // statuses with which a provider refuses the request, and after which the next model is asked all the same
+}
+
+// NextAfter says what to do when a model has been asked this often and has failed.
+func (patience Patience) NextAfter(failure *providers.Failure, tries int) NextStep {
+	next := reactions[failure.Kind].Next
+	switch {
+	case next == SameModelAgain && tries >= cmp.Or(patience.Tries, usualTries):
+		return NextModel
+	case failure.Kind == providers.CallersMistake && slices.Contains(patience.GoOnAfter, failure.Status):
+		return NextModel
 	}
-	return reaction
+	return next
 }
 
 const (

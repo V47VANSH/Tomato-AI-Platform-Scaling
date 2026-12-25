@@ -19,6 +19,7 @@ paths:
         - $ref: '#/components/parameters/Chaos'
         - $ref: '#/components/parameters/Cache'
         - $ref: '#/components/parameters/Session'
+        - $ref: '#/components/parameters/Labels'
         - $ref: '#/components/parameters/OnBehalfOf'
       requestBody:
         required: true
@@ -78,6 +79,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Chaos'
         - $ref: '#/components/parameters/Session'
+        - $ref: '#/components/parameters/Labels'
       requestBody:
         required: true
         content:
@@ -111,6 +113,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Chaos'
         - $ref: '#/components/parameters/Session'
+        - $ref: '#/components/parameters/Labels'
       requestBody:
         required: true
         content:
@@ -316,8 +319,13 @@ components:
     Session:
       name: X-Tomato-Session
       in: header
-      description: Groups the requests of one conversation in the trace view.
+      description: Groups the requests of one conversation in the trace view. A route can keep them with one model.
       schema: { type: string, maxLength: 128 }
+    Labels:
+      name: X-Tomato-Labels
+      in: header
+      description: What the caller wants to say about the request, at most ten. The rules of a route can ask for them.
+      schema: { type: string, examples: ['region=south, tier=gold'] }
     OnBehalfOf:
       name: X-Tomato-On-Behalf-Of
       in: header

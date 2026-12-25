@@ -13,10 +13,10 @@ import (
 )
 
 func chosen(world *world, question Question) (string, *chat.Error) {
-	models, problem := world.pipeline.choose(question, &story{})
+	choices, problem := world.pipeline.choose(world.t.Context(), question, &story{})
 	var list []string
-	for _, model := range models {
-		list = append(list, model.Name)
+	for _, choice := range choices {
+		list = append(list, choice.model.Name)
 	}
 	return strings.Join(list, " "), problem
 }

@@ -34,11 +34,11 @@ type bill struct {
 }
 
 // openBill asks whether the request fits into all limits, and reserves what it will probably cost with this model.
-func (pipeline *Pipeline) openBill(ctx context.Context, question Question, model *config.Model, answer *Answer) *chat.Error {
-	key := question.Caller.Key
+func (pipeline *Pipeline) openBill(ctx context.Context, question Question, choice choice, answer *Answer) *chat.Error {
+	key, model, request := question.Caller.Key, choice.model, choice.request(question.Request)
 	expected := chat.Usage{
-		PromptTokens:     expectedInput(question.Request, model),
-		CompletionTokens: min(expectedAnswer(question.Request), model.Facts.ContextWindow),
+		PromptTokens:     expectedInput(request, model),
+		CompletionTokens: min(expectedAnswer(request), model.Facts.ContextWindow),
 	}
 	if model.CacheWritePrice > model.Facts.InputPrice { // the provider may write down the whole question
 		expected = expected.WithCache(chat.CacheDetails{Written: expected.PromptTokens})

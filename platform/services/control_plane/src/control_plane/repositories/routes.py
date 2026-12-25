@@ -1,5 +1,7 @@
 """Routes, and the models they choose between."""
 
+import json
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
@@ -9,9 +11,10 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from control_plane.domain.provider_accounts import DataLevel, ModelKind
+from control_plane.domain.route_rules import Rules
 from control_plane.repositories.access import Viewer
 
-Strategy = Literal["cheapest", "fastest", "best_quality", "weighted"]
+Strategy = Literal["cheapest", "fastest", "best_quality", "weighted", "in_order"]
 
 
 class Model(BaseModel):
@@ -35,12 +38,29 @@ class Model(BaseModel):
     price_since: datetime
 
 
+@dataclass(frozen=True)
+class NewTarget:
+    model_id: UUID
+    weight: int  # only "weighted" looks at it
+    rules: Rules
+
+
+@dataclass(frozen=True)
+class NewRoute:
+    name: str
+    strategy: Strategy
+    keeps_model_s: int  # how long a conversation stays with the model that answered it. 0: it does not
+    slow_after_ms: int  # a model whose first word lately took longer goes to the end. 0: none does
+    targets: list[NewTarget]  # the first choice first
+
+
 class Target(BaseModel):
     model_id: UUID
     model: str
     provider: str
     weight: int
     is_usable: bool  # False: the model or its provider is switched off. The gateway leaves it out
+    rules: Rules
 
 
 class Route(BaseModel):
@@ -53,6 +73,8 @@ class Route(BaseModel):
     has_team: bool  # as for a model
     is_mine: bool
     strategy: Strategy
+    keeps_model_s: int  # this and the next one as in NewRoute
+    slow_after_ms: int
     targets: list[Target]  # empty for a route of another team: they do not show what is behind it
 
 
@@ -81,11 +103,12 @@ ORDER BY provider, name
 """
 
 ROUTES = """
-SELECT routes.id, routes.name, routes.team_id, routes.strategy, coalesce(min(models.kind), 'chat') AS kind,
+SELECT routes.id, routes.name, routes.team_id, routes.strategy, routes.keeps_model_s, routes.slow_after_ms,
+  coalesce(min(models.kind), 'chat') AS kind,
   coalesce(jsonb_agg(
     jsonb_build_object(
       'model_id', models.id, 'model', models.alias, 'provider', providers.name, 'weight', targets.weight,
-      'is_usable', models.enabled AND providers.enabled
+      'is_usable', models.enabled AND providers.enabled, 'rules', coalesce(targets.rules, '{}')
     ) ORDER BY targets.position
   ) FILTER (WHERE models.id IS NOT NULL), '[]') AS targets
 FROM control.routes
@@ -96,7 +119,8 @@ LEFT JOIN control.providers ON providers.id = models.provider_id
 
 # "IS NOT DISTINCT FROM": there may be no default route at all, and then the answer has to be "no" and not "unknown".
 LIST_ROUTES = f"""
-SELECT found.id, found.team_id IS NULL AS is_shared, found.kind, found.strategy, found.targets,
+SELECT found.id, found.team_id IS NULL AS is_shared, found.kind, found.strategy, found.keeps_model_s,
+  found.slow_after_ms, found.targets,
   CASE WHEN found.team_id = :team_id THEN found.name ELSE things.name_for_others END AS name,
   CASE WHEN found.team_id <> :team_id THEN control.name_of('team', found.team_id) END AS owner,
   opened.thing_id IS NOT NULL AS has_team, mine.thing_id IS NOT NULL AS is_mine,
@@ -112,7 +136,8 @@ ORDER BY found.team_id = :team_id DESC NULLS LAST, name
 """  # noqa: S608  both parts are written in this file
 
 LIST_SHARED_ROUTES = f"""
-SELECT found.id, found.name, found.kind, true AS is_shared, NULL AS owner, found.strategy, found.targets,
+SELECT found.id, found.name, found.kind, true AS is_shared, NULL AS owner, found.strategy, found.keeps_model_s,
+  found.slow_after_ms, found.targets,
   found.name = 'default' AS is_default, true AS has_team, true AS is_mine
 FROM ({ROUTES} WHERE routes.team_id IS NULL GROUP BY routes.id) AS found
 ORDER BY found.name
@@ -131,16 +156,23 @@ SELECT EXISTS (
 
 IS_MODEL = "SELECT EXISTS (SELECT FROM control.models WHERE alias = :name)"
 
-ADD_ROUTE = "INSERT INTO control.routes (team_id, name, strategy) VALUES (:owner, :name, :strategy) RETURNING id"
-CHANGE_ROUTE = "UPDATE control.routes SET name = :name, strategy = :strategy WHERE id = :route_id"
+ADD_ROUTE = """
+INSERT INTO control.routes (team_id, name, strategy, keeps_model_s, slow_after_ms)
+VALUES (:owner, :name, :strategy, :keeps_model_s, :slow_after_ms) RETURNING id
+"""
+CHANGE_ROUTE = """
+UPDATE control.routes
+SET name = :name, strategy = :strategy, keeps_model_s = :keeps_model_s, slow_after_ms = :slow_after_ms
+WHERE id = :route_id
+"""
 REMOVE_ROUTE = "DELETE FROM control.routes WHERE id = :route_id"
 REMOVE_TARGETS = "DELETE FROM control.route_targets WHERE route_id = :route_id"
 
 # The order of the list is the order of the fallback.
 ADD_TARGETS = """
-INSERT INTO control.route_targets (route_id, team_id, model_id, weight, position)
+INSERT INTO control.route_targets (route_id, team_id, model_id, weight, rules, position)
 SELECT :route_id, :owner, wished.*
-FROM unnest(cast(:models AS uuid[]), cast(:weights AS smallint[])) WITH ORDINALITY AS wished
+FROM unnest(cast(:models AS uuid[]), cast(:weights AS smallint[]), cast(:rules AS jsonb[])) WITH ORDINALITY AS wished
 """
 
 COUNT_DEFAULTS = "SELECT count(*) FROM control.teams WHERE default_route_id = :route_id"
@@ -175,14 +207,24 @@ async def is_model(connection: AsyncConnection, name: str) -> bool:
     return bool((await connection.execute(text(IS_MODEL), {"name": name})).scalar_one())
 
 
-async def add_route(connection: AsyncConnection, owner: UUID | None, name: str, strategy: Strategy) -> UUID:
-    values = {"owner": owner, "name": name, "strategy": strategy}
-    route_id: UUID = (await connection.execute(text(ADD_ROUTE), values)).scalar_one()
+async def add_route(connection: AsyncConnection, owner: UUID | None, route: NewRoute) -> UUID:
+    route_id: UUID = (await connection.execute(text(ADD_ROUTE), {"owner": owner, **values_of(route)})).scalar_one()
+    await replace_targets(connection, owner, route_id, route.targets)
     return route_id
 
 
-async def change_route(connection: AsyncConnection, route_id: UUID, name: str, strategy: Strategy) -> None:
-    await connection.execute(text(CHANGE_ROUTE), {"route_id": route_id, "name": name, "strategy": strategy})
+async def change_route(connection: AsyncConnection, owner: UUID | None, route_id: UUID, route: NewRoute) -> None:
+    await connection.execute(text(CHANGE_ROUTE), {"route_id": route_id, **values_of(route)})
+    await replace_targets(connection, owner, route_id, route.targets)
+
+
+def values_of(route: NewRoute) -> dict[str, object]:
+    return {
+        "name": route.name,
+        "strategy": route.strategy,
+        "keeps_model_s": route.keeps_model_s,
+        "slow_after_ms": route.slow_after_ms,
+    }
 
 
 async def remove_route(connection: AsyncConnection, route_id: UUID) -> None:
@@ -190,15 +232,16 @@ async def remove_route(connection: AsyncConnection, route_id: UUID) -> None:
 
 
 async def replace_targets(
-    connection: AsyncConnection, owner: UUID | None, route_id: UUID, targets: list[tuple[UUID, int]]
+    connection: AsyncConnection, owner: UUID | None, route_id: UUID, targets: list[NewTarget]
 ) -> None:
-    """targets: model and weight, the first choice first."""
     await connection.execute(text(REMOVE_TARGETS), {"route_id": route_id})
+    rules = [target.rules.to_store() for target in targets]
     values = {
         "owner": owner,
         "route_id": route_id,
-        "models": [model for model, _ in targets],
-        "weights": [weight for _, weight in targets],
+        "models": [target.model_id for target in targets],
+        "weights": [target.weight for target in targets],
+        "rules": [None if chosen is None else json.dumps(chosen) for chosen in rules],
     }
     await connection.execute(text(ADD_TARGETS), values)
 

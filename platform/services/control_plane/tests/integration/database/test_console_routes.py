@@ -119,6 +119,31 @@ def test_making_changing_and_removing_a_route(
     ]
 
 
+def test_the_rules_of_a_route(console: ConsoleForTests, team_a: Team, manager: Person, models: dict[str, str]) -> None:
+    base = f"/api/teams/{team_a.id}/routes"
+    rules = {
+        "tries": 1,
+        "go_on_after": [400],
+        "settings": {"temperature": 0.2},
+        "headers": {"X-Region": "south"},
+        "only_for": [{"about": "label", "label": "region", "values": ["south"]}],
+    }
+    targets = [{"model_id": models["rt-first"], "rules": rules}, {"model_id": models["rt-second"]}]
+    wish = form(models, strategy="in_order", targets=targets, keeps_model_s=600, slow_after_ms=3000)
+    status, made = console.ask(manager, "POST", base, wish)
+    assert status == 201
+
+    route = next(one for one in console.ask(manager, "GET", base)[1] if one["id"] == made["id"])
+    assert (route["strategy"], route["keeps_model_s"], route["slow_after_ms"]) == ("in_order", 600, 3000)
+    first, second = (target["rules"] for target in route["targets"])
+    assert {name: first[name] for name in rules} == rules
+    assert (first["pause_ms"], second["tries"], second["only_for"]) == (None, None, [])
+
+    log = console.read_changes(team_a.id, "route")[-1][2]
+    assert log["targets"][0]["rules"] == rules
+    assert "rules" not in log["targets"][1]
+
+
 @pytest.mark.parametrize(
     ("names", "changes", "status"),
     [

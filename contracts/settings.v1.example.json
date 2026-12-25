@@ -119,21 +119,47 @@
       "team_id": null,
       "name": "default",
       "strategy": "cheapest",
-      "targets": [{ "model": "groq-large", "weight": 1, "ends_at": null }, { "model": "gemini-small", "weight": 1, "ends_at": null }]
+      "targets": [
+        { "model": "groq-large", "weight": 1, "ends_at": null, "rules": null },
+        { "model": "gemini-small", "weight": 1, "ends_at": null, "rules": null }
+      ],
+      "keeps_model_s": 0,
+      "slow_after_ms": 0
     },
     {
       "id": "01900000-0000-7000-8000-000000000302",
       "team_id": null,
       "name": "test",
       "strategy": "weighted",
-      "targets": [{ "model": "mock-a-ok", "weight": 1, "ends_at": null }]
+      "targets": [{ "model": "mock-a-ok", "weight": 1, "ends_at": null, "rules": null }],
+      "keeps_model_s": 0,
+      "slow_after_ms": 0
     },
     {
       "id": "01900000-0000-7000-8000-000000000303",
       "team_id": "01900000-0000-7000-8000-000000000501",
       "name": "support-chat",
       "strategy": "best_quality",
-      "targets": [{ "model": "gemini-small", "weight": 1, "ends_at": null }, { "model": "groq-large", "weight": 1, "ends_at": null }]
+      "targets": [
+        {
+          "model": "gemini-small",
+          "weight": 1,
+          "ends_at": null,
+          "rules": {
+            "tries": 1,
+            "pause_ms": 250,
+            "first_word_ms": 5000,
+            "go_on_after": [400],
+            "is_never_stand_in": true,
+            "settings": { "temperature": 0.2, "max_tokens": 500, "seed": 7 },
+            "headers": { "X-Region": "south" },
+            "only_for": [{ "about": "label", "label": "region", "values": ["south", "west"] }]
+          }
+        },
+        { "model": "groq-large", "weight": 1, "ends_at": null, "rules": null }
+      ],
+      "keeps_model_s": 600,
+      "slow_after_ms": 3000
     }
   ],
   "roles": [

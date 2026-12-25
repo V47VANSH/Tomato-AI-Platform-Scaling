@@ -26,6 +26,7 @@ type behaviour struct {
 	fails     providers.FailureKind // before the first word. Empty: it answers
 	rest      time.Duration         // the advice in Retry-After
 	explains  string
+	status    int // of the refusal
 	firstWord time.Duration
 	breaksOff bool        // after two words
 	says      string      // in place of the usual words
@@ -74,7 +75,7 @@ func (provider *pretendProvider) Stream(ctx context.Context, request chat.Reques
 		return nil, &providers.Failure{Kind: providers.CallerLeft, Provider: provider.name}
 	}
 	if now.fails != "" {
-		return nil, &providers.Failure{Kind: now.fails, Provider: provider.name, RetryAfter: now.rest, Explanation: now.explains}
+		return nil, &providers.Failure{Kind: now.fails, Provider: provider.name, RetryAfter: now.rest, Explanation: now.explains, Status: now.status}
 	}
 	if now.stream != nil {
 		return now.stream, nil

@@ -53,7 +53,7 @@ func (permit *permit) finish(failure *providers.Failure) {
 		permit.visit.Finish(time.Now(), resilience.Worked)
 		return
 	}
-	if permit.visit.Finish(time.Now(), resilience.ReactTo(failure.Kind, false).Outcome) {
+	if permit.visit.Finish(time.Now(), resilience.OutcomeOf(failure.Kind)) {
 		permit.opened()
 	}
 	if failure.Kind == providers.RateLimited {
@@ -63,10 +63,10 @@ func (permit *permit) finish(failure *providers.Failure) {
 
 // soonestRecovery returns when it is worth trying again: when the first of the models may be asked. At least a second, so
 // that nobody tries again at once.
-func (pipeline *Pipeline) soonestRecovery(question Question, models []*config.Model) time.Duration {
+func (pipeline *Pipeline) soonestRecovery(question Question, choices []choice) time.Duration {
 	var waits []time.Duration
-	for _, model := range models {
-		waits = append(waits, time.Until(pipeline.breakerFor(question, model).AvailableAt()))
+	for _, choice := range choices {
+		waits = append(waits, time.Until(pipeline.breakerFor(question, choice.model).AvailableAt()))
 	}
 	return max(slices.Min(waits), time.Second)
 }

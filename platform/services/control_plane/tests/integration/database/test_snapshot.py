@@ -16,6 +16,7 @@ from control_plane.apps import create_internal_app
 from control_plane.database.connection import connect
 from control_plane.database.migrate import migrate_forwards
 from control_plane.domain.passes import PassKeys
+from control_plane.domain.route_rules import Rules
 from control_plane.services.gateway_settings import GatewaySettings
 from control_plane.settings import Settings
 from fastapi.testclient import TestClient
@@ -110,9 +111,24 @@ def test_a_snapshot_follows_the_contract(client: TestClient, database: Database,
             expires_at=IN_AN_HOUR,
             environment="development",
         )
+    rules = {
+        **{"tries": 1, "pause_ms": 250, "first_word_ms": 5000, "go_on_after": [400], "is_never_stand_in": True},
+        **{"settings": {"temperature": 0.2, "seed": 7}, "headers": {"X-Region": "south"}},
+        "only_for": [
+            {"about": "label", "label": "region", "values": ["south"]},
+            {"about": "application", "values": ["support"]},
+        ],
+    }
+    stored = Rules.model_validate(rules).to_store()
+    assert stored == rules  # all that a rule can say is in this test
+    assert stored.keys() == Rules.model_fields.keys()
+    change(database, "UPDATE control.route_targets SET rules = %s", json.dumps(stored))
     schema = json.loads((REPOSITORY / "contracts/settings.v1.schema.json").read_text(encoding="utf-8"))
 
     snapshot = read(client)
+    change(database, "UPDATE control.route_targets SET rules = NULL")
+
+    assert [target["rules"] for route in snapshot["routes"] for target in route["targets"]] == [rules]
 
     checker = jsonschema.Draft202012Validator(schema, format_checker=jsonschema.FormatChecker())
     assert list(checker.iter_errors(snapshot)) == []
@@ -184,7 +200,7 @@ def test_models_and_shared_routes(client: TestClient) -> None:
     assert (model["cache_read_price"], model["cache_write_price"]) == (4, 4)  # nobody gave one, so it is that of input
     [default] = [route for route in snapshot["routes"] if route["team_id"] is None]
     assert (default["name"], default["strategy"]) == ("default", "cheapest")
-    assert default["targets"] == [{"model": "large", "weight": 5, "ends_at": None}]
+    assert default["targets"] == [{"model": "large", "weight": 5, "ends_at": None, "rules": None}]
 
 
 @pytest.mark.parametrize(
@@ -231,7 +247,7 @@ def test_a_model_without_a_price_is_left_out(client: TestClient, database: Datab
 
     assert [model["name"] for model in snapshot["models"]] == ["large"]
     [default] = [route for route in snapshot["routes"] if route["team_id"] is None]
-    assert default["targets"] == [{"model": "large", "weight": 5, "ends_at": None}]
+    assert default["targets"] == [{"model": "large", "weight": 5, "ends_at": None, "rules": None}]
 
 
 def test_targets_keep_the_order_of_the_team(client: TestClient, database: Database, team_a: Team) -> None:

@@ -3,6 +3,7 @@ package config
 import (
 	"crypto/ed25519"
 	"fmt"
+	"time"
 
 	"tomato-ai-platform/gateway/internal/providers"
 	"tomato-ai-platform/gateway/internal/routing"
@@ -142,7 +143,10 @@ func (work *preparation) addRoutes(routes []RouteDocument) {
 		if !exists {
 			work.refuse("route %s has the unknown strategy %s", document.Name, document.Strategy)
 		}
-		route := &Route{ID: document.ID, Name: document.Name, StrategyName: document.Strategy, Strategy: strategy, Targets: work.readTargets(document)}
+		route := &Route{
+			ID: document.ID, Name: document.Name, StrategyName: document.Strategy, Strategy: strategy, Targets: work.readTargets(document),
+			KeepsModelFor: time.Duration(document.KeepsModelSeconds) * time.Second, SlowAfter: milliseconds(document.SlowAfterMs),
+		}
 		work.routes[document.ID] = route
 
 		if document.TeamID == nil {
@@ -166,7 +170,7 @@ func (work *preparation) readTargets(route RouteDocument) []Target {
 			work.refuse("route %s names the unknown model %s", route.Name, target.Model)
 			continue
 		}
-		targets = append(targets, Target{Model: model, Weight: target.Weight, endsAt: target.EndsAt})
+		targets = append(targets, Target{Model: model, Weight: target.Weight, Rules: work.readRules(route, target), endsAt: target.EndsAt})
 	}
 	return targets
 }

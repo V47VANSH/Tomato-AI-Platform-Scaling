@@ -1,11 +1,10 @@
 """Routes. owner: the team that a route belongs to, or None for a route that all teams share."""
 
-from dataclasses import dataclass
 from uuid import UUID
 
 from control_plane.domain.problems import Conflict, Invalid, NotFound
 from control_plane.repositories import routes as rows
-from control_plane.repositories.routes import Model, Route, Strategy
+from control_plane.repositories.routes import Model, NewRoute, NewTarget, Route, Target
 from control_plane.services.access import look_as
 from control_plane.services.visit import Visit
 
@@ -13,28 +12,19 @@ from control_plane.services.visit import Visit
 FALLBACK = "default"
 
 
-@dataclass(frozen=True)
-class RouteWish:
-    name: str
-    strategy: Strategy
-    targets: list[tuple[UUID, int]]  # model and weight, the first choice first
-
-
-async def create_route(visit: Visit, owner: UUID | None, wish: RouteWish) -> UUID:
+async def create_route(visit: Visit, owner: UUID | None, wish: NewRoute) -> UUID:
     models = await check_wish(visit, owner, wish)
-    route_id = await rows.add_route(visit.connection, owner, wish.name, wish.strategy)
-    await rows.replace_targets(visit.connection, owner, route_id, wish.targets)
+    route_id = await rows.add_route(visit.connection, owner, wish)
     await visit.record("route.created", "routes", route_id, after=describe_wish(wish, models))
     return route_id
 
 
-async def change_route(visit: Visit, owner: UUID | None, route_id: UUID, wish: RouteWish) -> None:
+async def change_route(visit: Visit, owner: UUID | None, route_id: UUID, wish: NewRoute) -> None:
     old = await find_route(visit, owner, route_id)
     if owner is None and old.name == FALLBACK and wish.name != FALLBACK:
         raise Conflict(f'Teams without a route of their own use "{FALLBACK}", so its name must stay.')
     models = await check_wish(visit, owner, wish, except_for=route_id)
-    await rows.change_route(visit.connection, route_id, wish.name, wish.strategy)
-    await rows.replace_targets(visit.connection, owner, route_id, wish.targets)
+    await rows.change_route(visit.connection, owner, route_id, wish)
     after = describe_wish(wish, models)
     await visit.record("route.changed", "routes", route_id, before=describe(old), after=after)
 
@@ -76,7 +66,7 @@ async def find_route(visit: Visit, owner: UUID | None, route_id: UUID) -> Route:
 
 
 async def check_wish(
-    visit: Visit, owner: UUID | None, wish: RouteWish, except_for: UUID | None = None
+    visit: Visit, owner: UUID | None, wish: NewRoute, except_for: UUID | None = None
 ) -> dict[UUID, Model]:
     """Return all models that this owner can put into a route."""
     if await rows.is_name_taken(visit.connection, owner, wish.name, except_for):
@@ -89,13 +79,13 @@ async def check_wish(
         for model in await rows.list_models(visit.connection, look_as(visit))
         if model.has_team and (model.is_approved or owner is not None)
     }
-    chosen = [model for model, _ in wish.targets]
+    chosen = [target.model_id for target in wish.targets]
     if len(set(chosen)) < len(chosen):
         raise Invalid("Each model can be in a route only once.")
     if not set(chosen) <= set(models):
         raise Invalid("One of these models does not exist, is switched off, or is not for your whole team.")
     check_kinds([models[model] for model in chosen], is_default=owner is None and wish.name == FALLBACK)
-    if wish.strategy == "weighted" and not any(weight for _, weight in wish.targets):
+    if wish.strategy == "weighted" and not any(target.weight for target in wish.targets):
         raise Invalid("At least one model needs a weight above 0.")
     return models
 
@@ -113,11 +103,25 @@ def check_kinds(models: list[Model], *, is_default: bool) -> None:
         raise Invalid("All models of a route for embeddings must be the same model, at different providers.")
 
 
-def describe_wish(wish: RouteWish, models: dict[UUID, Model]) -> dict[str, object]:
-    targets = [{"model": models[model].name, "weight": weight} for model, weight in wish.targets]
-    return {"name": wish.name, "strategy": wish.strategy, "targets": targets}
+def describe_wish(wish: NewRoute, models: dict[UUID, Model]) -> dict[str, object]:
+    targets = [describe_target(models[target.model_id].name, target) for target in wish.targets]
+    return describe_whole(wish, targets)
 
 
 def describe(route: Route) -> dict[str, object]:
-    targets = [{"model": target.model, "weight": target.weight} for target in route.targets]
-    return {"name": route.name, "strategy": route.strategy, "targets": targets}
+    return describe_whole(route, [describe_target(target.model, target) for target in route.targets])
+
+
+def describe_whole(route: NewRoute | Route, targets: list[dict[str, object]]) -> dict[str, object]:
+    """What the audit log says about a route. What is as usual is left out."""
+    described: dict[str, object] = {"name": route.name, "strategy": route.strategy, "targets": targets}
+    if route.keeps_model_s:
+        described["keeps_model_s"] = route.keeps_model_s
+    if route.slow_after_ms:
+        described["slow_after_ms"] = route.slow_after_ms
+    return described
+
+
+def describe_target(model: str, target: NewTarget | Target) -> dict[str, object]:
+    rules = target.rules.to_store()
+    return {"model": model, "weight": target.weight, **({"rules": rules} if rules else {})}

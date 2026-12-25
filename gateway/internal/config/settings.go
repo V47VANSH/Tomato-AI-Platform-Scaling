@@ -56,12 +56,16 @@ type Route struct {
 	StrategyName string
 	Strategy     routing.Strategy
 	Targets      []Target
+
+	KeepsModelFor time.Duration // a conversation stays this long with the model that answered. 0: it does not
+	SlowAfter     time.Duration // a model whose first word takes longer goes to the end. 0: none does
 }
 
 // Target is one model of a route.
 type Target struct {
 	Model  *Model
 	Weight int
+	Rules  Rules
 	endsAt *time.Time // when the team of the route loses this model. nil: never
 }
 

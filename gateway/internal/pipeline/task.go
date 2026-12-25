@@ -43,14 +43,14 @@ func (pipeline *Pipeline) tryTask(ctx context.Context, request chat.Request, mod
 
 // chooseForTask returns the models for a request that is not a chat. The team's default route is for chats, so nothing
 // stands behind a named model. For embeddings nothing could: the numbers of two models cannot be compared.
-func (pipeline *Pipeline) chooseForTask(question Question, permit config.Permit, story *story) ([]*config.Model, *chat.Error) {
+func (pipeline *Pipeline) chooseForTask(ctx context.Context, question Question, permit config.Permit, story *story) ([]choice, *chat.Error) {
 	kind := config.ModelKind(question.Request.Task)
 	if permit.Model != nil {
 		story.route, story.strategy = "", direct
 		if permit.Model.Kind != kind {
 			return nil, wrongKind(question.Request.Model, permit.Model.Kind)
 		}
-		return []*config.Model{permit.Model}, nil
+		return []choice{{model: permit.Model}}, nil
 	}
 	if permit.Route == nil {
 		return nil, chat.InvalidRequest("model", fmt.Sprintf("There is no default for this. Name a model or a route of the kind %q that you may use.", kind))
@@ -63,7 +63,11 @@ func (pipeline *Pipeline) chooseForTask(question Question, permit config.Permit,
 	if other := allowed[0].Model.Kind; other != kind { // all models of a route are of one kind
 		return nil, wrongKind(question.Request.Model, other)
 	}
-	return pipeline.order(question, permit.Route.Strategy, allowed, estimateNeeds(question.Request)), nil
+	fitting := question.fitting(allowed)
+	if len(fitting) == 0 {
+		return nil, notMeant(permit.Route)
+	}
+	return withoutDoubles(pipeline.order(ctx, question, permit.Route, fitting, estimateNeeds(question.Request), story)), nil
 }
 
 func wrongKind(name string, kind config.ModelKind) *chat.Error {

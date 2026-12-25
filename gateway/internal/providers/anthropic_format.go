@@ -38,7 +38,7 @@ func (provider *AnthropicFormat) Stream(ctx context.Context, request chat.Reques
 	if err != nil {
 		return nil, provider.cannotAsk(err)
 	}
-	answer, err := provider.open(ctx, "/messages", body, provider.headersFor(request))
+	answer, err := provider.open(ctx, request, "/messages", body, provider.headersFor(request))
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +60,7 @@ func (provider *AnthropicFormat) CountTokens(ctx context.Context, request chat.R
 	}
 	ctx, stop := context.WithTimeoutCause(ctx, provider.limits.FirstWord, errNoFirstWord)
 	defer stop()
-	response, err := provider.send(ctx, "/messages/count_tokens", body, provider.headersFor(request))
+	response, err := provider.send(ctx, request, "/messages/count_tokens", body, provider.headersFor(request))
 	if err != nil {
 		return 0, err
 	}

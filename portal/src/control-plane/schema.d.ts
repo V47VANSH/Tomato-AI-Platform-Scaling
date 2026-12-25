@@ -1608,6 +1608,21 @@ export interface components {
              */
             role_id: string;
         };
+        /** Condition */
+        Condition: {
+            /**
+             * About
+             * @enum {string}
+             */
+            about: "application" | "environment" | "label";
+            /**
+             * Label
+             * @default
+             */
+            label: string | "";
+            /** Values */
+            values: string[];
+        };
         /**
          * Created
          * @description The id of what an address has made.
@@ -1752,6 +1767,7 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        JsonValue: unknown;
         /** Key */
         Key: {
             /**
@@ -2697,7 +2713,11 @@ export interface components {
              * Strategy
              * @enum {string}
              */
-            strategy: "cheapest" | "fastest" | "best_quality" | "weighted";
+            strategy: "cheapest" | "fastest" | "best_quality" | "weighted" | "in_order";
+            /** Keeps Model S */
+            keeps_model_s: number;
+            /** Slow After Ms */
+            slow_after_ms: number;
             /** Targets */
             targets: components["schemas"]["Target"][];
         };
@@ -2709,9 +2729,57 @@ export interface components {
              * Strategy
              * @enum {string}
              */
-            strategy: "cheapest" | "fastest" | "best_quality" | "weighted";
+            strategy: "cheapest" | "fastest" | "best_quality" | "weighted" | "in_order";
             /** Targets */
             targets: components["schemas"]["TargetForm"][];
+            /**
+             * Keeps Model S
+             * @default 0
+             */
+            keeps_model_s: number;
+            /**
+             * Slow After Ms
+             * @default 0
+             */
+            slow_after_ms: number;
+        };
+        /** Rules */
+        Rules: {
+            /** Tries */
+            tries?: number | null;
+            /** Pause Ms */
+            pause_ms?: number | null;
+            /** First Word Ms */
+            first_word_ms?: number | null;
+            /**
+             * Go On After
+             * @default []
+             */
+            go_on_after: number[];
+            /**
+             * Is Never Stand In
+             * @default false
+             */
+            is_never_stand_in: boolean;
+            /**
+             * Settings
+             * @default {}
+             */
+            settings: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /**
+             * Headers
+             * @default {}
+             */
+            headers: {
+                [key: string]: string;
+            };
+            /**
+             * Only For
+             * @default []
+             */
+            only_for: components["schemas"]["Condition"][];
         };
         /**
          * SecretsForm
@@ -2752,6 +2820,7 @@ export interface components {
             weight: number;
             /** Is Usable */
             is_usable: boolean;
+            rules: components["schemas"]["Rules"];
         };
         /** TargetForm */
         TargetForm: {
@@ -2765,6 +2834,16 @@ export interface components {
              * @default 1
              */
             weight: number;
+            /**
+             * @default {
+             *       "go_on_after": [],
+             *       "is_never_stand_in": false,
+             *       "settings": {},
+             *       "headers": {},
+             *       "only_for": []
+             *     }
+             */
+            rules: components["schemas"]["Rules"];
         };
         /** Team */
         Team: {
@@ -3157,6 +3236,7 @@ export type CapWish = components['schemas']['CapWish'];
 export type ChangeRequest = components['schemas']['ChangeRequest'];
 export type Check = components['schemas']['Check'];
 export type ChosenRole = components['schemas']['ChosenRole'];
+export type Condition = components['schemas']['Condition'];
 export type Created = components['schemas']['Created'];
 export type Decision = components['schemas']['Decision'];
 export type DefaultRoute = components['schemas']['DefaultRoute'];
@@ -3165,6 +3245,7 @@ export type Frame = components['schemas']['Frame'];
 export type Grant = components['schemas']['Grant'];
 export type Guardrails = components['schemas']['Guardrails'];
 export type HttpValidationError = components['schemas']['HTTPValidationError'];
+export type JsonValue = components['schemas']['JsonValue'];
 export type Key = components['schemas']['Key'];
 export type KeyForm = components['schemas']['KeyForm'];
 export type KnownModel = components['schemas']['KnownModel'];
@@ -3211,6 +3292,7 @@ export type RoleForm = components['schemas']['RoleForm'];
 export type RoleInUse = components['schemas']['RoleInUse'];
 export type Route = components['schemas']['Route'];
 export type RouteForm = components['schemas']['RouteForm'];
+export type Rules = components['schemas']['Rules'];
 export type SecretsForm = components['schemas']['SecretsForm'];
 export type Switch = components['schemas']['Switch'];
 export type Switches = components['schemas']['Switches'];

@@ -17,17 +17,16 @@ func (pipeline *Pipeline) CountTokens(ctx context.Context, question Question) (i
 		return 0, problem
 	}
 	question.Request = request.request
-	models, problem := pipeline.choose(question, &story{})
+	choices, problem := pipeline.choose(ctx, question, &story{})
 	if problem != nil {
 		return 0, problem
 	}
-	counter, canCount := models[0].Provider.(providers.TokenCounter)
+	counter, canCount := choices[0].model.Provider.(providers.TokenCounter)
 	if !canCount {
 		// Better no number than a guess: Claude Code then makes its own.
 		return 0, &chat.Error{Status: http.StatusNotFound, Code: chat.CodeInvalidRequest, Message: "The provider of this model cannot count tokens."}
 	}
-	question.Request.Model = models[0].UpstreamName
-	tokens, err := counter.CountTokens(ctx, question.Request)
+	tokens, err := counter.CountTokens(ctx, choices[0].request(question.Request))
 	if err == nil {
 		return tokens, nil
 	}

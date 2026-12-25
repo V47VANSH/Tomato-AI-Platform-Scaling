@@ -24,7 +24,7 @@ func (pipeline *Pipeline) holdToFormat(ctx context.Context, question Question, r
 
 	answer.Findings.Repairs++
 	question.Request = askAgain(question.Request, request.hidden, wrong, problems)
-	hasAnswered, problem := pipeline.askModel(ctx, question, answer.Model, answer)
+	hasAnswered, problem := pipeline.askModel(ctx, question, answer.choice, answer)
 	if problem == callerLeft {
 		return problem
 	}

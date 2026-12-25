@@ -3,6 +3,7 @@ package providers
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"io"
@@ -10,6 +11,8 @@ import (
 	"net/url"
 	"sync"
 	"time"
+
+	"tomato-ai-platform/gateway/internal/chat"
 )
 
 // This file is what the adapters of both formats share: sending a question, finding out why it failed, and the time limits
@@ -65,13 +68,16 @@ func (sender *sender) Name() string {
 }
 
 // send makes the request and returns the answer once its headers are there and say 200.
-func (sender *sender) send(ctx context.Context, path string, body []byte, headers map[string]string) (*http.Response, error) {
+func (sender *sender) send(ctx context.Context, request chat.Request, path string, body []byte, headers map[string]string) (*http.Response, error) {
 	call, err := http.NewRequestWithContext(ctx, http.MethodPost, sender.account.BaseURL+path, bytes.NewReader(body))
 	if err != nil {
 		return nil, &Failure{Kind: OurMistake, Provider: sender.account.Name, Cause: err} // the address is wrong
 	}
 	call.Header.Set("Content-Type", "application/json")
 	call.Header.Set("User-Agent", "llm-gateway/1.0") // some providers refuse Go's own name for itself
+	for name, value := range request.Headers {       // first, so that they cannot replace what shows who we are
+		call.Header.Set(name, value)
+	}
 	for name, value := range headers {
 		call.Header.Set(name, value)
 	}
@@ -152,13 +158,13 @@ type openAnswer struct {
 }
 
 // open sends the question. All time limits begin now. Whoever has seen the first word must call hasBegun.
-func (sender *sender) open(ctx context.Context, path string, body []byte, headers map[string]string) (*openAnswer, error) {
+func (sender *sender) open(ctx context.Context, request chat.Request, path string, body []byte, headers map[string]string) (*openAnswer, error) {
 	ctx, stop := context.WithCancelCause(ctx)
 	whole := time.AfterFunc(sender.limits.Whole, func() { stop(errTooLong) })
 	context.AfterFunc(ctx, func() { whole.Stop() }) // no timer stays behind when the answer is closed
 
-	firstWord := time.AfterFunc(sender.limits.FirstWord, func() { stop(errNoFirstWord) })
-	response, err := sender.send(ctx, path, body, headers)
+	firstWord := time.AfterFunc(cmp.Or(request.FirstWord, sender.limits.FirstWord), func() { stop(errNoFirstWord) })
+	response, err := sender.send(ctx, request, path, body, headers)
 	if err != nil {
 		firstWord.Stop()
 		stop(nil)

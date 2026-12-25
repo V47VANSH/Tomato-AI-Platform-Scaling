@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"tomato-ai-platform/gateway/internal/config"
 	"tomato-ai-platform/gateway/internal/guardrails"
 	"tomato-ai-platform/gateway/internal/providers"
 	"tomato-ai-platform/gateway/internal/records"
@@ -17,6 +18,7 @@ type story struct {
 	wantStream bool
 	route      string
 	strategy   string
+	keptBy     *config.Route  // the route that chose, if the conversation should stay with its model. nil: none
 	stream     *watchedStream // knows how a streamed answer ended
 }
 

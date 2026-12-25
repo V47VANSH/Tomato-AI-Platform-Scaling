@@ -77,6 +77,43 @@ test("a route: made, put in another order, used, chosen for auto and removed", a
   await expect(row(page, "support-chat")).toHaveCount(0);
 });
 
+test("a route with rules: only some requests get the first model, and with other settings", async ({
+  page,
+  admin,
+  enter,
+}) => {
+  const { team, owner } = await makeTeam(admin.api, "Refunds");
+  useThePretendProvider(team);
+  const key = await makeKey(owner, team);
+  await enter(owner, `/teams/${team.id}/routes`);
+  await page.getByRole("button", { name: "New route" }).click();
+  await dialog(page).getByLabel("Name").fill("by-region");
+  await dialog(page).getByLabel("Who is asked first").selectOption("In this order");
+  await dialog(page).getByLabel("Model 1", { exact: true }).selectOption("mock-b-ok");
+  await dialog(page).getByRole("button", { name: "Add a model" }).click();
+  await dialog(page).getByLabel("Model 2", { exact: true }).selectOption("mock-a-ok");
+  await dialog(page).getByText("Rules for mock-b-ok").click();
+  await dialog(page).getByLabel("Only for these requests").first().fill("region is south");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(dialog(page).getByRole("alert")).toContainText("Write each condition like");
+  await dialog(page).getByLabel("Only for these requests").first().fill("region = south, west");
+  await dialog(page).getByLabel("Tries").first().fill("1");
+  await expectEverybodyCanUse(page);
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(row(page, "by-region")).toContainText("only for region = south, west; 1 try");
+  await expect(async () => {
+    expect((await ask(key, { model: "by-region", headers: { "X-Tomato-Labels": "region=west" } })).servedBy).toBe(
+      "mock-b-ok",
+    );
+  }).toPass({ timeout: 5_000 });
+  expect((await ask(key, { model: "by-region", headers: { "X-Tomato-Labels": "region=north" } })).servedBy).toBe(
+    "mock-a-ok",
+  );
+
+  await page.getByRole("button", { name: "Change: by-region" }).click();
+  await expect(dialog(page).getByLabel("Only for these requests").first()).toHaveValue("region = south, west");
+});
+
 test("a route for all teams", async ({ page, admin, enter }) => {
   const name = newName();
   await enter(admin, `/teams/${PLATFORM.id}/routes`);

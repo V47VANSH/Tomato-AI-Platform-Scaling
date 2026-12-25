@@ -9,6 +9,7 @@ The gateway's face to the outside: addresses, headers and bytes. What to do with
 | `chat.go` | `POST /v1/chat/completions`, step by step |
 | `messages.go` | `POST /v1/messages` and `/v1/messages/count_tokens`, for callers with Anthropic's format such as Claude Code |
 | `responses.go` | `POST /v1/responses`, for callers with OpenAI's newer format such as Codex |
+| `labels.go` | The header `X-Tomato-Labels` |
 | `task.go` | `POST /v1/embeddings`, `/v1/rerank` and `/v1/moderations` |
 | `streamed.go` | Passes an answer on word by word |
 | `trace.go` | Adds the status and the times to the trace of a request |

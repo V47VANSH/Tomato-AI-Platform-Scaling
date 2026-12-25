@@ -16,6 +16,10 @@ export const STRATEGIES: Record<Strategy, { name: string; meaning: string }> = {
     name: "Best first",
     meaning: "The model with the best quality in our comparisons. Models that nobody has measured come last.",
   },
+  in_order: {
+    name: "In this order",
+    meaning: "Always the upper model. The others follow if it fails.",
+  },
   weighted: {
     name: "Shared by weight",
     meaning:

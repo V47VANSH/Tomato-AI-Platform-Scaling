@@ -74,9 +74,11 @@ WITH usable_teams AS ({TEAMS}), usable AS ({USABLE_MODELS}), got AS (
   FROM (SELECT DISTINCT coalesce(team_id, control.platform_team()) AS id FROM control.routes) AS owners
   CROSS JOIN LATERAL control.opened_things(owners.id) AS opened
 )
-SELECT routes.id, routes.team_id, routes.name, routes.strategy, coalesce(
+SELECT routes.id, routes.team_id, routes.name, routes.strategy, routes.keeps_model_s, routes.slow_after_ms, coalesce(
   jsonb_agg(
-    jsonb_build_object('model', usable.name, 'weight', targets.weight, 'ends_at', got.ends_at) ORDER BY targets.position
+    jsonb_build_object(
+      'model', usable.name, 'weight', targets.weight, 'ends_at', got.ends_at, 'rules', targets.rules
+    ) ORDER BY targets.position
   ) FILTER (WHERE usable.id IS NOT NULL AND CASE
     WHEN routes.team_id IS NOT NULL THEN got.thing_id IS NOT NULL
     ELSE things.is_approved AND (got.thing_id IS NOT NULL OR things.is_test)

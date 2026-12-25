@@ -3,6 +3,7 @@ package chat
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"time"
 )
 
 // Request is what a caller sends to POST /v1/chat/completions.
@@ -35,6 +36,10 @@ type Request struct {
 
 	// Original is nil if the caller speaks OpenAI's format.
 	Original *Original `json:"-"`
+
+	// What the rules of a route add to one attempt.
+	Headers   map[string]string `json:"-"` // sent along to the provider
+	FirstWord time.Duration     `json:"-"` // the longest wait for the first word. 0: as usual
 
 	// Unknown holds all other fields, unread. "embed" puts them back at the same level when the request is written.
 	Unknown jsontext.Value `json:",embed"`
