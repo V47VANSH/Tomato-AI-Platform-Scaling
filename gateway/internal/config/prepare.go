@@ -159,6 +159,7 @@ func (work *preparation) addRoutes(routes []RouteDocument) {
 		if work.teams[*document.TeamID] == nil {
 			work.refuse("route %s belongs to the unknown team %s", document.Name, *document.TeamID)
 		}
+		route.TeamID = *document.TeamID
 	}
 }
 

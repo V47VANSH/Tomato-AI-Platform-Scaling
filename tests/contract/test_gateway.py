@@ -72,3 +72,15 @@ def test_an_unknown_chaos_is_refused(client: OpenAI) -> None:
         client.chat.completions.create(model="auto", messages=[QUESTION], extra_headers={"X-Tomato-Chaos": "explode"})
 
     assert error.value.status_code == 400
+
+
+def test_an_explanation_names_the_model_that_then_answers(client: OpenAI) -> None:
+    same_conversation = {"X-Tomato-Session": "explained"}
+    question = {"model": "auto", "messages": [QUESTION]}
+    explained = client.post("/explain", body=question, cast_to=object, options={"headers": same_conversation})
+    assert isinstance(explained, dict)
+    assert explained["refusal"] is None
+    assert explained["models"][0]["is_asked"]
+
+    answer = client.chat.completions.create(model="auto", messages=[QUESTION], extra_headers=same_conversation)
+    assert answer.model == explained["would_answer"]

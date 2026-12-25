@@ -9,6 +9,7 @@ import (
 	"tomato-ai-platform/gateway/internal/guardrails"
 	"tomato-ai-platform/gateway/internal/providers"
 	"tomato-ai-platform/gateway/internal/records"
+	"tomato-ai-platform/gateway/internal/routing"
 )
 
 // story is what an answer remembers about its question, for the trace.
@@ -20,6 +21,19 @@ type story struct {
 	strategy   string
 	keptBy     *config.Route  // the route that chose, if the conversation should stay with its model. nil: none
 	stream     *watchedStream // knows how a streamed answer ended
+
+	// How the models were chosen. Only an explanation reads this (explain.go).
+	through    *config.Route             // nil: no route was looked at
+	considered []config.Target           // all models of the route that the team may get
+	leftOut    map[string]routing.Reason // which of them would not be asked. nil: none
+	keptModel  string                    // the one that this conversation had before
+}
+
+func (story *story) leaveOut(model string, reason routing.Reason) {
+	if story.leftOut == nil {
+		story.leftOut = map[string]routing.Reason{}
+	}
+	story.leftOut[model] = reason
 }
 
 // direct is the strategy of a request that names its model.

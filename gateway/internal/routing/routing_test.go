@@ -40,26 +40,30 @@ func TestWhoCanServeARequest(t *testing.T) {
 	cases := []struct {
 		needs    Needs
 		expected string
+		leftOut  string
 	}{
-		{Needs{}, "small tools large"},
-		{Needs{Tools: true}, "tools"},
-		{Needs{InputTokens: 600, OutputTokens: 400}, "small tools large"},
-		{Needs{InputTokens: 601, OutputTokens: 400}, "large"},
-		{Needs{InputTokens: 600, OutputTokens: 401}, "large"},
-		{Needs{InputTokens: 601, OutputTokens: 401}, "small tools large"}, // too long for all, by our estimate
-		{Needs{Tools: true, InputTokens: 1001}, "tools"},
-		{Needs{JSONSchema: true}, "large"},
-		{Needs{JSONSchema: true, Tools: true}, "tools"}, // nobody can do both, and tools are a must
+		{Needs{}, "small tools large", ""},
+		{Needs{Tools: true}, "tools", "small:no_tools large:no_tools"},
+		{Needs{InputTokens: 600, OutputTokens: 400}, "small tools large", ""},
+		{Needs{InputTokens: 601, OutputTokens: 400}, "large", "small:too_long tools:too_long"},
+		{Needs{InputTokens: 600, OutputTokens: 401}, "large", "small:too_long tools:too_long"},
+		{Needs{InputTokens: 601, OutputTokens: 401}, "small tools large", ""}, // too long for all, by our estimate
+		{Needs{Tools: true, InputTokens: 1001}, "tools", "small:no_tools large:no_tools"},
+		{Needs{JSONSchema: true}, "large", "small:no_json_schema tools:no_json_schema"},
+		{Needs{JSONSchema: true, InputTokens: 2000}, "large", "small:no_json_schema tools:no_json_schema"}, // not the length: it is too long for all
+		{Needs{JSONSchema: true, Tools: true}, "tools", "small:no_tools large:no_tools"},                   // nobody can do both, and tools are a must
 	}
 	for _, testCase := range cases {
-		if got := names(Capable(candidates, testCase.needs)); got != testCase.expected {
-			t.Errorf("%+v: %q, expected %q", testCase.needs, got, testCase.expected)
+		var leftOut []string
+		got := names(Capable(candidates, testCase.needs, func(model string, reason Reason) { leftOut = append(leftOut, model+":"+string(reason)) }))
+		if got != testCase.expected || strings.Join(leftOut, " ") != testCase.leftOut {
+			t.Errorf("%+v: %q without %q, expected %q without %q", testCase.needs, got, leftOut, testCase.expected, testCase.leftOut)
 		}
 	}
 }
 
 func TestNoModelHasTools(t *testing.T) {
-	if got := Capable([]Candidate{{Model: "small", ContextWindow: 1000}}, Needs{Tools: true}); len(got) != 0 {
+	if got := Capable([]Candidate{{Model: "small", ContextWindow: 1000}}, Needs{Tools: true}, func(string, Reason) {}); len(got) != 0 {
 		t.Errorf("got %v", got)
 	}
 }

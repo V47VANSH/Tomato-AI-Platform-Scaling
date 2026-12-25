@@ -140,6 +140,31 @@ test("a route for all teams", async ({ page, admin, enter }) => {
   await expect(shared.getByRole("row", { name })).toHaveCount(0);
 });
 
+test("the page says which model would answer, and why the others would not", async ({ page, admin, enter }) => {
+  const { team, owner } = await makeTeam(admin.api, "Refunds");
+  useThePretendProvider(team);
+  await enter(owner, `/teams/${team.id}/routes`);
+  const card = page.getByRole("region", { name: "Which model would answer now?" });
+  await expect(async () => {
+    // The gateways know a new team within two seconds.
+    await card.getByRole("button", { name: "Explain" }).click();
+    await expect(card.getByRole("status")).toContainText("would answer", { timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+  await expect(card.getByRole("list", { name: "Asked in this order" }).getByRole("listitem").first()).toContainText(
+    "answers",
+  );
+
+  await card.getByLabel("Its data").selectOption("restricted");
+  await card.getByRole("button", { name: "Explain" }).click();
+  await expect(card.getByRole("status")).toContainText("It would be refused");
+  await expect(card.getByRole("list", { name: "Left out" })).toContainText("may not get data that is this sensitive");
+  await expectEverybodyCanUse(page);
+
+  await card.getByLabel("Labels").fill("south");
+  await card.getByRole("button", { name: "Explain" }).click();
+  await expect(card.getByRole("alert")).toContainText("region=south");
+});
+
 test("a Viewer sees models and routes, and can neither test nor change them", async ({ page, admin, enter }) => {
   const { team, owner } = await makeTeam(admin.api, "Refunds");
   const viewer = await makePerson(admin.api, "Kabir");

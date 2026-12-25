@@ -62,10 +62,11 @@ func (pipeline *Pipeline) choose(ctx context.Context, question Question, story *
 	var unsuitable *chat.Error
 	if mayUseRoute {
 		allowed = route.TargetsFor(caller.Team, now)
-		suiting, unsuitable = question.suiting(route, allowed)
+		story.through, story.considered = route, allowed
+		suiting, unsuitable = question.suiting(route, allowed, story)
 	}
 	choices = append(choices, pipeline.order(ctx, question, route, suiting, needs, story)...)
-	choices = withoutDoubles(choices)
+	choices = withoutDoubles(choices, story)
 	if len(choices) > 0 && choices[0].model.Kind != config.Chat { // all models of a route are of one kind
 		return nil, wrongKind(name, choices[0].model.Kind)
 	}
@@ -86,17 +87,20 @@ func (pipeline *Pipeline) choose(ctx context.Context, question Question, story *
 }
 
 // suiting returns the models that may get this request, or says why there is none.
-func (question Question) suiting(route *config.Route, targets []config.Target) ([]config.Target, *chat.Error) {
+func (question Question) suiting(route *config.Route, targets []config.Target, story *story) ([]config.Target, *chat.Error) {
 	var suiting []config.Target
 	mayAnyGetIt := false
 	for _, target := range targets {
 		if !target.Model.MayGet(question.DataLevel) {
+			story.leaveOut(target.Model.Name, TooSensitive)
 			continue
 		}
 		mayAnyGetIt = true
-		if target.Rules.Suit(question.Caller.Key, question.Labels) {
-			suiting = append(suiting, target)
+		if !target.Rules.Suit(question.Caller.Key, question.Labels) {
+			story.leaveOut(target.Model.Name, ConditionNotMet)
+			continue
 		}
+		suiting = append(suiting, target)
 	}
 	switch {
 	case len(suiting) > 0:
@@ -109,11 +113,15 @@ func (question Question) suiting(route *config.Route, targets []config.Target) (
 }
 
 // withoutDoubles leaves out what comes a second time, and models that only want to be the first choice but are not.
-func withoutDoubles(choices []choice) []choice {
+func withoutDoubles(choices []choice, story *story) []choice {
 	var kept []choice
 	for position, one := range choices {
 		isDouble := slices.ContainsFunc(kept, func(other choice) bool { return other.model == one.model })
-		if !isDouble && (position == 0 || !one.rules.IsNeverStandIn) {
+		switch {
+		case isDouble:
+		case position > 0 && one.rules.IsNeverStandIn:
+			story.leaveOut(one.model.Name, OnlyFirst)
+		default:
 			kept = append(kept, one)
 		}
 	}
@@ -149,7 +157,7 @@ func (pipeline *Pipeline) order(ctx context.Context, question Question, route *c
 		Session:   cmp.Or(question.Session, question.ID), // without a name, each request is a conversation of its own
 		FirstWord: func(model string) (time.Duration, bool) { return pipeline.speeds.FirstWord(model, now) },
 	}
-	ordered := route.Strategy.Order(routing.Capable(candidates, needs), situation)
+	ordered := route.Strategy.Order(routing.Capable(candidates, needs, story.leaveOut), situation)
 	if route.SlowAfter > 0 {
 		ordered = routing.SlowLast(ordered, func(model string) bool { return pipeline.speeds.IsSlow(model, now, route.SlowAfter) })
 	}
@@ -157,6 +165,7 @@ func (pipeline *Pipeline) order(ctx context.Context, question Question, route *c
 		story.keptBy = route
 		if model, isKnown := pipeline.conversations.ModelOf(ctx, conversation); isKnown {
 			ordered = routing.First(ordered, model) // if it may still be asked
+			story.keptModel = model
 		}
 	}
 

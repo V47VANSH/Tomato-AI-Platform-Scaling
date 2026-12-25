@@ -17,6 +17,7 @@ ask the models:  for each, in order:  may it be asked?  ->  ask it  ->  learn fr
 | `inspect.go` | What must not leave: blocked topics, and personal data |
 | `choose.go` | What the name in a request means, and which models follow from it |
 | `rules.go` | What a route says about one of its models: settings, headers, tries ([decision](../../../docs/decisions/0046-rules-of-routes-v1.md)) |
+| `explain.go` | Says which models a request would go to and why, without asking one ([decision](../../../docs/decisions/0048-explain-v1.md)) |
 | `conversations.go` | A conversation stays with the model that answered it |
 | `task.go` | The same for what is not a chat: which models can do it, and asking one of them |
 | `estimate.go` | How long question and answer will probably be |

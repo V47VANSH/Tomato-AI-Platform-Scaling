@@ -13,6 +13,7 @@ The gateway's face to the outside: addresses, headers and bytes. What to do with
 | `task.go` | `POST /v1/embeddings`, `/v1/rerank` and `/v1/moderations` |
 | `streamed.go` | Passes an answer on word by word |
 | `trace.go` | Adds the status and the times to the trace of a request |
+| `explain.go` | `POST /v1/explain`: which models a request would go to, and why |
 | `models.go` | `GET /v1/models` |
 | `test_hooks.go` | The evaluators' two addresses, which exist only when they are switched on |
 

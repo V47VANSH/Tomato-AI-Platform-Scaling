@@ -12,6 +12,7 @@ export type Question = {
   temperature?: number;
   max_tokens?: number;
   stream?: boolean;
+  tools?: object[];
 };
 
 /** For a model that does not chat. */

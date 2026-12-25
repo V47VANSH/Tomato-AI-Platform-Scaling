@@ -70,6 +70,7 @@ func (server *Server) Handler() http.Handler {
 	handle("POST /v1/rerank", server.answerTask(chat.Rerank))
 	handle("POST /v1/moderations", server.answerTask(chat.Moderation))
 	handle("POST /v1/messages/count_tokens", server.countTokens)
+	handle("POST /v1/explain", server.explain)
 	handle("GET /v1/models", server.listModels)
 	handle("GET /health", server.sayHealthy)
 	handle("GET /ready", server.sayReady)

@@ -218,6 +218,29 @@ paths:
           description: The same status codes and errors as `/v1/chat/completions`
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
 
+  /v1/explain:
+    post:
+      operationId: explainRequest
+      summary: Say which models a chat would go to at this moment, and why. No model is asked. Free
+      parameters:
+        - $ref: '#/components/parameters/Session'
+        - $ref: '#/components/parameters/Labels'
+        - $ref: '#/components/parameters/DataLevel'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChatRequest' }
+      responses:
+        '200':
+          description: The way of the request. Also when the request itself would be refused, `refusal` says so then
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Explanation' }
+        default:
+          description: The same status codes and errors as `/v1/chat/completions`, for a key or a body that is wrong
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
   /v1/models:
     get:
       operationId: listModels
@@ -491,6 +514,39 @@ components:
             prompt_tokens: { type: integer }
             completion_tokens: { type: integer }
             total_tokens: { type: integer }
+    Explanation:
+      type: object
+      required: [object, data_level, route, strategy, would_answer, models, not_shown, refusal]
+      properties:
+        object: { const: explanation }
+        data_level: { enum: [public, internal, confidential, restricted], description: How sensitive the request counts }
+        route: { type: string }
+        strategy: { type: string, description: '`direct` when the request names a model' }
+        would_answer: { type: [string, 'null'], description: The first model that is not resting. null when there is none }
+        models:
+          type: array
+          description: First those that would be asked, in their order, and then those left out
+          items:
+            type: object
+            required: [id, provider, is_asked, reason, why, breaker, rests_for_ms, first_word_ms]
+            properties:
+              id: { type: string }
+              provider: { type: string }
+              is_asked: { type: boolean, description: Asked when its turn comes. false when it is left out }
+              reason: { enum: [named, conversation, slow, strategy, data_level, condition, never_stand_in, kind, no_tools, too_long, no_json_schema] }
+              why: { type: string, description: The reason in words }
+              breaker: { enum: [closed, open, half_open] }
+              rests_for_ms: { type: integer, description: 0 when it may be asked now }
+              first_word_ms: { type: [integer, 'null'], description: How long its first word took lately }
+        not_shown: { type: integer, description: Further models of a route that belongs to another team }
+        refusal:
+          type: [object, 'null']
+          description: What the caller of a real request would hear
+          required: [status, code, message]
+          properties:
+            status: { type: integer }
+            code: { type: string }
+            message: { type: string }
     Error:
       type: object
       description: OpenAI's error format, so existing SDKs raise the right exception.

@@ -74,5 +74,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0045](0045-models-that-do-not-chat-v1.md) | Embeddings, reranking and moderation pass through the same steps as chats | Accepted |
 | [0046](0046-rules-of-routes-v1.md) | A route has rules for each of its models | Accepted |
 | [0047](0047-data-levels-v1.md) | Data only goes to models that may get it | Accepted |
+| [0048](0048-explain-v1.md) | The gateway explains where a request would go | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

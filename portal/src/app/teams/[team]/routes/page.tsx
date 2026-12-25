@@ -9,10 +9,12 @@ import {
   saveSharedRoute,
 } from "@/app/teams/[team]/routes/actions";
 import { Routes } from "@/app/teams/[team]/routes/routes";
+import { WhoAnswers } from "@/app/teams/[team]/routes/who-answers";
 import { PageHead } from "@/components/page-head";
 import { look } from "@/control-plane/answers";
 import { controlPlane } from "@/control-plane/client";
 import { readFrame, readPlatformRights, Rights } from "@/control-plane/frame";
+import type { ModelKind } from "@/words/providers";
 
 export const metadata: Metadata = { title: "Routes" };
 
@@ -27,6 +29,9 @@ export default async function RoutesPage({ params }: TeamPage) {
     look(api.GET("/api/teams/{team_id}/models", path)),
   ]);
   const seesPlatform = team.is_platform && platform.has("platform.settings.read");
+  const rights = new Rights(permissions);
+  const mine = (all: { name: string; is_mine: boolean; kind: ModelKind }[]) =>
+    all.filter((one) => one.is_mine && one.kind === "chat").map((one) => one.name);
   const shared = seesPlatform ? await look(api.GET("/api/platform/routes")) : [];
   return (
     <>
@@ -40,7 +45,7 @@ export default async function RoutesPage({ params }: TeamPage) {
         about="A caller who names no route writes “auto”."
         routes={routes}
         models={models.filter((model) => model.has_team)}
-        mayEdit={new Rights(permissions).has("routes.edit")}
+        mayEdit={rights.has("routes.edit")}
         save={saveRoute.bind(null, id)}
         remove={removeRoute.bind(null, id)}
         choose={chooseDefault.bind(null, id)}
@@ -58,6 +63,7 @@ export default async function RoutesPage({ params }: TeamPage) {
           isOfThePlatform
         />
       )}
+      {rights.has("development_keys.create") && <WhoAnswers team={id} routes={mine(routes)} models={mine(models)} />}
     </>
   );
 }

@@ -66,11 +66,12 @@ func (pipeline *Pipeline) chooseForTask(ctx context.Context, question Question, 
 	if other := allowed[0].Model.Kind; other != kind { // all models of a route are of one kind
 		return nil, wrongKind(question.Request.Model, other)
 	}
-	suiting, problem := question.suiting(permit.Route, allowed)
+	story.through, story.considered = permit.Route, allowed
+	suiting, problem := question.suiting(permit.Route, allowed, story)
 	if problem != nil {
 		return nil, problem
 	}
-	return withoutDoubles(pipeline.order(ctx, question, permit.Route, suiting, estimateNeeds(question.Request), story)), nil
+	return withoutDoubles(pipeline.order(ctx, question, permit.Route, suiting, estimateNeeds(question.Request), story), story), nil
 }
 
 func wrongKind(name string, kind config.ModelKind) *chat.Error {

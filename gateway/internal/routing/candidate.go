@@ -4,6 +4,8 @@
 // the model is asked.
 package routing
 
+import "slices"
+
 // Candidate is one model of a route, with everything a decision can depend on.
 type Candidate struct {
 	Model    string // our own name for it, such as "groq-large"
@@ -32,20 +34,50 @@ type Needs struct {
 	OutputTokens int  // the most that the caller allows, or a usual length
 }
 
+// Reason is why a model has its place in the order, or is left out.
+type Reason string
+
+// The reasons for leaving out a model that cannot do what a request needs.
+const (
+	NoTools      Reason = "no_tools"
+	TooLong      Reason = "too_long" // for its context window, and others have a larger one
+	NoJSONSchema Reason = "no_json_schema"
+)
+
 // Capable keeps the models that can serve the request.
 //
 // Only tools are a must: a model without them would ignore half of the question. The rest is a preference. The length is
 // our own estimate, and an estimate must not refuse a request that a provider might accept.
-func Capable(candidates []Candidate, needs Needs) []Candidate {
-	capable := keep(candidates, func(candidate Candidate) bool {
+//
+// leftOut is told about every model that does not stay, with the reason.
+func Capable(candidates []Candidate, needs Needs, leftOut func(model string, reason Reason)) []Candidate {
+	withTools := keep(candidates, func(candidate Candidate) bool {
 		return candidate.SupportsTools || !needs.Tools
 	})
-	capable = prefer(capable, func(candidate Candidate) bool {
+	tellMissing(candidates, withTools, NoTools, leftOut)
+
+	longEnough := prefer(withTools, func(candidate Candidate) bool {
 		return needs.InputTokens+needs.OutputTokens <= candidate.ContextWindow
 	})
-	return prefer(capable, func(candidate Candidate) bool {
+	tellMissing(withTools, longEnough, TooLong, leftOut)
+
+	withSchema := prefer(longEnough, func(candidate Candidate) bool {
 		return candidate.SupportsJSONSchema || !needs.JSONSchema
 	})
+	tellMissing(longEnough, withSchema, NoJSONSchema, leftOut)
+	return withSchema
+}
+
+// tellMissing names those who were there before a step and are not after it.
+func tellMissing(before, after []Candidate, reason Reason, leftOut func(string, Reason)) {
+	if len(before) == len(after) {
+		return // as almost always
+	}
+	for _, candidate := range before {
+		if !slices.ContainsFunc(after, func(other Candidate) bool { return other.Model == candidate.Model }) {
+			leftOut(candidate.Model, reason)
+		}
+	}
 }
 
 // keep returns the models for which the rule says yes. A function can be a value in Go, as in Python.

@@ -53,6 +53,7 @@ const (
 // Route is a list of models under one name, and the rule that orders them.
 type Route struct {
 	ID           string
+	TeamID       string // the team that made it. Empty: it belongs to all
 	Name         string
 	StrategyName string
 	Strategy     routing.Strategy
