@@ -4,6 +4,7 @@ Run:  python tests/mutation/run.py go         or only some folders: go chat prov
       python tests/mutation/run.py python     or only some files: python settings service_access
       python tests/mutation/run.py sql        needs Docker. Or only some files: sql 0007 snapshot
       python tests/mutation/run.py console    who gets into the console, and what is saved. Needs Docker as well
+      python tests/mutation/run.py features   access lists, limits, tools, agents, refunds. Needs Docker as well
       python tests/mutation/run.py lua        the scripts that run inside Redis
       python tests/mutation/run.py check      one second: does every mistake of our own lists still fit into the code?
 
@@ -25,6 +26,7 @@ from contextlib import closing
 from pathlib import Path
 
 import console_faults
+import feature_faults
 import lua_faults
 from sql_faults import FAULTS, Fault
 
@@ -344,7 +346,7 @@ SQL_TESTS = (
     "eval_hook",
     "migrations",
     "change_requests",
-    "custom_models",
+    "provider_accounts",
     *RECORDS,
 )
 # Which tests must protect a file of the console. The files that are not here are used by every address.
@@ -360,20 +362,19 @@ CONSOLE_TESTS: dict[str, tuple[str, ...]] = {
     "services/policies.py": ("policies",),
     "repositories/policies.py": ("policies", "platform_teams", "every_address"),
     "services/routes.py": ("console_routes", "platform_teams"),
-    "repositories/routes.py": ("console_routes", "custom_models", "every_address"),
+    "repositories/routes.py": ("console_routes", "provider_accounts", "every_address"),
     "services/platform_teams.py": ("platform_teams",),
     "repositories/teams.py": ("platform_teams",),
-    "services/models.py": ("platform_teams",),
     "api/teams.py": ("platform_teams",),
-    "services/change_requests.py": ("change_requests", "custom_models"),
-    "repositories/change_requests.py": ("change_requests", "custom_models"),
-    "api/change_requests.py": ("change_requests", "custom_models"),
-    "services/custom_models.py": ("custom_models",),
-    "repositories/custom_models.py": ("custom_models",),
-    "api/custom_models.py": ("custom_models",),
+    "services/change_requests.py": ("change_requests", "provider_accounts"),
+    "repositories/change_requests.py": ("change_requests", "provider_accounts"),
+    "api/change_requests.py": ("change_requests", "provider_accounts"),
+    "services/provider_accounts.py": ("provider_accounts",),
+    "repositories/provider_accounts.py": ("provider_accounts",),
+    "api/provider_accounts.py": ("provider_accounts",),
     "api/passes.py": ("console_passes",),
     "services/gateway_settings.py": ("snapshot",),
-    "repositories/snapshot.py": ("snapshot", "custom_models"),
+    "repositories/snapshot.py": ("snapshot", "provider_accounts"),
     "repositories/audit_log.py": ("audit_pages", "every_address"),
     "services/audit_watch.py": ("audit_pages",),
     "repositories/reports.py": ("report_pages", "every_address"),
@@ -397,6 +398,15 @@ def test_console(work: Path) -> list[str]:
         names = CONSOLE_TESTS.get(fault.file, EVERY_ADDRESS)
         pairs.append((fault, [unit, *(f"{DATABASE_TESTS}/test_{name}.py" for name in names)]))
     return test_faults(work, "console", CONTROL_PLANE, pairs)
+
+
+def test_features(work: Path) -> list[str]:
+    pairs = [
+        (fault, [f"{DATABASE_TESTS}/test_{name}.py" for name in feature.tests])
+        for feature in feature_faults.FEATURES
+        for fault in feature.faults
+    ]
+    return test_faults(work, "features", CONTROL_PLANE, pairs)
 
 
 def test_faults(work: Path, kind: str, folder: str, pairs: list[tuple[Fault, list[str]]]) -> list[str]:
@@ -481,6 +491,7 @@ def check_lists(_: Path) -> list[str]:
     lists = [
         (FAULTS, f"platform/{CONTROL_PLANE}/database/migrations/versions"),
         (console_faults.FAULTS, f"platform/{CONTROL_PLANE}"),
+        ([fault for one in feature_faults.FEATURES for fault in one.faults], f"platform/{CONTROL_PLANE}"),
         (lua_faults.FAULTS, "gateway/internal/limits"),
     ]
     lost = [
@@ -489,6 +500,13 @@ def check_lists(_: Path) -> list[str]:
         for fault in faults
         if (REPOSITORY / folder / fault.file).read_text(encoding="utf-8").count(fault.right) != 1
     ]
+    named = {*SQL_TESTS, *(name for names in CONSOLE_TESTS.values() for name in names)}
+    named |= {name for feature in feature_faults.FEATURES for name in feature.tests}
+    lost_tests = [
+        name for name in sorted(named) if not (REPOSITORY / f"platform/{DATABASE_TESTS}/test_{name}.py").exists()
+    ]
+    if lost_tests:
+        raise SystemExit(f"there are no such tests any more: {', '.join(lost_tests)}")
     if lost:
         raise SystemExit("\n".join(["the text that should be broken is no longer there, or there twice:", *lost]))
     print(f"all {sum(len(faults) for faults, _ in lists)} planned mistakes fit into the code")
@@ -502,7 +520,7 @@ def run_go_tests(copy: Path) -> subprocess.CompletedProcess[str]:
 
 KINDS = {
     **{"go": test_go, "python": test_python, "sql": test_sql, "console": test_console, "lua": test_lua},
-    **{"check": check_lists},
+    **{"features": test_features, "check": check_lists},
 }
 
 

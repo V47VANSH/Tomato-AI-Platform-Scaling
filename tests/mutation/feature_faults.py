@@ -1,0 +1,499 @@
+"""Mistakes in what was built after the first console: access lists, limits, tools, knowledge, agents, prompts, refunds.
+
+Each feature comes with the tests that must notice its mistakes. When you add a rule about access, money or approvals,
+add here what it would look like broken.
+"""
+
+from dataclasses import dataclass
+
+from sql_faults import Fault
+
+SQL = "database/migrations/versions/"
+RUNTIME = "../../../agent_runtime/src/agent_runtime/"
+
+THE_RULE = SQL + "sql_0015/3_the_rule.sql"
+ACCESS_ROWS = SQL + "sql_0015/4_row_rules.sql"
+ASKING = SQL + "sql_0035/2_row_rules.sql"
+ACCOUNTS = SQL + "sql_0016/2_who_may.sql"
+GUARDRAILS = SQL + "sql_0022/2_row_rules.sql"
+COUNTING = SQL + "sql_0024/2_counting.sql"
+TOOLS = SQL + "sql_0025/2_row_rules.sql"
+WAITING_CALLS = SQL + "sql_0028/1_rules_and_waiting_calls.sql"
+DOCUMENTS = SQL + "sql_0029/1_tables.sql"
+DOCUMENT_ROWS = SQL + "sql_0029/2_row_rules.sql"
+AGENT_ROWS = SQL + "sql_0031/3_row_rules.sql"
+SAFER_KEYS = SQL + "sql_0033/1_safer_keys.sql"
+CACHE = SQL + "sql_0034/2_row_rules.sql"
+PROMPTS = SQL + "sql_0035/1_tables.sql"
+EVALUATIONS = SQL + "sql_0036/2_row_rules.sql"
+REFUND_TABLES = SQL + "sql_0037/1_tables.sql"
+REFUND_ROWS = SQL + "sql_0037/2_who_may.sql"
+REFUND_DESK = RUNTIME + "customers/desk.py"
+REFUND_SUMS = RUNTIME + "customers/storage.py"
+CHAT = RUNTIME + "customers/api.py"
+PASSES = RUNTIME + "customers/passes.py"
+
+
+@dataclass
+class Feature:
+    name: str
+    tests: tuple[str, ...]
+    faults: list[Fault]
+
+
+FEATURES = [
+    Feature(
+        "access lists",
+        ("access", "applications", "team_isolation", "rights"),
+        [
+            Fault(
+                "a team knows what was given to another one",
+                THE_RULE,
+                "      AND (grants.to_kind = 'everyone' OR grants.to_team_id = p_team)\n",
+                "",
+            ),
+            Fault(
+                "what waits for approval is shown to others",
+                THE_RULE,
+                "AND is_listed AND is_approved AND NOT is_test",
+                "AND is_listed AND NOT is_test",
+            ),
+            Fault(
+                "a page of one team may ask about another",
+                THE_RULE,
+                "IF session_user = 'control_app' AND p_team IS DISTINCT",
+                "IF false AND p_team IS DISTINCT",
+            ),
+            Fault(
+                "somebody gives away what belongs to another team",
+                THE_RULE,
+                "      AND things.team_id = grants.given_in_team_id\n    WHERE things.is_approved AND grants.may",
+                "    WHERE things.is_approved AND grants.may",
+            ),
+            Fault(
+                "whoever may manage a thing may also use it",
+                THE_RULE,
+                "WHERE things.is_approved AND grants.may = 'use' AND",
+                "WHERE things.is_approved AND",
+            ),
+            Fault(
+                "a thing works for others before it is approved",
+                THE_RULE,
+                "WHERE things.is_approved AND grants.may = 'use' AND",
+                "WHERE grants.may = 'use' AND",
+            ),
+            Fault(
+                "access never ends",
+                THE_RULE,
+                "grants.may = 'use' AND (grants.ends_at IS NULL OR grants.ends_at > now())\n      AND (grants.to_kind",
+                "grants.may = 'use'\n      AND (grants.to_kind",
+            ),
+            Fault(
+                "what one person got works for their whole team",
+                THE_RULE,
+                "grants.to_kind = 'team' OR grants.to_id = CASE",
+                "true OR grants.to_id = CASE",
+            ),
+            Fault(
+                "a thing that is switched off still works",
+                THE_RULE,
+                "WHERE found.is_on\n    AND",
+                "WHERE true\n    AND",
+            ),
+            Fault(
+                "what a team keeps for chosen people works for all of it",
+                THE_RULE,
+                "WHERE kept_until IS NOT NULL AND limited_until IS NOT NULL",
+                "WHERE limited_until IS NOT NULL",
+            ),
+            Fault(
+                "a limited application gets everything of its team",
+                THE_RULE,
+                "WHERE kept_until IS NOT NULL AND limited_until IS NOT NULL",
+                "WHERE kept_until IS NOT NULL",
+            ),
+            Fault(
+                "a box that is kept leaves its content open",
+                THE_RULE,
+                "CASE WHEN coalesce(itself.thing_id, whole.thing_id) IS NULL THEN",
+                "CASE WHEN itself.thing_id IS NULL THEN",
+            ),
+            Fault(
+                "access can be given to a person who is not in that team",
+                ACCESS_ROWS,
+                "  AND control.is_in_team(to_kind, to_team_id, to_id)\n",
+                "",
+            ),
+            Fault(
+                "a team takes back what another has given",
+                ACCESS_ROWS,
+                "CREATE POLICY app_takes_back ON control.grants FOR DELETE TO control_app\n"
+                "  USING (given_in_team_id = (SELECT control.current_team()));",
+                "CREATE POLICY app_takes_back ON control.grants FOR DELETE TO control_app\n  USING (true);",
+            ),
+            Fault(
+                "a team sees the things of all others",
+                ACCESS_ROWS,
+                "  USING (id IN (SELECT control.known_things((SELECT control.current_team()))));\n"
+                "CREATE POLICY app_shows_its_own",
+                "  USING (true);\nCREATE POLICY app_shows_its_own",
+            ),
+        ],
+    ),
+    Feature(
+        "provider accounts",
+        ("provider_accounts", "change_requests"),
+        [
+            Fault(
+                "a team makes its approved model free, and its budget never ends",
+                ACCOUNTS,
+                "AND NOT models.is_approved\n",
+                "\n",
+            ),
+            Fault(
+                "a team changes the account of another",
+                ACCOUNTS,
+                "CREATE POLICY app_changes_its_own ON control.providers FOR UPDATE TO control_app\n"
+                "  USING (team_id = (SELECT control.current_team()));",
+                "CREATE POLICY app_changes_its_own ON control.providers FOR UPDATE TO control_app\n  USING (true);",
+            ),
+        ],
+    ),
+    Feature(
+        "guardrails and limits",
+        ("guardrails", "limits", "usage_ledger"),
+        [
+            Fault(
+                "a policy uses the checks of a team that never gave them",
+                GUARDRAILS,
+                "\n  AND group_id IN (SELECT thing_id FROM control.opened_things((SELECT control.current_team())))",
+                "",
+            ),
+            Fault(
+                "a team switches off the policy of another",
+                GUARDRAILS,
+                "CREATE POLICY app_changes ON control.policies FOR UPDATE TO control_app\n"
+                "  USING (team_id = (SELECT control.current_team()));",
+                "CREATE POLICY app_changes ON control.policies FOR UPDATE TO control_app\n  USING (true);",
+            ),
+            Fault(
+                "a request that is reported twice counts twice",
+                COUNTING,
+                "SELECT DISTINCT new_rows.request_id",
+                "SELECT new_rows.request_id",
+            ),
+            Fault(
+                "our own checks count as requests of the team",
+                COUNTING,
+                "CASE WHEN (record ->> 'is_check')::boolean THEN 0 ELSE 1 END",
+                "1",
+            ),
+            Fault(
+                "a used limit forgets the money",
+                COUNTING,
+                "      micro_inr = known.micro_inr + EXCLUDED.micro_inr,\n",
+                "      micro_inr = EXCLUDED.micro_inr,\n",
+            ),
+        ],
+    ),
+    Feature(
+        "tools",
+        ("tool_servers", "tool_approvals", "rights"),
+        [
+            Fault(
+                "a team approves its own tool",
+                TOOLS,
+                "IF session_user = 'control_app' AND NEW.approved_by IS NOT NULL",
+                "IF false AND NEW.approved_by IS NOT NULL",
+            ),
+            Fault(
+                "a team reads the keys of another team's server",
+                TOOLS,
+                "WHERE id = p_server AND team_id = control.current_team()",
+                "WHERE id = p_server",
+            ),
+            Fault(
+                "a virtual server holds tools that the team never got",
+                TOOLS,
+                "\n  AND tool_id IN (SELECT thing_id FROM control.opened_things((SELECT control.current_team())))",
+                "",
+            ),
+            Fault(
+                "somebody decides about a call that ended yesterday",
+                WAITING_CALLS,
+                "AND status = 'waiting' AND ends_at > now()",
+                "AND status = 'waiting'",
+            ),
+            Fault(
+                "a call can be decided twice",
+                WAITING_CALLS,
+                "AND status = 'waiting' AND ends_at > now()",
+                "AND ends_at > now()",
+            ),
+            Fault(
+                "somebody approves their own call, as far as the row rules go",
+                WAITING_CALLS,
+                "\n    AND person_id IS DISTINCT FROM (SELECT control.current_person())",
+                "",
+            ),
+            Fault(
+                "a decision is written in the name of somebody else",
+                WAITING_CALLS,
+                "WITH CHECK (status IN ('approved', 'refused') AND decided_by = (SELECT control.current_person()))",
+                "WITH CHECK (status IN ('approved', 'refused'))",
+            ),
+        ],
+    ),
+    Feature(
+        "knowledge",
+        ("knowledge",),
+        [
+            Fault(
+                "whoever writes a document approves it too",
+                DOCUMENTS,
+                "CHECK (decision <> 'approved' OR decided_by <> uploaded_by)",
+                "CHECK (true)",
+            ),
+            Fault(
+                "a document counts that was never approved",
+                DOCUMENTS,
+                "WHERE decision = 'approved' AND (valid_from",
+                "WHERE (valid_from",
+            ),
+            Fault(
+                "a document counts before its day",
+                DOCUMENTS,
+                "(valid_from IS NULL OR valid_from <= (now() AT TIME ZONE 'Asia/Kolkata')::date)",
+                "true",
+            ),
+            Fault(
+                "a team decides about the documents of another",
+                DOCUMENT_ROWS,
+                "USING (team_id = (SELECT control.current_team()) AND decision = 'waiting')",
+                "USING (decision = 'waiting')",
+            ),
+        ],
+    ),
+    Feature(
+        "agents",
+        ("agents",),
+        [
+            Fault(
+                "somebody reads the notes that an agent made about another person",
+                AGENT_ROWS,
+                "  person_id = (SELECT control.current_person())\n  OR (person_id IS NULL AND agent_id IN",
+                "  person_id IS NOT NULL\n  OR (person_id IS NULL AND agent_id IN",
+            ),
+            Fault(
+                "somebody goes on with the conversation of another person",
+                AGENT_ROWS,
+                "      AND sessions.person_id = (SELECT control.current_person())\n",
+                "",
+            ),
+            Fault(
+                "a stopped run can be started again from the console",
+                AGENT_ROWS,
+                "WITH CHECK (status = 'stopped')",
+                "WITH CHECK (true)",
+            ),
+        ],
+    ),
+    Feature(
+        "safer keys",
+        ("safer_keys", "console_keys"),
+        [
+            Fault(
+                "a key can live longer than it was allowed to",
+                SAFER_KEYS,
+                "IF NEW.expires_at IS NULL OR NEW.expires_at > OLD.expires_at THEN",
+                "IF NEW.expires_at IS NULL THEN",
+            ),
+        ],
+    ),
+    Feature(
+        "the cache",
+        ("cache",),
+        [
+            Fault(
+                "one team gets the answers of another",
+                CACHE,
+                "CREATE POLICY one_team ON cache.entries TO gateway USING (team_id = (SELECT control.current_team()));",
+                "CREATE POLICY one_team ON cache.entries TO gateway USING (true);",
+            ),
+            Fault(
+                "answers stay longer than the team keeps texts",
+                CACHE,
+                "least(ttl_seconds, text_days * 86400)",
+                "ttl_seconds",
+            ),
+            Fault(
+                "a cache that was switched off keeps its answers",
+                CACHE,
+                "WHERE team_id = p_team AND enabled AND status = 'active'",
+                "WHERE team_id = p_team AND status = 'active'",
+            ),
+        ],
+    ),
+    Feature(
+        "prompts",
+        ("prompts", "change_requests"),
+        [
+            Fault(
+                "a release needs nobody else",
+                PROMPTS,
+                "IF NEW.label = 'production' AND",
+                "IF false AND",
+            ),
+            Fault(
+                "an old approval releases another version",
+                PROMPTS,
+                "\n      AND proposal ->> 'version_id' = NEW.version_id::text",
+                "",
+            ),
+            Fault(
+                "an approval of last week counts for ever",
+                PROMPTS,
+                "AND status = 'approved' AND decided_at = now()",
+                "AND status = 'approved'",
+            ),
+            Fault(
+                "a request is decided in the name of somebody else",
+                ASKING,
+                "    AND decided_by = (SELECT control.current_person()) AND status IN ('approved', 'refused')",
+                "    AND status IN ('approved', 'refused')",
+            ),
+        ],
+    ),
+    Feature(
+        "comparisons",
+        ("evaluations",),
+        [
+            Fault(
+                "a comparison uses the prompt of another team",
+                EVALUATIONS,
+                "\n  AND prompt_version_id IN (SELECT id FROM control.prompt_versions"
+                " WHERE team_id = (SELECT control.current_team()))",
+                "",
+            ),
+            Fault(
+                "a comparison asks the questions of another team",
+                EVALUATIONS,
+                "AND requested_by = (SELECT control.current_person())\n"
+                "  AND dataset_id IN (SELECT id FROM control.datasets WHERE team_id = (SELECT control.current_team()))",
+                "AND requested_by = (SELECT control.current_person())",
+            ),
+        ],
+    ),
+    Feature(
+        "refunds",
+        ("refunds",),
+        [
+            Fault(
+                "the database pays a large refund without a person",
+                REFUND_TABLES,
+                "IF NEW.status = 'paid' AND NEW.decided_by IS NULL AND",
+                "IF false AND",
+            ),
+            Fault(
+                "the database pays more than anybody may approve",
+                REFUND_TABLES,
+                "IF rules.team_id IS NULL OR NEW.amount_micro_inr > rules.ceiling_micro_inr THEN",
+                "IF rules.team_id IS NULL THEN",
+            ),
+            Fault(
+                "a team sees the refunds of another",
+                REFUND_ROWS,
+                "CREATE POLICY app_sees_its_own ON demo.refunds FOR SELECT TO control_app\n"
+                "  USING (team_id = (SELECT control.current_team()));",
+                "CREATE POLICY app_sees_its_own ON demo.refunds FOR SELECT TO control_app\n  USING (true);",
+            ),
+            Fault(
+                "a refund is decided in the name of somebody else",
+                REFUND_ROWS,
+                "WITH CHECK (status IN ('paid', 'refused') AND decided_by = (SELECT control.current_person()))",
+                "WITH CHECK (status IN ('paid', 'refused'))",
+            ),
+            Fault(
+                "a key for other things opens the chat of customers",
+                REFUND_ROWS,
+                "AND p_use = ANY (keys.uses) AND keys.revoked_at IS NULL",
+                "AND keys.revoked_at IS NULL",
+            ),
+            Fault(
+                "a revoked key still opens the chat",
+                REFUND_ROWS,
+                "AND p_use = ANY (keys.uses) AND keys.revoked_at IS NULL",
+                "AND p_use = ANY (keys.uses)",
+            ),
+            Fault(
+                "the key of a disabled application still opens the chat",
+                REFUND_ROWS,
+                "AND applications.disabled_at IS NULL AND owners.disabled_at IS NULL",
+                "AND owners.disabled_at IS NULL",
+            ),
+            Fault(
+                "an item is refunded again",
+                REFUND_DESK,
+                "if any(item.refund for item in items):",
+                "if False:",
+            ),
+            Fault(
+                "two refunds at once do not see each other",
+                REFUND_DESK,
+                "            await storage.wait_for_turn(connection, visitor.agent_id)\n"
+                "            await storage.wait_for_turn(connection, visitor.customer_id)"
+                "  # they may talk to another agent too\n",
+                "",
+            ),
+            Fault(
+                "what waits for a person does not count for the limit",
+                REFUND_SUMS,
+                "FROM demo.refunds WHERE status <> 'refused' AND",
+                "FROM demo.refunds WHERE status = 'paid' AND",
+            ),
+            Fault(
+                "the refunds of a customer do not add up",
+                REFUND_SUMS,
+                "    WHERE customer_id = :customer_id AND created_at > now() - interval '24 hours'\n"
+                "  ), 0)::bigint AS customer_micro_inr",
+                "    WHERE false\n  ), 0)::bigint AS customer_micro_inr",
+            ),
+            Fault(
+                "phone numbers of customers are shown to the team",
+                REFUND_DESK,
+                'words = self._redactor.clean_text(tidy(str(arguments.get("words", ""))))[:LONGEST_WORDS]',
+                'words = tidy(str(arguments.get("words", "")))[:LONGEST_WORDS]',
+            ),
+            Fault(
+                "the pass of a customer never ends",
+                PASSES,
+                'if datetime.fromtimestamp(content["ends_at"], UTC) <= now:',
+                "if False:",
+            ),
+            Fault(
+                "one address visits for ever",
+                CHAT,
+                "if of_visitor >= MOST_VISITS or of_all >= MOST_VISITS_OF_ALL:",
+                "if of_all >= MOST_VISITS_OF_ALL:",
+            ),
+            Fault(
+                "all addresses together visit for ever",
+                CHAT,
+                "if of_visitor >= MOST_VISITS or of_all >= MOST_VISITS_OF_ALL:",
+                "if of_visitor >= MOST_VISITS:",
+            ),
+            Fault(
+                "a customer asks for ever",
+                CHAT,
+                "if await agents.count_questions(connection, customer_id) >= MOST_QUESTIONS:",
+                "if False:",
+            ),
+            Fault(
+                "the chat stays open when the team may not refund any more",
+                CHAT,
+                "if team_id is None or customer is None:",
+                "if customer is None:",
+            ),
+        ],
+    ),
+]

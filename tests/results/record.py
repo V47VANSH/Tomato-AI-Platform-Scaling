@@ -67,7 +67,8 @@ CHECKS = {
     "contract": Check(
         "Does OpenAI's own library work through the proxy and both gateways?",
         [*UV, "tests/contract/requirements.txt", "pytest", "tests/contract"]
-        + ["--tool-model", "mock-a-tool-call", "--mock", "http://127.0.0.1:8900", *PYTEST_OPTIONS],
+        + ["--tool-model", "mock-a-tool-call", "--mock", "http://127.0.0.1:8900"]
+        + ["--embedding-model", "mock-a-embedding", "--moderation-model", "mock-a-moderation", *PYTEST_OPTIONS],
         r" PASSED ",
     ),
     "chaos": Check(
@@ -99,6 +100,11 @@ CHECKS = {
     "mutation-console": Check(
         "The same for the code behind the console: who gets in, and what is saved",
         [sys.executable, "tests/mutation/run.py", "console"],
+        r"^noticed:",
+    ),
+    "mutation-features": Check(
+        "The same for access lists, limits, tools, agents, prompts and refunds",
+        [sys.executable, "tests/mutation/run.py", "features"],
         r"^noticed:",
     ),
     "mutation-lua": Check(

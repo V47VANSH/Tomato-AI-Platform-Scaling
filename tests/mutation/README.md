@@ -7,17 +7,19 @@ python tests/mutation/run.py go
 python tests/mutation/run.py python
 python tests/mutation/run.py sql          # or only the mistakes in some files: sql 0007 snapshot
 python tests/mutation/run.py console      # who gets into the console, and what is saved
+python tests/mutation/run.py features     # access lists, limits, tools, agents, prompts, refunds
 python tests/mutation/run.py lua
 python tests/mutation/run.py check        # one second: does every mistake of our own lists still fit into the code?
 ```
 
-Everything happens in a temporary copy. On a PC with 16 cores and 16 GB all of them fit beside each other, and the longest, SQL, is done after 18 minutes. SQL and the console need Docker.
+Everything happens in a temporary copy. On a PC with 16 cores and 16 GB all of them fit beside each other, and the longest, SQL, is done after 18 minutes. SQL, the console and the features need Docker.
 
 | File | Job |
 |---|---|
 | `run.py` | Breaks, tests and reports. `ACCEPTED` lists the breaks that change nothing anybody could notice, each with its reason |
 | `sql_faults.py` | Mistakes in the row rules and the audit log, written by hand, because no tool knows SQL rules |
 | `console_faults.py` | The same for the code behind the console: who gets in, with which rights, and what is saved |
+| `feature_faults.py` | The same for each later feature, in SQL and in Python, together with the tests that must notice it |
 | `lua_faults.py` | The same for the two scripts in Redis that count requests and money |
 
 The newest results: [summary](../results/summary.md).
