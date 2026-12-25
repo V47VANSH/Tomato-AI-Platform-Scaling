@@ -39,6 +39,8 @@ The most important value: a mistake shows one team another team's data.
 | Of a person: exactly this one, others, none | May they do it? | `test_access.py` |
 | Of a person | What they give to a role, a person or a key | `test_access.py`: `what_a_person_lacks_cannot_be_given_and_is_named` |
 | By the platform's own user, in a default role | | rights: `nobody_changes_the_default_roles`, `nobody_adds_to_the_default_roles` |
+| Of a role, at every address of the console: eight default roles, a custom one, an admin of another team, nobody | Whether the address lets them in | `test_who_may_do_what.py`, against a table written by hand |
+| Of an account that is unknown, disabled, or has a password from somebody else | The same | `test_who_may_do_what.py`: `an_account_that_cannot_be_used_opens_nothing` |
 
 ## The admins of a team
 
@@ -158,6 +160,7 @@ with a whole gateway.
 | The time | The hash, when checked in another time zone | audit: `the_chain_is_whole_in_every_time_zone` |
 | In a transaction that fails | The log | audit: `an_entry_disappears_with_the_change_it_describes` |
 | 101 entries, and exactly 50 | The pages of the console | `test_audit_pages.py`: `page_after_page_nothing_is_missing_or_twice`, `a_last_page_that_is_just_full` |
+| By every address of the console that changes something | The log: exactly this action, by this person | `test_every_change_is_recorded.py` |
 | By somebody of another team | The name beside the entry | `test_audit_pages.py`: `an_entry_says_who_did_what_to_whom` |
 | The last entry removed, or written anew | The service log, within the hour | `test_audit_pages.py`: `a_lost_end_of_the_log_is_noticed_within_the_hour` |
 

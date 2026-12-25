@@ -1,0 +1,105 @@
+# Who may do what
+
+Every address of the console's API, and which of the default roles may use it. The table is written by hand from [ADR 0015](../../../../../../docs/decisions/0015-roles-and-permissions-v1.md) and not made
+from the code. [test_who_may_do_what.py](test_who_may_do_what.py) reads it: it asks every address with every role, and fails if an address is missing here.
+
+"x": may use it. The first four columns are roles in the team that the address names, the last four are roles in the Platform team. An "x" does not say that everything there is allowed: nobody can withdraw the
+request of somebody else, or give a right that they do not have. Other tests check that.
+
+## Whoever is signed in
+
+| | Address | Viewer | Developer | Manager | Admin | Platform Viewer | Platform Developer | Platform Manager | Platform Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| GET | `/api/me` | x | x | x | x | x | x | x | x |
+| POST | `/api/me/password` | x | x | x | x | x | x | x | x |
+| GET | `/api/permissions` | x | x | x | x | x | x | x | x |
+
+## A team: looking
+
+| | Address | Viewer | Developer | Manager | Admin | Platform Viewer | Platform Developer | Platform Manager | Platform Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| GET | `/api/teams/{team_id}` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/members` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/roles` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/keys` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/budgets` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/guardrails` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/models` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/routes` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/change-requests` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/audit-log` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/audit-log/check` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/overview` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/requests` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/requests/{request_id}` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/requests/{request_id}/text` | | x | x | x | | | | |
+
+## A team: changing
+
+| | Address | Viewer | Developer | Manager | Admin | Platform Viewer | Platform Developer | Platform Manager | Platform Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| POST | `/api/teams/{team_id}/members` | | | | x | | | | |
+| PUT | `/api/teams/{team_id}/members/{person_id}` | | | | x | | | | |
+| DELETE | `/api/teams/{team_id}/members/{person_id}` | | | | x | | | | |
+| POST | `/api/teams/{team_id}/roles` | | | | x | | | | |
+| PUT | `/api/teams/{team_id}/roles/{role_id}` | | | | x | | | | |
+| DELETE | `/api/teams/{team_id}/roles/{role_id}` | | | | x | | | | |
+| POST | `/api/teams/{team_id}/keys` | | | | x | | | | |
+| PUT | `/api/teams/{team_id}/keys/{key_id}` | | | | x | | | | |
+| DELETE | `/api/teams/{team_id}/keys/{key_id}` | | | | x | | | | |
+| POST | `/api/teams/{team_id}/own-keys` | | x | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/own-keys/{key_id}` | x | x | x | x | | | | |
+| POST | `/api/teams/{team_id}/passes` | | x | x | x | | | | |
+| PUT | `/api/teams/{team_id}/budgets/{period}` | | | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/budgets/{period}` | | | x | x | | | | |
+| PUT | `/api/teams/{team_id}/guardrails` | | | x | x | | | | |
+| POST | `/api/teams/{team_id}/routes` | | | x | x | | | | |
+| PUT | `/api/teams/{team_id}/routes/{route_id}` | | | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/routes/{route_id}` | | | x | x | | | | |
+| PUT | `/api/teams/{team_id}/default-route` | | | x | x | | | | |
+| POST | `/api/teams/{team_id}/change-requests/bigger-caps` | | | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/change-requests/{request_id}` | x | x | x | x | | | | |
+
+## All teams: looking
+
+| | Address | Viewer | Developer | Manager | Admin | Platform Viewer | Platform Developer | Platform Manager | Platform Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| GET | `/api/platform/overview` | | | | | x | x | x | x |
+| GET | `/api/platform/requests` | | | | | x | x | x | x |
+| GET | `/api/platform/teams` | | | | | x | x | x | x |
+| GET | `/api/platform/accounts` | | | | | x | x | x | x |
+| GET | `/api/platform/roles` | | | | | x | x | x | x |
+| GET | `/api/platform/routes` | | | | | x | x | x | x |
+| GET | `/api/platform/providers` | | | | | x | x | x | x |
+| GET | `/api/platform/change-requests` | | | | | x | x | x | x |
+| GET | `/api/platform/audit-log` | | | | | x | x | x | x |
+| GET | `/api/platform/audit-log/check` | | | | | x | x | x | x |
+
+## All teams: changing
+
+| | Address | Viewer | Developer | Manager | Admin | Platform Viewer | Platform Developer | Platform Manager | Platform Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| POST | `/api/platform/accounts` | | | | | | | | x |
+| POST | `/api/platform/accounts/{person_id}/new-password` | | | | | | | | x |
+| POST | `/api/platform/accounts/{person_id}/disable` | | | | | | | | x |
+| POST | `/api/platform/accounts/{person_id}/enable` | | | | | | | | x |
+| POST | `/api/platform/teams` | | | | | | | | x |
+| PUT | `/api/platform/teams/{team_id}` | | | | | | | | x |
+| PUT | `/api/platform/teams/{team_id}/admins/{person_id}` | | | | | | | | x |
+| PUT | `/api/platform/teams/{team_id}/caps/{period}` | | | | | | | | x |
+| POST | `/api/platform/roles` | | | | | | | | x |
+| PUT | `/api/platform/roles/{role_id}` | | | | | | | | x |
+| DELETE | `/api/platform/roles/{role_id}` | | | | | | | | x |
+| POST | `/api/platform/routes` | | | | | | x | x | x |
+| PUT | `/api/platform/routes/{route_id}` | | | | | | x | x | x |
+| DELETE | `/api/platform/routes/{route_id}` | | | | | | x | x | x |
+| PUT | `/api/platform/providers/{provider_id}` | | | | | | | | x |
+| PUT | `/api/platform/models/{model_id}` | | | | | | | | x |
+| POST | `/api/platform/models/{model_id}/prices` | | | | | | | | x |
+| POST | `/api/platform/custom-models` | | | | | | x | x | x |
+| PUT | `/api/platform/custom-models/{provider_id}` | | | | | | x | x | x |
+| PUT | `/api/platform/custom-models/{provider_id}/credential` | | | | | | | | x |
+| POST | `/api/platform/change-requests/endpoints` | | | | | | x | x | x |
+| DELETE | `/api/platform/change-requests/{request_id}` | | | | | | x | x | x |
+| PUT | `/api/platform/change-requests/bigger-caps/{request_id}` | | | | | | | x | x |
+| PUT | `/api/platform/change-requests/endpoints/{request_id}` | | | | | | | x | x |

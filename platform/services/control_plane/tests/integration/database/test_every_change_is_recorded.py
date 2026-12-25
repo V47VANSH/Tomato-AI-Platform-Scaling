@@ -1,0 +1,182 @@
+"""Every address that changes something is used once here, and each must leave its line in the audit log."""
+
+import uuid
+from typing import Any
+
+from control_plane.api.person_access import list_addresses
+from fastapi import FastAPI
+
+from .console import PLATFORM, ConsoleForTests, Person
+
+RUPEE = 1_000_000
+TEAM = "/api/teams/{team}"
+
+
+class Story:
+    """Does one thing after the other, and compares what the audit log says about it."""
+
+    def __init__(self, console: ConsoleForTests) -> None:
+        self.console = console
+        self.used: set[str] = set()
+        self.boss = console.add_person("boss", PLATFORM, "Admin")
+        self.approver = console.add_person("mina", PLATFORM, "Manager")
+        self.maker = console.add_person("dev", PLATFORM, "Developer")
+
+    def do(self, who: Person, address: str, form: object, *actions: str, **ids: object) -> dict[str, Any]:
+        """address: "PUT /api/teams/{team}", and ids say what the names in it stand for."""
+        before = len(self.read_log())
+        method, path = address.split()
+        status, answer = self.console.ask(who, method, path.format(**ids), form)
+        assert status in (200, 201, 204), (address, answer)
+        assert self.read_log()[before:] == [(action, "person", str(who.id)) for action in actions], address
+        self.used.add(address)
+        return answer or {}
+
+    def read_log(self) -> list[tuple[Any, ...]]:
+        """What was done, and by whom, the oldest line first."""
+        with self.console.database.transaction("control_platform") as platform:
+            return platform.execute("SELECT action, actor_kind, actor_id FROM audit.audit_log ORDER BY id").fetchall()
+
+
+def accounts(story: Story) -> Person:
+    """Return somebody who has chosen a password of their own."""
+    console, boss = story.console, story.boss
+    email = f"{uuid.uuid4().hex}@tomato.example"
+    made = story.do(boss, "POST /api/platform/accounts", {"email": email, "name": "Asha"}, "user.created")
+    account = "POST /api/platform/accounts/{person}"
+    story.do(boss, f"{account}/disable", None, "user.disabled", person=made["person_id"])
+    story.do(boss, f"{account}/enable", None, "user.enabled", person=made["person_id"])
+    new = story.do(boss, f"{account}/new-password", None, "user.password_replaced", person=made["person_id"])
+    asha = console.sign_in_with(email, new["temporary_password"])
+    story.do(asha, "POST /api/me/password", {"password": "chosen-by-myself"}, "user.password_changed")
+    return console.sign_in_with(email, "chosen-by-myself")
+
+
+def a_team(story: Story, asha: Person) -> str:
+    """Return a new team with this admin."""
+    boss, team = story.boss, "PUT /api/platform/teams/{team}"
+    form = {"slug": f"t-{uuid.uuid4().hex[:8]}", "name": "Dining"}
+    made = story.do(boss, "POST /api/platform/teams", form, "team.created")["id"]
+    story.do(boss, team, {"name": "Eating out", "is_disabled": False}, "team.changed", team=made)
+    story.do(boss, f"{team}/admins/{{person}}", None, "member.admin_assigned", team=made, person=asha.id)
+    story.do(boss, f"{team}/caps/{{period}}", {"cap_micro_inr": 9 * RUPEE}, "budget.cap_set", team=made, period="month")
+    return str(made)
+
+
+def people_and_roles(story: Story, asha: Person, team: str) -> None:
+    ravi = story.console.add_person("ravi")
+    form = {"name": "Night shift", "permissions": ["usage.read"]}
+    role = story.do(asha, f"POST {TEAM}/roles", form, "role.created", team=team)["id"]
+    viewer = str(story.console.find_role(uuid.UUID(team), "Viewer"))
+    story.do(asha, f"POST {TEAM}/members", {"email": ravi.email, "role_id": viewer}, "member.added", team=team)
+    member = {"team": team, "person": ravi.id}
+    story.do(asha, f"PUT {TEAM}/members/{{person}}", {"role_id": role}, "member.role_changed", **member)
+    story.do(asha, f"DELETE {TEAM}/members/{{person}}", None, "member.removed", **member)
+    story.do(asha, f"PUT {TEAM}/roles/{{role}}", form | {"permissions": []}, "role.changed", team=team, role=role)
+    story.do(asha, f"DELETE {TEAM}/roles/{{role}}", None, "role.removed", team=team, role=role)
+
+
+def keys(story: Story, asha: Person, team: str) -> None:
+    viewer = str(story.console.find_role(uuid.UUID(team), "Viewer"))
+    form = {"name": "Chat", "application": "support-chat", "environment": "production", "role_id": viewer}
+    key = story.do(asha, f"POST {TEAM}/keys", form, "key.created", team=team)["id"]
+    story.do(asha, f"PUT {TEAM}/keys/{{key}}", {"name": "Chat", "rpm_limit": 5}, "key.changed", team=team, key=key)
+    story.do(asha, f"DELETE {TEAM}/keys/{{key}}", None, "key.revoked", team=team, key=key)
+    own = story.do(asha, f"POST {TEAM}/own-keys", {"name": "My laptop"}, "key.created", team=team)["id"]
+    story.do(asha, f"DELETE {TEAM}/own-keys/{{key}}", None, "key.revoked", team=team, key=own)
+    # One pass for each question in the playground. The question itself has a trace that names the person.
+    story.do(asha, f"POST {TEAM}/passes", None, team=team)
+
+
+def limits_and_routes(story: Story, asha: Person, team: str, model: str) -> None:
+    day = {"team": team, "period": "day"}  # the month has a cap by now, and such a budget cannot be removed
+    limit = {"limit_micro_inr": 5 * RUPEE, "limit_tokens": None}
+    story.do(asha, f"PUT {TEAM}/budgets/{{period}}", limit, "budget.changed", **day)
+    story.do(asha, f"DELETE {TEAM}/budgets/{{period}}", None, "budget.removed", **day)
+    form = {"pii_mode": "block", "blocked_topics": ["weather"], "schema_repair": True}
+    story.do(asha, f"PUT {TEAM}/guardrails", form, "guardrail.changed", team=team)
+
+    wish: dict[str, Any] = {"name": "chat", "strategy": "cheapest", "targets": [{"model_id": model}]}
+    route = story.do(asha, f"POST {TEAM}/routes", wish, "route.created", team=team)["id"]
+    place = {"team": team, "route": route}
+    story.do(asha, f"PUT {TEAM}/routes/{{route}}", wish | {"strategy": "fastest"}, "route.changed", **place)
+    story.do(asha, f"PUT {TEAM}/default-route", {"route_id": route}, "route.default_chosen", team=team)
+    story.console.ask(asha, "PUT", f"/api/teams/{team}/default-route", {"route_id": None})
+    story.do(asha, f"DELETE {TEAM}/routes/{{route}}", None, "route.removed", **place)
+
+
+def a_bigger_cap(story: Story, asha: Person, team: str) -> None:
+    ask = f"POST {TEAM}/change-requests/bigger-caps"
+    wish = {"period": "month", "cap_micro_inr": 20 * RUPEE, "note": "Diwali"}
+    first = story.do(asha, ask, wish, "request.created", team=team)["id"]
+    story.do(asha, f"DELETE {TEAM}/change-requests/{{id}}", None, "request.withdrawn", team=team, id=first)
+    second = story.do(asha, ask, wish, "request.created", team=team)["id"]
+    decide = "PUT /api/platform/change-requests/bigger-caps/{id}"
+    story.do(story.approver, decide, {"is_approved": True}, "budget.cap_set", "request.approved", id=second)
+
+
+def a_model_of_our_own(story: Story) -> str:
+    """Return a model that every team can use."""
+    boss, maker, place = story.boss, story.maker, "/api/platform/custom-models"
+    form: dict[str, Any] = {
+        **{"name": f"own-{uuid.uuid4().hex[:8]}", "base_url": "https://models.example/v1/chat/completions"},
+        **{"credential": "sk-invented", "upstream_name": "llama", "context_window": 8192},
+        **{"supports_tools": True, "supports_json_schema": False},
+        **{"input_micro_inr_per_mtok": 5 * RUPEE, "output_micro_inr_per_mtok": 7 * RUPEE},
+    }
+    provider = story.do(maker, f"POST {place}", form, "provider.prepared")["id"]
+    changed = form | {"context_window": 4096, "credential": None}
+    story.do(maker, f"PUT {place}/{{id}}", changed, "provider.changed", id=provider)
+    ask, wish = "POST /api/platform/change-requests/endpoints", {"provider_id": provider, "note": "Cheaper"}
+    first = story.do(maker, ask, wish, "request.created")["id"]
+    story.do(maker, "DELETE /api/platform/change-requests/{id}", None, "request.withdrawn", id=first)
+    second = story.do(maker, ask, wish, "request.created")["id"]
+    decide = "PUT /api/platform/change-requests/endpoints/{id}"
+    story.do(story.approver, decide, {"is_approved": True}, "request.approved", id=second)
+
+    secret = {"credential": "sk-another"}
+    story.do(boss, f"PUT {place}/{{id}}/credential", secret, "provider.credential_replaced", id=provider)
+    listed = story.console.ask(boss, "GET", "/api/platform/providers")[1]
+    model = next(one for one in listed if one["id"] == provider)["models"][0]["id"]
+    story.do(boss, "PUT /api/platform/models/{id}", {"enabled": True, "quality": 0.7}, "model.changed", id=model)
+    price = {"input_micro_inr_per_mtok": 1, "output_micro_inr_per_mtok": 2, "source_url": "https://models.example"}
+    story.do(boss, "POST /api/platform/models/{id}/prices", price, "price.added", id=model)
+    for enabled in (False, True):
+        story.do(boss, "PUT /api/platform/providers/{id}", {"enabled": enabled}, "provider.changed", id=provider)
+    return str(model)
+
+
+def for_all_teams(story: Story, model: str) -> None:
+    boss, maker = story.boss, story.maker
+    role = {"name": f"Night {uuid.uuid4().hex[:8]}", "permissions": ["usage.read"]}
+    made = story.do(boss, "POST /api/platform/roles", role, "role.created")["id"]
+    story.do(boss, "PUT /api/platform/roles/{id}", role | {"permissions": []}, "role.changed", id=made)
+    story.do(boss, "DELETE /api/platform/roles/{id}", None, "role.removed", id=made)
+    route: dict[str, Any] = {"name": f"r-{uuid.uuid4().hex[:8]}", "strategy": "cheapest"}
+    route["targets"] = [{"model_id": model}]
+    made = story.do(maker, "POST /api/platform/routes", route, "route.created")["id"]
+    story.do(maker, "PUT /api/platform/routes/{id}", route | {"strategy": "fastest"}, "route.changed", id=made)
+    story.do(maker, "DELETE /api/platform/routes/{id}", None, "route.removed", id=made)
+
+
+def test_every_change_leaves_its_line(console: ConsoleForTests) -> None:
+    story = Story(console)
+    asha = accounts(story)
+    team = a_team(story, asha)
+    people_and_roles(story, asha, team)
+    keys(story, asha, team)
+    a_bigger_cap(story, asha, team)
+    model = a_model_of_our_own(story)
+    limits_and_routes(story, asha, team, model)
+    for_all_teams(story, model)
+
+    app = console.client.app
+    assert isinstance(app, FastAPI)
+    changing = {f"{one.method} {one.path}" for one in list_addresses(app) if one.method != "GET"}
+    assert len(changing) == len(story.used)
+    assert {without_names(address) for address in changing} == {without_names(address) for address in story.used}
+
+
+def without_names(address: str) -> str:
+    """The names in brackets are shorter here than in the API: "{team}" and "{team_id}"."""
+    return "/".join("{}" if part.startswith("{") else part for part in address.split("/"))
