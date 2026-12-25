@@ -640,6 +640,7 @@ and `test_hooks_test.go`.
 | Set | Used | Test |
 |---|---|---|
 | Amounts of money: none, zero, less than a paisa, up to crores; typed in six ways, and ten kinds of nonsense | On every page and in every form | `words/numbers.test.ts` |
+| A price: usual, the highest, a millionth more, not a number | A new price and a custom model | `words/numbers.test.ts` |
 | Counts, times, shares, moments: the smallest, the largest, on both sides of each change of unit | The same | `words/numbers.test.ts`, `words/times.test.ts` |
 | Values of a chart: zero, gaps, one alone, 77 heights from a thousandth to a billion | Its axis, lines and dots | `components/charts/scale.test.ts`; browser: `the_numbers_of_a_chart` |
 | Four requests: good, as a stream, with a failing first model, refused by a guardrail | Overview, the list with a filter, one request, its attempts | browser: `a_team_sees_its_requests` |

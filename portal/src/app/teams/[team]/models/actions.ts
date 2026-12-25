@@ -3,9 +3,9 @@
 import { change, type Outcome, refused } from "@/control-plane/answers";
 import { controlPlane } from "@/control-plane/client";
 import { optional, readWhole, text } from "@/words/form-values";
-import { readRupees } from "@/words/numbers";
+import { readPrice } from "@/words/numbers";
 
-const WRONG_PRICE = "Please write a price in rupees for a million tokens, like 27.50.";
+const WRONG_PRICE = "Please write a price in rupees for a million tokens, like 27.50. The highest is 1,00,000.";
 
 export async function switchProvider(provider_id: string, enabled: boolean): Promise<Outcome> {
   const params = { path: { provider_id } };
@@ -63,8 +63,8 @@ export async function askForApproval(provider_id: string, _: Outcome, form: Form
 }
 
 function readPrices(form: FormData) {
-  const input = readRupees(text(form, "input"));
-  const output = readRupees(text(form, "output"));
+  const input = readPrice(text(form, "input"));
+  const output = readPrice(text(form, "output"));
   if (input === null || output === null) return null;
   return { input_micro_inr_per_mtok: input, output_micro_inr_per_mtok: output };
 }

@@ -137,7 +137,10 @@ function CustomModelDialog({ open, title, provider }: { open: string; title: str
         name="name"
         defaultValue={provider?.name}
         placeholder="kitchen-model"
-        hint="What a caller writes as the model. Small letters, numbers and hyphens."
+        pattern="[a-z0-9]+(-[a-z0-9]+)*"
+        title="Small letters, digits and single dashes, like kitchen-model"
+        maxLength={60}
+        hint="What a caller writes as the model."
         required
       />
       <Field

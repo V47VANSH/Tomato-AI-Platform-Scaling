@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { count, duration, exactRupees, readRupees, rupees, share, typedRupees } from "@/words/numbers";
+import { count, duration, exactRupees, readPrice, readRupees, rupees, share, typedRupees } from "@/words/numbers";
 
 const rupee = 1_000_000;
 
@@ -82,4 +82,13 @@ test.each(["", " ", "abc", "-5", "1.2.3", "5 000", "1e5", "0.0000001", ",5", "â‚
 test("an amount goes into a form and comes back unchanged", () => {
   for (const micro of [0, 1, 500 * rupee, 150_000.5 * rupee]) expect(readRupees(typedRupees(micro))).toBe(micro);
   expect(typedRupees(null)).toBe("");
+});
+
+test.each([
+  ["27.50", 27.5 * rupee],
+  ["1,00,000", 100_000 * rupee],
+  ["1,00,000.000001", null], // no model costs that much
+  ["free", null],
+])("the price %s", (text, micro) => {
+  expect(readPrice(text)).toBe(micro);
 });

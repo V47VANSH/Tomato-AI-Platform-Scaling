@@ -60,6 +60,14 @@ export function readRupees(text: string): number | null {
   return whole * MICRO + Number((found[2] ?? "").padEnd(6, "0"));
 }
 
+const HIGHEST_PRICE = LAKH * MICRO; // the control plane takes no higher one either
+
+/** For a million tokens. Null also if it is higher than any real price: somebody has typed some zeros too many. */
+export function readPrice(text: string): number | null {
+  const price = readRupees(text);
+  return price !== null && price <= HIGHEST_PRICE ? price : null;
+}
+
 /** For a field of a form: the same amount as somebody would type it, "150000.5". */
 export function typedRupees(micro: number | null | undefined): string {
   return micro === null || micro === undefined ? "" : String(micro / MICRO);

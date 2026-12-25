@@ -34,6 +34,7 @@ export function Filters({ team, search }: { team: string; search: Search }) {
         name="slower_than_ms"
         type="number"
         min={1}
+        max={10_000_000}
         defaultValue={readText(search.slower_than_ms)}
       />
       <div className="flex gap-2">

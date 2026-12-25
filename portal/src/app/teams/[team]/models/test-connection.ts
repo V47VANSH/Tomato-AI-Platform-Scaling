@@ -29,7 +29,7 @@ export async function testConnection(team: string, model: string): Promise<Resul
   if (answer.ok && servedBy === model) return { isGood: true, text: `It answered in ${took}.` };
 
   const why = await findReason(team, answer.headers.get("x-request-id"), model);
-  if (answer.ok) return { isGood: false, text: `${why} ${servedBy} answered in its place.` };
+  if (answer.ok) return { isGood: false, text: `${why ?? "It did not answer."} ${servedBy} answered in its place.` };
   return { isGood: false, text: why ?? body?.error?.message ?? `The gateway said ${answer.status}.` };
 }
 
