@@ -58,7 +58,6 @@ export function Models({ team, models, mayAsk }: { team: string; models: Model[]
                     beside={
                       <ButtonLink
                         href={`/teams/${team}/playground?model=${encodeURIComponent(model.name)}`}
-                        prefetch={false}
                         isSmall
                         aria-label={`Try it: ${model.name}`}
                       >

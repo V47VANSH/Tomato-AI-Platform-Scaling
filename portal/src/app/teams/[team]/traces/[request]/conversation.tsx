@@ -24,7 +24,7 @@ export async function Conversation({ path, mayRead, wantsText }: Parts) {
         title="Messages"
         about="Personal data was taken out before they were kept. Whoever reads them is written down in the audit log."
       >
-        <ButtonLink href={`/teams/${path.team_id}/traces/${path.request_id}?text=1`} prefetch={false} scroll={false}>
+        <ButtonLink href={`/teams/${path.team_id}/traces/${path.request_id}?text=1`} scroll={false}>
           Read the messages
         </ButtonLink>
       </Card>

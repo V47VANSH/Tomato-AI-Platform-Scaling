@@ -392,7 +392,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Styles in the page are allowed | Bars need their width. A style cannot load anything from elsewhere, because pictures and fonts have their own rule | `safety-headers.ts` |
 | The description of the API is a file in `contracts/`, and a test compares it with the code | The console's client is made from it. A changed field breaks its build, and not a page that somebody is using | `describe_api.py` |
 | No library for windows, menus and forms | The browser has them: `dialog`, `popover`, `select`. They work with a keyboard and a screen reader, and load nothing | `portal/src/components` |
-| The menu does not load pages in advance | Every page would ask the control plane for ten others | `menu.tsx` |
+| No link loads its page in advance. ESLint finds one that does | Every page would ask the control plane for ten others | `eslint.config.mjs` |
 | TypeScript 5.9 and not 7 | The checks for likely mistakes and the maker of the client do not work with 7 yet | `portal/package.json` |
 | Browser tests make their own people and teams, and remove them | They can run at the same time, and in the database that somebody works with. The teams stay as teams of a test, because their audit logs cannot be deleted | `portal/e2e/prepare.ts` |
 | `npm run dev` listens on this computer only | By itself it is open to everybody in the same network | `portal/package.json` |

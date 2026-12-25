@@ -23,5 +23,5 @@ export function Button({ look = "plain", isSmall, className = "", ...rest }: Com
 
 /** Looks like a button and is a link: it leads somewhere and changes nothing. */
 export function ButtonLink({ look = "plain", isSmall, className = "", ...rest }: ComponentProps<typeof Link> & Extra) {
-  return <Link className={`${buttonLook(look, isSmall)} ${className}`} {...rest} />;
+  return <Link prefetch={false} className={`${buttonLook(look, isSmall)} ${className}`} {...rest} />;
 }

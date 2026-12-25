@@ -82,7 +82,12 @@ export default async function TracePage({ params, searchParams }: Parts) {
             [
               "Part of",
               trace.parent_request_id ? (
-                <Link key="parent" className="underline" href={`/teams/${team}/traces/${trace.parent_request_id}`}>
+                <Link
+                  key="parent"
+                  className="underline"
+                  href={`/teams/${team}/traces/${trace.parent_request_id}`}
+                  prefetch={false}
+                >
                   another request
                 </Link>
               ) : (

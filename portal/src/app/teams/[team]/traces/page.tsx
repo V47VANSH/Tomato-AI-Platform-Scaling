@@ -77,7 +77,7 @@ export default async function TracesPage({ params, searchParams }: TeamPage & { 
       {(next || isLater) && (
         <nav aria-label="More requests" className="flex justify-between gap-2">
           {isLater ? (
-            <Link className={buttonLook("plain")} href={link({})}>
+            <Link className={buttonLook("plain")} href={link({})} prefetch={false}>
               Back to the newest
             </Link>
           ) : (
