@@ -90,18 +90,19 @@ func TestACallReachesAWebService(t *testing.T) {
 	if status, _, _ := platform.get("/v1/services/tools/places/nowhere"); status != http.StatusNotFound {
 		t.Errorf("got %d", status)
 	}
+	_, _, services := platform.get("/v1/services")
+	_, _, models := platform.get("/v1/models")
+	if !strings.Contains(services, `"tools/search"`) || strings.Contains(services, "hidden") || strings.Contains(services, "mock-ok") || strings.Contains(models, "tools/") {
+		t.Errorf("the lists are %s and %s", services, models)
+	}
+
+	platform.stopAndSettle()
 	var costs int64
 	for _, record := range platform.usage() {
 		costs += record.Cost
 	}
 	if costs != 2*priceOfACall {
 		t.Errorf("three calls cost %d", costs)
-	}
-
-	_, _, services := platform.get("/v1/services")
-	_, _, models := platform.get("/v1/models")
-	if !strings.Contains(services, `"tools/search"`) || strings.Contains(services, "hidden") || strings.Contains(services, "mock-ok") || strings.Contains(models, "tools/") {
-		t.Errorf("the lists are %s and %s", services, models)
 	}
 }
 
@@ -161,6 +162,7 @@ func TestACallIsNeverRepeated(t *testing.T) {
 	if status, _, answer := platform.post("/v1/services/tools/wrong-key", newKey("first"), "{}"); status != http.StatusServiceUnavailable || strings.Contains(answer, "4711") {
 		t.Errorf("got %d %s", status, answer)
 	}
+	platform.stopAndSettle()
 	for _, record := range platform.usage() {
 		if record.Cost != 0 {
 			t.Errorf("a failed call costs %d", record.Cost)

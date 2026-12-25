@@ -69,11 +69,8 @@ func TestTasksAreAnsweredWithoutPersonalData(t *testing.T) {
 			t.Errorf("%s: the phone number left the house: %s", path, asked)
 		}
 	}
-	records := platform.usage()
-	if len(records) != 3 {
-		t.Errorf("%d of 3 answers are on the bill", len(records))
-	}
-	for _, record := range records {
+	eventually(t, "all three answers are on the bill", func() bool { return len(platform.usage()) == 3 }) // it is written after the answer
+	for _, record := range platform.usage() {
 		if record.InputTokens == 0 || record.OutputTokens != 0 {
 			t.Errorf("got the record %+v", record)
 		}

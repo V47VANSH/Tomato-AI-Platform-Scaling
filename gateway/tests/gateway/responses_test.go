@@ -41,9 +41,7 @@ func TestTheRulesHoldForTheNewerFormat(t *testing.T) {
 			}
 		}
 	}
-	if records := platform.usage(); len(records) != 4 {
-		t.Errorf("%d of 4 answers are on the bill", len(records))
-	}
+	eventually(t, "all four answers are on the bill", func() bool { return len(platform.usage()) == 4 })
 
 	if status, answer := platform.sendResponse("tmt_"+strings.Repeat("0", 43), `{"model": "auto", "input": "hi"}`); status != http.StatusUnauthorized {
 		t.Errorf("a stranger got %d %s", status, answer)

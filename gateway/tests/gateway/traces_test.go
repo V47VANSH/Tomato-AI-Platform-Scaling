@@ -64,10 +64,7 @@ func TestWithoutRoomForTracesAnswersGoOn(t *testing.T) {
 			t.Fatalf("got %d %s", status, answer)
 		}
 	}
-	platform.gateway.stopGateway()
-	if err := <-platform.gateway.stopped; err != nil {
-		t.Fatal(err)
-	}
+	platform.stopAndSettle()
 	if waiting := len(platform.traces()); waiting != 1 {
 		t.Errorf("%d traces wait", waiting)
 	}

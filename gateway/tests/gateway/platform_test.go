@@ -206,6 +206,15 @@ func findFreeAddress(t *testing.T) string {
 	return listener.Addr().String()
 }
 
+// stopAndSettle stops the gateway. A bill is written after its answer, and once a gateway has stopped all of them are there.
+func (platform *platform) stopAndSettle() {
+	platform.t.Helper()
+	platform.gateway.stopGateway()
+	if err := <-platform.gateway.stopped; err != nil {
+		platform.t.Fatal(err)
+	}
+}
+
 func (platform *platform) waitUntilReady() {
 	platform.t.Helper()
 	for range 200 {

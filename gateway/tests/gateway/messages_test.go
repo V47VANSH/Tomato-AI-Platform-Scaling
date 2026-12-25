@@ -115,6 +115,7 @@ func TestClaudeCodeReachesClaude(t *testing.T) {
 			t.Errorf("%s did not arrive", expected)
 		}
 	}
+	eventually(t, "the answer is on the bill", func() bool { return len(platform.usage()) == 1 })
 	for _, record := range platform.usage() {
 		if record.InputTokens != 1003 || record.IsEstimated { // 3 words and 1,000 tokens from the provider's cache
 			t.Errorf("got the record %+v", record)
