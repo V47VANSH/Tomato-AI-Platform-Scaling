@@ -459,7 +459,7 @@ paths:
 components:
   securitySchemes:
     teamKey: { type: http, scheme: bearer, description: 'A team API key, or a five-minute pass from the console' }
-    anthropicKey: { type: apiKey, in: header, name: x-api-key, description: The same key, where programs for Anthropic's format put it }
+    anthropicKey: { type: apiKey, in: header, name: x-api-key, description: "The same key, where programs for Anthropic's format put it" }
 
   parameters:
     Chaos:

@@ -7,6 +7,7 @@ export default defineConfig({
   fullyParallel: true, // every test makes its own team and people, so none disturbs another
   workers: process.env.CI ? 2 : 6,
   forbidOnly: !!process.env.CI,
+  timeout: process.env.CI ? 90_000 : 30_000, // the computers of GitHub are slower, and the longest test has 60 steps
   retries: 0, // a test that passes only sometimes has found something
   reporter: "list",
   use: {

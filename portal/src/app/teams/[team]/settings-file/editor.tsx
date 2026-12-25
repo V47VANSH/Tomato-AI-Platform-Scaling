@@ -43,10 +43,11 @@ export function SettingsEditor({ team, name, settings }: Parts) {
           <Download className="size-4" aria-hidden="true" />
           Download
         </a>
-        <label className="flex items-center gap-2">
+        <label className="flex max-w-full flex-wrap items-center gap-2">
           <span className="text-muted">or open a file</span>
           <input
             type="file"
+            className="max-w-full min-w-0"
             accept="application/json,.json"
             onChange={async (event) => {
               const file = event.target.files?.[0];

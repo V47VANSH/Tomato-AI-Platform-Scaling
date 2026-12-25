@@ -7,7 +7,6 @@ import pytest
 
 from .console import ConsoleForTests, Person
 from .teams import Team
-from .test_console_routes import models as models  # the model rt-first
 
 GROUP = {"name": "words", "checks": [{"kind": "words", "when_found": "hide", "values": ["Project Basil"]}]}
 POLICY = {"name": "Basil", "group": "words", "places": ["question"]}
@@ -18,8 +17,8 @@ CHAT = {"name": "new-chat", "description": "Chats", "networks": ["203.0.113.0/24
 
 
 @pytest.fixture(autouse=True)
-def has_models(models: dict[str, str]) -> None:  # noqa: F811
-    pass
+def has_models(models: dict[str, str]) -> None:
+    """The model rt-first is there."""
 
 
 @pytest.fixture
