@@ -1,6 +1,7 @@
 """Every address that changes something is used once here, and each must leave its line in the audit log."""
 
 import uuid
+from collections.abc import Iterator
 from typing import Any
 
 from control_plane.api.person_access import list_addresses
@@ -26,6 +27,9 @@ class Story:
         """address: "PUT /api/teams/{team}", and ids say what the names in it stand for."""
         before = len(self.read_log())
         method, path = address.split()
+        for strange in strange_forms(form):  # first without success, so that nothing of it may stay
+            status, answer = self.console.ask(who, method, path.format(**ids), strange)
+            assert status == 422, (address, strange, answer)
         status, answer = self.console.ask(who, method, path.format(**ids), form)
         assert status in (200, 201, 204), (address, answer)
         assert self.read_log()[before:] == [(action, "person", str(who.id)) for action in actions], address
@@ -36,6 +40,19 @@ class Story:
         """What was done, and by whom, the oldest line first."""
         with self.console.database.transaction("control_platform") as platform:
             return platform.execute("SELECT action, actor_kind, actor_id FROM audit.audit_log ORDER BY id").fetchall()
+
+
+def strange_forms(form: object) -> Iterator[Any]:
+    """The same form several times, each with the letter that Postgres cannot store in another one of its texts."""
+    if isinstance(form, str):
+        yield f"{form[:1]}\0{form[1:]}"
+    elif isinstance(form, list):
+        for place, part in enumerate(form):
+            yield from ([*form[:place], strange, *form[place + 1 :]] for strange in strange_forms(part))
+    elif isinstance(form, dict):
+        for name, part in form.items():
+            if name != "password":  # it goes to the login service, which takes every letter
+                yield from (form | {name: strange} for strange in strange_forms(part))
 
 
 def accounts(story: Story) -> Person:

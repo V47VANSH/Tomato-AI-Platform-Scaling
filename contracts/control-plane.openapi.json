@@ -2334,7 +2334,8 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 200
+                  "maxLength": 200,
+                  "pattern": "^[^\\x00]*$"
                 },
                 {
                   "type": "null"
@@ -2351,7 +2352,8 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 200
+                  "maxLength": 200,
+                  "pattern": "^[^\\x00]*$"
                 },
                 {
                   "type": "null"
@@ -2368,7 +2370,8 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 200
+                  "maxLength": 200,
+                  "pattern": "^[^\\x00]*$"
                 },
                 {
                   "type": "null"
@@ -2689,7 +2692,8 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 200
+                  "maxLength": 200,
+                  "pattern": "^[^\\x00]*$"
                 },
                 {
                   "type": "null"
@@ -2706,7 +2710,8 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 200
+                  "maxLength": 200,
+                  "pattern": "^[^\\x00]*$"
                 },
                 {
                   "type": "null"
@@ -2723,7 +2728,8 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 200
+                  "maxLength": 200,
+                  "pattern": "^[^\\x00]*$"
                 },
                 {
                   "type": "null"

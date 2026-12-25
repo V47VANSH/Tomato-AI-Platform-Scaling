@@ -185,6 +185,8 @@ def test_each_filter(console: ConsoleForTests, telemetry: Database, team_a: Team
     assert seen("slower_than_ms=9000") == []
     assert seen("model=big") == seen("route=cheap") == seen("application=batch") == ["other"]
     assert seen("application=batch&route=default") == []
+    strange = console.client.get(f"/api/teams/{team}/requests?model=a%00b", headers=ann.headers)
+    assert strange.status_code == 422  # and not "the requests cannot be shown right now", as if we were broken
     assert seen("span=week")[-1] == "old"
     assert seen("route=' OR true --") == []
 

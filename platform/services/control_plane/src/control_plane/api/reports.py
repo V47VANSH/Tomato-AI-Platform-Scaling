@@ -17,7 +17,8 @@ from control_plane.services import reports
 from control_plane.services.reports import TracePage
 from control_plane.services.visit import Visit
 
-Word = Annotated[str | None, Query(max_length=200)]
+# Every letter but the one with the number 0, which Postgres refuses: "llama-3.3-70b" fits, and "a\0b" does not.
+Word = Annotated[str | None, Query(max_length=200, pattern=r"^[^\x00]*$")]
 
 
 def read_search(

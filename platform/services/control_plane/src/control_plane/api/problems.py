@@ -27,6 +27,8 @@ STATUS = {
 
 # What the database refuses by itself, although our code asked first: two people did something at the same moment.
 LAST_ADMIN = "TM001"  # a code of our own, from sql_0007
+# "a\0b": the letter with the number 0 is the only one that Postgres cannot store, in a text and in JSON.
+LETTER_ZERO = ("22021", "22P05")
 
 
 def add_problem_answers(app: FastAPI) -> None:
@@ -47,8 +49,11 @@ async def answer_problem(request: Request, problem: Exception) -> JSONResponse:
 
 async def answer_database_refusal(request: Request, error: Exception) -> JSONResponse:
     assert isinstance(error, DBAPIError)  # noqa: S101
-    if getattr(error.orig, "sqlstate", None) == LAST_ADMIN:
+    code = getattr(error.orig, "sqlstate", None)
+    if code == LAST_ADMIN:
         return await answer_problem(request, problems.Conflict("A team needs at least one admin who can sign in."))
+    if code in LETTER_ZERO:
+        return await answer_problem(request, problems.Invalid("A text contains a letter that cannot be stored."))
     raise error
 
 
