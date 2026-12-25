@@ -42,6 +42,7 @@ const ACTIONS: Record<string, string> = {
   "user.enabled": "account enabled",
   "user.password_changed": "own password chosen",
   "user.password_replaced": "temporary password given",
+  "user.signed_out": "signed out",
 };
 
 /** "key.created"  ->  "Key created". An action that nobody has put on the list is still readable. */

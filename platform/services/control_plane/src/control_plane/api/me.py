@@ -31,4 +31,9 @@ def create_router(access: PersonAccess, accounts: Accounts) -> APIRouter:
         token = request.headers["Authorization"].partition(" ")[2]
         await accounts.change_own_password(person, token, wish.password.get_secret_value())
 
+    @router.post("/sign-out", status_code=204)
+    async def sign_out(person: Annotated[SignedIn, access.signed_in()]) -> None:
+        """From now on nobody can use this session, also not with a copy of it."""
+        await accounts.sign_out(person)
+
     return router

@@ -3,6 +3,7 @@
 import secrets
 import string
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -13,11 +14,21 @@ DIGITS = "23456789"
 
 
 @dataclass(frozen=True)
+class Session:
+    """From signing in to signing out. It has a new token every hour, and each of them names it."""
+
+    id: UUID
+    token_made_at: datetime
+    token_ends_at: datetime
+
+
+@dataclass(frozen=True)
 class SignedIn:
     """Who the login service says is asking. What they may do is never in its token."""
 
     id: UUID
     email: str
+    session: Session
 
 
 class TeamName(BaseModel):

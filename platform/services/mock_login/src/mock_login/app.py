@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import Body, Depends, FastAPI, Header, Request
 from fastapi.responses import JSONResponse
 
-from mock_login.accounts import Account, Accounts, Refusal
+from mock_login.accounts import Account, Accounts, Refusal, Session
 from mock_login.settings import Settings
 from mock_login.tokens import Tokens
 
@@ -29,13 +29,13 @@ def create_mock_login(settings: Settings) -> FastAPI:
         if apikey != settings.secret_key.get_secret_value():
             raise Refusal(403, "not_admin", "User not allowed")
 
-    def read_person(authorization: Annotated[str, Header()] = "") -> UUID:
+    def read_session(authorization: Annotated[str, Header()] = "") -> Session:
         return tokens.read(authorization.removeprefix("Bearer "))
 
-    def describe_session(account: Account, renews: str) -> dict[str, object]:
+    def describe_session(account: Account, session: Session, renews: str) -> dict[str, object]:
         seconds = int(tokens.lifetime.total_seconds())
         return {
-            "access_token": tokens.make(account),
+            "access_token": tokens.make(account, session),
             "token_type": "bearer",
             "expires_in": seconds,
             "expires_at": int(time.time()) + seconds,
@@ -65,18 +65,22 @@ def create_mock_login(settings: Settings) -> FastAPI:
         return describe_session(*accounts.sign_in(str(body.get("email")), str(body.get("password"))))
 
     @app.get("/auth/v1/user", dependencies=with_key)
-    async def give_user(person: Annotated[UUID, Depends(read_person)]) -> dict[str, object]:
-        return describe(accounts.get(person))
+    async def give_user(session: Annotated[Session, Depends(read_session)]) -> dict[str, object]:
+        return describe(accounts.get(session.person))
 
     @app.put("/auth/v1/user", dependencies=with_key)
     async def change_password(
-        person: Annotated[UUID, Depends(read_person)], password: Annotated[str, Body(embed=True)]
+        session: Annotated[Session, Depends(read_session)], password: Annotated[str, Body(embed=True)]
     ) -> dict[str, object]:
-        return describe(accounts.change_own_password(person, password))
+        return describe(accounts.change_own_password(session.person, password, session.id))
 
     @app.post("/auth/v1/logout", dependencies=with_key, status_code=204)
-    async def sign_out(person: Annotated[UUID, Depends(read_person)]) -> None:
-        accounts.end_sessions(person)
+    async def sign_out(session: Annotated[Session, Depends(read_session)], scope: str = "global") -> None:
+        """scope "local" is what our console asks for: this session and no other."""
+        if scope == "local":
+            accounts.end_session(session.id)
+        else:
+            accounts.end_sessions(session.person)
 
     @app.get("/auth/v1/admin/users", dependencies=as_admin)
     async def find_accounts(filter: str = "") -> dict[str, object]:  # noqa: A002  the name that Supabase uses

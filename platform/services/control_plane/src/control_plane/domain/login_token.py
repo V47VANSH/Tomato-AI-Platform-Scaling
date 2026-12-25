@@ -1,10 +1,11 @@
 """Read a login token. Everything in it is worthless until its signature is checked, so nothing is read before."""
 
+from datetime import UTC, datetime
 from uuid import UUID
 
 import jwt
 
-from control_plane.domain.people import SignedIn
+from control_plane.domain.people import Session, SignedIn
 from control_plane.domain.problems import NotSignedIn
 
 # Signatures with a private and a public key. We hold only the public one. Never one with a shared secret (HS256): an
@@ -39,8 +40,13 @@ def read_token(token: str, key: jwt.PyJWK, issuer: str) -> SignedIn:
             audience=AUDIENCE,
             issuer=issuer,
             leeway=SECONDS_OF_DIFFERENCE,
-            options={"require": ["exp", "iat", "iss", "aud", "sub", "email"]},
+            options={"require": ["exp", "iat", "iss", "aud", "sub", "email", "session_id"]},
         )
-        return SignedIn(UUID(claims["sub"]), str(claims["email"]).lower())
-    except (jwt.InvalidTokenError, ValueError) as error:  # ValueError: "sub" is no id
+        session = Session(
+            id=UUID(claims["session_id"]),
+            token_made_at=datetime.fromtimestamp(claims["iat"], UTC),
+            token_ends_at=datetime.fromtimestamp(claims["exp"], UTC),
+        )
+        return SignedIn(UUID(claims["sub"]), str(claims["email"]).lower(), session)
+    except (jwt.InvalidTokenError, ValueError) as error:  # ValueError: one of the ids is none
         raise NotSignedIn(PLEASE_SIGN_IN) from error

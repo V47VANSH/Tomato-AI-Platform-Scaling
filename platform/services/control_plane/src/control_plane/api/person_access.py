@@ -17,9 +17,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from control_plane.database.connection import Database
 from control_plane.domain.access import Access
+from control_plane.domain.login_token import PLEASE_SIGN_IN
 from control_plane.domain.people import SignedIn
 from control_plane.domain.permissions import Permission
-from control_plane.domain.problems import NoAccount, NotFound, PasswordChangeNeeded
+from control_plane.domain.problems import NoAccount, NotFound, NotSignedIn, PasswordChangeNeeded
 from control_plane.repositories import people as rows
 from control_plane.repositories.people import PLATFORM_TEAM
 from control_plane.services.login import Login
@@ -96,9 +97,11 @@ class PlatformRule(Rule):
 
 async def read_access(connection: AsyncConnection, person: SignedIn, team_id: UUID) -> Access | None:
     """What this person may do in this team right now, or None if they do not belong to it."""
-    standing = await rows.read_standing(connection, person.id, team_id)
+    standing = await rows.read_standing(connection, person.id, team_id, person.session)
     if standing is None:
         raise NoAccount("You signed in, but you have no account on this platform. A platform admin can create one.")
+    if standing.is_over:
+        raise NotSignedIn(PLEASE_SIGN_IN)
     if standing.is_disabled:
         raise NoAccount("Your account is disabled. A platform admin can enable it again.")
     if standing.must_change_password:

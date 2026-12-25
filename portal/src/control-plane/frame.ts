@@ -26,6 +26,15 @@ export async function openAccount(session: Session): Promise<void> {
   }
 }
 
+/** End the session here too. The login service only stops its renewal, so a copy of it would work for up to an hour. */
+export async function endSession(session: Session): Promise<void> {
+  try {
+    await controlPlaneFor(session).POST("/api/me/sign-out");
+  } catch {
+    // The control plane does not answer. The person leaves in any case.
+  }
+}
+
 /** One team, and what this person may do in it. */
 export const readFrame = cache(async (team: string): Promise<Frame> =>
   look((await controlPlane()).GET("/api/teams/{team_id}", { params: { path: { team_id: team } } })),

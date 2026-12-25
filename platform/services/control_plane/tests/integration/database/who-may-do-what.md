@@ -12,6 +12,7 @@ request of somebody else, or give a right that they do not have. Other tests che
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | GET | `/api/me` | x | x | x | x | x | x | x | x |
 | POST | `/api/me/password` | x | x | x | x | x | x | x | x |
+| POST | `/api/me/sign-out` | x | x | x | x | x | x | x | x |
 | GET | `/api/permissions` | x | x | x | x | x | x | x | x |
 
 ## A team: looking

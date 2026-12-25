@@ -66,6 +66,7 @@ def accounts(story: Story) -> Person:
     new = story.do(boss, f"{account}/new-password", None, "user.password_replaced", person=made["person_id"])
     asha = console.sign_in_with(email, new["temporary_password"])
     story.do(asha, "POST /api/me/password", {"password": "chosen-by-myself"}, "user.password_changed")
+    story.do(asha, "POST /api/me/sign-out", None, "user.signed_out")
     return console.sign_in_with(email, "chosen-by-myself")
 
 

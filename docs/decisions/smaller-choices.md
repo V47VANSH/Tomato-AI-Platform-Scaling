@@ -141,6 +141,9 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | The platform's people look into a team with an empty list of rights, and only where an address allows it | To run the platform gives no right to change a team | `api/person_access.py` |
 | An admin tells a new colleague a temporary password. No mail is sent | Supabase's own mail sends a few messages an hour, and its links would need a public address of the console | `services/accounts.py` |
 | Until it is changed, a temporary password opens only the page that changes it | The admin knows it as well | `api/person_access.py` |
+| An ended session is remembered by its own number, not by its token | The token is replaced every hour, and a stolen copy could be of an earlier one. Every token of a session names it | `sql_0013`, `repositories/people.py` |
+| Rows of ended sessions are swept away whenever somebody signs out | They have nothing left to do after an hour, and a job of its own would be one more thing to watch | `repositories/people.py` |
+| After a new password, tokens made before it are compared to the second | A token knows its own time only to the second. Somebody who signs in again at once must not be refused | `repositories/people.py` |
 | Nobody replaces the password of somebody who may do more on the platform | Whoever sets a password can sign in with it | `services/accounts.py` |
 | The first admin gets in only while the Platform team has none, and only if public sign-up is off | Otherwise a stranger could make an account with that address and own everything | `services/accounts.py` |
 | `httpx2` asks the login service | FastAPI's own tests use it, so it adds no library | `clients/login_service.py` |

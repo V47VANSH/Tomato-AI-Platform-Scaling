@@ -17,6 +17,7 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 ISSUER = "https://login.example/auth/v1"
 PERSON = uuid.uuid4()
+SESSION = uuid.uuid4()
 PRIVATE = ec.generate_private_key(ec.SECP256R1())
 
 
@@ -79,6 +80,7 @@ def make_token(
         "aud": "authenticated",
         "iat": now,
         "exp": now + timedelta(hours=1),
+        "session_id": str(SESSION),
         **(changes or {}),
     }
     headers = {} if key_id is None else {"kid": key_id}
@@ -92,7 +94,9 @@ def ask(login: Login, token: str, kind: str = "Bearer") -> SignedIn:
 
 @pytest.mark.parametrize("kind", ["Bearer", "bearer", "BEARER"])
 def test_a_good_token_says_who_it_is(login: Login, kind: str) -> None:
-    assert ask(login, make_token(), kind) == SignedIn(PERSON, "asha@example.com")
+    person = ask(login, make_token(), kind)
+    assert (person.id, person.email, person.session.id) == (PERSON, "asha@example.com", SESSION)
+    assert person.session.token_ends_at - person.session.token_made_at == timedelta(hours=1)
 
 
 def test_a_key_of_the_other_kind_works_too() -> None:

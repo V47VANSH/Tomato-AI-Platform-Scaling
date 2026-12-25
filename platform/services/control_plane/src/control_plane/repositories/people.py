@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from control_plane.domain.people import Me, TeamName
+from control_plane.domain.people import Me, Session, SignedIn, TeamName
 
 PLATFORM_TEAM = UUID("00000000-0000-7000-8000-000000000001")  # control.platform_team() in the database
 
@@ -15,9 +15,21 @@ SET_IDENTITY = """
 SELECT set_config('app.team', coalesce(cast(:team_id AS text), ''), true), set_config('app.person', :person_id, true)
 """
 
+# Whoever has signed out, or got a new password, cannot go on with an old token. date_trunc: a token knows its own time
+# only to the second.
+SESSION_IS_OVER = """
+(
+  EXISTS (SELECT FROM control.ended_sessions WHERE session_id = :session_id)
+  OR coalesce(
+    :token_made_at < date_trunc('second', users.sessions_end_before)
+    AND users.kept_session IS DISTINCT FROM :session_id, false
+  )
+)
+"""
+
 # Everything that decides about a request, in one question. A team that is disabled has no members any more.
-READ_STANDING = """
-SELECT users.disabled_at IS NOT NULL AS is_disabled, users.must_change_password,
+READ_STANDING = f"""
+SELECT users.disabled_at IS NOT NULL AS is_disabled, users.must_change_password, {SESSION_IS_OVER} AS is_over,
   CASE WHEN members.role_id IS NOT NULL THEN ARRAY(
     SELECT permission FROM control.role_permissions WHERE role_id = members.role_id
   ) END AS permissions
@@ -25,12 +37,13 @@ FROM control.users
 LEFT JOIN control.teams ON teams.id = :team_id AND teams.status = 'active'
 LEFT JOIN control.team_members AS members ON members.user_id = users.id AND members.team_id = teams.id
 WHERE users.id = :person_id
-"""
+"""  # noqa: S608  both parts are written in this file
 
-READ_ME = """
-SELECT id, email, display_name AS name, must_change_password, disabled_at IS NOT NULL AS is_disabled
+READ_ME = f"""
+SELECT id, email, display_name AS name, must_change_password, disabled_at IS NOT NULL AS is_disabled,
+  {SESSION_IS_OVER} AS is_over
 FROM control.users WHERE id = :person_id
-"""
+"""  # noqa: S608
 
 # Without a team set, the row rules show a person only the teams they belong to.
 MY_TEAMS = """
@@ -44,6 +57,7 @@ ORDER BY teams.is_platform, teams.name
 
 @dataclass(frozen=True)
 class Standing:
+    is_over: bool  # the session, not the account
     is_disabled: bool
     must_change_password: bool
     permissions: list[str] | None  # None: not a member of this team
@@ -55,10 +69,19 @@ async def set_identity(connection: AsyncConnection, team_id: UUID | None, person
     await connection.execute(text(SET_IDENTITY), values)
 
 
-async def read_standing(connection: AsyncConnection, person_id: UUID, team_id: UUID) -> Standing | None:
-    """None: there is no such person."""
-    rows = await connection.execute(text(READ_STANDING), {"person_id": person_id, "team_id": team_id})
-    row = rows.mappings().one_or_none()
+def describe_session(session: Session | None) -> dict[str, object]:
+    return {
+        "session_id": session.id if session else None,
+        "token_made_at": session.token_made_at if session else None,
+    }
+
+
+async def read_standing(
+    connection: AsyncConnection, person_id: UUID, team_id: UUID, session: Session | None = None
+) -> Standing | None:
+    """None: there is no such person. session: of whoever is asking. Without one, nothing is asked about it."""
+    values = {"person_id": person_id, "team_id": team_id, **describe_session(session)}
+    row = (await connection.execute(text(READ_STANDING), values)).mappings().one_or_none()
     return None if row is None else Standing(**row)
 
 
@@ -67,15 +90,45 @@ async def is_team(connection: AsyncConnection, team_id: UUID) -> bool:
     return bool((await connection.execute(query, {"id": team_id})).scalar_one())
 
 
-async def read_me(connection: AsyncConnection, person_id: UUID) -> tuple[Me, bool] | None:
-    """The person with their teams, and whether the account is disabled."""
-    row = (await connection.execute(text(READ_ME), {"person_id": person_id})).mappings().one_or_none()
+@dataclass(frozen=True)
+class MyAccount:
+    me: Me
+    is_disabled: bool
+    is_over: bool  # the session
+
+
+async def read_me(connection: AsyncConnection, person: SignedIn) -> MyAccount | None:
+    """The person with their teams."""
+    values = {"person_id": person.id, **describe_session(person.session)}
+    row = (await connection.execute(text(READ_ME), values)).mappings().one_or_none()
     if row is None:
         return None
-    teams = (await connection.execute(text(MY_TEAMS), {"person_id": person_id})).mappings()
-    values = dict(row)
-    is_disabled = bool(values.pop("is_disabled"))
-    return Me(**values, teams=[TeamName(**team) for team in teams]), is_disabled
+    teams = (await connection.execute(text(MY_TEAMS), {"person_id": person.id})).mappings()
+    me = Me(
+        id=row["id"],
+        email=row["email"],
+        name=row["name"],
+        must_change_password=row["must_change_password"],
+        teams=[TeamName(**team) for team in teams],
+    )
+    return MyAccount(me, row["is_disabled"], row["is_over"])
+
+
+# Signing out. Rows that have nothing left to do are swept away on the way.
+FORGET_OLD_SESSIONS = "DELETE FROM control.ended_sessions WHERE ends_at < now()"
+
+END_SESSION = """
+INSERT INTO control.ended_sessions (session_id, user_id, ends_at)
+SELECT :session_id, id, :ends_at FROM control.users WHERE id = :person_id
+ON CONFLICT (session_id) DO NOTHING
+"""
+
+
+async def end_session(connection: AsyncConnection, person: SignedIn) -> bool:
+    """Return whether that was new. Somebody without an account here has nothing that could be ended."""
+    await connection.execute(text(FORGET_OLD_SESSIONS))
+    values = {"session_id": person.session.id, "ends_at": person.session.token_ends_at, "person_id": person.id}
+    return (await connection.execute(text(END_SESSION), values)).rowcount == 1
 
 
 # Accounts, for whoever manages them. As control_platform, which sees all people.
@@ -106,7 +159,11 @@ INSERT INTO control.users (id, email, display_name, must_change_password)
 VALUES (:id, :email, :name, :must_change_password)
 """
 
-CHANGE_PASSWORD_NEEDED = "UPDATE control.users SET must_change_password = :is_needed WHERE id = :id"  # noqa: S105
+NOTE_NEW_PASSWORD = """
+UPDATE control.users
+SET must_change_password = :is_temporary, sessions_end_before = now(), kept_session = :kept_session
+WHERE id = :id
+"""  # noqa: S105
 
 DISABLE = "UPDATE control.users SET disabled_at = now() WHERE id = :id AND disabled_at IS NULL"
 ENABLE = "UPDATE control.users SET disabled_at = NULL WHERE id = :id AND disabled_at IS NOT NULL"
@@ -173,8 +230,12 @@ async def can_sign_in(connection: AsyncConnection, person_id: UUID) -> bool:
     return bool((await connection.execute(query, {"id": person_id})).scalar_one())
 
 
-async def set_password_needed(connection: AsyncConnection, person_id: UUID, *, is_needed: bool) -> None:
-    await connection.execute(text(CHANGE_PASSWORD_NEEDED), {"id": person_id, "is_needed": is_needed})
+async def note_new_password(
+    connection: AsyncConnection, person_id: UUID, *, is_temporary: bool, kept_session: UUID | None
+) -> None:
+    """Every session ends but the kept one, in which the person chose the password."""
+    values = {"id": person_id, "is_temporary": is_temporary, "kept_session": kept_session}
+    await connection.execute(text(NOTE_NEW_PASSWORD), values)
 
 
 async def set_disabled(connection: AsyncConnection, person_id: UUID, *, is_disabled: bool) -> bool:

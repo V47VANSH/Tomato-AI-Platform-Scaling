@@ -94,7 +94,7 @@ def test_a_password_that_it_refuses_is_explained_in_its_words(project: Project) 
 
 def test_a_password_is_replaced_and_all_sessions_end(project: Project) -> None:
     person = project.accounts.add(EMAIL, PASSWORD)
-    _, renews = project.accounts.sign_in(EMAIL, PASSWORD)
+    _, _, renews = project.accounts.sign_in(EMAIL, PASSWORD)
     run(project.client.set_password(person.id, "a second password"))
     assert can_sign_in(project, EMAIL, "a second password")
     assert not can_sign_in(project, EMAIL, PASSWORD)

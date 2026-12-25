@@ -3,7 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { openAccount } from "@/control-plane/frame";
+import { endSession, openAccount } from "@/control-plane/frame";
 import { SESSION_COOKIE, sessionCookie } from "@/session/cookie";
 import { findSession } from "@/session/current";
 import { readNext, SIGN_IN } from "@/session/doors";
@@ -31,7 +31,7 @@ export async function signInHere(_: Refusal, form: FormData): Promise<Refusal> {
 
 export async function signOutHere(): Promise<void> {
   const session = await findSession();
-  if (session) await signOut(session);
+  if (session) await Promise.all([endSession(session), signOut(session)]);
   (await cookies()).delete(SESSION_COOKIE);
   redirect(SIGN_IN);
 }

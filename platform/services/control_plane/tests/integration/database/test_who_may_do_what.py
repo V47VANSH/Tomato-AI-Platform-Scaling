@@ -15,7 +15,9 @@ from .teams import Team
 ROLES = ("Viewer", "Developer", "Manager", "Admin")
 # What somebody hears who has no role in this place. They do not even learn whether the team exists.
 NOT_YOURS = {"There is no such team, or you do not belong to it.", "This page is only for the Platform team."}
-WITHOUT_A_ROLE = ["/api/me", "/api/me/password", "/api/permissions"]  # about oneself, and what each right means
+SIGN_OUT = "/api/me/sign-out"
+# About oneself, and what each right means.
+WITHOUT_A_ROLE = ["/api/me", "/api/me/password", SIGN_OUT, "/api/permissions"]
 
 
 @dataclass(frozen=True)
@@ -61,7 +63,7 @@ def ask_everywhere(
 ) -> set[tuple[str, str]]:
     """Return the addresses that let this person in. Without a new password nothing at all is changed."""
     found = set()
-    for line in TABLE:
+    for line in sorted(TABLE, key=lambda line: line.path == SIGN_OUT):  # last, because nothing works after it
         form = {"password": new_password} if line.path == "/api/me/password" else {}
         if is_let_in(*console.ask(person, line.method, line.fill(team), form if line.method != "GET" else None)):
             found.add((line.method, line.path))
@@ -122,5 +124,5 @@ def test_an_account_that_cannot_be_used_opens_nothing(console: ConsoleForTests, 
         platform.execute("UPDATE control.users SET must_change_password = true WHERE id = %s", [temporary.id])
     for person in (stranger, disabled):  # with a real password: an empty one is refused before anybody looks who it is
         opened = ask_everywhere(console, person, team_a.id, new_password="chosen-by-myself")  # noqa: S106
-        assert {path for _, path in opened} == {"/api/permissions"}
+        assert {path for _, path in opened} == {SIGN_OUT, "/api/permissions"}
     assert {path for _, path in ask_everywhere(console, temporary, team_a.id)} == set(WITHOUT_A_ROLE)

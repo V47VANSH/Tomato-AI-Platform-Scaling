@@ -85,6 +85,21 @@
         }
       }
     },
+    "/api/me/sign-out": {
+      "post": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Sign Out",
+        "description": "From now on nobody can use this session, also not with a copy of it.",
+        "operationId": "sign_out_api_me_sign_out_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
     "/api/platform/accounts": {
       "get": {
         "tags": [

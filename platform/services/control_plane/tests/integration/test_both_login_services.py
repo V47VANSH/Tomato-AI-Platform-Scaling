@@ -17,7 +17,6 @@ from uuid import UUID
 import httpx2
 import pytest
 from control_plane.clients.login_service import LoginService, connect_login_service
-from control_plane.domain.people import SignedIn
 from control_plane.domain.problems import Invalid
 from control_plane.services.login import Login
 from mock_login.app import create_mock_login
@@ -109,7 +108,21 @@ def test_a_session_has_what_the_console_keeps(service: Service, person: UUID) ->
 def test_its_token_says_who_it_is(service: Service, person: UUID) -> None:
     login = Login(service.client, issuer=f"{service.address}/auth/v1")
     token = service.begin_session()["access_token"]
-    assert service.runner.run(login.identify(f"Bearer {token}")) == SignedIn(person, EMAIL)
+    who = service.runner.run(login.identify(f"Bearer {token}"))
+    assert (who.id, who.email) == (person, EMAIL)
+
+
+def test_a_session_keeps_its_name_when_it_is_renewed(service: Service, person: UUID) -> None:
+    """Signing out here means remembering that name. With a new name each hour, a stolen copy would live on."""
+    del person
+    login = Login(service.client, issuer=f"{service.address}/auth/v1")
+    first = service.begin_session()
+    second = service.renew(first).json()
+    names = {
+        service.runner.run(login.identify(f"Bearer {session['access_token']}")).session.id
+        for session in (first, second)
+    }
+    assert len(names) == 1
 
 
 def test_a_wrong_password_and_an_unknown_address_look_the_same(service: Service, person: UUID) -> None:

@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from control_plane.database.connection import connect
 from control_plane.domain.access import Access
-from control_plane.domain.people import SignedIn
+from control_plane.domain.people import Session, SignedIn
 from control_plane.domain.problems import Unavailable
 from control_plane.services import reports
 from control_plane.services.visit import Visit
@@ -304,7 +304,8 @@ def test_a_question_that_takes_too_long_is_stopped(
 
     async def ask() -> float:
         connections = connect(make_settings(database))
-        person = SignedIn(team_a.person, "asha@tomato.example")
+        now = datetime.now(UTC)
+        person = SignedIn(team_a.person, "asha@tomato.example", Session(uuid.uuid4(), now, now))
         async with connections.team.begin() as connection:
             visit = Visit(connection, person, Access(team_a.id, frozenset()), None, connections.team_traces)
             started = asyncio.get_running_loop().time()

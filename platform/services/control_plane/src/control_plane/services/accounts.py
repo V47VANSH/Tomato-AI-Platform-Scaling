@@ -7,10 +7,12 @@ from pydantic import BaseModel
 
 from control_plane.clients.login_service import LoginService
 from control_plane.database.connection import Database
+from control_plane.domain.login_token import PLEASE_SIGN_IN
 from control_plane.domain.people import Me, SignedIn, make_temporary_password
-from control_plane.domain.problems import Conflict, NoAccount, NotAllowed, NotFound, Unavailable
+from control_plane.domain.problems import Conflict, NoAccount, NotAllowed, NotFound, NotSignedIn, Unavailable
 from control_plane.repositories import people as rows
 from control_plane.repositories.audit import Actor, record
+from control_plane.repositories.people import MyAccount
 from control_plane.services.visit import Visit
 
 logger = logging.getLogger(__name__)
@@ -40,21 +42,22 @@ class Accounts:
 
     async def open(self, who: SignedIn) -> Me:
         """The person who signed in, with their teams. The very first admin gets an account here by signing in."""
-        found = await self._read(who.id)
-        if found is None and who.email == self._first_admin_email:
+        account = await self._read(who)
+        if account is None and who.email == self._first_admin_email:
             await self._admit_first_admin(who)
-            found = await self._read(who.id)  # it may also come from another request of theirs that was quicker
-        if found is None:
+            account = await self._read(who)  # it may also come from another request of theirs that was quicker
+        if account is None:
             raise NoAccount("You signed in, but you have no account on this platform. A platform admin can create one.")
-        me, is_disabled = found
-        if is_disabled:
+        if account.is_over:
+            raise NotSignedIn(PLEASE_SIGN_IN)
+        if account.is_disabled:
             raise NoAccount("Your account is disabled. A platform admin can enable it again.")
-        return me
+        return account.me
 
-    async def _read(self, person_id: UUID) -> tuple[Me, bool] | None:
+    async def _read(self, who: SignedIn) -> MyAccount | None:
         async with self._database.team.begin() as connection:
-            await rows.set_identity(connection, None, person_id)
-            return await rows.read_me(connection, person_id)
+            await rows.set_identity(connection, None, who.id)
+            return await rows.read_me(connection, who)
 
     async def _admit_first_admin(self, who: SignedIn) -> None:
         """Only while the Platform team has no admin, and only if strangers cannot make accounts with this address."""
@@ -79,9 +82,14 @@ class Accounts:
         await self.open(who)  # refuses who has no account here
         await self._login_service.change_own_password(token, password)
         async with self._database.platform.begin() as connection:
-            await rows.set_password_needed(connection, who.id, is_needed=False)
-            actor = Actor("person", str(who.id))
-            await record(connection, actor, "user.password_changed", "users", who.id, None)
+            await rows.note_new_password(connection, who.id, is_temporary=False, kept_session=who.session.id)
+            await record(connection, Actor("person", str(who.id)), "user.password_changed", "users", who.id, None)
+
+    async def sign_out(self, who: SignedIn) -> None:
+        """Ends the session here as well. Its token would work for up to an hour, also in the hands of a thief."""
+        async with self._database.platform.begin() as connection:
+            if await rows.end_session(connection, who):
+                await record(connection, Actor("person", str(who.id)), "user.signed_out", "users", who.id, None)
 
     # For whoever manages accounts. The caller has checked that they may.
 
@@ -101,7 +109,7 @@ class Accounts:
         """For somebody who forgot it. Ends all their sessions."""
         email = await self._check_may_manage(visit, person_id)
         password = make_temporary_password()
-        await rows.set_password_needed(visit.connection, person_id, is_needed=True)
+        await rows.note_new_password(visit.connection, person_id, is_temporary=True, kept_session=None)
         await visit.record("user.password_replaced", "users", person_id)
         await self._login_service.set_password(person_id, password)  # last, so that nothing is left to fail
         return NewPassword(person_id=person_id, email=email, temporary_password=password)

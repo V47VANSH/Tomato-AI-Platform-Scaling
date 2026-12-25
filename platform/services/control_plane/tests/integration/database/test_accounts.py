@@ -1,6 +1,7 @@
 """Signing in, the first admin, and the accounts of employees."""
 
 import asyncio
+import time
 import uuid
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -246,6 +247,44 @@ def test_a_forgotten_password_is_replaced(console: ConsoleForTests, admin: Perso
     assert console.sign_in(created["email"], created["temporary_password"]).status_code == 400
     ravi = console.sign_in_with(created["email"], replaced["temporary_password"])
     assert console.client.get("/api/me", headers=ravi.headers).json()["must_change_password"] is True
+
+
+def look(console: ConsoleForTests, session: dict[str, str]) -> int:
+    headers = {"Authorization": f"Bearer {session['access_token']}"}
+    return console.client.get("/api/me", headers=headers).status_code
+
+
+def test_signing_out_ends_every_copy_of_the_session(console: ConsoleForTests, admin: Person) -> None:
+    created = create_account(console, admin)
+    here, elsewhere = (console.sign_in(created["email"], created["temporary_password"]).json() for _ in range(2))
+    renewed = console.login.post(
+        "/auth/v1/token?grant_type=refresh_token",
+        json={"refresh_token": here["refresh_token"]},
+        headers={"apikey": "pretend-publishable"},
+    ).json()
+    assert [look(console, session) for session in (here, renewed, elsewhere)] == [200, 200, 200]
+
+    for _ in range(2):  # twice changes nothing and is no mistake
+        headers = {"Authorization": f"Bearer {here['access_token']}"}
+        assert console.client.post("/api/me/sign-out", headers=headers).status_code == 204
+    # The login tokens themselves would still be good for an hour.
+    assert [look(console, session) for session in (here, renewed, elsewhere)] == [401, 401, 200]
+    person = uuid.UUID(created["person_id"])
+    assert [entry for entry in console.read_log(None) if entry[0] == str(person)] == [(str(person), "user.signed_out")]
+
+
+def test_a_new_password_ends_the_other_sessions(console: ConsoleForTests, admin: Person) -> None:
+    created = create_account(console, admin)
+    here, elsewhere = (console.sign_in(created["email"], created["temporary_password"]).json() for _ in range(2))
+    time.sleep(1)  # a token knows its own time only to the second
+    headers = {"Authorization": f"Bearer {here['access_token']}"}
+    assert console.client.post("/api/me/password", json={"password": NEW}, headers=headers).status_code == 204
+    assert [look(console, session) for session in (here, elsewhere)] == [200, 401]
+
+    time.sleep(1)
+    address = f"/api/platform/accounts/{created['person_id']}/new-password"
+    assert console.client.post(address, headers=admin.headers).status_code == 200
+    assert look(console, here) == 401
 
 
 def test_a_disabled_account_opens_nothing_from_the_next_click_on(console: ConsoleForTests, admin: Person) -> None:
