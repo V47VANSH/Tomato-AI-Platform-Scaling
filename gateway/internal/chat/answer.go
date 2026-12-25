@@ -17,6 +17,9 @@ type Completion struct {
 
 	// Original is the same answer in the format of the caller, if the provider speaks it too. Otherwise it is empty.
 	Original jsontext.Value `json:"-"`
+
+	// Reply is the answer of a web service, and then everything else is empty. nil for a model.
+	Reply *Reply `json:"-"`
 }
 
 // Choice is one of several answers to the same question. Nearly always there is only one.

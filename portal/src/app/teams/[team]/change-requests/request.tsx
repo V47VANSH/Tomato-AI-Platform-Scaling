@@ -7,8 +7,8 @@ import { CachePrice } from "@/components/cache-price";
 import { PriceSource } from "@/components/price-source";
 import { Cell, Row, Table } from "@/components/table";
 import type { ChangeRequest, NewEndpoint, NewModel } from "@/control-plane/schema";
-import { count, exactRupees, rupees } from "@/words/numbers";
-import { DATA_LEVELS, FORMATS, MODEL_KINDS } from "@/words/providers";
+import { count, rupees } from "@/words/numbers";
+import { DATA_LEVELS, FORMATS, MODEL_KINDS, writePrice } from "@/words/providers";
 import { wishOf } from "@/words/things";
 import { moment } from "@/words/times";
 
@@ -141,7 +141,7 @@ function Account({ account }: { account: NewEndpoint }) {
           "Kind",
           "Can do",
           { name: "Longest input", isNumber: true },
-          "Price of a million tokens, read and written",
+          "Price, for a million tokens read and written or for a call",
         ]}
       >
         {account.models.map((model) => (
@@ -152,9 +152,9 @@ function Account({ account }: { account: NewEndpoint }) {
             </Cell>
             <Cell>{MODEL_KINDS[model.kind].name}</Cell>
             <Cell>{abilitiesOf(model)}</Cell>
-            <Cell isNumber>{count(model.context_window)}</Cell>
+            <Cell isNumber>{model.kind === "service" ? "–" : count(model.context_window)}</Cell>
             <Cell>
-              {exactRupees(model.input_micro_inr_per_mtok)} and {exactRupees(model.output_micro_inr_per_mtok)}
+              {writePrice(model.kind, model)}
               <CachePrice price={model} />
               <span className="text-muted block text-xs">
                 <PriceSource source={model.price_source}>{sourceOf(model)}</PriceSource>

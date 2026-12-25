@@ -1,6 +1,12 @@
 import type { May } from "@/app/teams/[team]/providers/[account]/account-actions";
 import { addKnownModels, addPrice, saveModel, switchModel } from "@/app/teams/[team]/providers/actions";
-import { KnownModelFields, ModelFields, PriceFields } from "@/app/teams/[team]/providers/fields";
+import {
+  CallFields,
+  CallPriceField,
+  KnownModelFields,
+  ModelFields,
+  PriceFields,
+} from "@/app/teams/[team]/providers/fields";
 import { Badge } from "@/components/badge";
 import { Card } from "@/components/card";
 import { FormDialog } from "@/components/dialog";
@@ -11,8 +17,8 @@ import { CachePrice } from "@/components/cache-price";
 import { PriceSource } from "@/components/price-source";
 import { Cell, Row, Table } from "@/components/table";
 import type { ModelInAccount, ProviderAccount, Vendor } from "@/control-plane/schema";
-import { count, exactRupees } from "@/words/numbers";
-import { MODEL_KINDS } from "@/words/providers";
+import { count } from "@/words/numbers";
+import { MODEL_KINDS, writePrice } from "@/words/providers";
 import { day } from "@/words/times";
 
 type Parts = { account: ProviderAccount; vendor?: Vendor; rate: number; may: May };
@@ -20,11 +26,13 @@ type Parts = { account: ProviderAccount; vendor?: Vendor; rate: number; may: May
 export function ModelsOfAccount({ account, vendor, rate, may }: Parts) {
   const path = { team_id: account.team_id, account_id: account.id };
   const isHere = new Set(account.models.map((model) => model.name)); // "groq-refunds/gpt-oss-120b"
+  const isService = account.format === "web_service";
+  const Fields = isService ? CallFields : ModelFields;
   const missing = vendor?.models.filter((model) => !isHere.has(`${account.name}/${model.name}`)) ?? [];
   return (
     <Card
-      title="Models"
-      about="Callers write the whole name. A model that is added later waits for an approval of its own."
+      title={isService ? "Calls" : "Models"}
+      about={`Callers write the whole name. ${isService ? "Nothing else of this service can be called. One" : "A model"} that is added later waits for an approval of its own.`}
       isFlush
       actions={
         may.prepare && (
@@ -40,29 +48,31 @@ export function ModelsOfAccount({ account, vendor, rate, may }: Parts) {
               </FormDialog>
             )}
             <FormDialog
-              open="Describe a model"
-              title="A model that is not on the list"
+              open={isService ? "Add a call" : "Describe a model"}
+              title={isService ? "A call that others may send" : "A model that is not on the list"}
               change={saveModel.bind(null, path, null)}
               submit="Add"
             >
-              <ModelFields account={account.name} />
+              <Fields account={account.name} />
             </FormDialog>
           </>
         )
       }
     >
       {account.models.length === 0 ? (
-        <NothingHere title="No model yet">An account without models can be used for nothing.</NothingHere>
+        <NothingHere title={isService ? "No call yet" : "No model yet"}>
+          So far, this account can be used for nothing.
+        </NothingHere>
       ) : (
         <Table
-          label="Models"
+          label={isService ? "Calls" : "Models"}
           columns={[
-            "Model",
+            isService ? "Call" : "Model",
             "State",
             "Kind",
             { name: "Longest input", isNumber: true },
             { name: "Quality", isNumber: true },
-            "Price of a million tokens, read and written",
+            isService ? "Price" : "Price of a million tokens, read and written",
             { name: "Actions", isHidden: true },
           ]}
         >
@@ -76,7 +86,7 @@ export function ModelsOfAccount({ account, vendor, rate, may }: Parts) {
                 <ModelState model={model} />
               </Cell>
               <Cell>{MODEL_KINDS[model.kind].name}</Cell>
-              <Cell isNumber>{count(model.context_window)}</Cell>
+              <Cell isNumber>{isService ? "–" : count(model.context_window)}</Cell>
               <Cell isNumber>{model.quality ?? <span className="text-muted">not measured</span>}</Cell>
               <Cell>
                 <Prices model={model} />
@@ -92,7 +102,7 @@ export function ModelsOfAccount({ account, vendor, rate, may }: Parts) {
                       change={saveModel.bind(null, path, model.id)}
                       submit="Save"
                     >
-                      <ModelFields account={account.name} model={model} />
+                      <Fields account={account.name} model={model} />
                     </FormDialog>
                   )}
                   {may.price && model.is_approved && <PriceDialog model={model} />}
@@ -118,8 +128,7 @@ function ModelState({ model }: { model: ModelInAccount }) {
 function Prices({ model }: { model: ModelInAccount }) {
   const [newest, ...older] = model.prices;
   if (!newest) return <span className="text-muted">none yet, so nobody can ask it</span>;
-  const write = (price: typeof newest) =>
-    `${exactRupees(price.input_micro_inr_per_mtok)} and ${exactRupees(price.output_micro_inr_per_mtok)}`;
+  const write = (price: typeof newest) => writePrice(model.kind, price);
   return (
     <>
       {write(newest)}
@@ -155,7 +164,7 @@ function PriceDialog({ model }: { model: ModelInAccount }) {
       change={addPrice.bind(null, model.id)}
       submit="Save"
     >
-      <PriceFields price={newest} />
+      {model.kind === "service" ? <CallPriceField price={newest} /> : <PriceFields price={newest} />}
       <Field label="Where the provider says so" name="source" type="url" placeholder="https://" required />
     </FormDialog>
   );

@@ -7,6 +7,7 @@ import { readPrice } from "@/words/numbers";
 import { type DataLevel, type Format, type ModelKind, readHeaders } from "@/words/providers";
 
 const WRONG_PRICE = "Please write a price in rupees for a million tokens, like 27.50. The highest is 1,00,000.";
+const WRONG_CALL_PRICE = "Please write the price of one call in rupees, like 0.25.";
 const WRONG_LENGTH = "Please write the longest input as a whole number of tokens.";
 const WRONG_HEADERS = "Please write each header on a line of its own, like “X-Team: food”.";
 
@@ -78,15 +79,17 @@ export async function addKnownModels(path: Account, _: Outcome, form: FormData):
 
 /** model_id: the one to change. Null: a new one, which gets a name. */
 export async function saveModel(path: Account, model_id: string | null, _: Outcome, form: FormData): Promise<Outcome> {
-  const prices = readPrices(form);
-  if (!prices) return refused(WRONG_PRICE);
-  const context_window = readWhole(text(form, "context_window"));
+  const kind = text(form, "kind") as ModelKind;
+  const isService = kind === "service";
+  const prices = isService ? readCallPrice(form) : readPrices(form);
+  if (!prices) return refused(isService ? WRONG_CALL_PRICE : WRONG_PRICE);
+  const context_window = isService ? 1 : readWhole(text(form, "context_window")); // a call has no tokens
   if (context_window === null) return refused(WRONG_LENGTH);
   const body = {
     ...prices,
     context_window,
-    kind: text(form, "kind") as ModelKind,
-    upstream_name: text(form, "upstream_name"),
+    kind,
+    upstream_name: isService ? `${text(form, "method")} ${text(form, "path")}` : text(form, "upstream_name"),
     supports_tools: form.has("supports_tools"),
     supports_json_schema: form.has("supports_json_schema"),
     price_source: text(form, "source") || null,
@@ -106,8 +109,9 @@ export async function switchModel(path: Account, model_id: string, _: Outcome, f
 }
 
 export async function addPrice(model_id: string, _: Outcome, form: FormData): Promise<Outcome> {
-  const prices = readPrices(form);
-  if (!prices) return refused(WRONG_PRICE);
+  const isService = form.has("call");
+  const prices = isService ? readCallPrice(form) : readPrices(form);
+  if (!prices) return refused(isService ? WRONG_CALL_PRICE : WRONG_PRICE);
   const body = { ...prices, source_url: text(form, "source") };
   const params = { path: { model_id } };
   return change((await controlPlane()).POST("/api/platform/models/{model_id}/prices", { params, body }));
@@ -137,7 +141,14 @@ function readPrices(form: FormData) {
     output_micro_inr_per_mtok: output,
     cache_read_micro_inr_per_mtok: cacheRead,
     cache_write_micro_inr_per_mtok: cacheWrite,
+    call_micro_inr: 0,
   };
+}
+
+/** For one call of a web service, which has no tokens. */
+function readCallPrice(form: FormData) {
+  const call_micro_inr = readPrice(text(form, "call"));
+  return call_micro_inr === null ? null : { input_micro_inr_per_mtok: 0, output_micro_inr_per_mtok: 0, call_micro_inr };
 }
 
 /** "0.82". Null if it is no number from 0 to 1. */

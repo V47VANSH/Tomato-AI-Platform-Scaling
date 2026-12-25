@@ -93,6 +93,9 @@ async def check_wish(
 def check_kinds(models: list[Model], *, is_default: bool) -> None:
     """Whatever model of a route answers, the caller must be able to use the answer."""
     kinds = {model.kind for model in models}
+    if "service" in kinds:
+        # A call can have an effect, so nobody may send it to a second service because the first one failed.
+        raise Invalid("Calls of a web service cannot be in a route.")
     if len(kinds) > 1:
         raise Invalid("All models of a route must be of the same kind.")
     if is_default and kinds != {"chat"}:

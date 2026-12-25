@@ -5,8 +5,10 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-Format = Literal["openai_format", "anthropic"]  # how a provider wants to be asked
-ModelKind = Literal["chat", "embedding", "rerank", "moderation"]  # what a model answers. Each has its own address
+# How an account wants to be asked. "web_service": it is no model, and gets each call as it came.
+Format = Literal["openai_format", "anthropic", "web_service"]
+# What a model answers. Each has its own address. "service": one call of a web service.
+ModelKind = Literal["chat", "embedding", "rerank", "moderation", "service"]
 DataLevel = Literal["public", "internal", "confidential", "restricted"]  # how sensitive data is, the least first
 
 
@@ -18,6 +20,7 @@ class NewPrice(BaseModel):
     # What the provider still remembers of an earlier question. None: it costs the same as the rest of the input.
     cache_read_micro_inr_per_mtok: int | None = None
     cache_write_micro_inr_per_mtok: int | None = None
+    call_micro_inr: int = 0  # for one call of a web service. Models have none
     usd_inr_rate: Decimal | None = None  # with which a price in dollars became rupees
     price_source: str  # where the price comes from
 
@@ -27,7 +30,7 @@ class NewModel(NewPrice):
 
     name: str  # callers send "account/name"
     kind: ModelKind
-    upstream_name: str  # what the provider calls it
+    upstream_name: str  # what the provider calls it. For a web service the call: "POST /search"
     supports_tools: bool
     supports_json_schema: bool
     context_window: int

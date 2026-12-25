@@ -72,6 +72,9 @@ func (server *Server) Handler() http.Handler {
 	handle("POST /v1/messages/count_tokens", server.countTokens)
 	handle("POST /v1/explain", server.explain)
 	handle("GET /v1/models", server.listModels)
+	handle("GET /v1/services", server.listServices)
+	handle("/v1/services/{account}/{call}", server.callService) // whichever method: the approved call decides
+	handle("/v1/services/{account}/{call}/{rest...}", server.callService)
 	handle("GET /health", server.sayHealthy)
 	handle("GET /ready", server.sayReady)
 	if server.testHooks != nil {

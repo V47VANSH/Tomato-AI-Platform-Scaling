@@ -4,7 +4,7 @@ import { askGateway } from "@/gateway/ask";
 import { findTrace } from "@/gateway/find-trace";
 import { currentSession } from "@/session/current";
 import { duration } from "@/words/numbers";
-import type { ModelKind } from "@/words/providers";
+import type { KindOfModel } from "@/words/providers";
 import { judgeAttempt } from "@/words/traces";
 
 export type Result = { isGood: boolean; text: string };
@@ -25,7 +25,7 @@ const SHORT_QUESTIONS = {
  * One short question to one model. The gateway asks another model if this one fails, so that no caller notices. Here
  * that would hide what somebody wants to know: did this model answer, and if not, why?
  */
-export async function testConnection(team: string, model: string, kind: ModelKind): Promise<Result> {
+export async function testConnection(team: string, model: string, kind: KindOfModel): Promise<Result> {
   const begin = performance.now();
   const { address, question } = SHORT_QUESTIONS[kind];
   let answer: Response;

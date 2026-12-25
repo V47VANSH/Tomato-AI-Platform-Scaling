@@ -35,6 +35,9 @@ func (pipeline *Pipeline) choose(ctx context.Context, question Question, story *
 	if isKnown && !permit.IsValid(now) {
 		return nil, notAllowed(name)
 	}
+	if question.Request.Task == chat.Service {
+		return chooseService(question, permit, story)
+	}
 	if question.Request.Task != "" {
 		return pipeline.chooseForTask(ctx, question, permit, story)
 	}

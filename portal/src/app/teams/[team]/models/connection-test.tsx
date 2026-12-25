@@ -5,9 +5,9 @@ import { type ReactNode, useState, useTransition } from "react";
 
 import { type Result, testConnection } from "@/app/teams/[team]/models/test-connection";
 import { Button } from "@/components/button";
-import type { ModelKind } from "@/words/providers";
+import type { KindOfModel } from "@/words/providers";
 
-type Props = { team: string; model: string; kind: ModelKind; beside: ReactNode };
+type Props = { team: string; model: string; kind: KindOfModel; beside: ReactNode };
 
 /** Does this model answer at all? It costs what a few words cost. "beside": another button in the same line. */
 export function ConnectionTest({ team, model, kind, beside }: Props) {

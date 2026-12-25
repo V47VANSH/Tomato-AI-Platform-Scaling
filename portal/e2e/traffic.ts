@@ -55,6 +55,20 @@ export async function ask(
   return { status, id: given.get("x-request-id")!, servedBy: given.get("x-tomato-model") };
 }
 
+/** A new account is known to the gateways within a second. */
+export async function callService(key: string, call: string, content: object) {
+  let answer: Response | undefined;
+  await expect(async () => {
+    answer = await fetch(`${GATEWAY}/v1/services/${call}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify(content),
+    });
+    expect(answer.status).toBe(200);
+  }).toPass({ timeout: 10_000 });
+  return answer!.json();
+}
+
 /** The ingester writes a trace about a second after the answer. */
 export async function waitForTrace(person: Person, team: Team, id: string): Promise<void> {
   const params = { path: { team_id: team.id, request_id: id } };

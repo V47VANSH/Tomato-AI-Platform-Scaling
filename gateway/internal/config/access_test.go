@@ -98,9 +98,9 @@ func TestARouteGivesNoRealTeamAPretendedAnswer(t *testing.T) {
 func TestTheChoicesOfACaller(t *testing.T) {
 	settings := prepareExample(t)
 	for expected, key := range map[string]*Key{
-		"[{default tomato} {gemini-small gemini} {groq-large groq} {own-server own-server} {support-chat tomato}]": settings.FindKey(realKey),
-		"[{default tomato} {gemini-small gemini} {groq-large groq} {mock-a-ok mock-a} {test tomato}]":              settings.FindKey(personsKey),
-		"[{default tomato} {gemini-small gemini}]":                                                                 settings.FindMember(realTeam, asha),
+		"[{default tomato } {gemini-small gemini } {groq-large groq } {own-server own-server } {support-chat tomato }]": settings.FindKey(realKey),
+		"[{default tomato } {gemini-small gemini } {groq-large groq } {mock-a-ok mock-a } {test tomato }]":              settings.FindKey(personsKey),
+		"[{default tomato } {gemini-small gemini }]":                                                                    settings.FindMember(realTeam, asha),
 	} {
 		if got := fmt.Sprint(key.Choices(today)); got != expected {
 			t.Errorf("got %s", got)
@@ -108,7 +108,7 @@ func TestTheChoicesOfACaller(t *testing.T) {
 	}
 
 	settings.FindKey(realKey).Team.DefaultRoute.Targets = nil
-	if got := fmt.Sprint(settings.FindMember(realTeam, asha).Choices(today)); got != "[{gemini-small gemini}]" {
+	if got := fmt.Sprint(settings.FindMember(realTeam, asha).Choices(today)); got != "[{gemini-small gemini }]" {
 		t.Errorf("a route without models is still offered: %s", got)
 	}
 }

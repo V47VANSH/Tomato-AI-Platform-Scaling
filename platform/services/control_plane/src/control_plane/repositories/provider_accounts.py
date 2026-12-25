@@ -17,6 +17,7 @@ class Price(BaseModel):
     output_micro_inr_per_mtok: int
     cache_read_micro_inr_per_mtok: int | None  # None: the same as the rest of the input
     cache_write_micro_inr_per_mtok: int | None
+    call_micro_inr: int  # for one call of a web service. 0 for a model
     source_url: str
     effective_from: datetime
 
@@ -70,12 +71,15 @@ class State:
     is_approved: bool
     is_waiting: bool  # somebody has asked for its approval, and nobody has decided yet
     data_level: DataLevel
+    format: Format
+    has_models: bool
 
 
 @dataclass(frozen=True)
 class ModelState:
     account_id: UUID
     name: str
+    kind: ModelKind
     enabled: bool
     quality: float | None
     is_approved: bool
@@ -97,7 +101,7 @@ SELECT providers.id, providers.team_id, control.name_of('team', providers.team_i
           'input_micro_inr_per_mtok', input_micro_inr_per_mtok,
           'output_micro_inr_per_mtok', output_micro_inr_per_mtok,
           'cache_read_micro_inr_per_mtok', cache_read_micro_inr_per_mtok,
-          'cache_write_micro_inr_per_mtok', cache_write_micro_inr_per_mtok,
+          'cache_write_micro_inr_per_mtok', cache_write_micro_inr_per_mtok, 'call_micro_inr', call_micro_inr,
           'source_url', source_url, 'effective_from', effective_from
         ) ORDER BY effective_from DESC)
         FROM control.model_prices WHERE model_id = models.id
@@ -116,13 +120,14 @@ LIST_OF_ALL = f"{READ} ORDER BY providers.is_test, team, providers.name"
 # FOR UPDATE: whoever changes it, asks for its approval or decides about it waits here for the others.
 LOCK = """
 SELECT name, base_url, has_credential, header_names, is_custom, enabled, is_approved, data_level,
+  kind AS format, EXISTS (SELECT FROM control.models WHERE provider_id = providers.id) AS has_models,
   EXISTS (
     SELECT FROM control.change_requests WHERE kind = 'endpoint' AND subject = providers.id::text AND status = 'waiting'
   ) AS is_waiting
 FROM control.providers WHERE id = :account_id AND team_id = :team_id FOR UPDATE
 """
 LOCK_MODEL = """
-SELECT provider_id AS account_id, alias AS name, enabled, quality_score::float AS quality, is_approved
+SELECT provider_id AS account_id, alias AS name, kind, enabled, quality_score::float AS quality, is_approved
 FROM control.models WHERE id = :model_id FOR UPDATE
 """
 # What a second person has to look at, with the newest price of each model.
@@ -130,7 +135,7 @@ READ_WAITING_MODELS = """
 SELECT DISTINCT ON (models.alias) models.alias AS name, models.kind, models.upstream_name, models.supports_tools,
   models.supports_json_schema, models.context_window, prices.input_micro_inr_per_mtok,
   prices.output_micro_inr_per_mtok, prices.cache_read_micro_inr_per_mtok, prices.cache_write_micro_inr_per_mtok,
-  prices.usd_inr_rate, prices.source_url AS price_source
+  prices.call_micro_inr, prices.usd_inr_rate, prices.source_url AS price_source
 FROM control.models JOIN control.model_prices AS prices ON prices.model_id = models.id
 WHERE models.provider_id = :account_id AND NOT models.is_approved
 ORDER BY models.alias, prices.effective_from DESC
@@ -181,8 +186,8 @@ SWITCH_MODEL = "UPDATE control.models SET enabled = :enabled, quality_score = :q
 ADD_PRICE = """
 INSERT INTO control.model_prices (
   model_id, input_micro_inr_per_mtok, output_micro_inr_per_mtok, cache_read_micro_inr_per_mtok,
-  cache_write_micro_inr_per_mtok, usd_inr_rate, source_url, effective_from
-) VALUES (:model_id, :input, :output, :cache_read, :cache_write, :usd_inr_rate, :source_url, now())
+  cache_write_micro_inr_per_mtok, call_micro_inr, usd_inr_rate, source_url, effective_from
+) VALUES (:model_id, :input, :output, :cache_read, :cache_write, :call, :usd_inr_rate, :source_url, now())
 """
 
 IS_NAME_TAKEN = "SELECT control.is_account_name_taken(:name)"
@@ -307,6 +312,7 @@ async def add_price(connection: AsyncConnection, model_id: UUID, price: NewPrice
         "output": price.output_micro_inr_per_mtok,
         "cache_read": price.cache_read_micro_inr_per_mtok,
         "cache_write": price.cache_write_micro_inr_per_mtok,
+        "call": price.call_micro_inr,
         "usd_inr_rate": price.usd_inr_rate,
         "source_url": price.price_source,
     }

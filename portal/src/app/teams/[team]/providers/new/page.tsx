@@ -31,15 +31,18 @@ export default async function NewAccountPage({ params, searchParams }: Address) 
   if (!new Rights(permissions).has("accounts.prepare"))
     return <NoRight needed="Add provider accounts and models, and ask for their approval" />;
   const vendor = known.vendors.find((one) => one.id === provider);
-  if (!vendor && provider !== OWN_SERVER) return <ChooseProvider team={id} vendors={known.vendors} />;
-  return <AccountForm team={team} vendor={vendor} known={known} />;
+  if (!vendor && provider !== OWN_SERVER && provider !== WEB_SERVICE)
+    return <ChooseProvider team={id} vendors={known.vendors} />;
+  return <AccountForm team={team} vendor={vendor} known={known} isService={provider === WEB_SERVICE} />;
 }
 
 const OWN_SERVER = "own";
+const WEB_SERVICE = "web-service";
 
 function ChooseProvider({ team, vendors }: { team: string; vendors: Vendor[] }) {
   const choices = [
     ...vendors.map(({ id, name, models }) => ({ id, name, about: aboutModels(models.length) })),
+    { id: WEB_SERVICE, name: "A web service", about: "No model: a search, a map, a messenger" },
     { id: OWN_SERVER, name: "Another server", about: "One of our own, or a provider that is not here" },
   ];
   return (
@@ -68,12 +71,16 @@ function aboutModels(number: number): string {
   return number === 1 ? "1 model with its price" : `${number} models with their prices`;
 }
 
-function AccountForm({ team, vendor, known }: { team: Team; vendor?: Vendor; known: KnownProviders }) {
+type AccountParts = { team: Team; vendor?: Vendor; known: KnownProviders; isService: boolean };
+
+function AccountForm({ team, vendor, known, isService }: AccountParts) {
   const inFront = team.is_platform ? "" : `${team.slug}-`;
   return (
     <>
       <PageHead
-        title={vendor ? `New account at ${vendor.name}` : "New account at another server"}
+        title={
+          vendor ? `New account at ${vendor.name}` : `New account at ${isService ? "a web service" : "another server"}`
+        }
         actions={<ButtonLink href={`/teams/${team.id}/providers/new`}>Another provider</ButtonLink>}
       />
       <Card>
@@ -87,11 +94,13 @@ function AccountForm({ team, vendor, known }: { team: Team; vendor?: Vendor; kno
               pattern="[a-z0-9]+(-[a-z0-9]+)*"
               title="Small letters, digits and single dashes, like kitchen-server"
               maxLength={60}
-              hint={`Callers write it in front of a model: ${inFront}NAME/MODEL. It stays as it is.`}
+              hint={`Callers write it in front of a ${isService ? "call" : "model"}: ${inFront}NAME/${isService ? "CALL" : "MODEL"}. It stays as it is.`}
               required
             />
-            <AddressFields vendor={vendor} />
-            <KeyField hint="It is kept encrypted, and nobody can read it again. Empty: the server needs no key." />
+            <AddressFields vendor={vendor} isService={isService} />
+            <KeyField
+              hint={`Sent as “Authorization: Bearer …”. It is kept encrypted, and nobody can read it again. Empty: the server needs no key.`}
+            />
             {vendor && (
               <p className="text-muted -mt-2 text-xs">
                 <a href={vendor.key_page} target="_blank" rel="noreferrer" className="underline underline-offset-2">
@@ -99,7 +108,13 @@ function AccountForm({ team, vendor, known }: { team: Team; vendor?: Vendor; kno
                 </a>
               </p>
             )}
-            <HeadersField hint="Sent with every request, one on each line. Kept like the key. Most servers need none." />
+            <HeadersField
+              hint={
+                isService
+                  ? "Sent with every call, one on each line, and kept like the key. For a service that wants its key in a header of its own, like “X-Api-Key: …”."
+                  : "Sent with every request, one on each line. Kept like the key. Most servers need none."
+              }
+            />
             {vendor && vendor.models.length > 0 && (
               <>
                 <KnownModelFields models={vendor.models} rate={Number(known.usd_inr_rate)} />

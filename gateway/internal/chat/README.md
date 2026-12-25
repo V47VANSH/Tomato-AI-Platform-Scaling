@@ -11,6 +11,7 @@ providers add fields all the time and some, such as Google's `thought_signature`
 | `request_check.go` | The mistakes we refuse ourselves, and how we explain them |
 | `answer.go` | A whole answer, and the pieces of a streamed one |
 | `task.go` | What a request asks for if it is not a chat |
+| `call.go` | A call of a web service, and which calls are approved |
 | `original.go` | A question and an answer as they are in Anthropic's format, carried along beside our shapes |
 | `errors.go` | Every refusal a caller can get |
 

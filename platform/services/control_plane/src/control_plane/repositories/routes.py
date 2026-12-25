@@ -34,6 +34,7 @@ class Model(BaseModel):
     quality: float | None
     input_micro_inr_per_mtok: int
     output_micro_inr_per_mtok: int
+    call_micro_inr: int  # for one call of a web service. 0 for a model
     price_source: str
     price_since: datetime
 
@@ -87,8 +88,8 @@ SELECT * FROM (
     providers.is_approved AND models.is_approved AS is_approved, providers.data_level,
     opened.thing_id IS NOT NULL AS has_team, mine.thing_id IS NOT NULL AS is_mine,
     models.supports_tools, models.supports_json_schema, models.context_window, models.quality_score::float AS quality,
-    prices.input_micro_inr_per_mtok, prices.output_micro_inr_per_mtok, prices.source_url AS price_source,
-    prices.effective_from AS price_since
+    prices.input_micro_inr_per_mtok, prices.output_micro_inr_per_mtok, prices.call_micro_inr,
+    prices.source_url AS price_source, prices.effective_from AS price_since
   FROM control.known_things(:team_id) AS known (id)
   JOIN control.models ON models.id = known.id
   JOIN control.providers ON providers.id = models.provider_id

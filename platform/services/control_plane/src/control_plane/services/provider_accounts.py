@@ -4,6 +4,7 @@ What is approved stays as it was, and a model that is added later waits for a de
 """
 
 import json
+import re
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from uuid import UUID
@@ -19,6 +20,9 @@ from control_plane.repositories import provider_accounts as rows
 from control_plane.repositories import teams
 from control_plane.repositories.provider_accounts import State
 from control_plane.services.visit import Visit
+
+# "POST /search", or "GET /places/" for everything below that path. Migration 0021 has the same rule.
+IS_CALL = re.compile(r"(GET|POST|PUT|PATCH|DELETE) /[^ ?#\s]*")
 
 type LookUp = Callable[[str, int], Awaitable[Sequence[NetworkAddress]]]
 
@@ -69,6 +73,8 @@ class ProviderAccounts:
     async def change(self, visit: Visit, account_id: UUID, wish: NewAccount, secrets: Secrets) -> None:
         """Until it is approved."""
         old = await find_to_change(visit, account_id)
+        if old.has_models and "web_service" in {old.format, wish.format} and old.format != wish.format:
+            raise Invalid("What is in it fits only to the format it has now. Please add a new account.")
         wish = await self._check_address(wish)
         keeps_key = secrets.credential is None and old.has_credential
         keeps_headers = secrets.headers is None and bool(old.header_names)
@@ -131,12 +137,26 @@ async def add_model(visit: Visit, account_id: UUID, wish: NewModel) -> UUID:
     account = await find(visit, account_id)
     if account.is_waiting:
         raise Conflict("Somebody is asked to approve this account as it is. Withdraw that request first.")
+    check_kind(account, wish)
     wish = wish.model_copy(update={"name": f"{account.name}/{wish.name}"})
     model_id = await rows.add_model(visit.connection, account_id, wish, visit.person.id)
     if model_id is None:
         raise Conflict(f'There is a model "{wish.name}" already.')
     await visit.record("model.prepared", "models", model_id, after=wish.model_dump())
     return model_id
+
+
+def check_kind(account: State, wish: NewModel) -> None:
+    """A web service has calls, and every other account has models."""
+    if account.format == "web_service":
+        if wish.kind != "service":
+            raise Invalid("This account is a web service, so it has calls and no models.")
+        if not IS_CALL.fullmatch(wish.upstream_name):
+            raise Invalid("Please write the call as a method and a path, like POST /search or GET /places/.")
+    elif wish.kind == "service":
+        raise Invalid("Only an account at a web service has calls. This one has models.")
+    elif wish.call_micro_inr:
+        raise Invalid("A model costs by its tokens, and not by the call.")
 
 
 async def change_model(visit: Visit, account_id: UUID, model_id: UUID, wish: NewModel) -> None:
@@ -146,6 +166,7 @@ async def change_model(visit: Visit, account_id: UUID, model_id: UUID, wish: New
         raise Conflict("It is approved as it is, so it cannot become something else. Please add a new one.")
     if account.is_waiting:
         raise Conflict("Somebody is asked to approve it as it is. Withdraw that request first.")
+    check_kind(account, wish)
     before = next(one for one in await rows.read_waiting_models(visit.connection, account_id) if one.name == old.name)
     wish = wish.model_copy(update={"name": old.name})
     await rows.change_model(visit.connection, model_id, wish, visit.person.id)
@@ -223,10 +244,13 @@ async def add_price(visit: Visit, model_id: UUID, price: NewPrice) -> None:
     model = await rows.lock_model(visit.connection, model_id)
     if model is None:
         raise NotFound("There is no such model.")
+    if price.call_micro_inr and model.kind != "service":
+        raise Invalid("A model costs by its tokens, and not by the call.")
     await rows.add_price(visit.connection, model_id, price)
     after = {
         **{"model": model.name, "input": price.input_micro_inr_per_mtok, "output": price.output_micro_inr_per_mtok},
         **{"cache_read": price.cache_read_micro_inr_per_mtok, "cache_write": price.cache_write_micro_inr_per_mtok},
+        "call": price.call_micro_inr,
         "source_url": price.price_source,
     }
     await visit.record("price.added", "model_prices", model_id, after=after)

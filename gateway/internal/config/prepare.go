@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"tomato-ai-platform/gateway/internal/chat"
 	"tomato-ai-platform/gateway/internal/providers"
 	"tomato-ai-platform/gateway/internal/routing"
 )
@@ -93,10 +94,14 @@ func (work *preparation) addModels(document Document, credentials Credentials, c
 			work.switchedOff[model.Name], work.switchedOff[model.ID] = true, true
 			continue
 		}
+		if _, isCall := chat.ReadApprovedCall(model.UpstreamName); ModelKind(model.Kind) == Service && !isCall {
+			work.refuse("the web service %s has the unknown call %q", model.Name, model.UpstreamName)
+		}
 		ready := &Model{
 			ID: model.ID, Name: model.Name, Kind: ModelKind(model.Kind), UpstreamName: model.UpstreamName, PriceID: model.PriceID,
 			DataLevel: DataLevel(provider.DataLevel), IsTest: provider.IsTest, Provider: connection,
 			CacheReadPrice: orElse(model.CacheReadPrice, model.InputPrice), CacheWritePrice: orElse(model.CacheWritePrice, model.InputPrice),
+			CallPrice: model.CallPrice,
 			Facts: routing.Candidate{
 				Model: model.Name, Provider: model.Provider,
 				SupportsTools: model.SupportsTools, SupportsJSONSchema: model.SupportsJSONSchema, ContextWindow: model.ContextWindow,

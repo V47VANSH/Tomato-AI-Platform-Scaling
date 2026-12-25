@@ -31,6 +31,9 @@ func (server *Server) listModels(exchange *exchange) {
 	}
 	list := modelList{Object: "list", Data: []listedModel{}}
 	for _, choice := range caller.Key.Choices(time.Now()) {
+		if choice.Call != "" {
+			continue // a web service. They have a list of their own
+		}
 		list.Data = append(list.Data, listedModel{ID: choice.Name, Object: "model", OwnedBy: choice.Owner})
 	}
 	exchange.sendJSON(http.StatusOK, list)

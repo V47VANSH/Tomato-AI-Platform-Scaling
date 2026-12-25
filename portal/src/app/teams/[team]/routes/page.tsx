@@ -14,6 +14,7 @@ import { PageHead } from "@/components/page-head";
 import { look } from "@/control-plane/answers";
 import { controlPlane } from "@/control-plane/client";
 import { readFrame, readPlatformRights, Rights } from "@/control-plane/frame";
+import type { Model } from "@/control-plane/schema";
 import type { ModelKind } from "@/words/providers";
 
 export const metadata: Metadata = { title: "Routes" };
@@ -26,7 +27,7 @@ export default async function RoutesPage({ params }: TeamPage) {
     readFrame(id),
     readPlatformRights(),
     look(api.GET("/api/teams/{team_id}/routes", path)),
-    look(api.GET("/api/teams/{team_id}/models", path)),
+    look(api.GET("/api/teams/{team_id}/models", path)).then(withoutServices),
   ]);
   const seesPlatform = team.is_platform && platform.has("platform.settings.read");
   const rights = new Rights(permissions);
@@ -66,4 +67,9 @@ export default async function RoutesPage({ params }: TeamPage) {
       {rights.has("development_keys.create") && <WhoAnswers team={id} routes={mine(routes)} models={mine(models)} />}
     </>
   );
+}
+
+/** A call of a web service can have an effect, so no route may send it to a second one. */
+function withoutServices(models: Model[]): Model[] {
+  return models.filter((one) => one.kind !== "service");
 }

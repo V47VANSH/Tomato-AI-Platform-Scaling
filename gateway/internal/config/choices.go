@@ -10,6 +10,7 @@ import (
 type Choice struct {
 	Name  string
 	Owner string // the provider of a model, or "tomato" for a route
+	Call  string // for a web service: "POST /search". Empty for models and routes
 }
 
 const routesBelongTo = "tomato"
@@ -28,7 +29,7 @@ func (settings *Settings) ProvidersBehind(sharedRoute string) []string {
 	return names
 }
 
-// Choices lists the models and routes that a caller may use now, sorted by name.
+// Choices lists the models, web services and routes that a caller may use now, sorted by name.
 func (key *Key) Choices(now time.Time) []Choice {
 	names := slices.Concat(slices.Collect(maps.Keys(key.Access.everyone)), slices.Collect(maps.Keys(key.Access.own)))
 	slices.Sort(names)
@@ -38,7 +39,11 @@ func (key *Key) Choices(now time.Time) []Choice {
 		switch {
 		case !permit.IsValid(now):
 		case permit.Model != nil:
-			choices = append(choices, Choice{Name: name, Owner: permit.Model.Facts.Provider})
+			choice := Choice{Name: name, Owner: permit.Model.Facts.Provider}
+			if permit.Model.Kind == Service {
+				choice.Call = permit.Model.UpstreamName
+			}
+			choices = append(choices, choice)
 		case len(permit.Route.TargetsFor(key.Team, now)) > 0:
 			choices = append(choices, Choice{Name: name, Owner: routesBelongTo})
 		}

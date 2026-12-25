@@ -127,7 +127,7 @@ func (bill *bill) record(model *config.Model, usage chat.Usage, isEstimated bool
 func amountOf(model *config.Model, usage chat.Usage) limits.Amount {
 	cache := usage.FromCache()
 	return limits.Amount{
-		MicroRupees: limits.Cost(
+		MicroRupees: model.CallPrice + limits.Cost(
 			limits.Tokens{Count: usage.PromptTokens - cache.Read - cache.Written, Price: model.Facts.InputPrice},
 			limits.Tokens{Count: cache.Read, Price: model.CacheReadPrice},
 			limits.Tokens{Count: cache.Written, Price: model.CacheWritePrice},

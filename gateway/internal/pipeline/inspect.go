@@ -23,11 +23,18 @@ type inspected struct {
 	request chat.Request // without personal data
 	hidden  *guardrails.Hidden
 	format  *guardrails.Format // nil: the caller made no demand
+
+	// Only for a web service.
+	call  *chat.Call       // as it came. The service gets this one
+	level config.DataLevel // how sensitive its content makes it. Empty: no more than the caller said
 }
 
 // inspect applies the team's guardrails to a request. It comes before everything that could store or send a text. Also a
 // refused request gets a trace, so its personal data is hidden in any case.
 func inspect(request chat.Request, team *config.Team) (inspected, Findings, *chat.Error) {
+	if request.Call != nil {
+		return inspectCall(request, team)
+	}
 	clean, hidden, err := guardrails.HidePersonalData(request)
 	if err != nil {
 		return inspected{}, Findings{}, chat.InvalidRequest("", "The body is not valid JSON.")

@@ -1404,7 +1404,7 @@ export interface components {
              * @default openai_format
              * @enum {string}
              */
-            format: "openai_format" | "anthropic";
+            format: "openai_format" | "anthropic" | "web_service";
             /** Base Url */
             base_url: string;
             /**
@@ -1837,7 +1837,7 @@ export interface components {
              * @default chat
              * @enum {string}
              */
-            kind: "chat" | "embedding" | "rerank" | "moderation";
+            kind: "chat" | "embedding" | "rerank" | "moderation" | "service";
             /**
              * Tools
              * @default false
@@ -1943,7 +1943,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "chat" | "embedding" | "rerank" | "moderation";
+            kind: "chat" | "embedding" | "rerank" | "moderation" | "service";
             /** Upstream Name */
             upstream_name: string;
             /** Is Custom */
@@ -1971,6 +1971,8 @@ export interface components {
             input_micro_inr_per_mtok: number;
             /** Output Micro Inr Per Mtok */
             output_micro_inr_per_mtok: number;
+            /** Call Micro Inr */
+            call_micro_inr: number;
             /** Price Source */
             price_source: string;
             /**
@@ -1993,11 +1995,16 @@ export interface components {
             /** Cache Write Micro Inr Per Mtok */
             cache_write_micro_inr_per_mtok?: number | null;
             /**
+             * Call Micro Inr
+             * @default 0
+             */
+            call_micro_inr: number;
+            /**
              * Kind
              * @default chat
              * @enum {string}
              */
-            kind: "chat" | "embedding" | "rerank" | "moderation";
+            kind: "chat" | "embedding" | "rerank" | "moderation" | "service";
             /** Upstream Name */
             upstream_name: string;
             /**
@@ -2028,7 +2035,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "chat" | "embedding" | "rerank" | "moderation";
+            kind: "chat" | "embedding" | "rerank" | "moderation" | "service";
             /** Upstream Name */
             upstream_name: string;
             /** Supports Tools */
@@ -2151,7 +2158,7 @@ export interface components {
              * @default openai_format
              * @enum {string}
              */
-            format: "openai_format" | "anthropic";
+            format: "openai_format" | "anthropic" | "web_service";
             /** Base Url */
             base_url: string;
             /**
@@ -2232,7 +2239,7 @@ export interface components {
              * Format
              * @enum {string}
              */
-            format: "openai_format" | "anthropic";
+            format: "openai_format" | "anthropic" | "web_service";
             /** Base Url */
             base_url: string;
             /**
@@ -2312,6 +2319,11 @@ export interface components {
             cache_read_micro_inr_per_mtok?: number | null;
             /** Cache Write Micro Inr Per Mtok */
             cache_write_micro_inr_per_mtok?: number | null;
+            /**
+             * Call Micro Inr
+             * @default 0
+             */
+            call_micro_inr: number;
             /** Usd Inr Rate */
             usd_inr_rate?: string | null;
             /** Price Source */
@@ -2322,7 +2334,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "chat" | "embedding" | "rerank" | "moderation";
+            kind: "chat" | "embedding" | "rerank" | "moderation" | "service";
             /** Upstream Name */
             upstream_name: string;
             /** Supports Tools */
@@ -2343,11 +2355,16 @@ export interface components {
             /** Cache Write Micro Inr Per Mtok */
             cache_write_micro_inr_per_mtok?: number | null;
             /**
+             * Call Micro Inr
+             * @default 0
+             */
+            call_micro_inr: number;
+            /**
              * Kind
              * @default chat
              * @enum {string}
              */
-            kind: "chat" | "embedding" | "rerank" | "moderation";
+            kind: "chat" | "embedding" | "rerank" | "moderation" | "service";
             /** Upstream Name */
             upstream_name: string;
             /**
@@ -2412,6 +2429,11 @@ export interface components {
             cache_read_micro_inr_per_mtok?: number | null;
             /** Cache Write Micro Inr Per Mtok */
             cache_write_micro_inr_per_mtok?: number | null;
+            /**
+             * Call Micro Inr
+             * @default 0
+             */
+            call_micro_inr: number;
             /**
              * Source Url
              * Format: uri
@@ -2601,6 +2623,8 @@ export interface components {
             cache_read_micro_inr_per_mtok: number | null;
             /** Cache Write Micro Inr Per Mtok */
             cache_write_micro_inr_per_mtok: number | null;
+            /** Call Micro Inr */
+            call_micro_inr: number;
             /** Source Url */
             source_url: string;
             /**
@@ -2631,7 +2655,7 @@ export interface components {
              * Format
              * @enum {string}
              */
-            format: "openai_format" | "anthropic";
+            format: "openai_format" | "anthropic" | "web_service";
             /** Base Url */
             base_url: string;
             /**
@@ -2702,7 +2726,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "chat" | "embedding" | "rerank" | "moderation";
+            kind: "chat" | "embedding" | "rerank" | "moderation" | "service";
             /** Is Shared */
             is_shared: boolean;
             /** Owner */
@@ -3211,7 +3235,7 @@ export interface components {
              * Format
              * @enum {string}
              */
-            format: "openai_format" | "anthropic";
+            format: "openai_format" | "anthropic" | "web_service";
             /** Base Url */
             base_url: string;
             /** Key Page */

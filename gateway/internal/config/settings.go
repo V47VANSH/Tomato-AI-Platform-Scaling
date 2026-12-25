@@ -37,6 +37,8 @@ type Model struct {
 
 	// What a million tokens cost that the provider still knows from an earlier question, or writes down for a later one.
 	CacheReadPrice, CacheWritePrice int64
+
+	CallPrice int64 // what one call of a web service costs, in micro-rupees
 }
 
 // ModelKind is what a model answers. Each kind has its own address, because the questions look different.
@@ -48,6 +50,7 @@ const (
 	Embedding  ModelKind = "embedding" // turns a text into numbers, so that texts can be compared
 	Rerank     ModelKind = "rerank"    // says which of several texts fit a question best
 	Moderation ModelKind = "moderation"
+	Service    ModelKind = "service" // a web service that is no model
 )
 
 // Route is a list of models under one name, and the rule that orders them.

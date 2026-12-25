@@ -265,6 +265,44 @@ paths:
                         object: { const: model }
                         owned_by: { type: string }
 
+  /v1/services:
+    get:
+      operationId: listServices
+      summary: List the calls of web services that this key may use. They are no models, such as a search or a map
+      responses:
+        '200':
+          description: One entry for each approved call
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, data]
+                properties:
+                  object: { const: list }
+                  data: { type: array, items: { $ref: '#/components/schemas/ServiceCall' } }
+
+  /v1/services/{account}/{call}:
+    description: >
+      Send the call to the service with the company's key. The method has to be the approved one; `get` and `post` stand here
+      for PUT, PATCH and DELETE too. If the approved path ends with `/`, more can follow the address. A call is never repeated.
+    parameters:
+      - { name: account, in: path, required: true, schema: { type: string } }
+      - { name: call, in: path, required: true, schema: { type: string } }
+      - $ref: '#/components/parameters/Session'
+      - $ref: '#/components/parameters/Labels'
+      - $ref: '#/components/parameters/DataLevel'
+    get:
+      operationId: readFromService
+      summary: Call a web service without content
+      responses: { default: { $ref: '#/components/responses/ServiceReply' } }
+    post:
+      operationId: callService
+      summary: Call a web service
+      requestBody:
+        description: Whatever the service wants, at most 10 MB
+        content: { '*/*': {} }
+      responses: { default: { $ref: '#/components/responses/ServiceReply' } }
+
   /api/eval/team:
     post:
       operationId: evalCreateTeam
@@ -363,7 +401,24 @@ components:
       description: A five-minute pass naming the person or customer an agent acts for. Recorded in the trace.
       schema: { type: string }
 
+  responses:
+    ServiceReply:
+      description: >
+        What the service said, with its own status and type. Our own refusals have the same status codes and errors as
+        `/v1/chat/completions`. 503 means that the service failed, or that it does not accept us.
+      content: { '*/*': {} }
+
   schemas:
+    ServiceCall:
+      type: object
+      required: [id, object, address, method, path]
+      properties:
+        id: { type: string, examples: [food-search/find] }
+        object: { const: service }
+        address: { type: string, description: Of this gateway, examples: [/v1/services/food-search/find] }
+        method: { enum: [GET, POST, PUT, PATCH, DELETE] }
+        path: { type: string, description: 'Of the service. With `/` at the end, more can follow' }
+        owned_by: { type: string }
     ChatRequest:
       type: object
       required: [model, messages]

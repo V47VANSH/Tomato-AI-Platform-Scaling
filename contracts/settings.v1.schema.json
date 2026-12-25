@@ -17,7 +17,7 @@
         "additionalProperties": false,
         "properties": {
           "name": { "$ref": "#/$defs/name", "description": "What the chaos header accepts" },
-          "format": { "enum": ["openai_format", "anthropic"], "description": "How it wants to be asked" },
+          "format": { "enum": ["openai_format", "anthropic", "web_service"], "description": "How it wants to be asked. `web_service`: it is no model, and gets each call as it came" },
           "base_url": { "type": "string", "description": "Ends before /chat/completions" },
           "credential_env": {
             "type": ["string", "null"],
@@ -46,14 +46,14 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "name", "kind", "provider", "upstream_name", "supports_tools", "supports_json_schema", "context_window", "price_id", "input_price", "output_price", "cache_read_price", "cache_write_price", "quality"],
+        "required": ["id", "name", "kind", "provider", "upstream_name", "supports_tools", "supports_json_schema", "context_window", "price_id", "input_price", "output_price", "cache_read_price", "cache_write_price", "call_price", "quality"],
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "#/$defs/id" },
           "name": { "$ref": "#/$defs/name", "description": "What callers send" },
-          "kind": { "enum": ["chat", "embedding", "rerank", "moderation"], "description": "What it answers. Each kind has an address of its own" },
+          "kind": { "enum": ["chat", "embedding", "rerank", "moderation", "service"], "description": "What it answers. Each kind has an address of its own. `service` is a call to a web service that is no model" },
           "provider": { "$ref": "#/$defs/name" },
-          "upstream_name": { "type": "string", "description": "What the provider calls it" },
+          "upstream_name": { "type": "string", "description": "What the provider calls it. For a web service the approved call, such as `POST /search`" },
           "supports_tools": { "type": "boolean" },
           "supports_json_schema": { "type": "boolean" },
           "context_window": { "type": "integer", "minimum": 1, "description": "Tokens of question and answer together" },
@@ -62,6 +62,7 @@
           "output_price": { "$ref": "#/$defs/price" },
           "cache_read_price": { "$ref": "#/$defs/price", "description": "Of input that the provider still knows from an earlier question" },
           "cache_write_price": { "$ref": "#/$defs/price", "description": "Of input that it writes down for a later one" },
+          "call_price": { "type": "integer", "minimum": 0, "description": "For one call to a web service, in micro-rupees. 0 for a model" },
           "quality": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "Null when nobody has measured it" }
         }
       }

@@ -151,6 +151,11 @@ func (pipeline *Pipeline) answer(ctx context.Context, question Question, answer 
 	}
 	wantsStream := question.Request.Stream
 	question.Request = request.request // from here on without personal data
+	if request.call != nil {
+		question.Request.Call = request.call
+		question.DataLevel = question.DataLevel.AtLeast(request.level)
+		answer.story.question.DataLevel = question.DataLevel
+	}
 	if request.format != nil {
 		question.Request.Stream = false // an answer can only be checked when it is whole
 	}
@@ -228,6 +233,9 @@ func (pipeline *Pipeline) askModel(ctx context.Context, question Question, choic
 		attempt.Took = time.Since(begin)
 		if failure == nil {
 			attempt.Result, attempt.Status = Answered, http.StatusOK
+			if answer.Whole != nil && answer.Whole.Reply != nil {
+				attempt.Status = answer.Whole.Reply.Status
+			}
 			answer.Attempts = append(answer.Attempts, attempt)
 			return true, nil
 		}

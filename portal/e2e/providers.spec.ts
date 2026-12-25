@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { join, makePerson, makeTeam, type Person, PLATFORM, TEST_SLUG } from "./platform";
 import { expect, expectEverybodyCanUse, test } from "./test";
-import { ask, makeKey } from "./traffic";
+import { ask, callService, makeKey } from "./traffic";
 
 const dialog = (page: Page) => page.getByRole("dialog");
 const row = (page: Page, name: string) => page.getByRole("row", { name });
@@ -127,6 +127,47 @@ test("a team adds an account at a known provider, and another team does not see 
   await enter(admin, `/teams/${PLATFORM.id}/providers`);
   const others = page.getByRole("region", { name: "Accounts of other teams", exact: true });
   await expect(others.getByRole("row", { name: "OpenAI" }).first()).toContainText("not approved yet");
+});
+
+test("a call of a web service: described, approved, and used by a team with its own key", async ({
+  page,
+  admin,
+  enter,
+}) => {
+  const name = newName();
+  const call = `${name}/rank`;
+  await enter(admin, `/teams/${PLATFORM.id}/providers/new?provider=web-service`);
+  await expectEverybodyCanUse(page);
+  await page.getByLabel("Name", { exact: true }).fill(name);
+  await page.getByLabel("Address").fill(SERVER);
+  await page.getByRole("button", { name: "Add the account" }).click();
+  await page.getByRole("button", { name: "Add a call" }).click();
+  await dialog(page).getByLabel("Name", { exact: true }).fill("rank");
+  await dialog(page).getByLabel("Path").fill("/rerank");
+  await dialog(page).getByLabel("₹ for one call").fill("0.25");
+  await expectEverybodyCanUse(page);
+  await save(page, "Add");
+  await expect(row(page, call)).toContainText("POST /rerank");
+  await expect(row(page, call)).toContainText("₹0.25 a call");
+  await page.getByRole("button", { name: "Ask for approval" }).click();
+  await dialog(page).getByLabel("Why").fill("To sort search results.");
+  await save(page, "Ask");
+  await expect(page.getByRole("main")).toContainText("Somebody of the Platform team has to decide");
+
+  await enter(await makePlatformAdmin(admin), `/teams/${PLATFORM.id}/change-requests`);
+  const wish = page.getByRole("listitem", { name: `The provider account ${name}` });
+  await expect(wish.getByRole("row", { name: call })).toContainText("₹0.25 a call");
+  await wish.getByRole("button", { name: "Approve" }).click();
+  await save(page, "Approve");
+  await expect(dialog(page)).toBeHidden();
+
+  const { team, owner } = await makeTeam(admin.api, "Refunds");
+  await enter(owner, `/teams/${team.id}/models`);
+  const services = page.getByRole("region", { name: "Web services", exact: true });
+  await expect(services.getByRole("row", { name: call })).toContainText(`/v1/services/${call}`);
+  await expectEverybodyCanUse(page);
+  const reply = await callService(await makeKey(owner, team), call, { query: "rice", documents: ["rice", "a bus"] });
+  expect(reply.results[0].index).toBe(0);
 });
 
 test("a Viewer sees the accounts and changes nothing", async ({ page, admin, enter }) => {

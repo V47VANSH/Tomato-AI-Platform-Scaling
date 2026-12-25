@@ -29,7 +29,10 @@ type asked struct {
 // the caller wants now.
 func describeQuestion(request chat.Request) jsontext.Value {
 	shown := asked{Task: request.Task, Messages: []chat.Message{}, Tools: len(request.Tools), Temperature: request.Temperature, MaxTokens: request.MaxTokens}
-	if request.Task != "" {
+	switch {
+	case request.Call != nil:
+		request.Messages = []chat.Message{describeCall(request.Model, *request.Call)}
+	case request.Task != "":
 		request.Messages = tasks.Messages(request)
 	}
 	if request.MaxCompletionTokens != nil {

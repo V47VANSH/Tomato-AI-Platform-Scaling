@@ -65,7 +65,7 @@ export function Models({ team, models, mayAsk }: { team: string; models: Model[]
               </Cell>
               {mayAsk && (
                 <Cell>
-                  {model.is_mine && (
+                  {model.is_mine && model.kind !== "service" && (
                     <ConnectionTest
                       team={team}
                       model={model.name}

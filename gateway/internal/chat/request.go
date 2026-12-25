@@ -34,6 +34,9 @@ type Request struct {
 	// Task is empty for a chat. For everything else, all fields but the model are in Unknown.
 	Task Task `json:"-"`
 
+	// Call is what a web service gets. nil for everything else.
+	Call *Call `json:"-"`
+
 	// Original is nil if the caller speaks OpenAI's format.
 	Original *Original `json:"-"`
 

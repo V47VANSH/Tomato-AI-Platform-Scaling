@@ -62,6 +62,7 @@
       "output_price": 52000000,
       "cache_read_price": 6500000,
       "cache_write_price": 13000000,
+      "call_price": 0,
       "quality": 0.8
     },
     {
@@ -78,6 +79,7 @@
       "output_price": 36000000,
       "cache_read_price": 900000,
       "cache_write_price": 9000000,
+      "call_price": 0,
       "quality": null
     },
     {
@@ -94,6 +96,7 @@
       "output_price": 2000000,
       "cache_read_price": 1000000,
       "cache_write_price": 1000000,
+      "call_price": 0,
       "quality": 0.5
     },
     {
@@ -110,6 +113,7 @@
       "output_price": 500000,
       "cache_read_price": 500000,
       "cache_write_price": 500000,
+      "call_price": 0,
       "quality": null
     }
   ],

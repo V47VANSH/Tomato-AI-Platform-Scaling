@@ -34,6 +34,7 @@ SELECT DISTINCT ON (models.id)
   prices.input_micro_inr_per_mtok AS input_price, prices.output_micro_inr_per_mtok AS output_price,
   coalesce(prices.cache_read_micro_inr_per_mtok, prices.input_micro_inr_per_mtok) AS cache_read_price,
   coalesce(prices.cache_write_micro_inr_per_mtok, prices.input_micro_inr_per_mtok) AS cache_write_price,
+  prices.call_micro_inr AS call_price,
   models.quality_score::float AS quality
 FROM control.models
 JOIN control.providers ON providers.id = models.provider_id

@@ -63,6 +63,7 @@ class PriceForm(BaseModel):
     output_micro_inr_per_mtok: Price
     cache_read_micro_inr_per_mtok: Price | None = None  # None: the same as the rest of the input
     cache_write_micro_inr_per_mtok: Price | None = None
+    call_micro_inr: Price = 0  # for one call of a web service
 
 
 class ModelForm(PriceForm):

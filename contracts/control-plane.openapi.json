@@ -4831,7 +4831,8 @@
             "type": "string",
             "enum": [
               "openai_format",
-              "anthropic"
+              "anthropic",
+              "web_service"
             ],
             "title": "Format",
             "default": "openai_format"
@@ -6052,7 +6053,8 @@
               "chat",
               "embedding",
               "rerank",
-              "moderation"
+              "moderation",
+              "service"
             ],
             "title": "Kind",
             "default": "chat"
@@ -6297,7 +6299,8 @@
               "chat",
               "embedding",
               "rerank",
-              "moderation"
+              "moderation",
+              "service"
             ],
             "title": "Kind"
           },
@@ -6362,6 +6365,10 @@
             "type": "integer",
             "title": "Output Micro Inr Per Mtok"
           },
+          "call_micro_inr": {
+            "type": "integer",
+            "title": "Call Micro Inr"
+          },
           "price_source": {
             "type": "string",
             "title": "Price Source"
@@ -6390,6 +6397,7 @@
           "quality",
           "input_micro_inr_per_mtok",
           "output_micro_inr_per_mtok",
+          "call_micro_inr",
           "price_source",
           "price_since"
         ],
@@ -6435,13 +6443,21 @@
             ],
             "title": "Cache Write Micro Inr Per Mtok"
           },
+          "call_micro_inr": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Call Micro Inr",
+            "default": 0
+          },
           "kind": {
             "type": "string",
             "enum": [
               "chat",
               "embedding",
               "rerank",
-              "moderation"
+              "moderation",
+              "service"
             ],
             "title": "Kind",
             "default": "chat"
@@ -6510,7 +6526,8 @@
               "chat",
               "embedding",
               "rerank",
-              "moderation"
+              "moderation",
+              "service"
             ],
             "title": "Kind"
           },
@@ -6826,7 +6843,8 @@
             "type": "string",
             "enum": [
               "openai_format",
-              "anthropic"
+              "anthropic",
+              "web_service"
             ],
             "title": "Format",
             "default": "openai_format"
@@ -7036,7 +7054,8 @@
             "type": "string",
             "enum": [
               "openai_format",
-              "anthropic"
+              "anthropic",
+              "web_service"
             ],
             "title": "Format"
           },
@@ -7241,6 +7260,11 @@
             ],
             "title": "Cache Write Micro Inr Per Mtok"
           },
+          "call_micro_inr": {
+            "type": "integer",
+            "title": "Call Micro Inr",
+            "default": 0
+          },
           "usd_inr_rate": {
             "anyOf": [
               {
@@ -7266,7 +7290,8 @@
               "chat",
               "embedding",
               "rerank",
-              "moderation"
+              "moderation",
+              "service"
             ],
             "title": "Kind"
           },
@@ -7342,13 +7367,21 @@
             ],
             "title": "Cache Write Micro Inr Per Mtok"
           },
+          "call_micro_inr": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Call Micro Inr",
+            "default": 0
+          },
           "kind": {
             "type": "string",
             "enum": [
               "chat",
               "embedding",
               "rerank",
-              "moderation"
+              "moderation",
+              "service"
             ],
             "title": "Kind",
             "default": "chat"
@@ -7511,6 +7544,13 @@
               }
             ],
             "title": "Cache Write Micro Inr Per Mtok"
+          },
+          "call_micro_inr": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Call Micro Inr",
+            "default": 0
           },
           "source_url": {
             "type": "string",
@@ -7964,6 +8004,10 @@
             ],
             "title": "Cache Write Micro Inr Per Mtok"
           },
+          "call_micro_inr": {
+            "type": "integer",
+            "title": "Call Micro Inr"
+          },
           "source_url": {
             "type": "string",
             "title": "Source Url"
@@ -7980,6 +8024,7 @@
           "output_micro_inr_per_mtok",
           "cache_read_micro_inr_per_mtok",
           "cache_write_micro_inr_per_mtok",
+          "call_micro_inr",
           "source_url",
           "effective_from"
         ],
@@ -8020,7 +8065,8 @@
             "type": "string",
             "enum": [
               "openai_format",
-              "anthropic"
+              "anthropic",
+              "web_service"
             ],
             "title": "Format"
           },
@@ -8231,7 +8277,8 @@
               "chat",
               "embedding",
               "rerank",
-              "moderation"
+              "moderation",
+              "service"
             ],
             "title": "Kind"
           },
@@ -9563,7 +9610,8 @@
             "type": "string",
             "enum": [
               "openai_format",
-              "anthropic"
+              "anthropic",
+              "web_service"
             ],
             "title": "Format"
           },

@@ -43,8 +43,11 @@ func Run(ctx context.Context, settings Settings, getenv func(string) string) err
 			chosen = careful
 		}
 		account := providers.Account{Name: provider.Name, BaseURL: provider.BaseURL, Key: secrets.Key, Headers: secrets.Headers}
-		if provider.Format == config.AnthropicFormat {
+		switch provider.Format {
+		case config.AnthropicFormat:
 			return providers.NewAnthropicFormat(account, chosen, providers.AnthropicTimeLimits)
+		case config.WebService:
+			return providers.NewWebService(account, chosen)
 		}
 		return providers.NewOpenAIFormat(account, chosen, providers.DefaultTimeLimits)
 	}

@@ -29,7 +29,7 @@ type Document struct {
 
 type ProviderDocument struct {
 	Name             string  `json:"name"`
-	Format           string  `json:"format"` // how it wants to be asked: "openai_format" or "anthropic"
+	Format           string  `json:"format"` // how it wants to be asked: "openai_format", "anthropic" or "web_service"
 	BaseURL          string  `json:"base_url"`
 	CredentialEnv    *string `json:"credential_env"`    // the name of a variable, never the key
 	CredentialSealed *string `json:"credential_sealed"` // the key itself, encrypted. Both nil: needs no key
@@ -42,7 +42,7 @@ type ProviderDocument struct {
 type ModelDocument struct {
 	ID                 string   `json:"id"`
 	Name               string   `json:"name"`
-	Kind               string   `json:"kind"` // what it answers: "chat", "embedding", "rerank" or "moderation"
+	Kind               string   `json:"kind"` // what it answers: "chat", "embedding", "rerank", "moderation" or "service"
 	Provider           string   `json:"provider"`
 	UpstreamName       string   `json:"upstream_name"`
 	SupportsTools      bool     `json:"supports_tools"`
@@ -53,6 +53,7 @@ type ModelDocument struct {
 	OutputPrice        int64    `json:"output_price"`
 	CacheReadPrice     *int64   `json:"cache_read_price"` // nil in settings from before there was one
 	CacheWritePrice    *int64   `json:"cache_write_price"`
+	CallPrice          int64    `json:"call_price"` // of a web service. Models have none
 	Quality            *float64 `json:"quality"`
 }
 
@@ -176,8 +177,11 @@ type PassKeyDocument struct {
 
 const knownFormat = 1
 
-// AnthropicFormat is the one format of a provider that is not OpenAI's.
-const AnthropicFormat = "anthropic"
+// The formats of accounts that are not OpenAI's.
+const (
+	AnthropicFormat = "anthropic"
+	WebService      = "web_service" // no model at all, and in no format that we know
+)
 
 // ReadDocument reads the settings from JSON. A field we do not know is ignored, so that the control plane can be updated
 // before the gateways.

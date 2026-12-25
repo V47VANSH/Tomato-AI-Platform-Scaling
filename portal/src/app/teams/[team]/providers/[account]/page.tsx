@@ -66,7 +66,7 @@ export default async function AccountPage({ params }: Address) {
       <Card title="Where it leads">
         <Facts
           facts={[
-            ["Provider", vendor?.name ?? "A server of our own"],
+            ["Provider", vendor?.name ?? (account.format === "web_service" ? "A web service" : "A server of our own")],
             ["Address", <code key="address">{account.base_url}</code>],
             ["Asked in", FORMATS[account.format]],
             ["Key", describeKey(account)],

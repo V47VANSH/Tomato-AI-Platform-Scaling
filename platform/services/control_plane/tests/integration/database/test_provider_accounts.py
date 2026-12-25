@@ -17,7 +17,7 @@ from psycopg.errors import CheckViolation, InsufficientPrivilege
 
 from .console import NAMES, PLATFORM, ConsoleForTests, Person
 from .teams import Team
-from .throwaway_server import ENCRYPTION_KEY, make_settings
+from .throwaway_server import ENCRYPTION_KEY, Database, make_settings
 
 REQUESTS = "/api/platform/change-requests"
 YES = {"is_approved": True}
@@ -432,3 +432,64 @@ def test_the_database_keeps_the_rules_too(
 def test_a_private_address_only_where_we_develop(console: ConsoleForTests) -> None:
     assert make_settings(console.database).allow_private_urls is False
     assert "inside.example" in NAMES
+
+
+# Web services that are no models
+
+
+def describe_call(**changes: object) -> dict[str, object]:
+    return {
+        **{"name": "search", "kind": "service", "upstream_name": "POST /search", "context_window": 1},
+        **{"input_micro_inr_per_mtok": 0, "output_micro_inr_per_mtok": 0, "call_micro_inr": 250_000},
+    } | changes
+
+
+def test_a_web_service_is_approved_and_given_like_a_model(
+    console: ConsoleForTests, admin: Person, approver: Person, team_a: Team, team_b: Team
+) -> None:
+    form = describe(format="web_service", base_url="https://models.example")
+    account = console.ask(admin, "POST", of(team_a), form)[1]["id"]
+    models = f"{of(team_a)}/{account}/models"
+    status, call = console.ask(admin, "POST", models, describe_call())
+    assert status == 201, call
+
+    decision = ask_for_it(console, admin, team_a, account)
+    waiting = next(one for one in console.ask(approver, "GET", REQUESTS)[1] if decision.endswith(one["id"]))
+    [shown] = waiting["proposal"]["models"]
+    assert (shown["upstream_name"], shown["call_micro_inr"]) == ("POST /search", 250_000)
+    assert console.ask(approver, "PUT", decision, YES)[0] == 204
+
+    name = find(console, admin, team_a, account)["name"] + "/search"
+    told = next(one for one in read_settings(console)["models"] if one["name"] == name)
+    assert (told["kind"], told["upstream_name"], told["call_price"]) == ("service", "POST /search", 250_000)
+    neighbour = console.add_person("bob", team_b.id, "Admin")
+    assert list_models(console, admin, team_a)[name] is True
+    assert name not in list_models(console, neighbour, team_b)
+
+    # It cannot be in a route: the call would be sent twice if the first service fails.
+    route = {"name": "calls", "strategy": "in_order", "targets": [{"model_id": call["id"], "weight": 1}]}
+    status, refusal = console.ask(admin, "POST", f"/api/teams/{team_a.id}/routes", route)
+    assert (status, "web service" in refusal["detail"]) == (422, True), refusal
+
+
+def test_calls_and_models_are_not_mixed(
+    console: ConsoleForTests, database: Database, admin: Person, team_a: Team
+) -> None:
+    service = console.ask(admin, "POST", of(team_a), describe(format="web_service"))[1]["id"]
+    server = console.ask(admin, "POST", of(team_a), describe())[1]["id"]
+    for account, wish in (
+        (service, describe_model()),
+        (server, describe_call()),
+        (server, describe_model(call_micro_inr=1)),
+        (service, describe_call(upstream_name="/search")),
+        (service, describe_call(upstream_name="POST search")),
+        (service, describe_call(upstream_name="POST /search?key=1")),
+        (service, describe_call(upstream_name="CONNECT /search")),
+    ):
+        status, refusal = console.ask(admin, "POST", f"{of(team_a)}/{account}/models", wish)
+        assert status == 422, (wish, refusal)
+    assert console.ask(admin, "POST", f"{of(team_a)}/{service}/models", describe_call())[0] == 201
+    assert console.ask(admin, "PUT", f"{of(team_a)}/{service}", describe(format="anthropic"))[0] == 422
+
+    with pytest.raises(CheckViolation), database.transaction("control_platform") as platform:
+        platform.execute("UPDATE control.models SET upstream_name = 'GET it' WHERE provider_id = %s", [service])

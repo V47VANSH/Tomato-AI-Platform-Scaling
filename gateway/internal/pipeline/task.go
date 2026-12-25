@@ -31,6 +31,13 @@ func (pipeline *Pipeline) tryTask(ctx context.Context, request chat.Request, mod
 	}
 	permit.finish(nil)
 	pipeline.speeds.Add(model.Name, time.Now(), time.Since(begin))
+	if whole.Reply != nil {
+		if costs := meter.noteReply(whole.Reply); !costs {
+			answer.bill.forget()
+		}
+		answer.Whole = &whole
+		return nil
+	}
 	if canBeTrue(&whole.Usage) {
 		meter.told = &whole.Usage
 	}

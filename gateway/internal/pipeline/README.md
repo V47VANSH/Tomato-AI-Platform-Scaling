@@ -20,6 +20,7 @@ ask the models:  for each, in order:  may it be asked?  ->  ask it  ->  learn fr
 | `explain.go` | Says which models a request would go to and why, without asking one ([decision](../../../docs/decisions/0048-explain-v1.md)) |
 | `conversations.go` | A conversation stays with the model that answered it |
 | `task.go` | The same for what is not a chat: which models can do it, and asking one of them |
+| `service.go` | The same for a call of a web service ([decision](../../../docs/decisions/0049-web-services-v1.md)) |
 | `estimate.go` | How long question and answer will probably be |
 | `permit.go` | May this model be asked now? Tells the breaker how it ended |
 | `broken_models.go` | Tells the other gateways about a broken model, and listens to them |

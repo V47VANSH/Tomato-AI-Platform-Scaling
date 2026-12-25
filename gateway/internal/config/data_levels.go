@@ -29,6 +29,15 @@ func (model *Model) MayGet(level DataLevel) bool {
 	return level.IsKnown() && slices.Index(dataLevels, level) <= slices.Index(dataLevels, model.DataLevel)
 }
 
+// AtLeast returns the more sensitive of two levels. The second one can be empty. An unknown level stays unknown, and so
+// goes nowhere.
+func (level DataLevel) AtLeast(other DataLevel) DataLevel {
+	if level.IsKnown() && slices.Index(dataLevels, other) > slices.Index(dataLevels, level) {
+		return other
+	}
+	return level
+}
+
 // LevelOf returns the level of a request. claimed is what the caller says, or empty. An application can have a least level:
 // then a caller may say that something is more sensitive, but never less.
 func (key *Key) LevelOf(claimed DataLevel) DataLevel {
