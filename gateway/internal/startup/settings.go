@@ -2,7 +2,9 @@
 package startup
 
 import (
+	"cmp"
 	"fmt"
+	"path/filepath"
 	"strconv"
 	"time"
 
@@ -50,6 +52,7 @@ type Settings struct {
 // Whoever comes after the 500th is told at once to come back, which is better than making everybody slow.
 const (
 	defaultAddress          = "127.0.0.1:8090"
+	defaultToolAddress      = "127.0.0.1:8100"
 	defaultControlPlane     = "http://127.0.0.1:8001"
 	defaultRedis            = "redis://127.0.0.1:6380/0"
 	defaultTraceRedis       = "redis://127.0.0.1:6380/1"
@@ -101,6 +104,15 @@ func ReadSettings(getenv func(name string) string) (Settings, error) {
 		PauseBeforeStopping: read.duration("GATEWAY_PAUSE_BEFORE_STOPPING", defaultPause),
 	}
 	return settings, read.problem
+}
+
+// ReadToolSettings reads them for the gateway for tools. It understands the same variables, except for its address. If both run
+// on one computer without any variable, each still has a folder of its own.
+func ReadToolSettings(getenv func(name string) string) (Settings, error) {
+	settings, problem := ReadSettings(getenv)
+	settings.Address = cmp.Or(getenv("TOOL_GATEWAY_ADDRESS"), defaultToolAddress)
+	settings.StateFolder = filepath.Join(settings.StateFolder, "tools")
+	return settings, problem
 }
 
 // reader remembers the first problem, so that the list above needs no check after each line.

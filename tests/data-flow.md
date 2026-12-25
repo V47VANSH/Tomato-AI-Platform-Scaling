@@ -750,3 +750,16 @@ The answers come from the mock provider, which speaks the format for five of its
 | Requests of all four levels, and one without any; an application with a least level; a provider that fails while only it may get the data | Which model is asked, that no other one is, who may lower a level | `internal/config/data_levels_test.go`, `internal/pipeline/data_level_test.go`, `gateway/tests/gateway/rules_test.go`, `test_applications.py` |
 | A request for a route with a slow, a resting, a kept and a left-out model; a route of another team | The reason of each model, and that a real request asks the same models in the same order; that nobody is asked or charged | `internal/pipeline/explain_test.go`, `internal/api/explain_test.go`, `tests/contract/test_gateway.py`, `models.spec.ts` |
 | A call of a web service: approved, not approved, with "..", with a phone number, to a service that fails; prices for a call | What the service gets and that it gets it once, what is on the bill, that our key and its headers never come back; which descriptions of a call are refused | `gateway/tests/gateway/service_test.go`, `test_provider_accounts.py`, `providers.spec.ts` |
+
+## A call of a tool
+
+The pretend shop in `gateway/internal/mockprovider/tools.go` answers. Its customer and the key are invented.
+
+| Set | Used | Test |
+|---|---|---|
+| A tool that is given, one that is not, a virtual server with another name for it, a server of another team, a wrong key, a key only for models | What a program sees and can use | `gateway/internal/tools/door_test.go` |
+| An email address and a telephone number, in the values and in the result | Which server may get them, and that the trace has neither | `gateway/internal/tools/door_test.go` |
+| A word that a policy refuses before a call, and one that it hides after it | What the shop and the caller get | `gateway/internal/tools/door_test.go` |
+| A shop that says no, one that is down, one that wants a key, an address that is no tool server | What the caller, the trace and the console say | `gateway/internal/tools/door_test.go`, browser: `tools` |
+| A tool that is new, changed, gone; a mark that is stricter or looser; somebody who approves their own | Whether it is still approved, and who may decide | `test_tool_servers.py` |
+| A team that adds a server, an approval by somebody else, a try, a program with a key, another team | The whole way through the console | browser: `tools` |

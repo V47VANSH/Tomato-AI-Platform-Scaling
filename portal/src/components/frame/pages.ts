@@ -14,6 +14,7 @@ import {
   Split,
   UsersRound,
   Wallet,
+  Wrench,
 } from "lucide-react";
 
 type Page = { path: string; name: string; Icon: LucideIcon };
@@ -39,7 +40,10 @@ export const PAGES: Group[] = [
   },
   {
     group: "Build",
-    pages: [{ path: "providers", name: "Provider accounts", Icon: Plug }],
+    pages: [
+      { path: "providers", name: "Provider accounts", Icon: Plug },
+      { path: "tools", name: "Tools", Icon: Wrench },
+    ],
   },
   {
     group: "Rules",

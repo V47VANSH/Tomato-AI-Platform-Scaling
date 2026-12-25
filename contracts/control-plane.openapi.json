@@ -3568,6 +3568,52 @@
         }
       }
     },
+    "/api/platform/change-requests/tools/{request_id}": {
+      "put": {
+        "tags": [
+          "change requests"
+        ],
+        "summary": "Decide On Tools",
+        "operationId": "decide_on_tools_api_platform_change_requests_tools__request_id__put",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/teams/{team_id}/audit-log": {
       "get": {
         "tags": [
@@ -5827,6 +5873,746 @@
           }
         }
       }
+    },
+    "/api/teams/{team_id}/tool-servers": {
+      "get": {
+        "tags": [
+          "tool servers"
+        ],
+        "summary": "List Tool Servers",
+        "description": "Those of this team, and those of others of which it knows at least one tool.",
+        "operationId": "list_tool_servers_api_teams__team_id__tool_servers_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ToolServer"
+                  },
+                  "title": "Response List Tool Servers Api Teams  Team Id  Tool Servers Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "tool servers"
+        ],
+        "summary": "Add Tool Server",
+        "description": "Then look what it can do, choose tools, and ask for their approval.",
+        "operationId": "add_tool_server_api_teams__team_id__tool_servers_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewToolServerForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/tool-servers/{server_id}": {
+      "put": {
+        "tags": [
+          "tool servers"
+        ],
+        "summary": "Change Tool Server",
+        "description": "Until it is approved.",
+        "operationId": "change_tool_server_api_teams__team_id__tool_servers__server_id__put",
+        "parameters": [
+          {
+            "name": "server_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Server Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolServerForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "tool servers"
+        ],
+        "summary": "Remove Tool Server",
+        "description": "With its tools, and with everybody's access to them.",
+        "operationId": "remove_tool_server_api_teams__team_id__tool_servers__server_id__delete",
+        "parameters": [
+          {
+            "name": "server_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Server Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/tool-servers/{server_id}/look": {
+      "post": {
+        "tags": [
+          "tool servers"
+        ],
+        "summary": "Look At Tool Server",
+        "description": "Ask it for its tools. Whether that worked is in the server itself, in the field \"problem\".",
+        "operationId": "look_at_tool_server_api_teams__team_id__tool_servers__server_id__look_post",
+        "parameters": [
+          {
+            "name": "server_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Server Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Found"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/tool-servers/{server_id}/tools/{tool_id}": {
+      "put": {
+        "tags": [
+          "tool servers"
+        ],
+        "summary": "Mark Tool",
+        "description": "Stricter counts at once. Looser, or other words for the model, needs a second person again.",
+        "operationId": "mark_tool_api_teams__team_id__tool_servers__server_id__tools__tool_id__put",
+        "parameters": [
+          {
+            "name": "server_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Server Id"
+            }
+          },
+          {
+            "name": "tool_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tool Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Marks"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/tool-servers/{server_id}/approval": {
+      "post": {
+        "tags": [
+          "tool servers"
+        ],
+        "summary": "Ask For Tools",
+        "description": "For the server and all its tools that are on and not approved yet.",
+        "operationId": "ask_for_tools_api_teams__team_id__tool_servers__server_id__approval_post",
+        "parameters": [
+          {
+            "name": "server_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Server Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Note"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/tool-servers/{server_id}/secrets": {
+      "put": {
+        "tags": [
+          "tool servers"
+        ],
+        "summary": "Replace Tool Server Secrets",
+        "description": "Its key and its headers, also after the approval.",
+        "operationId": "replace_tool_server_secrets_api_teams__team_id__tool_servers__server_id__secrets_put",
+        "parameters": [
+          {
+            "name": "server_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Server Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecretsForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/tool-servers/{server_id}/switch": {
+      "put": {
+        "tags": [
+          "tool servers"
+        ],
+        "summary": "Switch Tool Server",
+        "description": "With all its tools.",
+        "operationId": "switch_tool_server_api_teams__team_id__tool_servers__server_id__switch_put",
+        "parameters": [
+          {
+            "name": "server_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Server Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Switch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/virtual-servers": {
+      "post": {
+        "tags": [
+          "tool servers"
+        ],
+        "summary": "Add Virtual Server",
+        "description": "A choice of tools that this team has got, under one address. It needs no approval of its own.",
+        "operationId": "add_virtual_server_api_teams__team_id__virtual_servers_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewVirtualServerForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/virtual-servers/{server_id}": {
+      "put": {
+        "tags": [
+          "tool servers"
+        ],
+        "summary": "Change Virtual Server",
+        "operationId": "change_virtual_server_api_teams__team_id__virtual_servers__server_id__put",
+        "parameters": [
+          {
+            "name": "server_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Server Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VirtualServerForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/tool-servers": {
+      "get": {
+        "tags": [
+          "tool servers"
+        ],
+        "summary": "List All Tool Servers",
+        "operationId": "list_all_tool_servers_api_platform_tool_servers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ToolServer"
+                  },
+                  "type": "array",
+                  "title": "Response List All Tool Servers Api Platform Tool Servers Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/teams/{team_id}/tool-servers/{server_id}/data-level": {
+      "put": {
+        "tags": [
+          "tool servers"
+        ],
+        "summary": "Set Tool Server Data Level",
+        "description": "The most sensitive data that may be sent there. After the approval no team can raise it itself.",
+        "operationId": "set_tool_server_data_level_api_platform_teams__team_id__tool_servers__server_id__data_level_put",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "server_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Server Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDataLevel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/teams/{team_id}/tool-servers/{server_id}/approval": {
+      "delete": {
+        "tags": [
+          "tool servers"
+        ],
+        "summary": "Take Back Tool Approval",
+        "description": "From now on nobody can use its tools, until a second person has approved them again.",
+        "operationId": "take_back_tool_approval_api_platform_teams__team_id__tool_servers__server_id__approval_delete",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "server_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Server Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6536,6 +7322,9 @@
                 "$ref": "#/components/schemas/NewEndpoint"
               },
               {
+                "$ref": "#/components/schemas/NewTools"
+              },
+              {
                 "$ref": "#/components/schemas/MoreAccess"
               }
             ],
@@ -6545,7 +7334,8 @@
               "mapping": {
                 "access": "#/components/schemas/MoreAccess",
                 "budget_cap": "#/components/schemas/BiggerCap",
-                "endpoint": "#/components/schemas/NewEndpoint"
+                "endpoint": "#/components/schemas/NewEndpoint",
+                "tool": "#/components/schemas/NewTools"
               }
             }
           },
@@ -6709,6 +7499,27 @@
           "role_id"
         ],
         "title": "ChosenRole"
+      },
+      "ChosenTool": {
+        "properties": {
+          "tool_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tool Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9_.-]{1,128}$",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tool_id",
+          "name"
+        ],
+        "title": "ChosenTool"
       },
       "CompanyLimit": {
         "properties": {
@@ -7205,6 +8016,39 @@
           "false_alarms"
         ],
         "title": "Findings"
+      },
+      "Found": {
+        "properties": {
+          "new": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New"
+          },
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changed"
+          },
+          "gone": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Gone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "new",
+          "changed",
+          "gone"
+        ],
+        "title": "Found",
+        "description": "What was different when we looked again: names of tools."
       },
       "Frame": {
         "properties": {
@@ -8226,6 +9070,49 @@
         ],
         "title": "LimitsOfTeam"
       },
+      "Marks": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "effect": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write",
+              "destroy",
+              "unknown"
+            ],
+            "title": "Effect"
+          },
+          "needs_approval": {
+            "type": "boolean",
+            "title": "Needs Approval"
+          },
+          "own_description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "effect",
+          "needs_approval"
+        ],
+        "title": "Marks",
+        "description": "What somebody of the team decides about a tool."
+      },
       "Me": {
         "properties": {
           "id": {
@@ -8759,7 +9646,9 @@
               "provider",
               "model",
               "route",
-              "guardrail"
+              "guardrail",
+              "tool_server",
+              "tool"
             ],
             "title": "Thing Kind"
           },
@@ -9623,6 +10512,175 @@
         ],
         "title": "NewTeam"
       },
+      "NewToolServerForm": {
+        "properties": {
+          "credential": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000,
+                "pattern": "^[!-~]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credential"
+          },
+          "headers": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[A-Za-z0-9-]+$": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "minLength": 1,
+                    "pattern": "^[ -~]*$"
+                  }
+                },
+                "propertyNames": {
+                  "maxLength": 100
+                },
+                "type": "object",
+                "maxProperties": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headers"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Url"
+          },
+          "data_level": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "title": "Data Level",
+            "default": "internal"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Description",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "name"
+        ],
+        "title": "NewToolServerForm"
+      },
+      "NewTools": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "data_level": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "title": "Data Level"
+          },
+          "header_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Header Names"
+          },
+          "kind": {
+            "type": "string",
+            "const": "tool",
+            "title": "Kind",
+            "default": "tool"
+          },
+          "server_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Server Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_new": {
+            "type": "boolean",
+            "title": "Is New"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/Tool"
+            },
+            "type": "array",
+            "title": "Tools"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "data_level",
+          "header_names",
+          "server_id",
+          "name",
+          "is_new",
+          "tools"
+        ],
+        "title": "NewTools",
+        "description": "A tool server, with those of its tools that somebody wants to use and nobody has approved yet."
+      },
+      "NewVirtualServerForm": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Description",
+            "default": ""
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/ChosenTool"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Tools"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tools",
+          "name"
+        ],
+        "title": "NewVirtualServerForm"
+      },
       "Note": {
         "properties": {
           "note": {
@@ -9995,10 +11053,11 @@
           "access.manage",
           "accounts.prepare",
           "accounts.manage",
+          "tools.prepare",
+          "tools.manage",
           "platform.settings.read",
           "platform.usage.read",
           "platform.routes.prepare",
-          "platform.mcp_servers.prepare",
           "platform.budget_caps.approve",
           "platform.tools.approve",
           "platform.endpoints.approve",
@@ -11354,7 +12413,9 @@
               "provider",
               "model",
               "route",
-              "guardrail"
+              "guardrail",
+              "tool_server",
+              "tool"
             ],
             "title": "Kind"
           },
@@ -11480,6 +12541,381 @@
         ],
         "title": "Thing",
         "description": "Something that this team knows about, as this person sees it."
+      },
+      "Tool": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "input_schema": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Input Schema"
+          },
+          "says_effect": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write",
+              "destroy",
+              "unknown"
+            ],
+            "title": "Says Effect"
+          },
+          "effect": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write",
+              "destroy",
+              "unknown"
+            ],
+            "title": "Effect"
+          },
+          "needs_approval": {
+            "type": "boolean",
+            "title": "Needs Approval"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "input_schema",
+          "says_effect",
+          "effect",
+          "needs_approval"
+        ],
+        "title": "Tool",
+        "description": "What one person marks, and another one approves."
+      },
+      "ToolInServer": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "own_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own Description"
+          },
+          "input_schema": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Schema"
+          },
+          "says_effect": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "read",
+                  "write",
+                  "destroy",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Says Effect"
+          },
+          "effect": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "read",
+                  "write",
+                  "destroy",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effect"
+          },
+          "needs_approval": {
+            "type": "boolean",
+            "title": "Needs Approval"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "is_gone": {
+            "type": "boolean",
+            "title": "Is Gone"
+          },
+          "is_approved": {
+            "type": "boolean",
+            "title": "Is Approved"
+          },
+          "has_team": {
+            "type": "boolean",
+            "title": "Has Team"
+          },
+          "is_mine": {
+            "type": "boolean",
+            "title": "Is Mine"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "own_description",
+          "input_schema",
+          "says_effect",
+          "effect",
+          "needs_approval",
+          "enabled",
+          "is_gone",
+          "is_approved",
+          "has_team",
+          "is_mine"
+        ],
+        "title": "ToolInServer"
+      },
+      "ToolServer": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "team_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Team Id"
+          },
+          "team": {
+            "type": "string",
+            "title": "Team"
+          },
+          "is_ours": {
+            "type": "boolean",
+            "title": "Is Ours"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "remote",
+              "virtual"
+            ],
+            "title": "Kind"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "data_level": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "title": "Data Level"
+          },
+          "header_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Header Names"
+          },
+          "has_credential": {
+            "type": "boolean",
+            "title": "Has Credential"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "is_approved": {
+            "type": "boolean",
+            "title": "Is Approved"
+          },
+          "preparer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preparer"
+          },
+          "waiting_request": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Request"
+          },
+          "looked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Looked At"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/ToolInServer"
+            },
+            "type": "array",
+            "title": "Tools"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "team_id",
+          "team",
+          "is_ours",
+          "name",
+          "description",
+          "kind",
+          "url",
+          "data_level",
+          "header_names",
+          "has_credential",
+          "enabled",
+          "is_approved",
+          "preparer",
+          "waiting_request",
+          "looked_at",
+          "problem",
+          "tools"
+        ],
+        "title": "ToolServer"
+      },
+      "ToolServerForm": {
+        "properties": {
+          "credential": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000,
+                "pattern": "^[!-~]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credential"
+          },
+          "headers": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[A-Za-z0-9-]+$": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "minLength": 1,
+                    "pattern": "^[ -~]*$"
+                  }
+                },
+                "propertyNames": {
+                  "maxLength": 100
+                },
+                "type": "object",
+                "maxProperties": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headers"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Url"
+          },
+          "data_level": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "title": "Data Level",
+            "default": "internal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "ToolServerForm"
       },
       "Trace": {
         "properties": {
@@ -12122,6 +13558,30 @@
           "price_page"
         ],
         "title": "Vendor"
+      },
+      "VirtualServerForm": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Description",
+            "default": ""
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/ChosenTool"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Tools"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tools"
+        ],
+        "title": "VirtualServerForm"
       }
     }
   }

@@ -75,6 +75,18 @@ def create_team(database: Database) -> Team:
                VALUES (%s, '', 'month', %s, 'money', 75, 75, 100)""",
             [team, str(team)],
         )
+    with database.transaction("control_app", team, person) as app:
+        server = insert(
+            app,
+            """INSERT INTO control.tool_servers (team_id, name, kind, url, prepared_by)
+               VALUES (%s, %s, 'remote', 'https://models.example/mcp', %s) RETURNING id""",
+            *(team, f"orders-{unique}", person),
+        )
+        app.execute(
+            """INSERT INTO control.tools (server_id, name, input_schema, prepared_by)
+               VALUES (%s, 'find_order', '{"type": "object"}', %s)""",
+            [server, person],
+        )
     return Team(team, person, role, route, application, key)
 
 

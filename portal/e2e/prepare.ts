@@ -56,6 +56,11 @@ function tidyUp(): void {
     DELETE FROM control.policies WHERE group_id IN (SELECT id FROM checks);
     DELETE FROM control.guardrail_groups WHERE id IN (SELECT id FROM checks);
     DELETE FROM control.limits WHERE name LIKE '${TEST_SLUG}%';
+    -- Triggers are off here, so nothing is removed together with something else.
+    CREATE TEMP TABLE server ON COMMIT DROP AS SELECT id FROM control.tool_servers WHERE name LIKE '${TEST_SLUG}%';
+    DELETE FROM control.virtual_tools WHERE server_id IN (SELECT id FROM server);
+    DELETE FROM control.tools WHERE server_id IN (SELECT id FROM server);
+    DELETE FROM control.tool_servers WHERE id IN (SELECT id FROM server);
     DELETE FROM control.change_requests WHERE proposal->>'name' LIKE '${TEST_SLUG}%';
     COMMIT;
   `);

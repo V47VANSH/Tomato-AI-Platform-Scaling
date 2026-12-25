@@ -67,7 +67,7 @@ func withKey(t *testing.T, change func(key *config.KeyDocument, roles []config.R
 	document.Providers = document.Providers[:0] // no request is sent here
 	document.Models, document.Routes[0].Targets = nil, nil
 	document.Routes[1].Targets, document.Routes[2].Targets = nil, nil
-	document.Everyone = nil
+	document.Everyone, document.ToolServers, document.VirtualServers = nil, nil, nil
 	for position := range document.Access {
 		document.Access[position].Things = nil
 	}

@@ -18,6 +18,9 @@ export type Question = {
 /** For a model that does not chat. */
 export type Task = { model: string; input?: string; query?: string; documents?: string[] };
 
+/** One call of a tool, in the words of the protocol for tools (MCP). */
+export type ToolCall = { jsonrpc: "2.0"; id: number; method: string; params: object };
+
 /** Checks of guardrails, and texts to try them on. */
 export type Trial = { checks: object[]; texts: { role: string; text: string }[] };
 
@@ -30,7 +33,7 @@ export type Trial = { checks: object[]; texts: { role: string; text: string }[] 
 export async function askGateway(
   session: Session,
   team: string,
-  question: Question | Task | Trial,
+  question: Question | Task | Trial | ToolCall,
   signal: AbortSignal,
   headers: Record<string, string> = {},
   address = "/v1/chat/completions",

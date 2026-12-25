@@ -166,9 +166,54 @@
       "slow_after_ms": 3000
     }
   ],
+  "tool_servers": [
+    {
+      "id": "01900000-0000-7000-8000-000000000a01",
+      "name": "orders-shop",
+      "description": "Orders of the shop",
+      "url": "https://tools.example/mcp",
+      "credential_sealed": "5e318f8c.i9TZ9IRH+5YiFL0VHa9Uj8keMICScyGXpaOBCms5d4y4d+qW+iRr7pC5g7Xi",
+      "headers_sealed": null,
+      "data_level": "confidential",
+      "tools": [
+        {
+          "id": "01900000-0000-7000-8000-000000000a12",
+          "name": "cancel_order",
+          "description": "Cancels an order for good",
+          "input_schema": {
+            "type": "object",
+            "properties": { "order_id": { "type": "string" } },
+            "required": ["order_id"]
+          },
+          "effect": "destroy",
+          "needs_approval": true
+        },
+        {
+          "id": "01900000-0000-7000-8000-000000000a11",
+          "name": "find_order",
+          "description": "Finds one order by its number",
+          "input_schema": {
+            "type": "object",
+            "properties": { "order_id": { "type": "string" } },
+            "required": ["order_id"]
+          },
+          "effect": "read",
+          "needs_approval": false
+        }
+      ]
+    }
+  ],
+  "virtual_servers": [
+    {
+      "id": "01900000-0000-7000-8000-000000000a02",
+      "name": "orders-support",
+      "description": "What the support chat may do",
+      "tools": [{ "name": "order", "tool_id": "01900000-0000-7000-8000-000000000a11", "ends_at": null }]
+    }
+  ],
   "roles": [
     { "id": "01900000-0000-7000-8000-000000000401", "permissions": ["usage.read"] },
-    { "id": "01900000-0000-7000-8000-000000000402", "permissions": ["development_keys.create", "usage.read"] }
+    { "id": "01900000-0000-7000-8000-000000000402", "permissions": ["development_keys.create", "tools.use", "usage.read"] }
   ],
   "teams": [
     {
@@ -273,6 +318,9 @@
     {
       "id": 1,
       "things": [
+        { "kind": "tool", "id": "01900000-0000-7000-8000-000000000a12", "name": "orders-shop/cancel_order", "is_allowed": true, "ends_at": null },
+        { "kind": "tool", "id": "01900000-0000-7000-8000-000000000a11", "name": "orders-shop/find_order", "is_allowed": true, "ends_at": null },
+        { "kind": "tool_server", "id": "01900000-0000-7000-8000-000000000a02", "name": "orders-support", "is_allowed": true, "ends_at": null },
         { "kind": "model", "id": "01900000-0000-7000-8000-000000000104", "name": "own-server", "is_allowed": true, "ends_at": null },
         { "kind": "route", "id": "01900000-0000-7000-8000-000000000303", "name": "support-chat", "is_allowed": true, "ends_at": null }
       ]
@@ -289,6 +337,9 @@
       "things": [
         { "kind": "model", "id": "01900000-0000-7000-8000-000000000102", "name": "gemini-small", "is_allowed": true, "ends_at": "2099-01-01T00:00:00Z" },
         { "kind": "model", "id": "01900000-0000-7000-8000-000000000101", "name": "groq-large", "is_allowed": false, "ends_at": null },
+        { "kind": "tool", "id": "01900000-0000-7000-8000-000000000a12", "name": "orders-shop/cancel_order", "is_allowed": false, "ends_at": null },
+        { "kind": "tool", "id": "01900000-0000-7000-8000-000000000a11", "name": "orders-shop/find_order", "is_allowed": false, "ends_at": null },
+        { "kind": "tool_server", "id": "01900000-0000-7000-8000-000000000a02", "name": "orders-support", "is_allowed": true, "ends_at": null },
         { "kind": "route", "id": "01900000-0000-7000-8000-000000000303", "name": "support-chat", "is_allowed": false, "ends_at": null }
       ]
     }
@@ -303,7 +354,7 @@
       "actor_id": "01900000-0000-7000-8000-000000000601",
       "application": "support-chat",
       "environment": "production",
-      "uses": ["models"],
+      "uses": ["models", "tools"],
       "rpm_limit": 600,
       "expires_at": null,
       "access": 1,

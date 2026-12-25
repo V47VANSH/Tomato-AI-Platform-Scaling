@@ -26,6 +26,9 @@ export async function decide(
   if (kind === "budget_cap") {
     return change(api.PUT("/api/platform/change-requests/bigger-caps/{request_id}", { params, body }));
   }
+  if (kind === "tool") {
+    return change(api.PUT("/api/platform/change-requests/tools/{request_id}", { params, body }));
+  }
   return change(api.PUT("/api/platform/change-requests/endpoints/{request_id}", { params, body }));
 }
 

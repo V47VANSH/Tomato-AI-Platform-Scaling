@@ -1,5 +1,5 @@
-"""Requests that need a second person. A team asks for a bigger cap or for its provider account, and somebody in the
-Platform team decides. About access decides whoever manages the thing."""
+"""Requests that need a second person. A team asks for a bigger cap, its provider account or its tools, and somebody in
+the Platform team decides. About access decides whoever manages the thing."""
 
 from typing import Annotated
 from uuid import UUID
@@ -73,5 +73,13 @@ def create_router(rules: TeamRules, access: PersonAccess) -> APIRouter:
         form: Decision,
     ) -> None:
         await requests.decide_on_endpoint(visit, request_id, is_approved=form.is_approved, reason=form.reason)
+
+    @router.put("/platform/change-requests/tools/{request_id}", status_code=204)
+    async def decide_on_tools(
+        visit: Annotated[Visit, access.on_platform(Permission.PLATFORM_TOOLS_APPROVE)],
+        request_id: UUID,
+        form: Decision,
+    ) -> None:
+        await requests.decide_on_tools(visit, request_id, is_approved=form.is_approved, reason=form.reason)
 
     return router

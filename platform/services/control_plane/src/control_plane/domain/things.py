@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-Kind = Literal["provider", "model", "route", "guardrail"]
+Kind = Literal["provider", "model", "route", "guardrail", "tool_server", "tool"]
 May = Literal["use", "manage", "approve"]
 Receiver = Literal["everyone", "team", "role", "person", "application"]
 
@@ -12,4 +12,6 @@ NAMES: dict[Kind, str] = {
     "model": "model",
     "route": "route",
     "guardrail": "guardrail group",
+    "tool_server": "tool server",
+    "tool": "tool",
 }

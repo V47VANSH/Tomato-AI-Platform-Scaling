@@ -224,6 +224,35 @@ def a_model_of_our_own(story: Story) -> str:
     return str(ids["model"])
 
 
+def a_tool_server(story: Story, asha: Person, team: str) -> None:
+    console, own, ids = story.console, f"{TEAM}/tool-servers", {"team": team}
+    place = {"url": "https://models.example/mcp"}
+    form = {**place, "name": f"own-{uuid.uuid4().hex[:8]}", "description": "Orders", "credential": "invented"}
+    ids["id"] = story.do(asha, f"POST {own}", form, "tool.server_added", **ids)["id"]
+    story.do(asha, f"PUT {own}/{{id}}", place, "tool.server_changed", **ids)
+    console.tool_gateway.say({"name": "find_order"})
+    story.do(asha, f"POST {own}/{{id}}/look", None, "tool.server_looked_at", **ids)
+    servers = console.ask(asha, "GET", f"/api/teams/{team}/tool-servers")[1]
+    ids["tool"] = next(one for one in servers if one["id"] == ids["id"])["tools"][0]["id"]
+    marks = {"enabled": True, "effect": "read", "needs_approval": False, "own_description": "Finds an order"}
+    story.do(asha, f"PUT {own}/{{id}}/tools/{{tool}}", marks, "tool.changed", **ids)
+    request = story.do(asha, f"POST {own}/{{id}}/approval", {"note": "For refunds"}, "request.created", **ids)["id"]
+    decide = "PUT /api/platform/change-requests/tools/{id}"
+    story.do(story.approver, decide, {"is_approved": True}, "request.approved", id=request)
+    story.do(asha, f"PUT {own}/{{id}}/secrets", {"credential": "new"}, "tool.credential_replaced", **ids)
+    story.do(asha, f"PUT {own}/{{id}}/switch", {"enabled": True}, "tool.server_changed", **ids)
+
+    chosen = {"description": "For the chat", "tools": [{"tool_id": ids["tool"], "name": "orders"}]}
+    named, virtual = {"name": f"v-{uuid.uuid4().hex[:8]}"}, f"{TEAM}/virtual-servers"
+    made = story.do(asha, f"POST {virtual}", {**named, **chosen}, "tool.server_added", team=team)["id"]
+    story.do(asha, f"PUT {virtual}/{{id}}", chosen, "tool.server_changed", team=team, id=made)
+
+    there = "/api/platform/teams/{team}/tool-servers/{id}"
+    story.do(story.approver, f"PUT {there}/data-level", {"data_level": "public"}, "tool.server_changed", **ids)
+    story.do(story.approver, f"DELETE {there}/approval", None, "tool.approval_taken_back", **ids)
+    story.do(asha, f"DELETE {own}/{{id}}", None, "tool.server_removed", **ids)
+
+
 def for_all_teams(story: Story, model: str) -> None:
     boss, maker = story.boss, story.maker
     role = {"name": f"Night {uuid.uuid4().hex[:8]}", "permissions": ["usage.read"]}
@@ -258,6 +287,7 @@ def test_every_change_leaves_its_line(console: ConsoleForTests, telemetry: Datab
     model = a_model_of_our_own(story)
     limits_and_routes(story, asha, team, model)
     who_may_use_it(story, asha, team, model)
+    a_tool_server(story, asha, team)
     for_all_teams(story, model)
     a_false_alarm(story, asha, team, telemetry)
 

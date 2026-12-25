@@ -57,6 +57,9 @@ class Settings(BaseSettings):
     # What the gateway proves itself with. The gateway reads the same variable.
     gateway_token: SecretStr = Field(validation_alias="TOMATO_GATEWAY_TOKEN", min_length=1)
 
+    # The gateway for tools, which looks at tool servers for us. The same token as above opens it.
+    tool_gateway_address: str = Field(default="http://127.0.0.1:8100", validation_alias="TOMATO_TOOL_GATEWAY")
+
     # Where gateways hear that settings have changed. Secret, because an address can hold a password.
     redis_url: SecretStr = Field(default=SecretStr("redis://127.0.0.1:6380/0"), validation_alias="REDIS_LIMITS_URL")
 

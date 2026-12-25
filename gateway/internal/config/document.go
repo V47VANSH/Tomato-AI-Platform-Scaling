@@ -21,6 +21,9 @@ type Document struct {
 	Roles     []RoleDocument     `json:"roles"`
 	Teams     []TeamDocument     `json:"teams"`
 
+	ToolServers    []ToolServerDocument    `json:"tool_servers"` // this one and the next are in tools.go
+	VirtualServers []VirtualServerDocument `json:"virtual_servers"`
+
 	GuardrailGroups []GuardrailGroupDocument `json:"guardrail_groups"`
 	Policies        []PolicyDocument         `json:"policies"` // only those that are switched on
 	Limits          []LimitDocument          `json:"limits"`

@@ -34,6 +34,7 @@ request of somebody else, or give a right that they do not have. Other tests che
 | GET | `/api/teams/{team_id}/policies` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/models` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/provider-accounts` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/tool-servers` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/known-providers` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/routes` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/change-requests` | x | x | x | x | x | x | x | x |
@@ -107,6 +108,16 @@ Access lists let everybody of the team in, because somebody can manage one singl
 | POST | `/api/teams/{team_id}/provider-accounts/{account_id}/known-models` | | | x | x | | | | |
 | PUT | `/api/teams/{team_id}/provider-accounts/{account_id}/models/{model_id}` | | | x | x | | | | |
 | PUT | `/api/teams/{team_id}/provider-accounts/{account_id}/models/{model_id}/switch` | | | | x | | | | |
+| POST | `/api/teams/{team_id}/tool-servers` | | | x | x | | | | |
+| PUT | `/api/teams/{team_id}/tool-servers/{server_id}` | | | x | x | | | | |
+| POST | `/api/teams/{team_id}/tool-servers/{server_id}/look` | | | x | x | | | | |
+| PUT | `/api/teams/{team_id}/tool-servers/{server_id}/tools/{tool_id}` | | | x | x | | | | |
+| POST | `/api/teams/{team_id}/tool-servers/{server_id}/approval` | | | x | x | | | | |
+| PUT | `/api/teams/{team_id}/tool-servers/{server_id}/secrets` | | | | x | | | | |
+| PUT | `/api/teams/{team_id}/tool-servers/{server_id}/switch` | | | | x | | | | |
+| DELETE | `/api/teams/{team_id}/tool-servers/{server_id}` | | | | x | | | | |
+| POST | `/api/teams/{team_id}/virtual-servers` | | | x | x | | | | |
+| PUT | `/api/teams/{team_id}/virtual-servers/{server_id}` | | | x | x | | | | |
 | POST | `/api/teams/{team_id}/change-requests/access` | x | x | x | x | | | | |
 | PUT | `/api/teams/{team_id}/change-requests/access/{request_id}` | x | x | x | x | | | | |
 
@@ -122,6 +133,7 @@ Access lists let everybody of the team in, because somebody can manage one singl
 | GET | `/api/platform/roles` | | | | | x | x | x | x |
 | GET | `/api/platform/routes` | | | | | x | x | x | x |
 | GET | `/api/platform/provider-accounts` | | | | | x | x | x | x |
+| GET | `/api/platform/tool-servers` | | | | | x | x | x | x |
 | GET | `/api/platform/change-requests` | | | | | x | x | x | x |
 | GET | `/api/platform/audit-log` | | | | | x | x | x | x |
 | GET | `/api/platform/audit-log/check` | | | | | x | x | x | x |
@@ -146,6 +158,9 @@ Access lists let everybody of the team in, because somebody can manage one singl
 | DELETE | `/api/platform/routes/{route_id}` | | | | | | x | x | x |
 | PUT | `/api/platform/teams/{team_id}/provider-accounts/{account_id}/data-level` | | | | | | | | x |
 | DELETE | `/api/platform/teams/{team_id}/provider-accounts/{account_id}/approval` | | | | | | | | x |
+| PUT | `/api/platform/teams/{team_id}/tool-servers/{server_id}/data-level` | | | | | | | x | x |
+| DELETE | `/api/platform/teams/{team_id}/tool-servers/{server_id}/approval` | | | | | | | x | x |
 | POST | `/api/platform/models/{model_id}/prices` | | | | | | | | x |
 | PUT | `/api/platform/change-requests/bigger-caps/{request_id}` | | | | | | | x | x |
 | PUT | `/api/platform/change-requests/endpoints/{request_id}` | | | | | | | x | x |
+| PUT | `/api/platform/change-requests/tools/{request_id}` | | | | | | | x | x |

@@ -8,6 +8,7 @@ from control_plane.apps import create_internal_app, create_public_app
 from control_plane.clients.channels import connect_channels
 from control_plane.clients.login_service import connect_login_service
 from control_plane.clients.names import look_up
+from control_plane.clients.tool_gateway import ToolGateway, connect_tool_gateway
 from control_plane.database.connection import Database, connect
 from control_plane.describe_api import FILE, describe
 from control_plane.domain.passes import PassKeys
@@ -39,7 +40,9 @@ def internal(database: Database) -> TestClient:
 def public(database: Database) -> TestClient:
     """As it is without the address of a login service."""
     alert_channels = AlertChannels(b"k" * 32, connect_channels(look_up, allows_private=False))
-    console = create_console(Settings(), database, connect_login_service(""), PassKeys(""), alert_channels)
+    tool_gateway = ToolGateway(connect_tool_gateway("http://127.0.0.1:1"), "only-for-tests")
+    login = connect_login_service("")
+    console = create_console(Settings(), database, login, PassKeys(""), alert_channels, tool_gateway)
     return TestClient(create_public_app(console), raise_server_exceptions=False)
 
 

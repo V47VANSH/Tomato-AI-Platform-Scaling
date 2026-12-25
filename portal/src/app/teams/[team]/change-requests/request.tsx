@@ -6,11 +6,12 @@ import { TextArea } from "@/components/field";
 import { CachePrice } from "@/components/cache-price";
 import { PriceSource } from "@/components/price-source";
 import { Cell, Row, Table } from "@/components/table";
-import type { ChangeRequest, NewEndpoint, NewModel } from "@/control-plane/schema";
+import type { ChangeRequest, NewEndpoint, NewModel, NewTools } from "@/control-plane/schema";
 import { count, rupees } from "@/words/numbers";
 import { DATA_LEVELS, FORMATS, MODEL_KINDS, writePrice } from "@/words/providers";
 import { wishOf } from "@/words/things";
 import { moment } from "@/words/times";
+import { EFFECTS } from "@/words/tools";
 
 const TONES: Record<ChangeRequest["status"], Tone> = {
   waiting: "info",
@@ -46,6 +47,7 @@ export function Request({ request, me, mayDecide, team: here }: Parts) {
       </div>
       <blockquote className="border-line border-l-2 pl-3 break-words whitespace-pre-line">{note}</blockquote>
       {proposal.kind === "endpoint" && <Account account={proposal} />}
+      {proposal.kind === "tool" && <Tools wish={proposal} />}
       {decided_at && status !== "withdrawn" && (
         <p className="text-muted break-words">
           {status === "approved" ? "Approved" : "Refused"} by {decider ?? `the team ${request.decided_in}`},{" "}
@@ -60,6 +62,7 @@ export function Request({ request, me, mayDecide, team: here }: Parts) {
 function nameOf({ proposal }: ChangeRequest): string {
   if (proposal.kind === "endpoint") return `The provider account ${proposal.name}`;
   if (proposal.kind === "access") return wishOf(proposal);
+  if (proposal.kind === "tool") return `${proposal.is_new ? "The tool server" : "More tools of"} ${proposal.name}`;
   const { period, from_micro_inr, to_micro_inr } = proposal;
   return `A cap of ${rupees(to_micro_inr)} ${PERIODS[period]}, instead of ${rupees(from_micro_inr)}`;
 }
@@ -160,6 +163,45 @@ function Account({ account }: { account: NewEndpoint }) {
                 <PriceSource source={model.price_source}>{sourceOf(model)}</PriceSource>
               </span>
             </Cell>
+          </Row>
+        ))}
+      </Table>
+    </>
+  );
+}
+
+/** What models will be able to do, and with whose words. A server can write things there that only a model takes seriously. */
+function Tools({ wish }: { wish: NewTools }) {
+  return (
+    <>
+      <Facts
+        facts={[
+          ["Where calls go", <code key="address">{wish.url}</code>],
+          ["Data up to", DATA_LEVELS[wish.data_level].about],
+          ["More headers", wish.header_names.join(", ") || "none"],
+        ]}
+      />
+      <Table
+        label={`Tools of ${wish.name}`}
+        columns={["Tool", "What the model reads", "In the world", "The server says", "Each call"]}
+      >
+        {wish.tools.map((tool) => (
+          <Row key={tool.name}>
+            <Cell>
+              <code className="font-medium">{tool.name}</code>
+            </Cell>
+            <Cell isWide>
+              <span className="whitespace-pre-line">{tool.description}</span>
+              <details className="text-muted text-xs">
+                <summary>Its values</summary>
+                <pre className="whitespace-pre-wrap">{JSON.stringify(tool.input_schema, null, 2)}</pre>
+              </details>
+            </Cell>
+            <Cell>
+              <Badge tone={EFFECTS[tool.effect].tone}>{EFFECTS[tool.effect].name}</Badge>
+            </Cell>
+            <Cell>{EFFECTS[tool.says_effect].name}</Cell>
+            <Cell>{tool.needs_approval ? "a person is asked" : "at once"}</Cell>
           </Row>
         ))}
       </Table>

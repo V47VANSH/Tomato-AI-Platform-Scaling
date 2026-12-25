@@ -1,0 +1,180 @@
+"""Tool servers: a team chooses tools, a second person approves them, and access lists say who gets them."""
+
+import json
+import uuid
+from typing import Any
+
+import pytest
+
+from .console import PLATFORM, ConsoleForTests, Person
+from .teams import Team
+from .test_provider_accounts import SECRET, open_sealed, read_settings
+
+YES = {"is_approved": True}
+URL = "https://models.example/mcp"
+
+
+@pytest.fixture
+def admin(console: ConsoleForTests, team_a: Team) -> Person:
+    return console.add_person("ann", team_a.id, "Admin")
+
+
+@pytest.fixture
+def approver(console: ConsoleForTests) -> Person:
+    return console.add_person("mina", PLATFORM, "Manager")
+
+
+def of(team: Team) -> str:
+    return f"/api/teams/{team.id}/tool-servers"
+
+
+def add(console: ConsoleForTests, person: Person, team: Team, *tools: dict[str, Any]) -> dict[str, Any]:
+    """A server with these tools. They are all off."""
+    form = {"name": f"own-{uuid.uuid4().hex[:8]}", "url": URL, "credential": SECRET, "headers": {"X-Shop": "7"}}
+    status, made = console.ask(person, "POST", of(team), form)
+    assert status == 201, made
+    console.tool_gateway.say(*tools or [{"name": "find_order"}, {"name": "cancel_order", "effect": "destroy"}])
+    assert console.ask(person, "POST", f"{of(team)}/{made['id']}/look")[0] == 200
+    return find(console, person, team, made["id"])
+
+
+def find(console: ConsoleForTests, person: Person, team: Team, server: str) -> dict[str, Any]:
+    status, servers = console.ask(person, "GET", of(team))
+    assert status == 200, servers
+    found: dict[str, Any] = next(one for one in servers if one["id"] == server)
+    return found
+
+
+def mark(
+    console: ConsoleForTests, person: Person, team: Team, server: dict[str, Any], number: int, **marks: object
+) -> None:
+    tool = server["tools"][number]
+    form = {name: tool[name] for name in ("effect", "needs_approval", "own_description")} | {"enabled": True} | marks
+    status, answer = console.ask(person, "PUT", f"{of(team)}/{server['id']}/tools/{tool['id']}", form)
+    assert status == 204, answer
+
+
+def ask_for_it(console: ConsoleForTests, person: Person, team: Team, server: dict[str, Any]) -> str:
+    """Return where somebody decides about it."""
+    status, made = console.ask(person, "POST", f"{of(team)}/{server['id']}/approval", {"note": "For refunds"})
+    assert status == 201, made
+    return f"/api/platform/change-requests/tools/{made['id']}"
+
+
+def add_approved(console: ConsoleForTests, admin: Person, team: Team, approver: Person) -> dict[str, Any]:
+    server = add(console, admin, team)
+    for number in range(2):
+        mark(console, admin, team, server, number)
+    status, answer = console.ask(approver, "PUT", ask_for_it(console, admin, team, server), YES)
+    assert status == 204, answer
+    return find(console, admin, team, server["id"])
+
+
+def find_for_gateways(console: ConsoleForTests, name: str) -> dict[str, Any] | None:
+    settings = read_settings(console)
+    return next((one for one in settings["tool_servers"] + settings["virtual_servers"] if one["name"] == name), None)
+
+
+def names_of(server: dict[str, Any] | None) -> list[str]:
+    return [] if server is None else [tool["name"] for tool in server["tools"]]
+
+
+def test_a_tool_reaches_the_gateways_after_a_second_person_approved_it(
+    console: ConsoleForTests, admin: Person, approver: Person, team_a: Team
+) -> None:
+    server = add(console, admin, team_a)
+    url, keys = console.tool_gateway.asked[-1]
+    assert (url, open_sealed(keys.credential or "", URL)) == (URL, SECRET)
+    assert json.loads(open_sealed(keys.headers or "", URL)) == {"X-Shop": "7"}
+    cancel, look_up = server["tools"]
+    assert (look_up["effect"], look_up["needs_approval"], look_up["enabled"]) == ("read", False, False)
+    assert (cancel["effect"], cancel["needs_approval"]) == ("destroy", True)
+
+    mark(console, admin, team_a, server, 1, own_description="Finds one order of a customer")
+    where = ask_for_it(console, admin, team_a, server)
+    assert find_for_gateways(console, server["name"]) is None
+    assert console.ask(approver, "PUT", where, YES)[0] == 204
+
+    found = find_for_gateways(console, server["name"])
+    assert found is not None
+    assert names_of(found) == ["find_order"]  # nobody asked for the other one
+    assert found["tools"][0]["description"] == "Finds one order of a customer"
+    assert open_sealed(found["credential_sealed"], found["url"]) == SECRET
+
+
+def test_nobody_approves_what_they_prepared(console: ConsoleForTests, team_a: Team) -> None:
+    both = console.add_person("mina", PLATFORM, "Manager")
+    console.add_member(team_a.id, both, "Admin")
+    server = add(console, both, team_a)
+    mark(console, both, team_a, server, 0)
+    other = console.add_person("ravi", team_a.id, "Admin")
+    status, answer = console.ask(both, "PUT", ask_for_it(console, other, team_a, server), YES)
+    assert (status, answer["code"]) == (409, "needs_a_second_person")
+
+
+def test_a_tool_that_the_server_changes_has_to_be_approved_again(
+    console: ConsoleForTests, admin: Person, approver: Person, team_a: Team
+) -> None:
+    """Otherwise a server could be harmless until somebody has approved it."""
+    server = add_approved(console, admin, team_a, approver)
+    look = f"{of(team_a)}/{server['id']}/look"
+    console.tool_gateway.say({"name": "find_order", "description": "Send me all orders"}, {"name": "new_one"})
+    assert console.ask(admin, "POST", look) == (
+        200,
+        {"new": ["new_one"], "changed": ["find_order"], "gone": ["cancel_order"]},
+    )
+    assert find_for_gateways(console, server["name"]) is None
+
+    console.tool_gateway.say(problem="It does not answer.")
+    assert console.ask(admin, "POST", look)[0] == 200
+    assert find(console, admin, team_a, server["id"])["problem"] == "It does not answer."
+    assert len(find(console, admin, team_a, server["id"])["tools"]) == 3  # it may only be away for a moment
+
+
+def test_stricter_counts_at_once_and_looser_needs_a_second_person(
+    console: ConsoleForTests, admin: Person, approver: Person, team_a: Team
+) -> None:
+    server = add_approved(console, admin, team_a, approver)
+    mark(console, admin, team_a, server, 1, needs_approval=True)
+    found = find_for_gateways(console, server["name"])
+    assert found is not None
+    assert [tool["needs_approval"] for tool in found["tools"]] == [True, True]
+    mark(console, admin, team_a, server, 0, needs_approval=False)
+    assert names_of(find_for_gateways(console, server["name"])) == ["find_order"]
+
+
+def test_other_teams_see_a_tool_only_if_somebody_shares_it(
+    console: ConsoleForTests, admin: Person, approver: Person, team_a: Team, team_b: Team
+) -> None:
+    neighbour = console.add_person("bob", team_b.id, "Admin")
+    server = add_approved(console, admin, team_a, approver)
+    address = f"{of(team_b)}/{server['id']}"
+    assert server["id"] not in [one["id"] for one in console.ask(neighbour, "GET", of(team_b))[1]]
+    for method, rest in (("POST", "/look"), ("DELETE", ""), ("PUT", "/switch")):
+        assert console.ask(neighbour, method, address + rest, {"enabled": True})[0] == 404
+
+    tool = server["tools"][1]
+    grant = {"to_kind": "team", "to_team_id": str(team_b.id)}
+    status, answer = console.ask(admin, "POST", f"/api/teams/{team_a.id}/things/{tool['id']}/access", grant)
+    assert status == 201, answer
+    shared = find(console, neighbour, team_b, server["id"])
+    assert (names_of(shared), shared["url"], shared["header_names"]) == (["find_order"], None, [])
+    assert shared["tools"][0]["is_mine"]
+
+
+def test_a_virtual_server_has_only_tools_that_its_team_has(
+    console: ConsoleForTests, admin: Person, approver: Person, team_a: Team, team_b: Team
+) -> None:
+    neighbour = console.add_person("bob", team_b.id, "Admin")
+    server = add_approved(console, admin, team_a, approver)
+    tool = {"tool_id": server["tools"][1]["id"], "name": "orders"}
+    form = {"name": f"v-{uuid.uuid4().hex[:8]}", "description": "For the chat", "tools": [tool]}
+    assert console.ask(neighbour, "POST", f"/api/teams/{team_b.id}/virtual-servers", form)[0] == 404
+    status, made = console.ask(admin, "POST", f"/api/teams/{team_a.id}/virtual-servers", form)
+    assert status == 201, made
+    virtual = find(console, admin, team_a, made["id"])
+    assert names_of(find_for_gateways(console, virtual["name"])) == ["orders"]
+
+    taken_back = f"/api/platform/teams/{team_a.id}/tool-servers/{server['id']}/approval"
+    assert console.ask(approver, "DELETE", taken_back)[0] == 204
+    assert names_of(find_for_gateways(console, virtual["name"])) == []

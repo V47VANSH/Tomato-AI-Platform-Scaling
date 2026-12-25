@@ -40,7 +40,10 @@ export default async function ThingPage({ params }: Address) {
         actions={
           <>
             {!thing.is_mine && !thing.is_asked_for && <Ask team={team} thing={thing} applications={applications} />}
-            {thing.is_mine && thing.kind !== "provider" && (
+            {(thing.kind === "tool" || thing.kind === "tool_server") && (
+              <ButtonLink href={`/teams/${team}/tools`}>All tools</ButtonLink>
+            )}
+            {thing.is_mine && (thing.kind === "model" || thing.kind === "route") && (
               <ButtonLink href={`/teams/${team}/playground?model=${encodeURIComponent(thing.name)}`}>Try it</ButtonLink>
             )}
           </>

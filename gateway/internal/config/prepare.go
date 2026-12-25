@@ -26,6 +26,7 @@ func Prepare(document Document, credentials Credentials, connect Connect) (*Sett
 			keys:         map[string]*Key{},
 			members:      map[membership]*Key{},
 			passKeys:     map[string]*PassKey{},
+			toolDoors:    map[string]*ToolDoor{},
 		},
 		switchedOff: map[string]bool{},
 		models:      map[string]*Model{},
@@ -42,6 +43,7 @@ func Prepare(document Document, credentials Credentials, connect Connect) (*Sett
 	work.addLimits(document.Limits)
 	work.addRoutes(document.Routes)
 	work.connectDefaultRoutes(document.Teams)
+	work.addTools(document, credentials)
 	work.addAccess(document.Everyone, document.Access)
 	work.addRoles(document.Roles)
 	work.addKeys(document.Keys)
@@ -197,16 +199,24 @@ func (work *preparation) connectDefaultRoutes(teams []TeamDocument) {
 }
 
 func (work *preparation) addAccess(everyone []NameDocument, lists []AccessDocument) {
-	shared := map[string]Permit{}
+	shared, sharedTools := map[string]Permit{}, map[string]Permit{}
 	for _, name := range everyone {
-		work.addPermit(shared, name, Permit{isAllowed: true})
+		if permit := (Permit{isAllowed: true}); name.isAboutTools() {
+			sharedTools[name.ID] = permit
+		} else {
+			work.addPermit(shared, name, permit)
+		}
 	}
 	for _, list := range lists {
-		own := map[string]Permit{}
+		own, ownTools := map[string]Permit{}, map[string]Permit{}
 		for _, thing := range list.Things {
-			work.addPermit(own, thing.NameDocument, Permit{isAllowed: thing.IsAllowed, endsAt: thing.EndsAt})
+			if permit := (Permit{isAllowed: thing.IsAllowed, endsAt: thing.EndsAt}); thing.isAboutTools() {
+				ownTools[thing.ID] = permit
+			} else {
+				work.addPermit(own, thing.NameDocument, permit)
+			}
 		}
-		work.access[list.ID] = &Access{own: own, everyone: shared}
+		work.access[list.ID] = &Access{own: own, everyone: shared, ownTools: ownTools, toolsOfAll: sharedTools}
 	}
 }
 
@@ -278,7 +288,7 @@ func (work *preparation) addMembers(members []MemberDocument) {
 		work.settings.members[membership{member.TeamID, member.PersonID}] = &Key{
 			CountsAs: member.TeamID + "/" + member.PersonID, Team: team, OwnerKind: OwnedByPerson, ActorID: member.PersonID,
 			Application: "playground", Environment: "development", PerMinute: member.RPMLimit,
-			Access: access, uses: map[string]bool{"models": true}, permissions: permissions,
+			Access: access, uses: map[string]bool{"models": true, "tools": true}, permissions: permissions,
 		}
 	}
 }

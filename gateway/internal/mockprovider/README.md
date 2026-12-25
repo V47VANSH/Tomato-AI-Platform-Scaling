@@ -9,6 +9,7 @@ Start it from `gateway/` with `go run ./cmd/mockprovider`, then open http://loca
 | `POST /v1/chat/completions` | Answers in the OpenAI format, whole or streamed |
 | `POST /v1/messages`, `/v1/messages/count_tokens` | The same in Anthropic's format, always streamed. It has the models `mock-ok`, `mock-tool-call`, `mock-error-500`, `mock-echo`, which repeats the question, and `mock-refuses`, which does not know a field |
 | `POST /v1/embeddings`, `/v1/rerank`, `/v1/moderations` | Counts words: texts with the same words are similar, and "attack" is harmful. Any model name works |
+| `/mcp`, `/mcp-with-key` | A pretend shop with three tools: `find_order` reads, `cancel_order` destroys, and `write_note` says nothing about itself. The second address wants the key `invented-tool-key` |
 | `GET /mock/requests` | Lists the chat requests it received, oldest first |
 | `DELETE /mock/requests` | Clears that list |
 | `GET /health` | Says it is running |
@@ -48,6 +49,7 @@ replaced by `[hidden]`. The list grows until it is cleared: dropping old entries
 | `openai_format.go` | The shapes of requests, answers and errors |
 | `anthropic_format.go` | The answers in Anthropic's format |
 | `task.go` | Embeddings, reranking and moderation |
+| `tools.go` | The pretend shop |
 | `timing.go` | When each word is due, and waiting for it |
 | `sending.go` | Sends JSON and errors |
 | `settings.go` | Reads the settings below |

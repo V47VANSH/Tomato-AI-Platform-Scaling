@@ -84,6 +84,39 @@ export async function join(owner: Person, team: Team, person: Person, role: Role
   must(await owner.api.POST("/api/teams/{team_id}/members", { params, body: { email: person.email, role_id } }));
 }
 
+/** The pretend shop with these tools switched on, approved by the first admin. Its full name. */
+export async function makeToolServer(
+  admin: Client<paths>,
+  owner: Person,
+  team: Team,
+  tools: string[],
+): Promise<string> {
+  const params = { path: { team_id: team.id } };
+  const body = { name: "shop", description: "Orders", url: "http://mock-provider:8900/mcp" };
+  const { id: server_id } = must(
+    await owner.api.POST("/api/teams/{team_id}/tool-servers", { params, body: { ...body, data_level: "internal" } }),
+  );
+  const path = { team_id: team.id, server_id };
+  must(await owner.api.POST("/api/teams/{team_id}/tool-servers/{server_id}/look", { params: { path } }));
+  const servers = must(await owner.api.GET("/api/teams/{team_id}/tool-servers", { params }));
+  const server = servers.find((one) => one.id === server_id)!;
+  for (const tool of server.tools.filter((one) => tools.includes(one.name))) {
+    must(
+      await owner.api.PUT("/api/teams/{team_id}/tool-servers/{server_id}/tools/{tool_id}", {
+        params: { path: { ...path, tool_id: tool.id } },
+        body: { enabled: true, effect: tool.effect!, needs_approval: false, own_description: null },
+      }),
+    );
+  }
+  const asked = await owner.api.POST("/api/teams/{team_id}/tool-servers/{server_id}/approval", {
+    params: { path },
+    body: { note: "For a test." },
+  });
+  const decision = { params: { path: { request_id: must(asked).id } }, body: { is_approved: true, reason: null } };
+  must(await admin.PUT("/api/platform/change-requests/tools/{request_id}", decision));
+  return server.name;
+}
+
 /** The answer, or an error that says what the platform said. */
 export function must<Data>({ data, error, response }: { data?: Data; error?: unknown; response: Response }): Data {
   if (!response.ok) throw new Error(`${response.status} ${response.url}: ${JSON.stringify(error)}`);

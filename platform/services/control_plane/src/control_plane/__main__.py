@@ -14,6 +14,7 @@ from control_plane.apps import Console, create_internal_app, create_public_app
 from control_plane.clients.channels import connect_channels
 from control_plane.clients.login_service import LoginService, connect_login_service
 from control_plane.clients.names import look_up
+from control_plane.clients.tool_gateway import ToolGateway, connect_tool_gateway
 from control_plane.database.connection import Database, connect
 from control_plane.domain.eval_team import EvalLimits
 from control_plane.domain.passes import PassKeys
@@ -28,7 +29,9 @@ from control_plane.services.catalog import read_known_providers
 from control_plane.services.eval_teams import EvalTeams
 from control_plane.services.gateway_settings import GatewaySettings
 from control_plane.services.login import Login
+from control_plane.services.outside import Outside
 from control_plane.services.provider_accounts import ProviderAccounts
+from control_plane.services.tool_servers import ToolServers
 from control_plane.settings import Settings
 
 
@@ -53,7 +56,9 @@ async def serve(settings: Settings) -> None:
     login_connection = connect_login_service(settings.login_address)
     channels = connect_channels(look_up, allows_private=settings.allow_private_urls)
     alert_channels = AlertChannels(read_key(settings.encryption_key.get_secret_value()), channels)
-    console = create_console(settings, database, login_connection, pass_keys, alert_channels)
+    tool_gateway = connect_tool_gateway(settings.tool_gateway_address)
+    tools = ToolGateway(tool_gateway, settings.gateway_token.get_secret_value())
+    console = create_console(settings, database, login_connection, pass_keys, alert_channels, tools)
     public = create_server(create_public_app(console), settings.host, settings.port)
     internal = create_server(
         create_internal_app(database, access, gateway_settings, create_eval_teams(settings, database)),
@@ -70,6 +75,7 @@ async def serve(settings: Settings) -> None:
         watching.cancel()
         alerting.cancel()
         await channels.close()
+        await tool_gateway.aclose()
         await login_connection.aclose()
         await redis.aclose()
         await database.close()
@@ -81,19 +87,19 @@ def create_console(
     http: httpx2.AsyncClient,
     pass_keys: PassKeys,
     alert_channels: AlertChannels,
+    tool_gateway: ToolGateway,
 ) -> Console:
     """Without the address of a login service nobody can sign in. The rest of the control plane works all the same."""
+    outside = Outside(
+        read_key(settings.encryption_key.get_secret_value()), look_up, allows_private=settings.allow_private_urls
+    )
     service = LoginService(http, settings.login_secret_key.get_secret_value()) if settings.login_address else None
     return Console(
         database=database,
         login=Login(service, issuer=f"{settings.login_address}/auth/v1"),
         accounts=Accounts(database, service, settings.first_admin_email),
-        provider_accounts=ProviderAccounts(
-            read_key(settings.encryption_key.get_secret_value()),
-            look_up,
-            read_known_providers(),
-            allows_private=settings.allow_private_urls,
-        ),
+        provider_accounts=ProviderAccounts(outside, read_known_providers()),
+        tool_servers=ToolServers(outside, tool_gateway),
         pass_keys=pass_keys,
         alert_channels=alert_channels,
     )

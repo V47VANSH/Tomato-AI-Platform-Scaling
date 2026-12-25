@@ -1022,6 +1022,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/change-requests/tools/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Decide On Tools */
+        put: operations["decide_on_tools_api_platform_change_requests_tools__request_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/audit-log": {
         parameters: {
             query?: never;
@@ -1640,6 +1657,248 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/tool-servers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tool Servers
+         * @description Those of this team, and those of others of which it knows at least one tool.
+         */
+        get: operations["list_tool_servers_api_teams__team_id__tool_servers_get"];
+        put?: never;
+        /**
+         * Add Tool Server
+         * @description Then look what it can do, choose tools, and ask for their approval.
+         */
+        post: operations["add_tool_server_api_teams__team_id__tool_servers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/tool-servers/{server_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Tool Server
+         * @description Until it is approved.
+         */
+        put: operations["change_tool_server_api_teams__team_id__tool_servers__server_id__put"];
+        post?: never;
+        /**
+         * Remove Tool Server
+         * @description With its tools, and with everybody's access to them.
+         */
+        delete: operations["remove_tool_server_api_teams__team_id__tool_servers__server_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/tool-servers/{server_id}/look": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look At Tool Server
+         * @description Ask it for its tools. Whether that worked is in the server itself, in the field "problem".
+         */
+        post: operations["look_at_tool_server_api_teams__team_id__tool_servers__server_id__look_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/tool-servers/{server_id}/tools/{tool_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark Tool
+         * @description Stricter counts at once. Looser, or other words for the model, needs a second person again.
+         */
+        put: operations["mark_tool_api_teams__team_id__tool_servers__server_id__tools__tool_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/tool-servers/{server_id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask For Tools
+         * @description For the server and all its tools that are on and not approved yet.
+         */
+        post: operations["ask_for_tools_api_teams__team_id__tool_servers__server_id__approval_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/tool-servers/{server_id}/secrets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace Tool Server Secrets
+         * @description Its key and its headers, also after the approval.
+         */
+        put: operations["replace_tool_server_secrets_api_teams__team_id__tool_servers__server_id__secrets_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/tool-servers/{server_id}/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch Tool Server
+         * @description With all its tools.
+         */
+        put: operations["switch_tool_server_api_teams__team_id__tool_servers__server_id__switch_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/virtual-servers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Virtual Server
+         * @description A choice of tools that this team has got, under one address. It needs no approval of its own.
+         */
+        post: operations["add_virtual_server_api_teams__team_id__virtual_servers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/virtual-servers/{server_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Virtual Server */
+        put: operations["change_virtual_server_api_teams__team_id__virtual_servers__server_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/tool-servers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List All Tool Servers */
+        get: operations["list_all_tool_servers_api_platform_tool_servers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/teams/{team_id}/tool-servers/{server_id}/data-level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Tool Server Data Level
+         * @description The most sensitive data that may be sent there. After the approval no team can raise it itself.
+         */
+        put: operations["set_tool_server_data_level_api_platform_teams__team_id__tool_servers__server_id__data_level_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/teams/{team_id}/tool-servers/{server_id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take Back Tool Approval
+         * @description From now on nobody can use its tools, until a second person has approved them again.
+         */
+        delete: operations["take_back_tool_approval_api_platform_teams__team_id__tool_servers__server_id__approval_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1916,7 +2175,7 @@ export interface components {
             /** Decided In */
             decided_in: string;
             /** Proposal */
-            proposal: components["schemas"]["BiggerCap"] | components["schemas"]["NewEndpoint"] | components["schemas"]["MoreAccess"];
+            proposal: components["schemas"]["BiggerCap"] | components["schemas"]["NewEndpoint"] | components["schemas"]["NewTools"] | components["schemas"]["MoreAccess"];
             /** Note */
             note: string;
             /**
@@ -1972,6 +2231,16 @@ export interface components {
              * Format: uuid
              */
             role_id: string;
+        };
+        /** ChosenTool */
+        ChosenTool: {
+            /**
+             * Tool Id
+             * Format: uuid
+             */
+            tool_id: string;
+            /** Name */
+            name: string;
         };
         /**
          * CompanyLimit
@@ -2154,6 +2423,18 @@ export interface components {
             found: components["schemas"]["Finding"][];
             /** False Alarms */
             false_alarms: components["schemas"]["FalseAlarms"][];
+        };
+        /**
+         * Found
+         * @description What was different when we looked again: names of tools.
+         */
+        Found: {
+            /** New */
+            new: string[];
+            /** Changed */
+            changed: string[];
+            /** Gone */
+            gone: string[];
         };
         /** Frame */
         Frame: {
@@ -2517,6 +2798,23 @@ export interface components {
             companys: components["schemas"]["CompanyLimit"][];
         };
         /**
+         * Marks
+         * @description What somebody of the team decides about a tool.
+         */
+        Marks: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Effect
+             * @enum {string}
+             */
+            effect: "read" | "write" | "destroy" | "unknown";
+            /** Needs Approval */
+            needs_approval: boolean;
+            /** Own Description */
+            own_description?: string | null;
+        };
+        /**
          * Me
          * @description What the console shows about the person who uses it.
          */
@@ -2753,7 +3051,7 @@ export interface components {
              * Thing Kind
              * @enum {string}
              */
-            thing_kind: "provider" | "model" | "route" | "guardrail";
+            thing_kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool";
             /** Thing */
             thing: string;
             /**
@@ -3080,6 +3378,73 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** NewToolServerForm */
+        NewToolServerForm: {
+            /** Credential */
+            credential?: string | null;
+            /** Headers */
+            headers?: {
+                [key: string]: string;
+            } | null;
+            /** Url */
+            url: string;
+            /**
+             * Data Level
+             * @default internal
+             * @enum {string}
+             */
+            data_level: "public" | "internal" | "confidential" | "restricted";
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+        };
+        /**
+         * NewTools
+         * @description A tool server, with those of its tools that somebody wants to use and nobody has approved yet.
+         */
+        NewTools: {
+            /** Url */
+            url: string;
+            /**
+             * Data Level
+             * @enum {string}
+             */
+            data_level: "public" | "internal" | "confidential" | "restricted";
+            /** Header Names */
+            header_names: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "tool";
+            /**
+             * Server Id
+             * Format: uuid
+             */
+            server_id: string;
+            /** Name */
+            name: string;
+            /** Is New */
+            is_new: boolean;
+            /** Tools */
+            tools: components["schemas"]["Tool"][];
+        };
+        /** NewVirtualServerForm */
+        NewVirtualServerForm: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Tools */
+            tools: components["schemas"]["ChosenTool"][];
+            /** Name */
+            name: string;
+        };
         /** Note */
         Note: {
             /** Note */
@@ -3228,7 +3593,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "usage.read" | "tools.use" | "knowledge.use" | "report_keys.create" | "development_keys.create" | "messages.read" | "prompts.edit" | "agents.edit" | "knowledge.edit" | "evals.run" | "releases.publish" | "releases.approve" | "tool_calls.approve" | "refunds.approve" | "guardrails.edit" | "cache.edit" | "routes.edit" | "budgets.edit" | "members.manage" | "application_keys.manage" | "roles.manage" | "access.manage" | "accounts.prepare" | "accounts.manage" | "platform.settings.read" | "platform.usage.read" | "platform.routes.prepare" | "platform.mcp_servers.prepare" | "platform.budget_caps.approve" | "platform.tools.approve" | "platform.endpoints.approve" | "platform.providers.manage" | "platform.prices.manage" | "platform.guardrails.manage" | "platform.teams.manage" | "platform.budget_caps.manage" | "platform.people.manage" | "platform.team_admins.assign";
+        Permission: "usage.read" | "tools.use" | "knowledge.use" | "report_keys.create" | "development_keys.create" | "messages.read" | "prompts.edit" | "agents.edit" | "knowledge.edit" | "evals.run" | "releases.publish" | "releases.approve" | "tool_calls.approve" | "refunds.approve" | "guardrails.edit" | "cache.edit" | "routes.edit" | "budgets.edit" | "members.manage" | "application_keys.manage" | "roles.manage" | "access.manage" | "accounts.prepare" | "accounts.manage" | "tools.prepare" | "tools.manage" | "platform.settings.read" | "platform.usage.read" | "platform.routes.prepare" | "platform.budget_caps.approve" | "platform.tools.approve" | "platform.endpoints.approve" | "platform.providers.manage" | "platform.prices.manage" | "platform.guardrails.manage" | "platform.teams.manage" | "platform.budget_caps.manage" | "platform.people.manage" | "platform.team_admins.assign";
         /** PermissionMeaning */
         PermissionMeaning: {
             name: components["schemas"]["Permission"];
@@ -3795,7 +4160,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "provider" | "model" | "route" | "guardrail";
+            kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool";
             /** Name */
             name: string;
             /** Box */
@@ -3831,6 +4196,134 @@ export interface components {
             is_asked_for: boolean;
             /** May Manage */
             may_manage: boolean;
+        };
+        /**
+         * Tool
+         * @description What one person marks, and another one approves.
+         */
+        Tool: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Input Schema */
+            input_schema: {
+                [key: string]: unknown;
+            };
+            /**
+             * Says Effect
+             * @enum {string}
+             */
+            says_effect: "read" | "write" | "destroy" | "unknown";
+            /**
+             * Effect
+             * @enum {string}
+             */
+            effect: "read" | "write" | "destroy" | "unknown";
+            /** Needs Approval */
+            needs_approval: boolean;
+        };
+        /** ToolInServer */
+        ToolInServer: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Own Description */
+            own_description: string | null;
+            /** Input Schema */
+            input_schema: {
+                [key: string]: unknown;
+            } | null;
+            /** Says Effect */
+            says_effect: ("read" | "write" | "destroy" | "unknown") | null;
+            /** Effect */
+            effect: ("read" | "write" | "destroy" | "unknown") | null;
+            /** Needs Approval */
+            needs_approval: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Is Gone */
+            is_gone: boolean;
+            /** Is Approved */
+            is_approved: boolean;
+            /** Has Team */
+            has_team: boolean;
+            /** Is Mine */
+            is_mine: boolean;
+        };
+        /** ToolServer */
+        ToolServer: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Team Id
+             * Format: uuid
+             */
+            team_id: string;
+            /** Team */
+            team: string;
+            /** Is Ours */
+            is_ours: boolean;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "remote" | "virtual";
+            /** Url */
+            url: string | null;
+            /**
+             * Data Level
+             * @enum {string}
+             */
+            data_level: "public" | "internal" | "confidential" | "restricted";
+            /** Header Names */
+            header_names: string[];
+            /** Has Credential */
+            has_credential: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Is Approved */
+            is_approved: boolean;
+            /** Preparer */
+            preparer: string | null;
+            /** Waiting Request */
+            waiting_request: string | null;
+            /** Looked At */
+            looked_at: string | null;
+            /** Problem */
+            problem: string;
+            /** Tools */
+            tools: components["schemas"]["ToolInServer"][];
+        };
+        /** ToolServerForm */
+        ToolServerForm: {
+            /** Credential */
+            credential?: string | null;
+            /** Headers */
+            headers?: {
+                [key: string]: string;
+            } | null;
+            /** Url */
+            url: string;
+            /**
+             * Data Level
+             * @default internal
+             * @enum {string}
+             */
+            data_level: "public" | "internal" | "confidential" | "restricted";
         };
         /**
          * Trace
@@ -4056,6 +4549,16 @@ export interface components {
              */
             models: components["schemas"]["KnownModel"][];
         };
+        /** VirtualServerForm */
+        VirtualServerForm: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Tools */
+            tools: components["schemas"]["ChosenTool"][];
+        };
     };
     responses: never;
     parameters: never;
@@ -4081,6 +4584,7 @@ export type ChangeRequest = components['schemas']['ChangeRequest'];
 export type ChannelForm = components['schemas']['ChannelForm'];
 export type Check = components['schemas']['Check'];
 export type ChosenRole = components['schemas']['ChosenRole'];
+export type ChosenTool = components['schemas']['ChosenTool'];
 export type CompanyLimit = components['schemas']['CompanyLimit'];
 export type CompanyPolicy = components['schemas']['CompanyPolicy'];
 export type Condition = components['schemas']['Condition'];
@@ -4091,6 +4595,7 @@ export type Entry = components['schemas']['Entry'];
 export type FalseAlarms = components['schemas']['FalseAlarms'];
 export type Finding = components['schemas']['Finding'];
 export type Findings = components['schemas']['Findings'];
+export type Found = components['schemas']['Found'];
 export type Frame = components['schemas']['Frame'];
 export type Grant = components['schemas']['Grant'];
 export type GroupForm = components['schemas']['GroupForm'];
@@ -4108,6 +4613,7 @@ export type Limit = components['schemas']['Limit'];
 export type LimitForm = components['schemas']['LimitForm'];
 export type Limits = components['schemas']['Limits'];
 export type LimitsOfTeam = components['schemas']['LimitsOfTeam'];
+export type Marks = components['schemas']['Marks'];
 export type Me = components['schemas']['Me'];
 export type Member = components['schemas']['Member'];
 export type Model = components['schemas']['Model'];
@@ -4132,6 +4638,9 @@ export type NewPass = components['schemas']['NewPass'];
 export type NewPassword = components['schemas']['NewPassword'];
 export type NewPriceForm = components['schemas']['NewPriceForm'];
 export type NewTeam = components['schemas']['NewTeam'];
+export type NewToolServerForm = components['schemas']['NewToolServerForm'];
+export type NewTools = components['schemas']['NewTools'];
+export type NewVirtualServerForm = components['schemas']['NewVirtualServerForm'];
 export type Note = components['schemas']['Note'];
 export type Numbers = components['schemas']['Numbers'];
 export type OtherTeam = components['schemas']['OtherTeam'];
@@ -4167,6 +4676,10 @@ export type TeamLine = components['schemas']['TeamLine'];
 export type TeamName = components['schemas']['TeamName'];
 export type TeamNumbers = components['schemas']['TeamNumbers'];
 export type Thing = components['schemas']['Thing'];
+export type Tool = components['schemas']['Tool'];
+export type ToolInServer = components['schemas']['ToolInServer'];
+export type ToolServer = components['schemas']['ToolServer'];
+export type ToolServerForm = components['schemas']['ToolServerForm'];
 export type Trace = components['schemas']['Trace'];
 export type TraceLine = components['schemas']['TraceLine'];
 export type TracePage = components['schemas']['TracePage'];
@@ -4174,6 +4687,7 @@ export type TraceText = components['schemas']['TraceText'];
 export type UsedBy = components['schemas']['UsedBy'];
 export type ValidationError = components['schemas']['ValidationError'];
 export type Vendor = components['schemas']['Vendor'];
+export type VirtualServerForm = components['schemas']['VirtualServerForm'];
 export type $defs = Record<string, never>;
 export interface operations {
     say_healthy_health_get: {
@@ -6549,6 +7063,39 @@ export interface operations {
             };
         };
     };
+    decide_on_tools_api_platform_change_requests_tools__request_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Decision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_log_api_teams__team_id__audit_log_get: {
         parameters: {
             query?: {
@@ -7782,6 +8329,460 @@ export interface operations {
                 "application/json": components["schemas"]["NewPriceForm"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tool_servers_api_teams__team_id__tool_servers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolServer"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_tool_server_api_teams__team_id__tool_servers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewToolServerForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_tool_server_api_teams__team_id__tool_servers__server_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                server_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolServerForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_tool_server_api_teams__team_id__tool_servers__server_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                server_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    look_at_tool_server_api_teams__team_id__tool_servers__server_id__look_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                server_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Found"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_tool_api_teams__team_id__tool_servers__server_id__tools__tool_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                server_id: string;
+                tool_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Marks"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_for_tools_api_teams__team_id__tool_servers__server_id__approval_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                server_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Note"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_tool_server_secrets_api_teams__team_id__tool_servers__server_id__secrets_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                server_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecretsForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    switch_tool_server_api_teams__team_id__tool_servers__server_id__switch_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                server_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Switch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_virtual_server_api_teams__team_id__virtual_servers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVirtualServerForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_virtual_server_api_teams__team_id__virtual_servers__server_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                server_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VirtualServerForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_all_tool_servers_api_platform_tool_servers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolServer"][];
+                };
+            };
+        };
+    };
+    set_tool_server_data_level_api_platform_teams__team_id__tool_servers__server_id__data_level_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+                server_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDataLevel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_back_tool_approval_api_platform_teams__team_id__tool_servers__server_id__approval_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+                server_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

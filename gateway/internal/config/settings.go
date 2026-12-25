@@ -18,6 +18,7 @@ type Settings struct {
 	keys         map[string]*Key // by the SHA-256 of the key
 	members      map[membership]*Key
 	passKeys     map[string]*PassKey
+	toolDoors    map[string]*ToolDoor
 }
 
 // membership is a person in a team. The same person can be in several, with another role in each.

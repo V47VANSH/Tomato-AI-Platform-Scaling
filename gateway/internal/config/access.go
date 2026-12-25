@@ -7,6 +7,9 @@ import "time"
 type Access struct {
 	own      map[string]Permit // what is different for them
 	everyone map[string]Permit // what all have. One value for the whole settings
+
+	// The same two for tools and virtual servers, but by their id: they are looked up where their address leads.
+	ownTools, toolsOfAll map[string]Permit
 }
 
 // Permit belongs to a name that the caller's team knows, and says whether this caller may use what it stands for.

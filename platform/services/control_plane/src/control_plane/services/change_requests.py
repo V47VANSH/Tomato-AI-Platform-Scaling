@@ -3,12 +3,12 @@
 from uuid import UUID
 
 from control_plane.domain.budgets import Period
-from control_plane.domain.change_requests import BiggerCap, MoreAccess, NewEndpoint
+from control_plane.domain.change_requests import BiggerCap, MoreAccess, NewEndpoint, NewTools
 from control_plane.domain.problems import Conflict, Invalid, NeedsSecondPerson, NotAllowed, NotFound
 from control_plane.repositories import change_requests as rows
 from control_plane.repositories import policies
 from control_plane.repositories.change_requests import ChangeRequest
-from control_plane.services import access, provider_accounts
+from control_plane.services import access, provider_accounts, tool_servers
 from control_plane.services.visit import Visit
 
 
@@ -59,6 +59,15 @@ async def decide_on_endpoint(visit: Visit, request_id: UUID, *, is_approved: boo
     await decide(visit, request, is_approved=is_approved, reason=reason)
     account_id = request.proposal.account_id
     await provider_accounts.approve_or_refuse(visit, account_id, request.team_id, is_approved=is_approved)
+    await record_decision(visit, request, is_approved=is_approved, reason=reason)
+
+
+async def decide_on_tools(visit: Visit, request_id: UUID, *, is_approved: bool, reason: str | None) -> None:
+    request = await rows.read_request(visit.connection, request_id)
+    if request is None or not isinstance(request.proposal, NewTools):
+        raise NotFound("There is no such request.")
+    await decide(visit, request, is_approved=is_approved, reason=reason)
+    await tool_servers.approve_or_refuse(visit, request.proposal, request.team_id, is_approved=is_approved)
     await record_decision(visit, request, is_approved=is_approved, reason=reason)
 
 

@@ -3,45 +3,29 @@
 What is approved stays as it was, and a model that is added later waits for a decision of its own.
 """
 
-import json
 import re
-from collections.abc import Awaitable, Callable, Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Sequence
 from uuid import UUID
 
-from control_plane.domain.addresses import NetworkAddress, check_found, read_endpoint
 from control_plane.domain.change_requests import NewEndpoint
 from control_plane.domain.known_providers import KnownProviders, Vendor
 from control_plane.domain.problems import Conflict, Invalid, NeedsSecondPerson, NotFound
 from control_plane.domain.provider_accounts import DataLevel, NewAccount, NewModel, NewPrice, name_in_company
-from control_plane.domain.sealing import seal_credential
 from control_plane.repositories import change_requests as requests
 from control_plane.repositories import provider_accounts as rows
 from control_plane.repositories import teams
 from control_plane.repositories.provider_accounts import State
+from control_plane.services.outside import Outside, Secrets
 from control_plane.services.visit import Visit
 
 # "POST /search", or "GET /places/" for everything below that path. Migration 0021 has the same rule.
 IS_CALL = re.compile(r"(GET|POST|PUT|PATCH|DELETE) /[^ ?#\s]*")
 
-type LookUp = Callable[[str, int], Awaitable[Sequence[NetworkAddress]]]
-
-
-@dataclass(frozen=True)
-class Secrets:
-    """None: as before, so a new account has none. Empty: remove what we have."""
-
-    credential: str | None
-    headers: Mapping[str, str] | None
-
 
 class ProviderAccounts:
-    def __init__(self, sealing_key: bytes, look_up: LookUp, known: KnownProviders, *, allows_private: bool) -> None:
-        """look_up: finds the addresses of a name. allows_private: only for development."""
+    def __init__(self, outside: Outside, known: KnownProviders) -> None:
         self.known = known
-        self._sealing_key = sealing_key
-        self._look_up = look_up
-        self._allows_private = allows_private
+        self._outside = outside
 
     async def add(
         self, visit: Visit, name: str, wish: NewAccount, secrets: Secrets, known_models: Sequence[str]
@@ -60,8 +44,8 @@ class ProviderAccounts:
             name,
             wish.model_copy(update={"header_names": sorted(headers)}),
             visit.person.id,
-            credential=self._seal(secrets.credential, wish.base_url),
-            headers=self._seal_headers(headers, wish.base_url),
+            credential=self._outside.seal(secrets.credential, wish.base_url),
+            headers=self._outside.seal_headers(headers, wish.base_url),
         )
         after = {"name": name, **wish.model_dump(), "header_names": sorted(headers)}
         after["has_credential"] = bool(secrets.credential)
@@ -83,14 +67,14 @@ class ProviderAccounts:
         await rows.change(visit.connection, account_id, wish, visit.person.id)
         await self._store(visit, account_id, secrets, wish.base_url)
         before = {"name": old.name, "base_url": old.base_url, "data_level": old.data_level}
-        after = {"name": old.name, **wish.model_dump(exclude={"header_names"}), **describe(secrets)}
+        after = {"name": old.name, **wish.model_dump(exclude={"header_names"}), **secrets.describe()}
         await visit.record("provider.changed", "providers", account_id, before=before, after=after)
 
     async def replace_secrets(self, visit: Visit, account_id: UUID, secrets: Secrets) -> None:
         """Also after the approval, because keys run out. The address stays the same."""
         old = await find(visit, account_id)
         await self._store(visit, account_id, secrets, old.base_url)
-        after = {"name": old.name, **describe(secrets)}
+        after = {"name": old.name, **secrets.describe()}
         await visit.record("provider.credential_replaced", "providers", account_id, after=after)
 
     async def add_known_model(self, visit: Visit, account_id: UUID, name: str, vendor: Vendor | None) -> UUID:
@@ -113,23 +97,14 @@ class ProviderAccounts:
 
     async def _check_address(self, wish: NewAccount) -> NewAccount:
         """Return the wish with its address in the form that the gateway expects."""
-        endpoint = read_endpoint(wish.base_url, allows_private=self._allows_private)
-        found = await self._look_up(endpoint.host, endpoint.port)
-        check_found(found, allows_private=self._allows_private)
-        return wish.model_copy(update={"base_url": endpoint.address})
+        return wish.model_copy(update={"base_url": await self._outside.check_address(wish.base_url)})
 
     async def _store(self, visit: Visit, account_id: UUID, secrets: Secrets, address: str) -> None:
         if secrets.credential is not None:
-            await rows.set_credential(visit.connection, account_id, self._seal(secrets.credential, address))
+            await rows.set_credential(visit.connection, account_id, self._outside.seal(secrets.credential, address))
         if secrets.headers is not None:
-            sealed = self._seal_headers(secrets.headers, address)
+            sealed = self._outside.seal_headers(secrets.headers, address)
             await rows.set_headers(visit.connection, account_id, sorted(secrets.headers), sealed)
-
-    def _seal(self, credential: str | None, address: str) -> str | None:
-        return seal_credential(self._sealing_key, credential, address) if credential else None
-
-    def _seal_headers(self, headers: Mapping[str, str], address: str) -> str | None:
-        return self._seal(json.dumps(headers) if headers else None, address)
 
 
 async def add_model(visit: Visit, account_id: UUID, wish: NewModel) -> UUID:
@@ -279,13 +254,3 @@ async def find_model(visit: Visit, account_id: UUID, model_id: UUID) -> tuple[St
     if model is None or model.account_id != account_id:
         raise NotFound("There is no such model.")
     return account, model
-
-
-def describe(secrets: Secrets) -> dict[str, object]:
-    """For the audit log, which never contains a key. Only what was changed."""
-    changed: dict[str, object] = {}
-    if secrets.credential is not None:
-        changed["has_credential"] = secrets.credential != ""
-    if secrets.headers is not None:
-        changed["header_names"] = sorted(secrets.headers)
-    return changed

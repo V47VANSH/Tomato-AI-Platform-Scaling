@@ -13,6 +13,13 @@
 	@internal path /metrics /ready
 	respond @internal 404
 
+	# Tools have a gateway of their own. Models are answered also while it is down.
+	handle /mcp/* {
+		reverse_proxy mcp-gateway:8100 {
+			flush_interval -1
+		}
+	}
+
 	reverse_proxy gateway-1:8090 gateway-2:8090 {
 		# Answers take from one second to a minute. Taking turns would pile the long ones up on one gateway.
 		lb_policy least_conn

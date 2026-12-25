@@ -1,0 +1,113 @@
+-- As it was after sql_0004.
+SET LOCAL ROLE function_owner;
+CREATE OR REPLACE FUNCTION telemetry.add_traces(p_records jsonb) RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  added integer;
+BEGIN
+  -- Usually the parts are there. After a long outage a trace can belong to an earlier day.
+  PERFORM telemetry.add_day(name, days.day)
+  FROM (
+    SELECT DISTINCT ((record ->> 'started_at')::timestamptz AT TIME ZONE 'UTC')::date AS day
+    FROM jsonb_array_elements(p_records) AS record
+  ) AS days, (
+    VALUES ('traces', telemetry.keep_traces()), ('trace_attempts', telemetry.keep_traces()), ('trace_bodies', telemetry.keep_bodies())
+  ) AS tables (name, keep)
+  WHERE days.day + 1 > ((now() - keep) AT TIME ZONE 'UTC')::date;
+
+  WITH incoming AS (
+    SELECT record, (jsonb_populate_record(NULL::telemetry.traces, record)).*
+    FROM jsonb_array_elements(p_records) AS record
+    -- NOT FALSE: one without a day stays here, so that the table refuses it and somebody hears about it.
+    WHERE (((record ->> 'started_at')::timestamptz AT TIME ZONE 'UTC')::date + 1
+      > ((now() - telemetry.keep_traces()) AT TIME ZONE 'UTC')::date) IS NOT FALSE
+  ), new_rows AS (
+    INSERT INTO telemetry.traces
+    SELECT request_id, parent_request_id, session_id, team_id, api_key_id, actor_kind, actor_id, on_behalf_of, agent_id,
+      application, environment, kind, route, strategy, requested_model, served_provider, served_model, prompt_version_id,
+      status_code, error_code, is_stream, cache_result, fallback_count, guardrail_actions, input_tokens, output_tokens,
+      cost_micro_inr, overhead_ms, first_token_ms, total_ms, started_at, data_level, labels
+    FROM incoming
+    ORDER BY request_id -- always in the same order, so that two ingesters never wait for each other in a circle
+    ON CONFLICT DO NOTHING
+    RETURNING *
+  ), attempts AS (
+    INSERT INTO telemetry.trace_attempts
+    SELECT incoming.request_id, incoming.started_at, attempt.attempt_no, incoming.team_id, attempt.provider, attempt.model,
+      attempt.outcome, attempt.status_code, attempt.breaker_state, attempt.is_chaos, attempt.latency_ms
+    FROM incoming
+    JOIN new_rows USING (request_id, started_at),
+      jsonb_populate_recordset(NULL::telemetry.trace_attempts, incoming.record -> 'attempts') AS attempt
+    ON CONFLICT DO NOTHING -- the same trace can be in p_records twice
+  ), bodies AS (
+    INSERT INTO telemetry.trace_bodies
+    SELECT incoming.request_id, incoming.started_at, incoming.team_id, incoming.record -> 'request_redacted',
+      nullif(incoming.record -> 'response_redacted', 'null')
+    FROM incoming
+    JOIN new_rows USING (request_id, started_at)
+    WHERE (incoming.started_at AT TIME ZONE 'UTC')::date + 1 > ((now() - telemetry.keep_bodies()) AT TIME ZONE 'UTC')::date
+    ON CONFLICT DO NOTHING
+  ), ranges AS (
+    SELECT date_trunc('minute', started_at) AS minute, team_id, route, coalesce(served_model, '') AS served_model,
+      width_bucket(total_ms, telemetry.latency_limits()) + 1 AS place,
+      count(*) AS requests,
+      count(*) FILTER (WHERE error_code IS NOT NULL AND status_code NOT BETWEEN 400 AND 499) AS errors,
+      count(*) FILTER (WHERE cache_result IN ('exact_hit', 'semantic_hit')) AS cache_hits,
+      count(*) FILTER (WHERE fallback_count > 0) AS fallbacks
+    FROM new_rows
+    GROUP BY 1, 2, 3, 4, 5
+  ), minutes AS (
+    SELECT minute, team_id, route, served_model, sum(requests) AS requests, sum(errors) AS errors,
+      sum(cache_hits) AS cache_hits, sum(fallbacks) AS fallbacks, (
+        SELECT array_agg(coalesce((
+          SELECT same.requests FROM ranges AS same
+          WHERE (same.minute, same.team_id, same.route, same.served_model, same.place)
+            = (ranges.minute, ranges.team_id, ranges.route, ranges.served_model, places.place)
+        ), 0) ORDER BY places.place)
+        FROM generate_series(1, cardinality(telemetry.latency_limits()) + 1) AS places (place)
+      ) AS latency_counts
+    FROM ranges
+    GROUP BY minute, team_id, route, served_model
+  ), summary_by_minute AS (
+    INSERT INTO telemetry.traffic_minute AS known
+    SELECT * FROM minutes
+    ORDER BY minute, team_id, route, served_model
+    ON CONFLICT (minute, team_id, route, served_model) DO UPDATE SET
+      requests = known.requests + EXCLUDED.requests,
+      errors = known.errors + EXCLUDED.errors,
+      cache_hits = known.cache_hits + EXCLUDED.cache_hits,
+      fallbacks = known.fallbacks + EXCLUDED.fallbacks,
+      latency_counts = telemetry.add_counts(known.latency_counts, EXCLUDED.latency_counts)
+  ), summary_by_hour AS (
+    INSERT INTO telemetry.traffic_hour AS known
+    SELECT date_trunc('hour', minute, 'Asia/Kolkata') AS hour, team_id, route, served_model,
+      sum(requests), sum(errors), sum(cache_hits), sum(fallbacks), telemetry.sum_counts(latency_counts)
+    FROM minutes
+    GROUP BY 1, 2, 3, 4
+    ORDER BY 1, 2, 3, 4
+    ON CONFLICT (hour, team_id, route, served_model) DO UPDATE SET
+      requests = known.requests + EXCLUDED.requests,
+      errors = known.errors + EXCLUDED.errors,
+      cache_hits = known.cache_hits + EXCLUDED.cache_hits,
+      fallbacks = known.fallbacks + EXCLUDED.fallbacks,
+      latency_counts = telemetry.add_counts(known.latency_counts, EXCLUDED.latency_counts)
+  ), summary_of_findings AS (
+    INSERT INTO telemetry.findings_hour AS known
+    SELECT date_trunc('hour', started_at, 'Asia/Kolkata'), team_id, (finding ->> 'policy_id')::uuid,
+      finding ->> 'kind', coalesce(finding ->> 'place', ''), coalesce(finding ->> 'action', ''),
+      count(DISTINCT request_id)
+    FROM new_rows, jsonb_array_elements(guardrail_actions) AS finding
+    GROUP BY 1, 2, 3, 4, 5, 6
+    ORDER BY 1, 2, 3, 4, 5, 6
+    ON CONFLICT (hour, team_id, policy_id, kind, place, action) DO UPDATE SET requests = known.requests + EXCLUDED.requests
+  )
+  SELECT count(*) INTO added FROM new_rows;
+  RETURN added;
+END
+$$;
+DROP TABLE telemetry.tool_calls_hour;
+DELETE FROM telemetry.traces WHERE kind = 'tool';
+ALTER TABLE telemetry.traces
+  DROP CONSTRAINT traces_kind_check,
+  ADD CONSTRAINT traces_kind_check CHECK (kind IN ('live', 'shadow', 'eval'));
+RESET ROLE;

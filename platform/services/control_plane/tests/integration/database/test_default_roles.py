@@ -23,16 +23,18 @@ MANAGER = DEVELOPER | {
     "routes.edit",
     "budgets.edit",
     "accounts.prepare",
+    "tools.prepare",
 }
 ADMIN = MANAGER | {
     *("members.manage", "application_keys.manage", "roles.manage", "access.manage", "accounts.manage"),
+    "tools.manage",
 }
 
 PLATFORM_VIEWER = {"platform.settings.read", "platform.usage.read"}
 PLATFORM_DEVELOPER = PLATFORM_VIEWER | {
     "platform.routes.prepare",
     "accounts.prepare",
-    "platform.mcp_servers.prepare",
+    "tools.prepare",
 }
 PLATFORM_MANAGER = PLATFORM_DEVELOPER | {
     "platform.budget_caps.approve",

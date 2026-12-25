@@ -26,6 +26,8 @@ func NewServer(settings Settings) http.Handler {
 	addresses.HandleFunc("POST /v1/embeddings", provider.answerTask(embed))
 	addresses.HandleFunc("POST /v1/rerank", provider.answerTask(rerank))
 	addresses.HandleFunc("POST /v1/moderations", provider.answerTask(moderate))
+	addresses.Handle("/mcp", tools())
+	addresses.Handle("/mcp-with-key", onlyWithKey(tools()))
 	addresses.HandleFunc("GET /mock/requests", provider.showRequests)
 	addresses.HandleFunc("DELETE /mock/requests", provider.clearRequests)
 	return addresses

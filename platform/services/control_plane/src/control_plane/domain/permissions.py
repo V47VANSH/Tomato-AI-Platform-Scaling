@@ -35,12 +35,13 @@ class Permission(StrEnum):
     ACCESS_MANAGE = "access.manage"  # who may use what the team has (docs/decisions/0041)
     ACCOUNTS_PREPARE = "accounts.prepare"  # accounts at providers. Somebody else approves them (docs/decisions/0042)
     ACCOUNTS_MANAGE = "accounts.manage"  # also those that are approved: their key, on and off
+    TOOLS_PREPARE = "tools.prepare"  # the same two for servers with tools (docs/decisions/0053)
+    TOOLS_MANAGE = "tools.manage"
 
     # Across all teams
     PLATFORM_SETTINGS_READ = "platform.settings.read"
     PLATFORM_USAGE_READ = "platform.usage.read"  # never the text of a message
     PLATFORM_ROUTES_PREPARE = "platform.routes.prepare"
-    PLATFORM_MCP_SERVERS_PREPARE = "platform.mcp_servers.prepare"
     PLATFORM_BUDGET_CAPS_APPROVE = "platform.budget_caps.approve"
     PLATFORM_TOOLS_APPROVE = "platform.tools.approve"
     PLATFORM_ENDPOINTS_APPROVE = "platform.endpoints.approve"
@@ -87,10 +88,11 @@ MEANINGS = {
     Permission.ACCESS_MANAGE: "Decide who may use what the team has, and share it with other teams",
     Permission.ACCOUNTS_PREPARE: "Add provider accounts and models, and ask for their approval",
     Permission.ACCOUNTS_MANAGE: "Switch provider accounts and models on and off, and replace keys",
+    Permission.TOOLS_PREPARE: "Add tool servers, choose and describe their tools, and ask for their approval",
+    Permission.TOOLS_MANAGE: "Switch tool servers on and off, replace their keys, and remove them",
     Permission.PLATFORM_SETTINGS_READ: "Read the settings of all teams",
     Permission.PLATFORM_USAGE_READ: "See usage, cost and traces of all teams, never the text of messages",
     Permission.PLATFORM_ROUTES_PREPARE: "Change the routes that all teams share",
-    Permission.PLATFORM_MCP_SERVERS_PREPARE: "Prepare MCP servers",
     Permission.PLATFORM_BUDGET_CAPS_APPROVE: "Approve bigger budget caps",
     Permission.PLATFORM_TOOLS_APPROVE: "Approve new and changed tools",
     Permission.PLATFORM_ENDPOINTS_APPROVE: "Approve provider accounts and their models",

@@ -83,7 +83,7 @@ func TestWhatAPersonWithAPassMayDo(t *testing.T) {
 	if real.Application != "playground" || real.Environment != "development" || *real.PerMinute != 60 {
 		t.Errorf("a trace would say %+v", real)
 	}
-	if !real.MayBeUsedFor("models") || real.MayBeUsedFor("tools") {
+	if !real.MayBeUsedFor("models") || !real.MayBeUsedFor("tools") {
 		t.Error("the uses are wrong")
 	}
 	if real.Allows("development_keys.create") || !test.Allows("development_keys.create") {
@@ -230,7 +230,7 @@ func TestSettingsThatDoNotFitTogetherAreRefused(t *testing.T) {
 		{"member with an unknown role", func(document *Document) { document.Members[0].RoleID = stranger }, "unknown role " + stranger},
 		{"key with an unknown access list, as in an old copy", func(document *Document) { document.Keys[0].Access = 0 }, "unknown access list 0"},
 		{"member with an unknown access list", func(document *Document) { document.Members[0].Access = 9 }, "unknown access list 9"},
-		{"access to an unknown thing", func(document *Document) { document.Access[0].Things[0].ID = stranger }, "unknown model own-server"},
+		{"access to an unknown thing", func(document *Document) { document.Access[1].Things[0].ID = stranger }, "unknown model mock-a-ok"},
 		{"access with a name for two things", func(document *Document) { document.Everyone[0].Name = "groq-large" }, "the name groq-large twice"},
 		{"half a pass key", func(document *Document) { document.PassKeys[0].PublicKey = document.PassKeys[0].PublicKey[:16] }, "81ebc23c has 16 bytes"},
 	}

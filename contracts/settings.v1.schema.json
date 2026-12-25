@@ -4,7 +4,7 @@
   "title": "Settings snapshot v1",
   "description": "Everything the gateway needs to know about providers, models, routes, teams, keys and people. The control plane prepares it, and each gateway holds the newest one in memory. What must not be used is left out: switched-off providers and models, disabled teams and people, revoked and expired keys.",
   "type": "object",
-  "required": ["v", "version", "providers", "models", "routes", "roles", "teams", "guardrail_groups", "policies", "limits", "everyone", "access", "keys", "members", "pass_keys"],
+  "required": ["v", "version", "providers", "models", "routes", "tool_servers", "virtual_servers", "roles", "teams", "guardrail_groups", "policies", "limits", "everyone", "access", "keys", "members", "pass_keys"],
   "additionalProperties": false,
   "properties": {
     "v": { "const": 1 },
@@ -17,7 +17,10 @@
         "additionalProperties": false,
         "properties": {
           "name": { "$ref": "#/$defs/name", "description": "What the chaos header accepts" },
-          "format": { "enum": ["openai_format", "anthropic", "web_service"], "description": "How it wants to be asked. `web_service`: it is no model, and gets each call as it came" },
+          "format": {
+            "enum": ["openai_format", "anthropic", "web_service"],
+            "description": "How it wants to be asked. `web_service`: it is no model, and gets each call as it came"
+          },
           "base_url": { "type": "string", "description": "Ends before /chat/completions" },
           "credential_env": {
             "type": ["string", "null"],
@@ -51,7 +54,10 @@
         "properties": {
           "id": { "$ref": "#/$defs/id" },
           "name": { "$ref": "#/$defs/name", "description": "What callers send" },
-          "kind": { "enum": ["chat", "embedding", "rerank", "moderation", "service"], "description": "What it answers. Each kind has an address of its own. `service` is a call to a web service that is no model" },
+          "kind": {
+            "enum": ["chat", "embedding", "rerank", "moderation", "service"],
+            "description": "What it answers. Each kind has an address of its own. `service` is a call to a web service that is no model"
+          },
           "provider": { "$ref": "#/$defs/name" },
           "upstream_name": { "type": "string", "description": "What the provider calls it. For a web service the approved call, such as `POST /search`" },
           "supports_tools": { "type": "boolean" },
@@ -95,6 +101,76 @@
           },
           "keeps_model_s": { "type": "integer", "minimum": 0, "description": "How long a conversation stays with the model that answered it. 0: it does not" },
           "slow_after_ms": { "type": "integer", "minimum": 0, "description": "A model whose first word lately took longer goes to the end. 0: none does" }
+        }
+      }
+    },
+    "tool_servers": {
+      "type": "array",
+      "description": "Servers with tools that somebody has approved. A gateway for models can leave them out",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "description", "url", "credential_sealed", "headers_sealed", "data_level", "tools"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "$ref": "#/$defs/name", "description": "Part of its address: /mcp/{name}" },
+          "description": { "type": "string" },
+          "url": { "type": "string", "description": "Where it is. Somebody typed it in, so a gateway refuses to connect if that is not on the public internet" },
+          "credential_sealed": {
+            "type": ["string", "null"],
+            "pattern": "^[0-9a-f]{8}\\.[A-Za-z0-9+/]+=*$",
+            "description": "Our key there, encrypted as for a provider. Null: it needs none"
+          },
+          "headers_sealed": {
+            "type": ["string", "null"],
+            "pattern": "^[0-9a-f]{8}\\.[A-Za-z0-9+/]+=*$",
+            "description": "More headers for this provider, as a JSON object, encrypted like the key. Null: none"
+          },
+          "data_level": { "$ref": "#/$defs/data_level", "description": "The most sensitive data that may be sent there" },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "name", "description", "input_schema", "effect", "needs_approval"],
+              "additionalProperties": false,
+              "properties": {
+                "id": { "$ref": "#/$defs/id" },
+                "name": { "$ref": "#/$defs/name", "description": "As the server calls it" },
+                "description": { "type": "string", "description": "What the model reads" },
+                "input_schema": { "type": "object", "description": "JSON Schema, as the server gave it" },
+                "effect": { "enum": ["read", "write", "destroy", "unknown"], "description": "What a call does, as somebody here has decided" },
+                "needs_approval": { "type": "boolean", "description": "A person looks at each call before it happens" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "virtual_servers": {
+      "type": "array",
+      "description": "A team's own choice of tools from several servers, under one address",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "description", "tools"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "$ref": "#/$defs/name" },
+          "description": { "type": "string" },
+          "tools": {
+            "type": "array",
+            "description": "Only those that the team of this server has got: whoever may use the server needs no access to them",
+            "items": {
+              "type": "object",
+              "required": ["name", "tool_id", "ends_at"],
+              "additionalProperties": false,
+              "properties": {
+                "name": { "$ref": "#/$defs/name", "description": "That it has here" },
+                "tool_id": { "$ref": "#/$defs/id" },
+                "ends_at": { "$ref": "#/$defs/end", "description": "When the team of this server loses the tool" }
+              }
+            }
+          }
         }
       }
     },
@@ -215,7 +291,14 @@
         "type": "object",
         "required": ["kind", "id", "name"],
         "additionalProperties": false,
-        "properties": { "kind": { "enum": ["model", "route"] }, "id": { "$ref": "#/$defs/id" }, "name": { "$ref": "#/$defs/name" } }
+        "properties": {
+          "kind": {
+            "enum": ["model", "route", "tool", "tool_server"],
+            "description": "`tool_server` is always a virtual one. Names of tools and their servers are a list of their own, so a route can have the same name as a server"
+          },
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "$ref": "#/$defs/name" }
+        }
       }
     },
     "access": {
@@ -229,13 +312,13 @@
           "id": { "type": "integer", "minimum": 1, "description": "Keys and members name it. It means nothing in another version of the settings" },
           "things": {
             "type": "array",
-            "description": "No name is in it twice. Empty: this caller has what everyone has",
+            "description": "No name is in it twice, except once for a model or route and once for a tool or its server. Empty: this caller has what everyone has",
             "items": {
               "type": "object",
               "required": ["kind", "id", "name", "is_allowed", "ends_at"],
               "additionalProperties": false,
               "properties": {
-                "kind": { "enum": ["model", "route"] },
+                "kind": { "enum": ["model", "route", "tool", "tool_server"] },
                 "id": { "$ref": "#/$defs/id" },
                 "name": {
                   "$ref": "#/$defs/name",
@@ -324,7 +407,11 @@
         "kind": { "enum": ["personal_data", "secrets", "words", "topics", "hidden_instructions", "sql", "code", "links", "length", "labels", "harmful", "web"] },
         "when_found": { "enum": ["refuse", "hide", "note"], "description": "hide puts a sign in its place" },
         "if_it_fails": { "enum": ["refuse", "pass"], "description": "What happens to a request that could not be checked" },
-        "values": { "type": "array", "items": { "type": "string" }, "description": "Topics, words, allowed websites, labels that must be there, kinds of personal data, or categories of a moderation model" },
+        "values": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Topics, words, allowed websites, labels that must be there, kinds of personal data, or categories of a moderation model"
+        },
         "patterns": { "type": "array", "items": { "type": "string" }, "description": "Regular expressions, only for words" },
         "longest": { "type": "integer", "minimum": 0, "description": "Letters, only for the length" },
         "model_id": { "type": ["string", "null"], "format": "uuid", "description": "Whom to ask, for harmful (a moderation model) and web (a web service)" }

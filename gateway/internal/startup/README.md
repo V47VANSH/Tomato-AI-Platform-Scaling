@@ -3,7 +3,8 @@
 | File | Job |
 |---|---|
 | `settings.go` | What can be chosen when the gateway starts |
-| `gateway.go` | Connects the parts, serves, and stops without losing an answer |
+| `gateway.go` | Serves, for models or for tools, and stops without losing an answer |
+| `parts.go` | Connects the parts that both kinds of gateway have |
 | `others.go` | Connects us with Redis: new settings, copies of them, and what other gateways found out |
 
 `compose.yaml` runs two gateways behind a proxy, whose settings are in `infra/proxy/Caddyfile` ([decision](../../../docs/decisions/0034-two-gateways-behind-a-proxy-v1.md)).
@@ -24,6 +25,7 @@
 | `GATEWAY_INGESTER` | `http://127.0.0.1:8091` | The ingester, which compares our journal with the ledger |
 | `GATEWAY_COPIES` | 2 | How many gateways run. While Redis is away, each allows its share of the requests per minute |
 | `GATEWAY_ADDRESS` | `127.0.0.1:8090` | Where callers reach us |
+| `TOOL_GATEWAY_ADDRESS` | `127.0.0.1:8100` | The same for the gateway for tools, which reads all other variables too |
 | `GATEWAY_CONTROL_PLANE` | `http://127.0.0.1:8001` | The control plane's internal address |
 | `GATEWAY_REQUESTS` | 500 | Answers in progress at once. [Measured](../../../tests/load/README.md) for 2 cores |
 | `GATEWAY_REQUESTS_PER_TEAM`, `GATEWAY_REQUESTS_PER_MODEL` | 300, 400 | Of these, for one team, or by one model |

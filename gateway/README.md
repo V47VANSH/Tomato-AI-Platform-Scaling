@@ -6,7 +6,7 @@ Four programs from one Go module:
 |---|---|
 | `cmd/gateway` | Serves LLM requests and receives the evaluators' [test hooks](../docs/decisions/0028-test-hooks-v1.md). The only service callers wait for |
 | `cmd/ingester` | Moves usage and traces from Redis to Postgres |
-| `cmd/mcpgateway` | Checks, forwards and records tool calls, and offers the platform's own MCP tools |
+| `cmd/mcpgateway` | Checks, forwards and records calls of tools ([decision](../docs/decisions/0053-tool-servers-v1.md)) |
 | `cmd/mockprovider` | A predictable fake provider: fixed delay, chosen failures, and a log of what it received |
 
 **May depend on:** Redis, the embedder, the `cache` schema, the control plane's settings snapshot.
@@ -38,6 +38,7 @@ Module layout and interfaces: [architecture](../docs/architecture-v4.md#gateway-
 | [internal/telemetry](internal/telemetry/README.md) | Sends what happened to each request on its way, without making it wait |
 | [internal/ingester](internal/ingester/README.md) | A program of its own: brings what requests leave behind from Redis into the databases |
 | [internal/pipeline](internal/pipeline/README.md) | The steps of one request. Here all parts above come together |
+| [internal/tools](internal/tools/README.md) | The gateway for tools: what callers see, and how we reach servers with tools |
 | [internal/api](internal/api/README.md) | The addresses, headers and bytes that callers see |
 | [internal/memoryguard](internal/memoryguard/README.md) | For tests only: ends one that uses too much memory |
 | [internal/startup](internal/startup/README.md) | Reads the settings, connects the parts, stops them in order |

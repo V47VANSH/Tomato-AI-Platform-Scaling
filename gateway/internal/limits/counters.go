@@ -63,7 +63,7 @@ func windowOf(period config.Period, now time.Time) window {
 // 15th must know what was spent since the 1st. A limit counts from the moment when it was made.
 func countersOf(ask Ask, testAllowance int64, now time.Time) []counter {
 	var counters []counter
-	if team := ask.Key.Team; !ask.IsPart {
+	if team := ask.Key.Team; !ask.IsPart && !ask.IsTool {
 		for _, period := range []config.Period{config.PerDay, config.PerMonth, config.PerTeam} {
 			window := windowOf(period, now)
 			counters = append(counters, counter{key: "tomato:bud:{" + team.ID + "}:" + window.name, window: window, limit: budgetFor(team, period), team: team.ID})

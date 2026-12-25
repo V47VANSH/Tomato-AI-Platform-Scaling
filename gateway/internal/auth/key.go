@@ -17,6 +17,9 @@ import (
 
 const (
 	useForModels = "models"
+	useForTools  = "tools"
+
+	useTools = "tools.use" // what a role needs, for people and for applications
 
 	// callWithOwnKey is what a role needs so that a person's own key works, or their pass from the console. It is the same
 	// permission as for making such a key, so a key stops when its owner could no longer make one.
@@ -43,9 +46,18 @@ type Caller struct {
 
 // Check finds the caller of a request by its header "Authorization", and refuses who may not ask a model.
 func Check(ctx context.Context, known Known, authorization string, now time.Time) (Caller, *chat.Error) {
+	return checkFor(ctx, known, authorization, now, mayAskModels)
+}
+
+// CheckForTools does the same, and refuses who may not use tools.
+func CheckForTools(ctx context.Context, known Known, authorization string, now time.Time) (Caller, *chat.Error) {
+	return checkFor(ctx, known, authorization, now, mayUseTools)
+}
+
+func checkFor(ctx context.Context, known Known, authorization string, now time.Time, may func(*config.Key) *chat.Error) (Caller, *chat.Error) {
 	caller, problem := findCaller(ctx, known, readBearer(authorization), now)
 	if problem == nil {
-		problem = mayAskModels(caller.Key)
+		problem = may(caller.Key)
 	}
 	if problem != nil {
 		return Caller{}, problem
@@ -99,6 +111,16 @@ func hashKey(key string) string {
 // isExpired also ends a key whose time runs out while we have no contact with the control plane.
 func isExpired(key *config.Key, now time.Time) bool {
 	return key.ExpiresAt != nil && !now.Before(*key.ExpiresAt)
+}
+
+func mayUseTools(key *config.Key) *chat.Error {
+	if !key.MayBeUsedFor(useForTools) {
+		return chat.PermissionDenied("This API key was not made for tools.")
+	}
+	if !key.Allows(useTools) {
+		return chat.PermissionDenied("The role of this caller does not allow tools.")
+	}
+	return nil
 }
 
 func mayAskModels(key *config.Key) *chat.Error {

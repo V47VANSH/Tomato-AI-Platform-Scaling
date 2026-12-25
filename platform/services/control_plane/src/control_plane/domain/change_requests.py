@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from control_plane.domain.budgets import Period
 from control_plane.domain.provider_accounts import NewAccount, NewModel
 from control_plane.domain.things import Kind, Receiver
+from control_plane.domain.tools import NewServer, Tool
 
 Status = Literal["waiting", "approved", "refused", "withdrawn"]
 
@@ -39,6 +40,20 @@ class NewEndpoint(NewAccount):
         return str(self.account_id)
 
 
+class NewTools(NewServer):
+    """A tool server, with those of its tools that somebody wants to use and nobody has approved yet."""
+
+    kind: Literal["tool"] = "tool"
+    server_id: UUID
+    name: str
+    is_new: bool  # False: the server itself is approved already
+    tools: list[Tool]
+
+    @property
+    def subject(self) -> str:
+        return str(self.server_id)
+
+
 class MoreAccess(BaseModel):
     """That somebody may use a thing. The names are for people, and stay as they were when somebody asked."""
 
@@ -57,4 +72,4 @@ class MoreAccess(BaseModel):
 
 
 # Which of them it is can be seen in the field "kind".
-Proposal = Annotated[BiggerCap | NewEndpoint | MoreAccess, Field(discriminator="kind")]
+Proposal = Annotated[BiggerCap | NewEndpoint | NewTools | MoreAccess, Field(discriminator="kind")]

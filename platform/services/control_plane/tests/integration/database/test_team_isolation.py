@@ -27,6 +27,7 @@ TEAM_TABLES = {
     "guardrail_policies": "team_id",
     "guardrail_groups": "team_id",
     "policies": "team_id",
+    "tool_servers": "team_id",
 }
 
 
@@ -103,6 +104,19 @@ def test_after_choosing_a_team_a_persons_other_teams_are_hidden(database: Databa
     with database.transaction("control_app", team_a.id, team_a.person) as app:
         assert find_teams(app, "teams", "id") == {team_a.id}
         assert find_teams(app, "team_members", "team_id") == {team_a.id}
+
+
+def test_nobody_sees_or_approves_tools_that_are_not_theirs(database: Database, team_a: Team, team_b: Team) -> None:
+    with database.transaction("control_app", team_a.id, team_a.person) as app:
+        assert count(app, "tools") == 1
+        changed = app.execute("UPDATE control.tools SET enabled = true RETURNING id").fetchall()
+        assert len(changed) == 1  # only its own
+    for change in ("tools SET approved_by = %s", "tool_servers SET approved_by = %s"):
+        with (
+            pytest.raises(InsufficientPrivilege),
+            database.transaction("control_app", team_a.id, team_a.person) as app,
+        ):
+            app.execute(f"UPDATE control.{change}".encode(), [team_b.person])  # noqa: S608  both are written above
 
 
 def test_a_team_cannot_read_how_a_provider_is_reached(database: Database, team_a: Team) -> None:

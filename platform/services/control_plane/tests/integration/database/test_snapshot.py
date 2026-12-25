@@ -102,6 +102,31 @@ def change(database: Database, statement: str, *values: object) -> None:
 # Asking
 
 
+def share_a_tool(database: Database, team: Team) -> None:
+    """Approve the tool that every team of these tests has, and put it into a virtual server."""
+    approver = uuid.uuid4()
+    with database.transaction("control_platform") as platform:
+        platform.execute("INSERT INTO control.users VALUES (%s, %s, 'Mina')", [approver, f"{approver}@example.com"])
+        server = insert(
+            platform,
+            "UPDATE control.tool_servers SET approved_by = %s WHERE team_id = %s RETURNING id",
+            *(approver, team.id),
+        )
+        tool = insert(
+            platform,
+            "UPDATE control.tools SET approved_by = %s, enabled = true WHERE server_id = %s RETURNING id",
+            *(approver, server),
+        )
+    with database.transaction("control_app", team.id, team.person) as app:
+        virtual = insert(
+            app,
+            """INSERT INTO control.tool_servers (team_id, name, kind, prepared_by)
+               VALUES (%s, %s, 'virtual', %s) RETURNING id""",
+            *(team.id, f"v-{uuid.uuid4().hex}", team.person),
+        )
+        app.execute("INSERT INTO control.virtual_tools VALUES (%s, %s, 'order')", [virtual, tool])
+
+
 def test_a_snapshot_follows_the_contract(client: TestClient, database: Database, team_a: Team) -> None:
     with database.transaction("control_app", team_a.id, team_a.person) as app:
         insert_key(
@@ -136,6 +161,7 @@ def test_a_snapshot_follows_the_contract(client: TestClient, database: Database,
     assert stored == rules  # all that a rule can say is in this test
     assert stored.keys() == Rules.model_fields.keys()
     change(database, "UPDATE control.route_targets SET rules = %s", json.dumps(stored))
+    share_a_tool(database, team_a)
     schema = json.loads((REPOSITORY / "contracts/settings.v1.schema.json").read_text(encoding="utf-8"))
 
     snapshot = read(client)

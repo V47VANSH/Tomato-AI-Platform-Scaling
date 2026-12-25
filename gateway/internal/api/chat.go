@@ -145,20 +145,10 @@ func readQuestion(exchange *exchange, caller auth.Caller, read readBodyAs) (pipe
 	if problem != nil {
 		return pipeline.Question{}, problem
 	}
-	session := cmp.Or(header.Get("X-Tomato-Session"), header.Get("X-Claude-Code-Session-Id"))
-	if len(session) > longestSession {
-		return pipeline.Question{}, chat.InvalidRequest("X-Tomato-Session", fmt.Sprintf("A session name has at most %d characters.", longestSession))
-	}
-
-	labels, problem := readLabels(header.Get(labelsHeader))
+	about, problem := ReadAbout(header, caller.Key)
 	if problem != nil {
 		return pipeline.Question{}, problem
 	}
-	claimed := config.DataLevel(header.Get(dataLevelHeader))
-	if claimed != "" && !claimed.IsKnown() {
-		return pipeline.Question{}, chat.InvalidRequest(dataLevelHeader, "The level is public, internal, confidential or restricted.")
-	}
-
 	body, problem := readBody(exchange, largestBody)
 	if problem != nil {
 		return pipeline.Question{}, problem
@@ -169,8 +159,32 @@ func readQuestion(exchange *exchange, caller auth.Caller, read readBodyAs) (pipe
 	}
 	return pipeline.Question{
 		ID: exchange.id, Caller: caller, Request: request, ArrivedAt: exchange.arrivedAt,
-		Session: session, Labels: labels, DataLevel: caller.Key.LevelOf(claimed), FailingProvider: failingProvider,
+		Session: about.Session, Labels: about.Labels, DataLevel: about.DataLevel, FailingProvider: failingProvider,
 	}, nil
+}
+
+// About is what a caller says about a request in its headers.
+type About struct {
+	Session   string // of a conversation. Empty: none
+	Labels    map[string]string
+	DataLevel config.DataLevel // at least that of the key
+}
+
+// ReadAbout reads the headers that are the same for models and for tools.
+func ReadAbout(header http.Header, key *config.Key) (About, *chat.Error) {
+	session := cmp.Or(header.Get("X-Tomato-Session"), header.Get("X-Claude-Code-Session-Id"))
+	if len(session) > longestSession {
+		return About{}, chat.InvalidRequest("X-Tomato-Session", fmt.Sprintf("A session name has at most %d characters.", longestSession))
+	}
+	labels, problem := readLabels(header.Get(labelsHeader))
+	if problem != nil {
+		return About{}, problem
+	}
+	claimed := config.DataLevel(header.Get(dataLevelHeader))
+	if claimed != "" && !claimed.IsKnown() {
+		return About{}, chat.InvalidRequest(dataLevelHeader, "The level is public, internal, confidential or restricted.")
+	}
+	return About{Session: session, Labels: labels, DataLevel: key.LevelOf(claimed)}, nil
 }
 
 func readBody(exchange *exchange, largest int64) ([]byte, *chat.Error) {

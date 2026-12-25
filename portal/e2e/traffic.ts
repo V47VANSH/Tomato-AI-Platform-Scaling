@@ -29,7 +29,7 @@ export async function makeKey(owner: Person, team: Team, application = "refund-a
     application_id: id,
     environment: "staging" as const,
     role_id,
-    uses: ["models" as const],
+    uses: ["models" as const, "tools" as const],
   };
   return must(await owner.api.POST("/api/teams/{team_id}/keys", { params, body })).secret;
 }
@@ -67,6 +67,24 @@ export async function callService(key: string, call: string, content: object) {
     expect(answer.status).toBe(200);
   }).toPass({ timeout: 10_000 });
   return answer!.json();
+}
+
+/** One call of a tool, by the protocol for tools. Everything that came back, with the status in front if it was refused. */
+export async function useTool(key: string, server: string, tool: string, values: object): Promise<string> {
+  let answer: Response | undefined;
+  await expect(async () => {
+    answer = await fetch(`${GATEWAY}/mcp/${server}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: tool, arguments: values } }),
+    });
+    expect([401, 503]).not.toContain(answer.status);
+  }).toPass({ timeout: 10_000 });
+  return `${answer!.ok ? "" : answer!.status}${await answer!.text()}`;
 }
 
 /** The ingester writes a trace about a second after the answer. */

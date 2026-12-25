@@ -178,10 +178,46 @@ WHERE is_for_all OR team_ids <> '{{}}'
 ORDER BY id
 """  # noqa: S608  both parts are written in this file
 
+# Tools follow the models: only what is on, is still there and was approved.
+TOOL_SERVERS = """
+SELECT servers.id, servers.name, servers.description, servers.url, servers.credential_ciphertext AS credential_sealed,
+  servers.headers_ciphertext AS headers_sealed, servers.data_level,
+  jsonb_agg(
+    jsonb_build_object(
+      'id', tools.id, 'name', tools.name, 'description', coalesce(tools.own_description, tools.description),
+      'input_schema', tools.input_schema, 'effect', tools.effect, 'needs_approval', tools.needs_approval
+    ) ORDER BY tools.name
+  ) AS tools
+FROM control.tool_servers AS servers
+JOIN control.tools ON tools.server_id = servers.id
+WHERE servers.enabled AND tools.enabled AND NOT tools.is_gone
+  AND (servers.is_approved AND tools.is_approved OR servers.team_id = control.platform_team())
+GROUP BY servers.id
+ORDER BY servers.name
+"""
+
+# As a route: only what its own team has got at this moment. Whoever may use it needs no access to the tools.
+VIRTUAL_SERVERS = """
+SELECT servers.id, servers.name, servers.description, coalesce(
+  jsonb_agg(
+    jsonb_build_object('name', chosen.name, 'tool_id', chosen.tool_id, 'ends_at', got.ends_at) ORDER BY chosen.name
+  ) FILTER (WHERE got.thing_id IS NOT NULL),
+  '[]'
+) AS tools
+FROM control.tool_servers AS servers
+LEFT JOIN control.virtual_tools AS chosen ON chosen.server_id = servers.id
+LEFT JOIN LATERAL control.opened_things(servers.team_id) AS got ON got.thing_id = chosen.tool_id
+WHERE servers.kind = 'virtual' AND servers.enabled
+GROUP BY servers.id
+ORDER BY servers.name
+"""
+
 LISTS = {
     "providers": PROVIDERS,
     "models": USABLE_MODELS,
     "routes": ROUTES,
+    "tool_servers": TOOL_SERVERS,
+    "virtual_servers": VIRTUAL_SERVERS,
     "roles": ROLES,
     "teams": TEAMS,
     "guardrail_groups": GUARDRAIL_GROUPS,

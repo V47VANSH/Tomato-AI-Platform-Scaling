@@ -16,12 +16,16 @@ from control_plane.database.connection import connect
 from control_plane.domain.addresses import NetworkAddress
 from control_plane.domain.passes import PassKeys
 from control_plane.domain.sealing import read_key
+from control_plane.domain.tools import FoundTool, Look
 from control_plane.repositories.snapshot import KEYS
+from control_plane.repositories.tool_servers import SealedKeys
 from control_plane.services.accounts import Accounts
 from control_plane.services.alerts import AlertChannels, Alerting
 from control_plane.services.catalog import read_known_providers
 from control_plane.services.login import Login
+from control_plane.services.outside import Outside
 from control_plane.services.provider_accounts import ProviderAccounts
+from control_plane.services.tool_servers import ToolServers
 from control_plane.settings import Settings
 from fastapi.testclient import TestClient
 from mock_login.accounts import Account
@@ -67,6 +71,7 @@ class ConsoleForTests:
         self.chat_rooms: list[httpx2.Request] = []  # what was sent to the channels of alerts
         self.line = PretendLine()
         self.alerting: Alerting | None = None
+        self.tool_gateway = PretendToolGateway()
 
     def add_person(self, name: str = "asha", team: uuid.UUID | None = None, role: str | uuid.UUID = "Viewer") -> Person:
         """Somebody with an account in both places. role: a default one by its name, or a custom one by its id."""
@@ -184,6 +189,23 @@ class PretendLine:
         self.entries = [entry for entry in self.entries if entry[0] not in ids]
 
 
+class PretendToolGateway:
+    """What a tool server says when we look at it."""
+
+    def __init__(self) -> None:
+        self.answer = Look(problem="", tools=[])
+        self.asked: list[tuple[str, SealedKeys]] = []
+
+    def say(self, *tools: dict[str, Any], problem: str = "") -> None:
+        schema = {"type": "object", "properties": {"id": {"type": "string"}}}
+        usual = {"description": "Invented", "input_schema": schema, "effect": "read"}
+        self.answer = Look(problem=problem, tools=[FoundTool.model_validate(usual | tool) for tool in tools])
+
+    async def look(self, url: str, keys: SealedKeys) -> Look:
+        self.asked.append((url, keys))
+        return self.answer
+
+
 @contextmanager
 def run_console(database: Database, settings: Settings, *, sign_up_open: bool = False) -> Iterator[ConsoleForTests]:
     mock_login = create_mock_login(LoginSettings(SUPABASE_URL=LOGIN_ADDRESS, sign_up_open=sign_up_open))
@@ -203,16 +225,14 @@ def run_console(database: Database, settings: Settings, *, sign_up_open: bool = 
     )
     sealing_key = read_key(settings.encryption_key.get_secret_value())
     channels = AlertChannels(sealing_key, rooms)
+    outside = Outside(sealing_key, look_up, allows_private=settings.allow_private_urls)
+    tool_gateway = PretendToolGateway()
     console = Console(
         database=connections,
         login=Login(service, issuer=f"{LOGIN_ADDRESS}/auth/v1"),
         accounts=Accounts(connections, service, FIRST_ADMIN),
-        provider_accounts=ProviderAccounts(
-            sealing_key,
-            look_up,
-            read_known_providers(),
-            allows_private=settings.allow_private_urls,
-        ),
+        provider_accounts=ProviderAccounts(outside, read_known_providers()),
+        tool_servers=ToolServers(outside, tool_gateway),
         pass_keys=PassKeys(settings.pass_signing_key.get_secret_value()),
         alert_channels=channels,
     )
@@ -220,6 +240,7 @@ def run_console(database: Database, settings: Settings, *, sign_up_open: bool = 
     with TestClient(create_public_app(console), raise_server_exceptions=False) as client:
         tests = ConsoleForTests(client, TestClient(mock_login), database)
         tests.chat_rooms = sent
+        tests.tool_gateway = tool_gateway
         tests.alerting = Alerting(tests.line, connections.platform, channels)
         yield tests
         assert client.portal is not None

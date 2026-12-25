@@ -5,7 +5,7 @@ from collections.abc import Mapping
 import httpx2
 
 from control_plane.domain.addresses import check_found, read_whole_address
-from control_plane.services.provider_accounts import LookUp
+from control_plane.services.outside import LookUp
 
 LONGEST_WAIT_SECONDS = 5
 

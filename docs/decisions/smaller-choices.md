@@ -514,3 +514,10 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Time and cost under an answer come from its trace, a second later | It is what the budget was charged. A sum of our own could differ | `playground/answer-facts.tsx` |
 | The code on the page is made without a library, and the tests run it | Three short texts. A quote or a line break in a message is where such code usually fails | `words/snippets.ts` |
 | After signing in, the console asks "who am I?" once before it opens a page | The very first admin gets an account by this question. With the real login service that takes a third of a second, and whatever the page asked in that time was refused | `app/sign-in/actions.ts` |
+| Both kinds of gateway show the same token to the control plane | They get the same settings, so a second secret would protect nothing | `.env.example` |
+| The gateway for tools counts calls under the name of the key with "/tools" behind it | An agent uses several tools for one question. Together they would use up the requests per minute for models | `pipeline/tool.go` |
+| Each call from outside gets a list of tools made for it | The library of the protocol then refuses everything else by itself. No other caller's tools are in memory there | `tools/door.go` |
+| We tell callers what we know about a tool, and not what its server claims | Many programs ask their person before a call that destroys something. An unknown tool counts as one | `tools/door.go` |
+| "x-mcp-header" is taken out of the arguments' schema | With it, a caller would send a value a second time, in a header, where no policy looks | `tools/look.go` |
+| At most 8 MB of answers for one call, and one minute | A server without an end would fill the memory of everybody | `tools/outside.go` |
+| "Try" calls the real tool, with a warning if it changes something | A pretended call would not show whether the key and the values are right | `tools/[server]/try-tool.tsx` |

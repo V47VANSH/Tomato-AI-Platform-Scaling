@@ -73,6 +73,10 @@ type Ask struct {
 	// IsPart: the request was admitted before, and this is only about the limits of one model that it goes to. The budgets of
 	// the team and the requests per minute do not count a second time.
 	IsPart bool
+
+	// IsTool: it is a call of a tool, which costs nothing here. Only the requests per minute count, and they are counted
+	// apart from those to models.
+	IsTool bool
 }
 
 // Admission is the permission for one request. Whoever has one must settle it.

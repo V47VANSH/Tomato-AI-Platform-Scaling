@@ -17,7 +17,8 @@ from control_plane.domain.provider_accounts import NewAccount as AccountWish
 from control_plane.repositories import provider_accounts as rows
 from control_plane.repositories.provider_accounts import ProviderAccount
 from control_plane.services import provider_accounts as accounts
-from control_plane.services.provider_accounts import ProviderAccounts, Secrets
+from control_plane.services.outside import Secrets
+from control_plane.services.provider_accounts import ProviderAccounts
 from control_plane.services.visit import Visit
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]

@@ -24,6 +24,7 @@ export default async function ChangeRequestsPage({ params }: TeamPage) {
   const mayDecide = ({ proposal, decided_in_team_id }: ChangeRequest) => {
     if (proposal.kind === "budget_cap") return platform.has("platform.budget_caps.approve");
     if (proposal.kind === "endpoint") return platform.has("platform.endpoints.approve");
+    if (proposal.kind === "tool") return platform.has("platform.tools.approve");
     return decided_in_team_id === id && (mayGive === "everything" || mayGive.has(proposal.thing_id));
   };
   const list = (some: ChangeRequest[]) => (
@@ -37,7 +38,7 @@ export default async function ChangeRequestsPage({ params }: TeamPage) {
     <>
       <PageHead
         title="Change requests"
-        about="What nobody may do alone: one person asks, and somebody else decides. The Platform team decides about money and new models, and about access whoever manages the thing."
+        about="What nobody may do alone: one person asks, and somebody else decides. The Platform team decides about money, new models and new tools, and about access whoever manages the thing."
       />
       <Card title="Waiting" isFlush>
         {waiting.length > 0 ? (
@@ -52,7 +53,7 @@ export default async function ChangeRequestsPage({ params }: TeamPage) {
             <Link href={`/teams/${id}/budgets`} prefetch={false} className="text-ink underline underline-offset-4">
               Budgets and limits
             </Link>
-            {isForAll && ", and a provider account under Provider accounts"}.
+            {isForAll && ", a provider account under Provider accounts, and tools under Tools"}.
           </NothingHere>
         )}
       </Card>

@@ -20,7 +20,7 @@ x-gateway: &gateway
   image: tomato/gateway
   # Every service has a limit, so that a leak in one ends that one and not the whole computer. Sizes: docs/operations.
   mem_limit: 1g
-  environment:
+  environment: &gateway-settings
     GATEWAY_ADDRESS: 0.0.0.0:8090
     GATEWAY_CONTROL_PLANE: http://control-plane:8001
     GATEWAY_BEHIND_PROXY: 1
@@ -90,6 +90,27 @@ services:
     <<: *gateway
     ports: ["127.0.0.1:8093:8090"]
     volumes: ["gateway-2-state:/state"]
+
+  # The gateway for tools. It does the same steps as the other one, so it needs the same settings. Callers reach it through the proxy.
+  mcp-gateway:
+    <<: *gateway
+    image: tomato/mcp-gateway
+    build:
+      context: gateway
+      args:
+        PROGRAM: mcpgateway
+    mem_limit: 512m
+    environment:
+      <<: *gateway-settings
+      TOOL_GATEWAY_ADDRESS: 0.0.0.0:8100
+      GOMEMLIMIT: 450MiB
+      TOMATO_EVAL_HOOKS: 0 # those are only for models
+    volumes: ["mcp-gateway-state:/state"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8100/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
   # Brings usage and traces from Redis into the databases. No request waits for it.
   ingester:
@@ -194,6 +215,7 @@ services:
       TOMATO_ENCRYPTION_KEY: ${TOMATO_ENCRYPTION_KEY:?copy it from .env.example to .env}
       TOMATO_PASS_SIGNING_KEY: ${TOMATO_PASS_SIGNING_KEY:-} # without it, the playground is switched off
       TOMATO_ALLOW_PRIVATE_URLS: ${TOMATO_ALLOW_PRIVATE_URLS:-0}
+      TOMATO_TOOL_GATEWAY: http://mcp-gateway:8100
       REDIS_LIMITS_URL: redis://redis:6379/0
       TOMATO_EVAL_HOOKS: ${TOMATO_EVAL_HOOKS:-0}
       TOMATO_EVAL_ROUTE: ${TOMATO_EVAL_ROUTE:-default}
@@ -289,5 +311,6 @@ services:
 volumes:
   gateway-1-state:
   gateway-2-state:
+  mcp-gateway-state:
   postgres-data:
   redis-data:

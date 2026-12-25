@@ -126,7 +126,8 @@
       "enum": [
         "live",
         "shadow",
-        "eval"
+        "eval",
+        "tool"
       ]
     },
     "route": {

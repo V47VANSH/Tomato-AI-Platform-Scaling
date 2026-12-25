@@ -12,6 +12,8 @@ export const THINGS: Record<Kind, { one: string; many: string }> = {
   model: { one: "Model", many: "Models" },
   route: { one: "Route", many: "Routes" },
   guardrail: { one: "Guardrail group", many: "Guardrail groups" },
+  tool_server: { one: "Tool server", many: "Tool servers" },
+  tool: { one: "Tool", many: "Tools" },
 };
 
 const REACHES_ME_THROUGH: Record<Receiver, string> = {

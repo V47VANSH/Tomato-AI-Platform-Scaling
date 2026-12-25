@@ -33,6 +33,7 @@ from control_plane.api import (
     routes,
     settings_for_gateways,
     teams,
+    tool_servers,
 )
 from control_plane.api.person_access import PersonAccess, check_every_address_has_a_rule
 from control_plane.api.problems import add_problem_answers
@@ -46,6 +47,7 @@ from control_plane.services.eval_teams import EvalTeams
 from control_plane.services.gateway_settings import GatewaySettings
 from control_plane.services.login import Login
 from control_plane.services.provider_accounts import ProviderAccounts
+from control_plane.services.tool_servers import ToolServers
 
 
 @dataclass(frozen=True)
@@ -56,6 +58,7 @@ class Console:
     login: Login
     accounts: Accounts
     provider_accounts: ProviderAccounts
+    tool_servers: ToolServers
     pass_keys: PassKeys
     alert_channels: AlertChannels
 
@@ -86,6 +89,7 @@ def create_public_app(console: Console) -> FastAPI:
         platform_teams.create_router(access),
         platform_shared.create_router(access),
         provider_accounts.create_router(rules, access, console.provider_accounts),
+        tool_servers.create_router(rules, access, console.tool_servers),
     ):
         app.include_router(router)
     check_every_address_has_a_rule(app)
