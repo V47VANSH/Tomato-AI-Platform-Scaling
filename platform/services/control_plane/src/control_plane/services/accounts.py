@@ -41,8 +41,9 @@ class Accounts:
     async def open(self, who: SignedIn) -> Me:
         """The person who signed in, with their teams. The very first admin gets an account here by signing in."""
         found = await self._read(who.id)
-        if found is None and who.email == self._first_admin_email and await self._admit_first_admin(who):
-            found = await self._read(who.id)
+        if found is None and who.email == self._first_admin_email:
+            await self._admit_first_admin(who)
+            found = await self._read(who.id)  # it may also come from another request of theirs that was quicker
         if found is None:
             raise NoAccount("You signed in, but you have no account on this platform. A platform admin can create one.")
         me, is_disabled = found
@@ -55,12 +56,12 @@ class Accounts:
             await rows.set_identity(connection, None, person_id)
             return await rows.read_me(connection, person_id)
 
-    async def _admit_first_admin(self, who: SignedIn) -> bool:
+    async def _admit_first_admin(self, who: SignedIn) -> None:
         """Only while the Platform team has no admin, and only if strangers cannot make accounts with this address."""
         async with self._database.platform.begin() as connection:
             await rows.wait_for_turn(connection, "first admin")
             if await rows.has_platform_admin(connection):
-                return False
+                return
             if not await self._login_service.is_sign_up_closed():
                 raise Unavailable(
                     "The first admin cannot be set up while anybody can sign up at the login service. "
@@ -73,7 +74,6 @@ class Accounts:
             await record(connection, FIRST_SIGN_IN, "user.created", "users", who.id, details)
             await record(connection, FIRST_SIGN_IN, "member.added", "team_members", who.id, details, rows.PLATFORM_TEAM)
         logger.info("the first admin signed in")
-        return True
 
     async def change_own_password(self, who: SignedIn, token: str, password: str) -> None:
         await self.open(who)  # refuses who has no account here

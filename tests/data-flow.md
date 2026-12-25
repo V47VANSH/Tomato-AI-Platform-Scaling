@@ -93,6 +93,7 @@ The most important value: a mistake shows one team another team's data.
 | Set | Used | Test |
 |---|---|---|
 | By the first sign-in: the named address, another one; with an admin already there, or a disabled one; with sign-up open | Whether the Platform team gets its first admin | accounts: the first five tests |
+| By the first sign-in, while the login service is slow and the page asks for other things too | The same | accounts: `the_first_admin_gets_in_although_a_page_asks_many_things_at_once`; `portal/src/app/sign-in/actions.test.ts` |
 | By an admin: new, there already, only at the login service, with a mistake in each field | The login service and our table | accounts: `an_address_can_have_only_one_account`, `an_account_that_exists_only_at_the_login_service_is_taken_over`, `a_wish_with_a_mistake_names_the_field`; service: `an_account_that_is_there_already_is_taken_over` |
 | The temporary password | The first click, and nowhere else | accounts: `a_new_account_must_change_its_password_first`, `the_log_says_who_and_never_the_password` |
 | Disabled, by themselves, as the only admin, by somebody who may do less | The next click | accounts: "Forgotten passwords and disabled accounts" |
@@ -626,6 +627,7 @@ and `test_hooks_test.go`.
 | Where somebody wanted to go: a page of ours, another website in 6 ways, nothing | After signing in | `doors.test.ts`; browser: `the_page_cannot_be_used` |
 | The cookie: whole, none, nine kinds of nonsense | At every page | `cookie.test.ts`, door: `a_cookie_that_is_no_session` |
 | Its end: 61, 59 and 0 seconds away | Whether it is renewed | `renewal.test.ts`, door: `a_session_that_is_ending`, `asks_for_five_things` |
+| By the real Supabase: a session, its end, a new password, somebody else's change of it | Whether the pretend one, which all other tests use, does the same | `test_both_login_services.py`, in every run against the pretend one, by hand against a real project |
 | The login service: refuses, asks for patience, is away, answers nonsense | What a person sees | `login-service.test.ts`, door: `somebody_ended`, `while_the_login_service_is_away` |
 | A copy of the cookie after signing out | Whether it can be renewed | browser: `after_signing_out` |
 | A temporary password, a disabled account, an account without a team, another team | The first page | browser: four tests of these names |

@@ -1,9 +1,12 @@
 """Signing in, the first admin, and the accounts of employees."""
 
+import asyncio
 import uuid
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from control_plane.clients.login_service import LoginService
 from control_plane.database.migrate import migrate_forwards
 
 from .console import FIRST_ADMIN, PLATFORM, ConsoleForTests, Person, run_console
@@ -51,6 +54,24 @@ def test_the_first_admin_gets_in_by_signing_in(empty: Database) -> None:
         assert console.client.get("/api/me", headers=admin.headers).status_code == 200  # the second time
         assert console.read_log(None) == [("first sign-in", "user.created")]
         assert console.read_log(PLATFORM) == [("first sign-in", "member.added")]
+
+
+def test_the_first_admin_gets_in_although_a_page_asks_many_things_at_once(
+    empty: Database, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The real login service needs a third of a second for each answer, and the page does not wait for it."""
+    is_closed = LoginService.is_sign_up_closed
+
+    async def answer_slowly(service: LoginService) -> bool:
+        await asyncio.sleep(0.2)
+        return await is_closed(service)
+
+    monkeypatch.setattr(LoginService, "is_sign_up_closed", answer_slowly)
+    with run_console(empty, make_settings(empty)) as console, ThreadPoolExecutor(4) as pool:
+        admin = console.sign_in_directly(FIRST_ADMIN)
+        answers = pool.map(lambda _: console.ask(admin, "GET", "/api/me"), range(4))
+        assert [status for status, _ in answers] == [200] * 4
+        assert console.read_log(None) == [("first sign-in", "user.created")]
 
 
 def test_nobody_else_gets_in_like_that(empty: Database) -> None:

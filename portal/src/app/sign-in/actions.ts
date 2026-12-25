@@ -3,6 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { openAccount } from "@/control-plane/frame";
 import { SESSION_COOKIE, sessionCookie } from "@/session/cookie";
 import { findSession } from "@/session/current";
 import { readNext, SIGN_IN } from "@/session/doors";
@@ -21,6 +22,7 @@ export async function signInHere(_: Refusal, form: FormData): Promise<Refusal> {
   const email = String(form.get("email") ?? "").trim();
   const answer = await signIn(email, String(form.get("password") ?? ""));
   if (answer.kind !== "session") return { message: WORDS[answer.kind], email };
+  await openAccount(answer.session);
 
   const isEncrypted = (await headers()).get("x-forwarded-proto") === "https";
   (await cookies()).set(sessionCookie(answer.session, isEncrypted));

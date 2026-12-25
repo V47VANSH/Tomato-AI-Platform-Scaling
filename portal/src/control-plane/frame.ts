@@ -4,14 +4,27 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { look, TEMPORARY_PASSWORD } from "@/control-plane/answers";
-import { controlPlane } from "@/control-plane/client";
+import { controlPlane, controlPlaneFor } from "@/control-plane/client";
 import type { Frame, Me, Permission } from "@/control-plane/schema";
+import type { Session } from "@/session/login-service";
 
 /** Who is signed in, and their teams. Several parts of a page need it, and it is asked for once. */
 export const readMe = cache(async (): Promise<Me> => {
   const me = await look((await controlPlane()).GET("/api/me"));
   return me.must_change_password ? redirect(TEMPORARY_PASSWORD) : me;
 });
+
+/**
+ * Ask it once before the first page. The very first admin gets an account by this question, and whatever a page asks
+ * before that is refused. What the answer says does not matter here: the page asks again, and shows it.
+ */
+export async function openAccount(session: Session): Promise<void> {
+  try {
+    await controlPlaneFor(session).GET("/api/me");
+  } catch {
+    // The control plane does not answer. The page says so.
+  }
+}
 
 /** One team, and what this person may do in it. */
 export const readFrame = cache(async (team: string): Promise<Frame> =>

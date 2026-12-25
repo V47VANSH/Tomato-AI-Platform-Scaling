@@ -368,6 +368,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | An image that two services use has one builder: `gateway-1` for the gateways, `prepare-database` for the control plane | When both built it at the same moment, Docker could stop with "already exists". That happened in 1 of 6 builds, and in none of 20 since | `compose.yaml` |
 | Docker never looks for our own images on the internet (`pull_policy: never`) | They exist only where they were built. A new computer asked Docker Hub for `tomato/gateway` before building it, and whoever owns that name there could have sent it any program | `compose.yaml` |
 | Complete output of the test runs is kept in the repository | Anybody can check what a claim rests on, also after CI has deleted its logs | [results](../../tests/results/README.md) |
+| The pretend login service and a real Supabase project are asked the same eight questions, the real one only by hand | All other tests rest on the pretend one. A run on GitHub has no real project, and should not need one | `test_both_login_services.py` |
 
 ## The console
 
@@ -410,3 +411,4 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Only our own pages can ask there: the origin that the browser names must be ours | The browser would add the cookie also to what another website sends | `session/our-page.ts` |
 | Time and cost under an answer come from its trace, a second later | It is what the budget was charged. A sum of our own could differ | `playground/answer-facts.tsx` |
 | The code on the page is made without a library, and the tests run it | Three short texts. A quote or a line break in a message is where such code usually fails | `words/snippets.ts` |
+| After signing in, the console asks "who am I?" once before it opens a page | The very first admin gets an account by this question. With the real login service that takes a third of a second, and whatever the page asked in that time was refused | `app/sign-in/actions.ts` |
