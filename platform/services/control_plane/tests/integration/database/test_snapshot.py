@@ -502,6 +502,7 @@ def test_an_applications_key(client: TestClient, database: Database, team_a: Tea
         "expires_at": None,
         "data_level": None,
         "keeps_texts": True,
+        "networks": [],
     }
 
 

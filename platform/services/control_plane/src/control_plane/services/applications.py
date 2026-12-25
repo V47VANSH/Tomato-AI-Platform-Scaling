@@ -61,6 +61,16 @@ async def change_application(
         await visit.record("application.changed", "applications", application_id, before=before, after=after)
 
 
+async def set_networks(visit: Visit, application_id: UUID, networks: list[str]) -> None:
+    """Its keys stop within a second everywhere else. Empty: they work from everywhere."""
+    old = await find_application(visit, application_id)
+    if sorted(networks) == sorted(old.networks):
+        return
+    await rows.set_networks(visit.connection, visit.team_id, application_id, networks)
+    before, after = {"name": old.name, "networks": old.networks}, {"name": old.name, "networks": networks}
+    await visit.record("application.networks_changed", "applications", application_id, before=before, after=after)
+
+
 def describe(application: Application) -> dict[str, object]:
     return application.model_dump(include={"name", "description", "owner", "is_disabled", "is_limited", "data_level"})
 

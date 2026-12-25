@@ -179,7 +179,7 @@ func (pretendBook) Add(journal.Entry) {}
 
 func (world *world) restart(places Limits) {
 	parts := pipeline.Parts{PlacesPerModel: 10, Limiter: world.limiter, Book: pretendBook{}}
-	world.server = NewServer(world.store, pipeline.New(parts), &world.traces, places)
+	world.server = NewServer(world.store, pipeline.New(parts), &world.traces, places, false)
 }
 
 // send sends one request. headers are names and values in turn.

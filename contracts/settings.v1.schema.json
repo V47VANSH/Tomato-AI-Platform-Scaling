@@ -394,7 +394,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "hash", "team_id", "role_id", "owner_kind", "actor_id", "application", "environment", "uses", "rpm_limit", "expires_at", "access", "data_level", "keeps_texts"],
+        "required": ["id", "hash", "team_id", "role_id", "owner_kind", "actor_id", "application", "environment", "uses", "rpm_limit", "expires_at", "access", "data_level", "keeps_texts", "networks"],
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "#/$defs/id" },
@@ -413,7 +413,12 @@
             "enum": ["public", "internal", "confidential", "restricted", null],
             "description": "Requests with this key are at least so sensitive. Null: nobody has chosen, so they are internal unless the caller says otherwise"
           },
-          "keeps_texts": { "type": "boolean", "description": "The same for one application. The text is kept only if both say yes" }
+          "keeps_texts": { "type": "boolean", "description": "The same for one application. The text is kept only if both say yes" },
+          "networks": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The key works only from there, such as 203.0.113.0/24. Empty: from everywhere"
+          }
         }
       }
     },

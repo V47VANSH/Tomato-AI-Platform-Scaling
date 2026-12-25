@@ -300,6 +300,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/applications/{application_id}/networks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Networks
+         * @description Its keys work only from there, within a second. An empty list: from everywhere.
+         */
+        put: operations["set_networks_api_teams__team_id__applications__application_id__networks_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/things": {
         parameters: {
             query?: never;
@@ -432,6 +452,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/keys/{key_id}/renewals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew Key
+         * @description A new key that may do the same. The old one goes on for some hours, so that nothing stops meanwhile.
+         */
+        post: operations["renew_key_api_teams__team_id__keys__key_id__renewals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/own-keys": {
         parameters: {
             query?: never;
@@ -464,6 +504,46 @@ export interface paths {
         post?: never;
         /** Revoke Own Key */
         delete: operations["revoke_own_key_api_teams__team_id__own_keys__key_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/key-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show Key Rules
+         * @description The same for every team.
+         */
+        get: operations["show_key_rules_api_teams__team_id__key_rules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/key-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Key Rules
+         * @description They count for new keys, and for old ones when they are renewed.
+         */
+        put: operations["change_key_rules_api_platform_key_rules_put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3241,6 +3321,8 @@ export interface components {
             is_limited: boolean;
             /** Data Level */
             data_level: ("public" | "internal" | "confidential" | "restricted") | null;
+            /** Networks */
+            networks: string[];
             /** Keys */
             keys: number;
             /**
@@ -4005,6 +4087,8 @@ export interface components {
             created_at: string;
             /** Works */
             works: boolean;
+            /** Is Renewed */
+            is_renewed: boolean;
         };
         /** KeyForm */
         KeyForm: {
@@ -4012,6 +4096,15 @@ export interface components {
             name: string;
             /** Rpm Limit */
             rpm_limit: number | null;
+        };
+        /** KeyRules */
+        KeyRules: {
+            /** Application Days */
+            application_days: number | null;
+            /** Own Days */
+            own_days: number;
+            /** Needs Owner */
+            needs_owner: boolean;
         };
         /** KnowledgeBase */
         KnowledgeBase: {
@@ -4570,6 +4663,11 @@ export interface components {
             to_name: string;
             /** Days */
             days: number | null;
+        };
+        /** NetworksForm */
+        NetworksForm: {
+            /** Networks */
+            networks: string[];
         };
         /** NewAccount */
         NewAccount: {
@@ -5541,6 +5639,14 @@ export interface components {
             waiting_request: string | null;
             /** Models */
             models: components["schemas"]["ModelInAccount"][];
+        };
+        /** Renewal */
+        Renewal: {
+            /**
+             * Hours
+             * @default 24
+             */
+            hours: number;
         };
         /** ResultLevel */
         ResultLevel: {
@@ -6718,6 +6824,7 @@ export type JsonValue = components['schemas']['JsonValue'];
 export type Kept = components['schemas']['Kept'];
 export type Key = components['schemas']['Key'];
 export type KeyForm = components['schemas']['KeyForm'];
+export type KeyRules = components['schemas']['KeyRules'];
 export type KnowledgeBase = components['schemas']['KnowledgeBase'];
 export type KnowledgeBaseForm = components['schemas']['KnowledgeBaseForm'];
 export type KnowledgeDocument = components['schemas']['KnowledgeDocument'];
@@ -6741,6 +6848,7 @@ export type ModelInAccount = components['schemas']['ModelInAccount'];
 export type ModelLine = components['schemas']['ModelLine'];
 export type ModelSwitch = components['schemas']['ModelSwitch'];
 export type MoreAccess = components['schemas']['MoreAccess'];
+export type NetworksForm = components['schemas']['NetworksForm'];
 export type NewAccount = components['schemas']['NewAccount'];
 export type NewAccountForm = components['schemas']['NewAccountForm'];
 export type NewAgent = components['schemas']['NewAgent'];
@@ -6793,6 +6901,7 @@ export type PolicyCondition = components['schemas']['PolicyCondition'];
 export type PolicyForm = components['schemas']['PolicyForm'];
 export type Price = components['schemas']['Price'];
 export type ProviderAccount = components['schemas']['ProviderAccount'];
+export type Renewal = components['schemas']['Renewal'];
 export type ResultLevel = components['schemas']['ResultLevel'];
 export type RoleForm = components['schemas']['RoleForm'];
 export type RoleInUse = components['schemas']['RoleInUse'];
@@ -7487,6 +7596,40 @@ export interface operations {
             };
         };
     };
+    set_networks_api_teams__team_id__applications__application_id__networks_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NetworksForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_things_api_teams__team_id__things_get: {
         parameters: {
             query?: never;
@@ -7847,6 +7990,42 @@ export interface operations {
             };
         };
     };
+    renew_key_api_teams__team_id__keys__key_id__renewals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Renewal"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewKey"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_own_key_api_teams__team_id__own_keys_post: {
         parameters: {
             query?: never;
@@ -7893,6 +8072,68 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_key_rules_api_teams__team_id__key_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyRules"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_key_rules_api_platform_key_rules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeyRules"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

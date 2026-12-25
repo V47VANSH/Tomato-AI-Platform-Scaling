@@ -5,10 +5,11 @@ asks for the answer later.
 """
 
 import hashlib
+from dataclasses import dataclass, field
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Header, Request
+from fastapi import APIRouter, Depends, Header, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, StringConstraints
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -17,6 +18,7 @@ from tomato_common.redaction import Redactor
 
 from agent_runtime.agents import storage
 from agent_runtime.agents.engine import make_title
+from agent_runtime.agents.networks import find_address, works_from
 from agent_runtime.agents.storage import Caller
 
 TYPES = {401: "authentication_error", 403: "permission_error", 429: "rate_limit_error"}
@@ -45,13 +47,22 @@ class AgentRunAnswer(BaseModel):
     waits_for_person: bool = False
 
 
+@dataclass(frozen=True)
+class Proof:
+    """What a call brings with it so that we know who it is."""
+
+    authorization: str = field(repr=False)
+    address: str
+
+
 class AgentAddresses:
-    def __init__(self, database: AsyncEngine, conversations: Conversations) -> None:
+    def __init__(self, database: AsyncEngine, conversations: Conversations, *, is_behind_proxy: bool = False) -> None:
+        self.is_behind_proxy = is_behind_proxy
         self._database = database
         self._conversations = conversations
 
-    async def ask(self, authorization: str, name: str, question: QuestionToAgent) -> AgentRunAnswer:
-        caller = await self._find_caller(authorization)
+    async def ask(self, proof: Proof, name: str, question: QuestionToAgent) -> AgentRunAnswer:
+        caller = await self._find_caller(proof)
         async with self._database.begin() as connection:
             agent = await storage.find_agent(connection, caller, name)
             if agent is None:
@@ -79,8 +90,8 @@ class AgentAddresses:
                 raise RefusedCall(409, "agent_is_busy", "The agent still works on the question before.")
         return AgentRunAnswer(id=run_id, session_id=session_id, status="queued")
 
-    async def read(self, authorization: str, run_id: UUID) -> AgentRunAnswer:
-        caller = await self._find_caller(authorization)
+    async def read(self, proof: Proof, run_id: UUID) -> AgentRunAnswer:
+        caller = await self._find_caller(proof)
         async with self._database.begin() as connection:
             run = await storage.read_run(connection, caller, run_id)
         if run is None:
@@ -95,11 +106,13 @@ class AgentAddresses:
             waits_for_person=run.status == "waiting" and run.waits_for_call is not None,
         )
 
-    async def _find_caller(self, authorization: str) -> Caller:
-        kind, _, key = authorization.partition(" ")
+    async def _find_caller(self, proof: Proof) -> Caller:
+        kind, _, key = proof.authorization.partition(" ")
         if kind.lower() == "bearer" and key.startswith("tmt_"):
             async with self._database.begin() as connection:
                 caller = await storage.find_caller(connection, hashlib.sha256(key.encode()).hexdigest())
+            if caller is not None and not works_from(caller.networks, proof.address):
+                raise RefusedCall(403, "permission_denied", f"This API key does not work from {proof.address}.")
             if caller is not None:
                 return caller
         raise RefusedCall(401, "invalid_api_key", "This key is wrong, has ended, or was not made for agents.")
@@ -108,15 +121,18 @@ class AgentAddresses:
 def create_router(addresses: AgentAddresses) -> APIRouter:
     router = APIRouter(prefix="/v1/agents")
 
+    def read_proof(request: Request, authorization: Annotated[str, Header()] = "") -> Proof:
+        return Proof(authorization, find_address(request, is_behind_proxy=addresses.is_behind_proxy))
+
     @router.post("/{name}/runs", status_code=202)
     async def ask_agent(
-        name: str, question: QuestionToAgent, authorization: Annotated[str, Header()] = ""
+        name: str, question: QuestionToAgent, proof: Annotated[Proof, Depends(read_proof)]
     ) -> AgentRunAnswer:
-        return await addresses.ask(authorization, name, question)
+        return await addresses.ask(proof, name, question)
 
     @router.get("/runs/{run_id}")
-    async def read_run(run_id: UUID, authorization: Annotated[str, Header()] = "") -> AgentRunAnswer:
-        return await addresses.read(authorization, run_id)
+    async def read_run(run_id: UUID, proof: Annotated[Proof, Depends(read_proof)]) -> AgentRunAnswer:
+        return await addresses.read(proof, run_id)
 
     return router
 

@@ -12,7 +12,7 @@ from control_plane.api.team_access import TeamRules
 from control_plane.domain.keys import PER_MINUTE_OF_A_PERSON
 from control_plane.domain.permissions import Permission
 from control_plane.repositories import keys as rows
-from control_plane.services import keys
+from control_plane.services import key_rules, keys
 from control_plane.services.applications import find_application
 from control_plane.services.keys import KeyWish
 from control_plane.services.members import find_role_to_give
@@ -32,6 +32,10 @@ class NewApplicationKey(BaseModel):
 class NewOwnKey(BaseModel):
     name: Name
     days: Annotated[int, Field(ge=1, le=90)] = 30
+
+
+class Renewal(BaseModel):
+    hours: Annotated[int, Field(ge=0, le=168)] = 24  # that the old key goes on
 
 
 class KeyForm(BaseModel):
@@ -61,6 +65,7 @@ def create_router(rules: TeamRules) -> APIRouter:
     async def create_application_key(visit: Annotated[Visit, may_manage], form: NewApplicationKey) -> NewKey:
         role = await find_role_to_give(visit, form.role_id)
         application = await find_application(visit, form.application_id)
+        await key_rules.check_key_of_application(visit, application, form.days)
         wish = KeyWish(
             application=application.name,
             application_id=application.id,
@@ -77,6 +82,12 @@ def create_router(rules: TeamRules) -> APIRouter:
     async def change_key(visit: Annotated[Visit, may_manage], key_id: UUID, form: KeyForm) -> None:
         await keys.change_key(visit, key_id, form.name, form.rpm_limit)
 
+    @router.post("/keys/{key_id}/renewals", status_code=201)
+    async def renew_key(visit: Annotated[Visit, may_manage], key_id: UUID, form: Renewal) -> NewKey:
+        """A new key that may do the same. The old one goes on for some hours, so that nothing stops meanwhile."""
+        new_id, key = await keys.renew_key(visit, key_id, form.hours)
+        return NewKey(id=new_id, prefix=key.prefix, secret=key.secret)
+
     @router.delete("/keys/{key_id}", status_code=204)
     async def revoke_key(visit: Annotated[Visit, may_manage], key_id: UUID) -> None:
         """Also somebody's own key. It stops within a second, and there is no way back."""
@@ -87,6 +98,7 @@ def create_router(rules: TeamRules) -> APIRouter:
         visit: Annotated[Visit, rules.may(Permission.DEVELOPMENT_KEYS_CREATE)], form: NewOwnKey
     ) -> NewKey:
         """For trying things out in one's own code. It has the role of its owner, whatever that is at the moment."""
+        await key_rules.check_own_key(visit, form.days)
         wish = KeyWish(
             application="development",
             environment="development",

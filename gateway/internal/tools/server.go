@@ -26,17 +26,18 @@ const largestCall = 4 << 20 // 4 MB
 
 // Parts are what the server needs from outside.
 type Parts struct {
-	Settings    api.Settings
-	Pipeline    *pipeline.Pipeline
-	Traces      api.Traces
-	Credentials config.Credentials // opens the keys of servers that we only look at
-	Token       string             // that the control plane proves itself with
-	Client      *http.Client       // connects to tool servers
-	Knowledge   *Knowledge         // searches in our documents
-	Keeper      SignInKeeper       // knows how people have signed in there
-	AllowsPlain bool               // people may sign in without https. Only for development
-	Requests    int                // at once
-	PerTeam     int                // of these, for one team
+	Settings      api.Settings
+	Pipeline      *pipeline.Pipeline
+	Traces        api.Traces
+	Credentials   config.Credentials // opens the keys of servers that we only look at
+	Token         string             // that the control plane proves itself with
+	Client        *http.Client       // connects to tool servers
+	Knowledge     *Knowledge         // searches in our documents
+	Keeper        SignInKeeper       // knows how people have signed in there
+	IsBehindProxy bool               // see auth.FindAddress
+	AllowsPlain   bool               // people may sign in without https. Only for development
+	Requests      int                // at once
+	PerTeam       int                // of these, for one team
 }
 
 // Server answers calls from outside.
@@ -138,7 +139,7 @@ type visit struct {
 
 func (server *Server) enter(request *http.Request) (visit, *chat.Error) {
 	now := time.Now()
-	caller, problem := auth.CheckForTools(request.Context(), server.parts.Settings, request.Header.Get("Authorization"), now)
+	caller, problem := auth.CheckForTools(request.Context(), server.parts.Settings, auth.ReadProof(request, server.parts.IsBehindProxy), now)
 	if problem != nil {
 		return visit{}, problem
 	}

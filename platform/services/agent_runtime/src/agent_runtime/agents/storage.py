@@ -231,6 +231,7 @@ class Caller:
     person_id: UUID | None
     application_id: UUID | None
     application: str
+    networks: list[str]  # the key works only from there. Empty: from everywhere
 
 
 @dataclass(frozen=True)

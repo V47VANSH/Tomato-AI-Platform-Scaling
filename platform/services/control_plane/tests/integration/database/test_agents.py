@@ -13,7 +13,7 @@ from typing import Any
 
 import httpx2
 import pytest
-from agent_runtime.agents.api import AgentAddresses, QuestionToAgent, RefusedCall
+from agent_runtime.agents.api import AgentAddresses, Proof, QuestionToAgent, RefusedCall
 from agent_runtime.agents.engine import Engine
 from agent_runtime.agents.gateway import Gateway, Passes
 from agent_runtime.agents.worker import Timetable, Worker
@@ -367,6 +367,9 @@ def test_it_remembers_and_forgets(workshop: Workshop) -> None:
     assert workshop.do(workshop.asha, "GET", f"/agents/{agent}/memories") == []
 
 
+HOME = "192.0.2.1"  # from where the programs call
+
+
 @contextmanager
 def refuses(status: int) -> Iterator[None]:
     with pytest.raises(RefusedCall) as refused:
@@ -387,12 +390,14 @@ def test_a_program_asks_with_a_key(workshop: Workshop, database: Database, team_
     def ask(key: str, **changes: object) -> Any:  # noqa: ANN401
         question = QuestionToAgent.model_validate({"message": "Hello"} | changes)
         return workshop.runtime.use(
-            lambda engine: AgentAddresses(engine, Conversations(AGENT_RUNTIME_TOKEN)).ask(key, name, question)
+            lambda engine: AgentAddresses(engine, Conversations(AGENT_RUNTIME_TOKEN)).ask(
+                Proof(key, HOME), name, question
+            )
         )
 
     def read(key: str, run: uuid.UUID) -> Any:  # noqa: ANN401
         return workshop.runtime.use(
-            lambda engine: AgentAddresses(engine, Conversations(AGENT_RUNTIME_TOKEN)).read(key, run)
+            lambda engine: AgentAddresses(engine, Conversations(AGENT_RUNTIME_TOKEN)).read(Proof(key, HOME), run)
         )
 
     ours, other = make_key(workshop.team), make_key(workshop.team)

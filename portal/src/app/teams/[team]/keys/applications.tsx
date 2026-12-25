@@ -1,4 +1,4 @@
-import { changeApplication, createApplication } from "@/app/teams/[team]/keys/actions";
+import { changeApplication, createApplication, setNetworks } from "@/app/teams/[team]/keys/actions";
 import { Badge } from "@/components/badge";
 import { Card } from "@/components/card";
 import { FormDialog } from "@/components/dialog";
@@ -66,11 +66,30 @@ export function Applications({ team, applications, people, mayManage }: Parts) {
               <Cell>
                 {one.is_disabled ? <Badge tone="warning">switched off</Badge> : <Badge tone="good">works</Badge>}{" "}
                 {one.is_limited && <Badge tone="info">only what was chosen</Badge>}{" "}
-                {one.data_level && <Badge>{DATA_LEVELS[one.data_level].name} data</Badge>}
+                {one.data_level && <Badge>{DATA_LEVELS[one.data_level].name} data</Badge>}{" "}
+                {one.networks.length > 0 && <Badge tone="info">only from {one.networks.join(", ")}</Badge>}
               </Cell>
               {mayManage && (
                 <Cell>
-                  <div className="flex justify-end">
+                  <div className="flex justify-end gap-1">
+                    <FormDialog
+                      open="Networks"
+                      of={one.name}
+                      isSmall
+                      title={`From where may ${one.name} ask?`}
+                      about="Its keys work only from these networks. A stolen key is then of no use anywhere else. Within a second it counts for all its keys."
+                      change={setNetworks.bind(null, team, one.id)}
+                      submit="Save"
+                    >
+                      <TextArea
+                        label="Networks"
+                        name="networks"
+                        rows={4}
+                        defaultValue={one.networks.join("\n")}
+                        placeholder={"203.0.113.0/24\n198.51.100.7"}
+                        hint="One in each line. Empty: from everywhere."
+                      />
+                    </FormDialog>
                     <FormDialog
                       open="Change"
                       of={one.name}

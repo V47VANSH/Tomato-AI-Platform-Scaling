@@ -54,6 +54,7 @@ def test_a_new_key_is_shown_once_and_kept_as_a_hash(console: ConsoleForTests, te
         "rpm_limit": 30,
         "revoked_at": None,
         "works": True,
+        "is_renewed": False,
     }
 
 

@@ -899,6 +899,63 @@
         }
       }
     },
+    "/api/teams/{team_id}/applications/{application_id}/networks": {
+      "put": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Set Networks",
+        "description": "Its keys work only from there, within a second. An empty list: from everywhere.",
+        "operationId": "set_networks_api_teams__team_id__applications__application_id__networks_put",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Application Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworksForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/teams/{team_id}/things": {
       "get": {
         "tags": [
@@ -1471,6 +1528,70 @@
         }
       }
     },
+    "/api/teams/{team_id}/keys/{key_id}/renewals": {
+      "post": {
+        "tags": [
+          "keys"
+        ],
+        "summary": "Renew Key",
+        "description": "A new key that may do the same. The old one goes on for some hours, so that nothing stops meanwhile.",
+        "operationId": "renew_key_api_teams__team_id__keys__key_id__renewals_post",
+        "parameters": [
+          {
+            "name": "key_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Key Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Renewal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewKey"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/teams/{team_id}/own-keys": {
       "post": {
         "tags": [
@@ -1554,6 +1675,85 @@
             }
           }
         ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/key-rules": {
+      "get": {
+        "tags": [
+          "keys"
+        ],
+        "summary": "Show Key Rules",
+        "description": "The same for every team.",
+        "operationId": "show_key_rules_api_teams__team_id__key_rules_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyRules"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/key-rules": {
+      "put": {
+        "tags": [
+          "keys"
+        ],
+        "summary": "Change Key Rules",
+        "description": "They count for new keys, and for old ones when they are renewed.",
+        "operationId": "change_key_rules_api_platform_key_rules_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyRules"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -11357,6 +11557,13 @@
             ],
             "title": "Data Level"
           },
+          "networks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Networks"
+          },
           "keys": {
             "type": "integer",
             "title": "Keys"
@@ -11377,6 +11584,7 @@
           "is_disabled",
           "is_limited",
           "data_level",
+          "networks",
           "keys",
           "created_at"
         ],
@@ -13407,6 +13615,10 @@
           "works": {
             "type": "boolean",
             "title": "Works"
+          },
+          "is_renewed": {
+            "type": "boolean",
+            "title": "Is Renewed"
           }
         },
         "type": "object",
@@ -13426,7 +13638,8 @@
           "expires_at",
           "revoked_at",
           "created_at",
-          "works"
+          "works",
+          "is_renewed"
         ],
         "title": "Key"
       },
@@ -13458,6 +13671,40 @@
           "rpm_limit"
         ],
         "title": "KeyForm"
+      },
+      "KeyRules": {
+        "properties": {
+          "application_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3650.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Days"
+          },
+          "own_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Own Days"
+          },
+          "needs_owner": {
+            "type": "boolean",
+            "title": "Needs Owner"
+          }
+        },
+        "type": "object",
+        "required": [
+          "application_days",
+          "own_days",
+          "needs_owner"
+        ],
+        "title": "KeyRules"
       },
       "KnowledgeBase": {
         "properties": {
@@ -14861,6 +15108,23 @@
         ],
         "title": "MoreAccess",
         "description": "That somebody may use a thing. The names are for people, and stay as they were when somebody asked."
+      },
+      "NetworksForm": {
+        "properties": {
+          "networks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Networks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "networks"
+        ],
+        "title": "NetworksForm"
       },
       "NewAccount": {
         "properties": {
@@ -17406,6 +17670,19 @@
           "models"
         ],
         "title": "ProviderAccount"
+      },
+      "Renewal": {
+        "properties": {
+          "hours": {
+            "type": "integer",
+            "maximum": 168.0,
+            "minimum": 0.0,
+            "title": "Hours",
+            "default": 24
+          }
+        },
+        "type": "object",
+        "title": "Renewal"
       },
       "ResultLevel": {
         "properties": {

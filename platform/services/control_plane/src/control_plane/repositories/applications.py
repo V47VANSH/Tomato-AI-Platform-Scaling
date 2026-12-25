@@ -19,6 +19,7 @@ class Application(BaseModel):
     is_disabled: bool
     is_limited: bool  # it gets only what the team has chosen for it by name
     data_level: DataLevel | None  # its requests are at least so sensitive. None: nobody has chosen
+    networks: list[str]  # its keys work only from there. Empty: from everywhere
     keys: int  # that still work, or would if it were switched on
     created_at: datetime
 
@@ -28,6 +29,7 @@ APPLICATIONS = """
 SELECT applications.id, applications.name, applications.description,
   members.user_id AS owner_id, owners.display_name AS owner,
   applications.disabled_at IS NOT NULL AS is_disabled, applications.is_limited, applications.data_level,
+  applications.networks::text[] AS networks,
   applications.created_at,
   (SELECT count(*) FROM control.api_keys AS keys
    WHERE keys.application_id = applications.id AND keys.revoked_at IS NULL
@@ -55,6 +57,11 @@ CHANGE_APPLICATION = """
 UPDATE control.applications
 SET description = :description, owner_user_id = :owner_id, is_limited = :is_limited, data_level = :data_level,
   disabled_at = CASE WHEN :is_disabled THEN coalesce(disabled_at, now()) END
+WHERE team_id = :team_id AND id = :id
+"""
+
+SET_NETWORKS = """
+UPDATE control.applications SET networks = cast(cast(:networks AS text[]) AS cidr[])
 WHERE team_id = :team_id AND id = :id
 """
 
@@ -117,3 +124,7 @@ async def change_application(
         "data_level": data_level,
     }
     await connection.execute(text(CHANGE_APPLICATION), values)
+
+
+async def set_networks(connection: AsyncConnection, team_id: UUID, application_id: UUID, networks: list[str]) -> None:
+    await connection.execute(text(SET_NETWORKS), {"team_id": team_id, "id": application_id, "networks": networks})

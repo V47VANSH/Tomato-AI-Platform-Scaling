@@ -22,6 +22,7 @@ request of somebody else, or give a right that they do not have. Other tests che
 | GET | `/api/teams/{team_id}` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/members` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/roles` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/key-rules` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/applications` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/keys` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/budgets` | x | x | x | x | x | x | x | x |
@@ -85,6 +86,8 @@ request of somebody else, or give a right that they do not have. Other tests che
 | DELETE | `/api/teams/{team_id}/roles/{role_id}` | | | | x | | | | |
 | POST | `/api/teams/{team_id}/applications` | | | | x | | | | |
 | PUT | `/api/teams/{team_id}/applications/{application_id}` | | | | x | | | | |
+| PUT | `/api/teams/{team_id}/applications/{application_id}/networks` | | | | x | | | | |
+| POST | `/api/teams/{team_id}/keys/{key_id}/renewals` | | | | x | | | | |
 | POST | `/api/teams/{team_id}/keys` | | | | x | | | | |
 | PUT | `/api/teams/{team_id}/keys/{key_id}` | | | | x | | | | |
 | DELETE | `/api/teams/{team_id}/keys/{key_id}` | | | | x | | | | |
@@ -210,6 +213,7 @@ Access lists let everybody of the team in, because somebody can manage one singl
 | POST | `/api/platform/accounts/{person_id}/enable` | | | | | | | | x |
 | POST | `/api/platform/teams` | | | | | | | | x |
 | PUT | `/api/platform/teams/{team_id}` | | | | | | | | x |
+| PUT | `/api/platform/key-rules` | | | | | | | | x |
 | PUT | `/api/platform/teams/{team_id}/admins/{person_id}` | | | | | | | | x |
 | PUT | `/api/platform/teams/{team_id}/caps/{period}` | | | | | | | | x |
 | POST | `/api/platform/roles` | | | | | | | | x |

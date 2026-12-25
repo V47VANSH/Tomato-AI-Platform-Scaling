@@ -57,7 +57,7 @@ func TestAPassOfTheControlPlane(t *testing.T) {
 	header := "Bearer " + strings.Join(example.Parts, ".")
 
 	for _, now := range []time.Time{time.Unix(example.Issued, 0), time.Unix(example.Ends, -1)} {
-		caller, problem := Check(t.Context(), known, header, now)
+		caller, problem := Check(t.Context(), known, Proof{Authorization: header}, now)
 		if problem != nil {
 			t.Fatalf("refused at %s: %v", now, problem)
 		}
@@ -67,7 +67,7 @@ func TestAPassOfTheControlPlane(t *testing.T) {
 	}
 
 	known.asked = nil
-	if _, problem := Check(t.Context(), known, header, time.Unix(example.Ends, 0)); problem == nil || problem.Status != http.StatusUnauthorized || !strings.Contains(problem.Message, "has ended") {
+	if _, problem := Check(t.Context(), known, Proof{Authorization: header}, time.Unix(example.Ends, 0)); problem == nil || problem.Status != http.StatusUnauthorized || !strings.Contains(problem.Message, "has ended") {
 		t.Errorf("after five minutes: %v", problem)
 	}
 	if len(known.asked) != 0 {
@@ -82,7 +82,7 @@ func TestPassesThatNobodyShouldBelieve(t *testing.T) {
 		header = `{"alg":"EdDSA","kid":"81ebc23c","typ":"tomato-pass+jwt"}`
 		claims = `{"sub":"01900000-0000-7000-8000-000000000701","team":"01900000-0000-7000-8000-000000000502","exp":1893456300}`
 	)
-	if _, problem := Check(t.Context(), withKey(t, unchanged), "Bearer "+sign(example.SigningKey, header, claims), whileItLasts); problem != nil {
+	if _, problem := Check(t.Context(), withKey(t, unchanged), Proof{Authorization: "Bearer " + sign(example.SigningKey, header, claims)}, whileItLasts); problem != nil {
 		t.Fatalf("not even the good one is accepted: %v", problem)
 	}
 	otherTeam := strings.Replace(claims, "0502", "0501", 1)
@@ -106,7 +106,7 @@ func TestPassesThatNobodyShouldBelieve(t *testing.T) {
 		"half a signature":              good[0] + "." + good[1] + "." + good[2][:43],
 		"very long":                     sign(example.SigningKey, header, `{"x":"`+strings.Repeat("x", 2000)+`"}`),
 	} {
-		_, problem := Check(t.Context(), withKey(t, unchanged), "Bearer "+secret, whileItLasts)
+		_, problem := Check(t.Context(), withKey(t, unchanged), Proof{Authorization: "Bearer " + secret}, whileItLasts)
 		if problem == nil || problem.Status != http.StatusUnauthorized || problem.Code != "invalid_api_key" {
 			t.Errorf("%s: got %v", name, problem)
 		}
@@ -123,7 +123,7 @@ func TestWhatAPassDoesNotSay(t *testing.T) {
 	} {
 		claims := `{"sub":"` + testCase.person + `","team":"` + testCase.team + `","exp":1893456300}`
 		secret := sign(example.SigningKey, `{"alg":"EdDSA","kid":"81ebc23c","typ":"tomato-pass+jwt"}`, claims)
-		_, problem := Check(t.Context(), withKey(t, unchanged), "Bearer "+secret, whileItLasts)
+		_, problem := Check(t.Context(), withKey(t, unchanged), Proof{Authorization: "Bearer " + secret}, whileItLasts)
 		if problem == nil || problem.Status != http.StatusForbidden || !strings.Contains(problem.Message, testCase.reason) {
 			t.Errorf("%s: got %v", testCase.name, problem)
 		}
@@ -134,10 +134,10 @@ func TestAPassThatCannotBeCheckedIsNotCalledWrong(t *testing.T) {
 	known := withKey(t, unchanged)
 	known.err = errors.New("no connection")
 	header := "Bearer " + strings.Join(readPassExample(t).Parts, ".")
-	if _, problem := Check(t.Context(), known, header, whileItLasts); problem == nil || problem.Status != http.StatusServiceUnavailable {
+	if _, problem := Check(t.Context(), known, Proof{Authorization: header}, whileItLasts); problem == nil || problem.Status != http.StatusServiceUnavailable {
 		t.Errorf("somebody who may have joined a moment ago: got %v", problem)
 	}
-	if _, problem := Check(t.Context(), noPassKeys{known}, header, whileItLasts); problem == nil || problem.Status != http.StatusServiceUnavailable {
+	if _, problem := Check(t.Context(), noPassKeys{known}, Proof{Authorization: header}, whileItLasts); problem == nil || problem.Status != http.StatusServiceUnavailable {
 		t.Errorf("a signing key that may be new: got %v", problem)
 	}
 }

@@ -116,7 +116,7 @@ func TestTheNamesForTheChaosHeader(t *testing.T) {
 
 func TestTheNamesBeforeThereAreSettings(t *testing.T) {
 	world := newWorld(t)
-	world.server = NewServer(config.NewStore(world, nil), pipeline.New(pipeline.Parts{PlacesPerModel: 1}), &pretendTraces{}, Limits{})
+	world.server = NewServer(config.NewStore(world, nil), pipeline.New(pipeline.Parts{PlacesPerModel: 1}), &pretendTraces{}, Limits{}, false)
 	world.server.AddTestHooks(TestHooks{Route: "default"})
 	expectError(t, world.send("GET", "/api/eval/providers", ""), http.StatusServiceUnavailable, "service_unavailable", "starting")
 }
@@ -128,32 +128,6 @@ func TestSwitchedOffHooksLookLikeNothing(t *testing.T) {
 	for _, response := range []*httptest.ResponseRecorder{world.send("POST", "/api/eval/team", "{}"), world.send("GET", "/api/eval/providers", "")} {
 		if response.Code != http.StatusNotFound || response.Body.String() != nothing.Body.String() {
 			t.Errorf("got %d %s", response.Code, response.Body)
-		}
-	}
-}
-
-func TestWhereACallComesFrom(t *testing.T) {
-	const direct = "192.0.2.1"
-	cases := []struct {
-		name          string
-		isBehindProxy bool
-		forwarded     []string
-		expected      string
-	}{
-		{"no proxy", false, nil, direct},
-		{"no proxy, and the caller invents a header", false, []string{"203.0.113.7"}, direct},
-		{"our proxy", true, []string{"203.0.113.7"}, "203.0.113.7"},
-		{"our proxy, and the caller invents one before it", true, []string{"1.1.1.1, 203.0.113.7"}, "203.0.113.7"},
-		{"the same as two headers", true, []string{"1.1.1.1", "203.0.113.7"}, "203.0.113.7"},
-		{"IPv6", true, []string{"2001:db8::1"}, "2001:db8::1"},
-		{"our proxy says nothing", true, nil, direct},
-		{"nonsense", true, []string{"203.0.113.7, unknown"}, direct},
-	}
-	for _, testCase := range cases {
-		request := httptest.NewRequest("POST", "/api/eval/team", nil)
-		request.Header["X-Forwarded-For"] = testCase.forwarded
-		if got := findCallerAddress(request, testCase.isBehindProxy); got != testCase.expected {
-			t.Errorf("%s: got %q", testCase.name, got)
 		}
 	}
 }

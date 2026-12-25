@@ -24,7 +24,7 @@ type listedModel struct {
 func (server *Server) listModels(exchange *exchange) {
 	// Claude Code asks here too. The header with the version of its format tells who is asking.
 	exchange.speaksAnthropic = exchange.request.Header.Get("Anthropic-Version") != ""
-	caller, problem := auth.Check(exchange.request.Context(), server.settings, exchange.credential(), time.Now())
+	caller, problem := auth.Check(exchange.request.Context(), server.settings, server.readProof(exchange), time.Now())
 	if problem != nil {
 		exchange.refuse(problem)
 		return

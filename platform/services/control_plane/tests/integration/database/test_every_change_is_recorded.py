@@ -111,6 +111,7 @@ def keys(story: Story, asha: Person, team: str) -> None:
     }
     address = f"PUT {TEAM}/applications/{{application}}"
     story.do(asha, address, off, "application.changed", team=team, application=chat)
+    story.do(asha, address, off | {"is_disabled": False}, "application.changed", team=team, application=chat)
     texts = {"keeps_texts": False, "text_readers": "owner"}
     of_chat = f"PUT {TEAM}/kept/applications/{{application}}"
     story.do(asha, of_chat, texts, "application.texts_changed", team=team, application=chat)
@@ -118,7 +119,13 @@ def keys(story: Story, asha: Person, team: str) -> None:
     form = {"name": "Chat", "application_id": chat, "environment": "production", "role_id": viewer}
     key = story.do(asha, f"POST {TEAM}/keys", form, "key.created", team=team)["id"]
     story.do(asha, f"PUT {TEAM}/keys/{{key}}", {"name": "Chat", "rpm_limit": 5}, "key.changed", team=team, key=key)
-    story.do(asha, f"DELETE {TEAM}/keys/{{key}}", None, "key.revoked", team=team, key=key)
+    new = story.do(
+        asha, f"POST {TEAM}/keys/{{key}}/renewals", {"hours": 1}, "key.created", "key.renewed", team=team, key=key
+    )["id"]
+    story.do(asha, f"DELETE {TEAM}/keys/{{key}}", None, "key.revoked", team=team, key=new)
+    here = {"networks": ["192.0.2.0/24"]}
+    of_chat = f"PUT {TEAM}/applications/{{application}}/networks"
+    story.do(asha, of_chat, here, "application.networks_changed", team=team, application=chat)
     own = story.do(asha, f"POST {TEAM}/own-keys", {"name": "My laptop"}, "key.created", team=team)["id"]
     story.do(asha, f"DELETE {TEAM}/own-keys/{{key}}", None, "key.revoked", team=team, key=own)
     # One pass for each question in the playground. The question itself has a trace that names the person.
@@ -359,6 +366,9 @@ def for_all_teams(story: Story, model: str) -> None:
     made = story.do(boss, "POST /api/platform/roles", role, "role.created")["id"]
     story.do(boss, "PUT /api/platform/roles/{id}", role | {"permissions": []}, "role.changed", id=made)
     story.do(boss, "DELETE /api/platform/roles/{id}", None, "role.removed", id=made)
+    rules = {"application_days": None, "own_days": 90, "needs_owner": False}
+    story.do(boss, "PUT /api/platform/key-rules", rules | {"own_days": 89}, "key.rules_changed")
+    story.do(boss, "PUT /api/platform/key-rules", rules, "key.rules_changed")
     route: dict[str, Any] = {"name": f"r-{uuid.uuid4().hex[:8]}", "strategy": "cheapest"}
     route["targets"] = [{"model_id": model}]
     made = story.do(maker, "POST /api/platform/routes", route, "route.created")["id"]

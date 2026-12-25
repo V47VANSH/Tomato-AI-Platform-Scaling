@@ -2,6 +2,8 @@ package config
 
 import (
 	"crypto/ed25519"
+	"net/netip"
+	"slices"
 	"time"
 
 	"tomato-ai-platform/gateway/internal/providers"
@@ -138,13 +140,19 @@ type Key struct {
 	OnBehalfOf  *Key   // the person for whom an agent works. nil: it works for nobody in particular
 	Application string // this and the next one say in a trace what the key is for
 	Environment string
-	ExpiresAt   *time.Time // nil: never
-	PerMinute   *int       // requests in any 60 seconds. nil: no limit
-	LeastLevel  DataLevel  // its requests are at least so sensitive. Empty: nobody has chosen
-	KeepsTexts  bool       // as its team says, and its application too
-	Access      *Access    // which models and routes they may use
+	ExpiresAt   *time.Time     // nil: never
+	PerMinute   *int           // requests in any 60 seconds. nil: no limit
+	LeastLevel  DataLevel      // its requests are at least so sensitive. Empty: nobody has chosen
+	KeepsTexts  bool           // as its team says, and its application too
+	networks    []netip.Prefix // see WorksFrom
+	Access      *Access        // which models and routes they may use
 	uses        map[string]bool
 	permissions map[string]bool
+}
+
+// WorksFrom says whether a call from this address may use the key.
+func (key *Key) WorksFrom(address netip.Addr) bool {
+	return len(key.networks) == 0 || slices.ContainsFunc(key.networks, func(network netip.Prefix) bool { return network.Contains(address) })
 }
 
 // Whose a key can be. The ones for people and agents are also for a pass.

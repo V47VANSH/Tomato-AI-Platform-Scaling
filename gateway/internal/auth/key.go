@@ -47,18 +47,21 @@ type Caller struct {
 	Settings *config.Settings
 }
 
-// Check finds the caller of a request by its header "Authorization", and refuses who may not ask a model.
-func Check(ctx context.Context, known Known, authorization string, now time.Time) (Caller, *chat.Error) {
-	return checkFor(ctx, known, authorization, now, mayAskModels)
+// Check finds the caller of a request, and refuses who may not ask a model.
+func Check(ctx context.Context, known Known, proof Proof, now time.Time) (Caller, *chat.Error) {
+	return checkFor(ctx, known, proof, now, mayAskModels)
 }
 
 // CheckForTools does the same, and refuses who may not use tools.
-func CheckForTools(ctx context.Context, known Known, authorization string, now time.Time) (Caller, *chat.Error) {
-	return checkFor(ctx, known, authorization, now, mayUseTools)
+func CheckForTools(ctx context.Context, known Known, proof Proof, now time.Time) (Caller, *chat.Error) {
+	return checkFor(ctx, known, proof, now, mayUseTools)
 }
 
-func checkFor(ctx context.Context, known Known, authorization string, now time.Time, may func(*config.Key) *chat.Error) (Caller, *chat.Error) {
-	caller, problem := findCaller(ctx, known, readBearer(authorization), now)
+func checkFor(ctx context.Context, known Known, proof Proof, now time.Time, may func(*config.Key) *chat.Error) (Caller, *chat.Error) {
+	caller, problem := findCaller(ctx, known, readBearer(proof.Authorization), now)
+	if problem == nil {
+		problem = checkNetwork(caller.Key, proof.From)
+	}
 	if problem == nil {
 		problem = may(caller.Key)
 	}

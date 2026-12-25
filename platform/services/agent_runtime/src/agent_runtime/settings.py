@@ -13,6 +13,7 @@ class Settings(BaseSettings):
 
     host: str = "127.0.0.1"
     port: int = 8200
+    behind_proxy: bool = False  # every call comes through our own proxy, so its header with the address can be trusted
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
     database_host: str = "127.0.0.1"

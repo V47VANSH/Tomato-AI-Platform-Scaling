@@ -29,9 +29,9 @@ func Run(ctx context.Context, settings Settings, getenv func(string) string) err
 	}
 	defer shared.close()
 
-	server := api.NewServer(shared.store, shared.requests, shared.traces, settings.Limits)
+	server := api.NewServer(shared.store, shared.requests, shared.traces, settings.Limits, settings.IsBehindProxy)
 	if settings.HasTestHooks {
-		server.AddTestHooks(api.TestHooks{Teams: shared.controlPlane, Route: settings.TestRoute, IsBehindProxy: settings.IsBehindProxy})
+		server.AddTestHooks(api.TestHooks{Teams: shared.controlPlane, Route: settings.TestRoute})
 	}
 	return serve(ctx, settings, server)
 }
@@ -47,8 +47,8 @@ func RunTools(ctx context.Context, settings Settings, getenv func(string) string
 	return serve(ctx, settings, tools.NewServer(tools.Parts{
 		Settings: shared.store, Pipeline: shared.requests, Traces: shared.traces, Credentials: shared.credentials, Token: settings.Token,
 		Client: shared.careful, Keeper: shared.controlPlane,
-		Knowledge:   &tools.Knowledge{Client: &http.Client{}, Address: settings.AgentRuntime, Token: settings.Token},
-		AllowsPlain: settings.AllowsPrivateURLs, Requests: settings.Limits.Requests, PerTeam: settings.Limits.RequestsPerTeam,
+		Knowledge:     &tools.Knowledge{Client: &http.Client{}, Address: settings.AgentRuntime, Token: settings.Token},
+		IsBehindProxy: settings.IsBehindProxy, AllowsPlain: settings.AllowsPrivateURLs, Requests: settings.Limits.Requests, PerTeam: settings.Limits.RequestsPerTeam,
 	}))
 }
 

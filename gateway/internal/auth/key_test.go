@@ -67,6 +67,7 @@ func withKey(t *testing.T, change func(key *config.KeyDocument, roles []config.R
 	}
 	key := &document.Keys[0]
 	key.Hash = goodKeyHash
+	key.Networks = nil // from everywhere
 	change(key, document.Roles)
 	document.Keys = document.Keys[:1]
 	document.Providers = document.Providers[:0] // no request is sent here
@@ -89,7 +90,7 @@ func unchanged(*config.KeyDocument, []config.RoleDocument) {}
 func TestAGoodKey(t *testing.T) {
 	keys := withKey(t, unchanged)
 	for _, header := range []string{"Bearer " + goodKey, "bearer " + goodKey, "BEARER " + goodKey} {
-		caller, problem := Check(t.Context(), keys, header, noon)
+		caller, problem := Check(t.Context(), keys, Proof{Authorization: header}, noon)
 		if problem != nil {
 			t.Fatalf("%q is refused: %v", header, problem)
 		}
@@ -106,7 +107,7 @@ func TestWhatDoesNotLookLikeAKeyIsRefusedWithoutAQuestion(t *testing.T) {
 		"Bearer " + goodKey + "A", "Bearer " + goodKey[:len(goodKey)-1], "Bearer sk_" + goodKey[4:], "Bearer " + goodKey[:46] + "!",
 		"Bearer x" + goodKey,
 	} {
-		_, problem := Check(t.Context(), keys, header, noon)
+		_, problem := Check(t.Context(), keys, Proof{Authorization: header}, noon)
 		if problem == nil || problem.Status != http.StatusUnauthorized {
 			t.Errorf("%q: got %v", header, problem)
 		}
@@ -117,7 +118,7 @@ func TestWhatDoesNotLookLikeAKeyIsRefusedWithoutAQuestion(t *testing.T) {
 }
 
 func TestAKeyThatDoesNotExist(t *testing.T) {
-	_, problem := Check(t.Context(), withKey(t, unchanged), "Bearer tmt_"+strings.Repeat("B", 43), noon)
+	_, problem := Check(t.Context(), withKey(t, unchanged), Proof{Authorization: "Bearer tmt_" + strings.Repeat("B", 43)}, noon)
 	if problem == nil || problem.Status != http.StatusUnauthorized {
 		t.Errorf("got %v", problem)
 	}
@@ -125,7 +126,7 @@ func TestAKeyThatDoesNotExist(t *testing.T) {
 
 // Telling a good customer that the key is wrong sends people searching for a mistake they did not make.
 func TestAKeyThatCannotBeCheckedIsNotCalledWrong(t *testing.T) {
-	_, problem := Check(t.Context(), &pretendKnown{err: errors.New("no connection")}, "Bearer "+goodKey, noon)
+	_, problem := Check(t.Context(), &pretendKnown{err: errors.New("no connection")}, Proof{Authorization: "Bearer " + goodKey}, noon)
 	if problem == nil || problem.Status != http.StatusServiceUnavailable || problem.RetryAfter != time.Second {
 		t.Errorf("got %+v", problem)
 	}
@@ -133,10 +134,10 @@ func TestAKeyThatCannotBeCheckedIsNotCalledWrong(t *testing.T) {
 
 func TestAKeyEndsAtItsTime(t *testing.T) {
 	keys := withKey(t, func(key *config.KeyDocument, _ []config.RoleDocument) { key.ExpiresAt = &noon })
-	if _, problem := Check(t.Context(), keys, "Bearer "+goodKey, noon.Add(-1)); problem != nil {
+	if _, problem := Check(t.Context(), keys, Proof{Authorization: "Bearer " + goodKey}, noon.Add(-1)); problem != nil {
 		t.Errorf("just before: got %v", problem)
 	}
-	if _, problem := Check(t.Context(), keys, "Bearer "+goodKey, noon); problem == nil || problem.Status != http.StatusUnauthorized {
+	if _, problem := Check(t.Context(), keys, Proof{Authorization: "Bearer " + goodKey}, noon); problem == nil || problem.Status != http.StatusUnauthorized {
 		t.Errorf("exactly then: got %v", problem)
 	}
 }
@@ -162,7 +163,7 @@ func TestWhoMayAskModels(t *testing.T) {
 				key.OwnerKind, key.Uses = testCase.owner, testCase.uses
 				roles[0].Permissions = testCase.permissions
 			})
-			_, problem := Check(t.Context(), keys, "Bearer "+goodKey, noon)
+			_, problem := Check(t.Context(), keys, Proof{Authorization: "Bearer " + goodKey}, noon)
 			if testCase.reason == "" {
 				if problem != nil {
 					t.Errorf("refused: %v", problem)

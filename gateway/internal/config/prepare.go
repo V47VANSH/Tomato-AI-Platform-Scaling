@@ -264,7 +264,8 @@ func (work *preparation) addKeys(keys []KeyDocument) {
 			ID: &key.ID, CountsAs: key.ID, Team: team, OwnerKind: key.OwnerKind, ActorID: key.ActorID,
 			Application: key.Application, Environment: key.Environment, ExpiresAt: key.ExpiresAt, PerMinute: key.RPMLimit,
 			LeastLevel: work.readLeastLevel("key "+key.ID, key.DataLevel), KeepsTexts: keepsTexts(team, key.KeepsTexts),
-			Access: access, uses: asSet(key.Uses), permissions: permissions,
+			networks: key.Networks,
+			Access:   access, uses: asSet(key.Uses), permissions: permissions,
 		}
 	}
 }

@@ -404,7 +404,8 @@
       "expires_at": null,
       "access": 1,
       "data_level": "confidential",
-      "keeps_texts": true
+      "keeps_texts": true,
+      "networks": ["203.0.113.0/24", "2001:db8::/32"]
     },
     {
       "id": "01900000-0000-7000-8000-000000000602",
@@ -420,7 +421,8 @@
       "expires_at": "2099-01-01T00:00:00Z",
       "access": 2,
       "data_level": null,
-      "keeps_texts": false
+      "keeps_texts": false,
+      "networks": []
     }
   ],
   "members": [

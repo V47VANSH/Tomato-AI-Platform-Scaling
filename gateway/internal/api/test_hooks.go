@@ -2,10 +2,9 @@ package api
 
 import (
 	"context"
-	"net"
 	"net/http"
-	"strings"
 
+	"tomato-ai-platform/gateway/internal/auth"
 	"tomato-ai-platform/gateway/internal/chat"
 	"tomato-ai-platform/gateway/internal/overload"
 )
@@ -29,9 +28,6 @@ type TestHooks struct {
 	Teams TestTeams
 	Route string // the shared route that test teams use. The chaos header is about its providers
 
-	// IsBehindProxy says that every call comes through our own proxy, which writes the caller's address into a header.
-	// Without a proxy, a caller could write there whatever they like.
-	IsBehindProxy bool
 }
 
 // AddTestHooks switches the hooks on. Without it, their addresses do not exist.
@@ -54,7 +50,7 @@ func (server *Server) createTestTeam(exchange *exchange) {
 		exchange.refuse(problem)
 		return
 	}
-	caller := findCallerAddress(exchange.request, server.testHooks.IsBehindProxy)
+	caller := auth.FindAddress(exchange.request, server.isBehindProxy).String()
 	key, problem := server.testHooks.Teams.CreateTestTeam(exchange.request.Context(), wish, caller)
 	if problem != nil {
 		exchange.refuse(problem)
@@ -73,19 +69,4 @@ func (server *Server) listTestProviders(exchange *exchange) {
 		return
 	}
 	exchange.sendJSON(http.StatusOK, map[string][]string{"providers": settings.ProvidersBehind(server.testHooks.Route)})
-}
-
-// findCallerAddress returns the address that a call came from.
-func findCallerAddress(request *http.Request, isBehindProxy bool) string {
-	if isBehindProxy {
-		// "X-Forwarded-For: 1.2.3.4, 203.0.113.7". Every proxy adds the address it saw at the end, so only the last one
-		// is from our own proxy. The caller may have invented those before it.
-		all := strings.Join(request.Header.Values("X-Forwarded-For"), ",")
-		last := strings.TrimSpace(all[strings.LastIndex(all, ",")+1:])
-		if net.ParseIP(last) != nil {
-			return last
-		}
-	}
-	host, _, _ := net.SplitHostPort(request.RemoteAddr) // Go itself wrote it, so it has the right form
-	return host
 }

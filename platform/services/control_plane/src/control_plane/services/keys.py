@@ -2,16 +2,20 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from control_plane.domain.keys import NewKey, make_key
-from control_plane.domain.problems import NotFound
+from control_plane.domain.problems import Conflict, NotFound
 from control_plane.repositories import keys as rows
 from control_plane.repositories.audit import Actor, record
+from control_plane.repositories.key_rules import read_rules
 from control_plane.repositories.keys import WorkingKey
+from control_plane.services.applications import find_application
+from control_plane.services.key_rules import check_key_of_application
+from control_plane.services.members import find_role_to_give
 from control_plane.services.visit import Visit
 
 
@@ -59,6 +63,38 @@ async def change_key(visit: Visit, key_id: UUID, name: str, rpm_limit: int | Non
     before: dict[str, object] = {"name": key.name, "rpm_limit": key.rpm_limit}
     after: dict[str, object] = {"name": name, "rpm_limit": rpm_limit}
     await visit.record("key.changed", "api_keys", key_id, before=before, after=after)
+
+
+async def renew_key(visit: Visit, key_id: UUID, hours: int) -> tuple[UUID, NewKey]:
+    """Return the id of the new key, and the key. It lives as long as the old one did, if the rules allow it."""
+    old = await rows.find_key_to_renew(visit.connection, visit.team_id, key_id)
+    if old is None:
+        raise NotFound("There is no such key of an application that still works.")
+    if old.is_renewed:
+        raise Conflict("There is a new key for this one already. If it is lost, renew the new one.")
+    if old.is_off:
+        raise Conflict("Its application is switched off.")
+    role = await find_role_to_give(visit, old.role_id)
+    longest = (await read_rules(visit.connection)).application_days
+    days = longest if old.expires_at is None else max(1, (old.expires_at - old.created_at).days)
+    if days is not None and longest is not None:
+        days = min(days, longest)
+    await check_key_of_application(visit, await find_application(visit, old.application_id), days)
+    wish = KeyWish(
+        application=old.application,
+        application_id=old.application_id,
+        environment=old.environment,
+        role_id=role.id,
+        name=old.name,
+        uses=old.uses,
+        rpm_limit=old.rpm_limit,
+        expires_at=None if days is None else datetime.now(UTC) + timedelta(days=days),
+    )
+    new_id, key = await create_key(visit.connection, visit.actor, visit.team_id, wish)
+    await rows.end_key(visit.connection, visit.team_id, key_id, new_id, hours)
+    after = {"name": old.name, "new_key": key.prefix, "hours_left": hours}
+    await visit.record("key.renewed", "api_keys", key_id, before={"prefix": old.prefix}, after=after)
+    return new_id, key
 
 
 async def revoke_key(visit: Visit, key_id: UUID, *, only_own: bool = False) -> None:

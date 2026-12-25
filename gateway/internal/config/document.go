@@ -7,6 +7,7 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
+	"net/netip"
 	"time"
 )
 
@@ -205,20 +206,21 @@ type ThingDocument struct {
 }
 
 type KeyDocument struct {
-	ID          string     `json:"id"`
-	Hash        string     `json:"hash"`
-	TeamID      string     `json:"team_id"`
-	RoleID      string     `json:"role_id"`
-	OwnerKind   string     `json:"owner_kind"`
-	ActorID     string     `json:"actor_id"`
-	Application string     `json:"application"`
-	Environment string     `json:"environment"`
-	Uses        []string   `json:"uses"`
-	RPMLimit    *int       `json:"rpm_limit"` // requests per minute. nil: no limit
-	ExpiresAt   *time.Time `json:"expires_at"`
-	Access      int        `json:"access"`
-	DataLevel   *string    `json:"data_level"` // the least level of its application's requests. nil: none was chosen
-	KeepsTexts  bool       `json:"keeps_texts"`
+	ID          string         `json:"id"`
+	Hash        string         `json:"hash"`
+	TeamID      string         `json:"team_id"`
+	RoleID      string         `json:"role_id"`
+	OwnerKind   string         `json:"owner_kind"`
+	ActorID     string         `json:"actor_id"`
+	Application string         `json:"application"`
+	Environment string         `json:"environment"`
+	Uses        []string       `json:"uses"`
+	RPMLimit    *int           `json:"rpm_limit"` // requests per minute. nil: no limit
+	ExpiresAt   *time.Time     `json:"expires_at"`
+	Access      int            `json:"access"`
+	DataLevel   *string        `json:"data_level"` // the least level of its application's requests. nil: none was chosen
+	KeepsTexts  bool           `json:"keeps_texts"`
+	Networks    []netip.Prefix `json:"networks"` // it works only from there. Empty: from everywhere
 }
 
 // MemberDocument is a person in a team. They need no API key if they come with a pass from the console.

@@ -37,6 +37,8 @@ type Server struct {
 	shares *overload.Shares
 	bodies *overload.Limit
 
+	isBehindProxy bool // see auth.FindAddress
+
 	testHooks  *TestHooks // nil: switched off
 	teamPlaces *overload.Limit
 
@@ -44,7 +46,7 @@ type Server struct {
 }
 
 // NewServer connects the parts.
-func NewServer(settings Settings, pipeline *pipeline.Pipeline, traces Traces, limits Limits) *Server {
+func NewServer(settings Settings, pipeline *pipeline.Pipeline, traces Traces, limits Limits, isBehindProxy bool) *Server {
 	return &Server{
 		settings: settings,
 		pipeline: pipeline,
@@ -52,7 +54,13 @@ func NewServer(settings Settings, pipeline *pipeline.Pipeline, traces Traces, li
 		places:   overload.NewLimit(int64(limits.Requests)),
 		shares:   overload.NewShares(limits.RequestsPerTeam),
 		bodies:   overload.NewLimit(limits.BodyBytes),
+
+		isBehindProxy: isBehindProxy,
 	}
+}
+
+func (server *Server) readProof(exchange *exchange) auth.Proof {
+	return auth.Proof{Authorization: exchange.credential(), From: auth.FindAddress(exchange.request, server.isBehindProxy)}
 }
 
 // Handler lists every address and what answers it.

@@ -42,7 +42,7 @@ def connect_agents(settings: Settings, database: AsyncEngine) -> Agents | None:
     conversations = Conversations(token)
     engine = Engine(database, Gateway(models, tools, Passes(control_plane, token)), conversations)
     return Agents(
-        addresses=AgentAddresses(database, conversations),
+        addresses=AgentAddresses(database, conversations, is_behind_proxy=settings.behind_proxy),
         workers=[Worker(database, engine) for _ in range(settings.workers)],
         timetable=Timetable(database, conversations),
         connections=[control_plane, models, tools],

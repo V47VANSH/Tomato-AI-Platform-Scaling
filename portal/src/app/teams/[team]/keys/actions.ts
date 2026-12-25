@@ -2,7 +2,7 @@
 
 import { change, type Outcome, refused } from "@/control-plane/answers";
 import { controlPlane } from "@/control-plane/client";
-import type { NewApplicationKey } from "@/control-plane/schema";
+import type { KeyRules, NewApplicationKey } from "@/control-plane/schema";
 import type { DataLevel } from "@/words/providers";
 import { optional, readWhole, text } from "@/words/form-values";
 
@@ -74,4 +74,39 @@ export async function revokeKey(team_id: string, key_id: string, isOwn: boolean)
   const api = await controlPlane();
   if (isOwn) return change(api.DELETE("/api/teams/{team_id}/own-keys/{key_id}", { params }));
   return change(api.DELETE("/api/teams/{team_id}/keys/{key_id}", { params }));
+}
+
+export async function renewKey(team_id: string, key_id: string, _: Outcome, form: FormData): Promise<Outcome> {
+  const params = { path: { team_id, key_id } };
+  const body = { hours: Number(text(form, "hours")) };
+  const api = await controlPlane();
+  return change(api.POST("/api/teams/{team_id}/keys/{key_id}/renewals", { params, body }), (made) => made.secret);
+}
+
+/** One network in each line. */
+export async function setNetworks(
+  team_id: string,
+  application_id: string,
+  _: Outcome,
+  form: FormData,
+): Promise<Outcome> {
+  const params = { path: { team_id, application_id } };
+  const body = {
+    networks: text(form, "networks")
+      .split(/[\s,]+/)
+      .filter(Boolean),
+  };
+  const address = "/api/teams/{team_id}/applications/{application_id}/networks";
+  return change((await controlPlane()).PUT(address, { params, body }));
+}
+
+export async function changeKeyRules(_: Outcome, form: FormData): Promise<Outcome> {
+  const application_days = optional(text(form, "application_days"), readWhole);
+  if (application_days === "wrong") return refused(NOT_A_NUMBER, "application_days");
+  const body: KeyRules = {
+    application_days,
+    own_days: Number(text(form, "own_days")),
+    needs_owner: form.has("needs_owner"),
+  };
+  return change((await controlPlane()).PUT("/api/platform/key-rules", { body }));
 }

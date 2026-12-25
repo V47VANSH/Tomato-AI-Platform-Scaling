@@ -15,7 +15,7 @@ const (
 
 func TestAnAgentWorksForAPerson(t *testing.T) {
 	example, known := readPassExample(t), withKey(t, unchanged)
-	caller, problem := Check(t.Context(), known, "Bearer "+strings.Join(example.OfAgent, "."), whileItLasts)
+	caller, problem := Check(t.Context(), known, Proof{Authorization: "Bearer " + strings.Join(example.OfAgent, ".")}, whileItLasts)
 	if problem != nil {
 		t.Fatal(problem)
 	}
@@ -40,7 +40,7 @@ func TestPassesOfAgents(t *testing.T) {
 		{"for a person without their team", `{"agent":"` + anAgent + `","sub":"` + example.Person + `","exp":1893456300}`, "no longer a member"},
 	} {
 		secret := sign(example.SigningKey, passHeader, testCase.claims)
-		caller, problem := Check(t.Context(), withKey(t, unchanged), "Bearer "+secret, whileItLasts)
+		caller, problem := Check(t.Context(), withKey(t, unchanged), Proof{Authorization: "Bearer " + secret}, whileItLasts)
 		switch {
 		case testCase.refusal == "" && (problem != nil || caller.Key.Person() != ""):
 			t.Errorf("%s: %v", testCase.name, problem)

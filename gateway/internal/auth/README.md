@@ -5,6 +5,7 @@ Turns the header `Authorization` into a caller, or into the right refusal.
 | File | Who comes |
 |---|---|
 | `key.go` | A program or a person with an API key. `Check` is the way in for everybody |
+| `address.go` | From where a call comes, and whether the key works from there |
 | `pass.go` | A person from the console, with a pass that the control plane signed five minutes ago at most |
 
 | What is wrong | Answer |

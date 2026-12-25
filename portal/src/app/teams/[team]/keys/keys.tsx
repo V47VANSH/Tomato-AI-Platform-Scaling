@@ -1,4 +1,4 @@
-import { changeKey, createKey, createOwnKey, revokeKey } from "@/app/teams/[team]/keys/actions";
+import { changeKey, createKey, createOwnKey, renewKey, revokeKey } from "@/app/teams/[team]/keys/actions";
 import { RoleChoice } from "@/app/teams/[team]/people/people";
 import { Badge } from "@/components/badge";
 import { Card } from "@/components/card";
@@ -6,9 +6,9 @@ import { FormDialog } from "@/components/dialog";
 import { CheckBox, Choice, Field } from "@/components/field";
 import { NothingHere } from "@/components/nothing-here";
 import { Cell, Row, Table } from "@/components/table";
-import type { Application, Key, RoleInUse } from "@/control-plane/schema";
+import type { Application, Key, KeyRules, RoleInUse } from "@/control-plane/schema";
 import { count } from "@/words/numbers";
-import { day } from "@/words/times";
+import { day, moment } from "@/words/times";
 
 type Parts = {
   team: string;
@@ -16,6 +16,7 @@ type Parts = {
   keys: Key[];
   applications: Application[]; // that a new key can be for
   roles: RoleInUse[];
+  rules: KeyRules; // of the company
   mayManage: boolean;
   mayHaveOwn: boolean;
 };
@@ -27,7 +28,7 @@ const USES = [
   { use: "customer_passes", label: "Make passes for customers" },
 ];
 
-export function Keys({ team, me, keys, applications, roles, mayManage, mayHaveOwn }: Parts) {
+export function Keys({ team, me, keys, applications, roles, rules, mayManage, mayHaveOwn }: Parts) {
   return (
     <Card
       title="Keys"
@@ -45,10 +46,20 @@ export function Keys({ team, me, keys, applications, roles, mayManage, mayHaveOw
               secretName="Your key"
             >
               <Field label="Name" name="name" placeholder="My laptop" maxLength={100} required />
-              <Field label="Days until it ends" name="days" type="number" min={1} max={90} defaultValue={30} required />
+              <Field
+                label="Days until it ends"
+                name="days"
+                type="number"
+                min={1}
+                max={rules.own_days}
+                defaultValue={Math.min(30, rules.own_days)}
+                required
+              />
             </FormDialog>
           )}
-          {mayManage && applications.length > 0 && <NewKey team={team} applications={applications} roles={roles} />}
+          {mayManage && applications.length > 0 && (
+            <NewKey team={team} applications={applications} roles={roles} rules={rules} />
+          )}
         </>
       }
     >
@@ -96,9 +107,9 @@ export function Keys({ team, me, keys, applications, roles, mayManage, mayHaveOw
   );
 }
 
-type NewKeyParts = { team: string; applications: Application[]; roles: RoleInUse[] };
+type NewKeyParts = { team: string; applications: Application[]; roles: RoleInUse[]; rules: KeyRules };
 
-function NewKey({ team, applications, roles }: NewKeyParts) {
+function NewKey({ team, applications, roles, rules }: NewKeyParts) {
   return (
     <FormDialog
       open="New key"
@@ -132,7 +143,15 @@ function NewKey({ team, applications, roles }: NewKeyParts) {
       </fieldset>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Requests a minute" name="rpm_limit" inputMode="numeric" hint="Empty: no limit of its own." />
-        <Field label="Days until it ends" name="days" inputMode="numeric" hint="Empty: until somebody revokes it." />
+        <Field
+          label="Days until it ends"
+          name="days"
+          inputMode="numeric"
+          defaultValue={rules.application_days ?? ""}
+          hint={
+            rules.application_days ? `At most ${rules.application_days} days.` : "Empty: until somebody revokes it."
+          }
+        />
       </div>
     </FormDialog>
   );
@@ -144,7 +163,11 @@ function State({ of: key }: { of: Key }) {
   return (
     <>
       <Badge tone="good">works</Badge>
-      {key.expires_at && <span className="text-muted block text-xs">until {day(key.expires_at)}</span>}
+      {key.expires_at && (
+        <span className="text-muted block text-xs">
+          until {key.is_renewed ? `${moment(key.expires_at)}, a new one is there` : day(key.expires_at)}
+        </span>
+      )}
     </>
   );
 }
@@ -175,6 +198,25 @@ function Changes({ team, of: key, mayManage, isOwn }: { team: string; of: Key; m
             defaultValue={key.rpm_limit ?? ""}
             hint="Empty: no limit of its own."
           />
+        </FormDialog>
+      )}
+      {mayManage && key.application_id && !key.is_renewed && (
+        <FormDialog
+          open="Renew"
+          of={key.name}
+          isSmall
+          title={`Renew ${key.name}?`}
+          about="You get a new key that may do the same. The old one goes on for a while, so that nothing stops until the new one is in its place."
+          change={renewKey.bind(null, team, key.id)}
+          submit="Renew"
+          secretName="The new key"
+        >
+          <Choice label="The old key works for" name="hours" defaultValue="24">
+            <option value="1">1 more hour</option>
+            <option value="24">1 more day</option>
+            <option value="168">7 more days</option>
+            <option value="0">not at all from now on</option>
+          </Choice>
         </FormDialog>
       )}
       <FormDialog

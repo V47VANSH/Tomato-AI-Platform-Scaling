@@ -103,7 +103,7 @@ func (server *Server) enter(exchange *exchange) (caller auth.Caller, leave func(
 	}
 	taken = append(taken, giveBack)
 
-	caller, problem = auth.Check(exchange.request.Context(), server.settings, exchange.credential(), time.Now())
+	caller, problem = auth.Check(exchange.request.Context(), server.settings, server.readProof(exchange), time.Now())
 	if problem != nil {
 		return refuse(problem)
 	}

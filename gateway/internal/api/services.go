@@ -87,7 +87,7 @@ type listedService struct {
 
 // listServices serves GET /v1/services: the web services that this key may call.
 func (server *Server) listServices(exchange *exchange) {
-	caller, problem := auth.Check(exchange.request.Context(), server.settings, exchange.credential(), time.Now())
+	caller, problem := auth.Check(exchange.request.Context(), server.settings, server.readProof(exchange), time.Now())
 	if problem != nil {
 		exchange.refuse(problem)
 		return

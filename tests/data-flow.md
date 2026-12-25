@@ -810,3 +810,14 @@ The pretend shop in `gateway/internal/mockprovider/tools.go` answers. Its custom
 | An application whose texts only its owner reads, or nobody | A developer, and then the admin too, gets 403, also in the list of past requests | `test_kept.py` |
 | Somebody who makes applications, and is no admin | May be stricter, not looser | `test_kept.py` |
 | Two opinions of one person, one of another, one from a stranger | The last of each person counts, the stranger gets 404 | `test_kept.py` |
+
+## Safer keys
+
+| Values | Must happen | Tested in |
+|---|---|---|
+| A key for 203.0.113.0/24 and an IPv6 network, used from inside, from outside, and from an unknown place | Works only from inside. Otherwise 403 | `address_test.go`, `test_safer_keys.py` |
+| `X-Forwarded-For` with an invented address before the real one | The last one counts, which our own proxy wrote | `address_test.go` |
+| A network that is a word, or an address with a mask that does not fit | 422 | `test_safer_keys.py` |
+| A key for ten days with two uses and a limit, renewed twice | The new one is the same, the old one ends in two hours, the second time is refused | `test_safer_keys.py` |
+| A statement that would make a key live longer | The database refuses it | `test_safer_keys.py` |
+| Rules: 30 days, 7 days, an owner. Keys with 30, 31 and no days | Only 30 is allowed. An old key without an end gets 30 when it is renewed | `test_safer_keys.py` |

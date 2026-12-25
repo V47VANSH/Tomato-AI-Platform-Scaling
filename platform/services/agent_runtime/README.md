@@ -15,6 +15,7 @@ Runs the agents that people make in the console ([decision](../../../docs/decisi
 | `src/agent_runtime/agents/gateway.py` | Asks models and tools, with a pass for this agent and this person |
 | `src/agent_runtime/agents/worker.py` | Takes one run after the other, stops what somebody has stopped, and begins what is in the timetables |
 | `src/agent_runtime/agents/api.py` | The address for programs |
+| `src/agent_runtime/agents/networks.py` | From where a program calls, and whether its key works from there |
 | `src/agent_runtime/agents/storage.py` | All SQL about runs |
 | `src/agent_runtime/agents/parts.py` | Puts these together |
 | `src/agent_runtime/knowledge/indexer.py` | Makes uploaded files ready. **Start here for documents** |

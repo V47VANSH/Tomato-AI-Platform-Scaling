@@ -253,6 +253,7 @@ services:
     mem_limit: 1g # most of it for the process that reads a file, which gets 768 MB at most
     environment:
       AGENT_RUNTIME_HOST: 0.0.0.0 # inside the network of these containers, and not published
+      AGENT_RUNTIME_BEHIND_PROXY: 1
       AGENT_RUNTIME_DATABASE_HOST: postgres
       AGENT_RUNTIME_DATABASE_PORT: 5432
       AGENT_RUNTIME_DB_PASSWORD: ${AGENT_RUNTIME_DB_PASSWORD}
