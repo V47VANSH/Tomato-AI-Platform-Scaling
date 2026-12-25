@@ -139,13 +139,15 @@ FROM telemetry.trace_bodies WHERE request_id = :request_id AND team_id = :team_i
 """
 
 
-async def find_traces(traces: AsyncConnection, teams: Iterable[UUID], search: Search) -> tuple[list[TraceLine], bool]:
+async def find_traces(
+    traces: AsyncConnection, teams: Iterable[UUID], search: Search, limit: int = LINES_ON_A_PAGE
+) -> tuple[list[TraceLine], bool]:
     """The newest first, and whether there are more."""
     filters, values = describe(search)
-    values |= {"teams": list(teams), "begin": search.begin, "limit": LINES_ON_A_PAGE + 1}
+    values |= {"teams": list(teams), "begin": search.begin, "limit": limit + 1}
     rows = await traces.execute(text(FIND.format(filters=filters)), values)
     found = [TraceLine(**row) for row in rows.mappings()]
-    return found[:LINES_ON_A_PAGE], len(found) > LINES_ON_A_PAGE
+    return found[:limit], len(found) > limit
 
 
 def describe(search: Search) -> tuple[str, dict[str, Any]]:

@@ -7,6 +7,7 @@ import type { TeamPage } from "@/app/teams/[team]/layout";
 import { Button, buttonLook } from "@/components/button";
 import { Card } from "@/components/card";
 import { Choices } from "@/components/choices";
+import { DownloadLink } from "@/components/download-link";
 import { Choice } from "@/components/field";
 import { NothingHere } from "@/components/nothing-here";
 import { Notice } from "@/components/notice";
@@ -55,6 +56,7 @@ export default async function AuditLogPage({ params, searchParams }: TeamPage & 
             <Link href={link({ check: "1" })} prefetch={false} scroll={false} className={buttonLook("plain")}>
               Check the chain
             </Link>
+            {!isOfPlatform && <DownloadLink href={`/teams/${id}/downloads/audit-log`} />}
           </>
         }
       />

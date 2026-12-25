@@ -91,8 +91,9 @@ async def read_page(
     team_id: UUID | None,
     *,
     older_than: int | None,
-    kind: str | None,
-    actor_id: UUID | None,
+    kind: str | None = None,
+    actor_id: UUID | None = None,
+    limit: int = ENTRIES_ON_A_PAGE,
 ) -> Page:
     """team_id: None for what concerns the whole platform. kind: the part of an action before its dot."""
     values = {
@@ -100,10 +101,10 @@ async def read_page(
         "older_than": older_than,
         "kind": kind,
         "actor_id": None if actor_id is None else str(actor_id),
-        "limit": ENTRIES_ON_A_PAGE + 1,  # one more only tells whether there is a next page
+        "limit": limit + 1,  # one more only tells whether there is a next page
     }
     found = [Entry(**row) for row in (await connection.execute(text(of(team_id, READ_PAGE)), values)).mappings()]
-    return Page(entries=found[:ENTRIES_ON_A_PAGE], has_more=len(found) > ENTRIES_ON_A_PAGE)
+    return Page(entries=found[:limit], has_more=len(found) > limit)
 
 
 async def check(connection: AsyncConnection, team_id: UUID | None) -> Check:

@@ -2,8 +2,10 @@ import {
   BookOpen,
   Bot,
   Building2,
+  ChartColumn,
   ChartLine,
   Cpu,
+  DoorOpen,
   FileClock,
   GitPullRequestArrow,
   GraduationCap,
@@ -63,6 +65,7 @@ export const PAGES: Group[] = [
   {
     group: "Watch",
     pages: [
+      { path: "numbers", name: "Numbers", Icon: ChartColumn },
       { path: "traces", name: "Traces", Icon: ListTree },
       { path: "audit-log", name: "Audit log", Icon: FileClock },
     ],
@@ -72,6 +75,7 @@ export const PAGES: Group[] = [
     pages: [
       { path: "people", name: "People and roles", Icon: UsersRound },
       { path: "keys", name: "Applications and keys", Icon: KeyRound },
+      { path: "unused-access", name: "Unused access", Icon: DoorOpen },
     ],
   },
   {

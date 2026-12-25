@@ -54,9 +54,16 @@ def test_the_platform_sees_of_a_team_what_the_team_sees(
     visitor = console.add_person("olga", PLATFORM, "Viewer")
     for address in lists_of_a_team:
         place = address.replace("{team_id}", str(team_a.id))
+        if address.endswith("/numbers"):  # it has to know by what to sort
+            place += "?by=model"
         status, seen = console.ask(member, "GET", place)
         assert status == 200, address
         if address == "/api/teams/{team_id}":  # only here it matters who is looking
             seen.update(role=None, permissions=[])
-        assert console.ask(visitor, "GET", place) == (200, seen), address
+        status, seen_too = console.ask(visitor, "GET", place)
+        assert status == 200, address
+        if address.endswith("/downloads/audit-log"):  # that Ann took it away is an entry too
+            assert "team.audit_log_downloaded" in seen_too
+        else:
+            assert seen_too == seen, address
         assert str(team_b.id) not in str(seen), address

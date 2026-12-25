@@ -115,6 +115,8 @@ class ConsoleForTests:
         # The database refuses with the same status as our own checks, but cannot say what to do. If anybody else hears
         # its sentence, one of our checks is gone.
         assert (SAME_MOMENT in answer.text) == is_too_late, answer.text
+        if answer.headers.get("Content-Type", "").startswith("text/csv"):
+            return answer.status_code, answer.text
         return answer.status_code, answer.json() if answer.content else None
 
     def find_role(self, team: uuid.UUID, name: str) -> uuid.UUID:

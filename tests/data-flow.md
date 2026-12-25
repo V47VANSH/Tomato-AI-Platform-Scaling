@@ -791,3 +791,12 @@ The pretend shop in `gateway/internal/mockprovider/tools.go` answers. Its custom
 | Two agents that ask each other for ever, a model that never stops | They come to an end | `test_agents.py` |
 | A time of the timetable that is an hour late | It runs once | `test_agents.py` |
 | Passes for an agent: with and without a person, for a person of another team, for an agent that is switched off | What the gateway makes of them | `gateway/internal/auth/agent_test.go`, `gateway/internal/config/agents_test.go` |
+
+## Numbers and tables to download
+
+| Values | Must happen | Tested in |
+|---|---|---|
+| The same trace twice, a refused one, a failed one, an agent for a person, a tool | Each counts once and in the right column, sorted in six ways | `test_numbers.py` |
+| An application with the name `=1+1` | It is a text in the table, and not a formula | `test_numbers.py` |
+| A role that may see numbers of all teams and nothing else | It sees them, and no text | `test_numbers.py` |
+| Two people got the same route 40 days ago, one has used it | Only the other one is shown | `test_numbers.py` |

@@ -74,6 +74,8 @@ const ACTIONS: Record<string, string> = {
   "provider.credential_replaced": "key of a provider account replaced",
   "provider.prepared": "provider account prepared",
   "route.default_chosen": "default route chosen",
+  "team.audit_log_downloaded": "audit log downloaded",
+  "team.requests_downloaded": "list of requests downloaded",
   "tool.approval_taken_back": "approval of a tool server taken back",
   "tool.call_approved": "call of a tool approved",
   "tool.call_refused": "call of a tool refused",

@@ -3715,6 +3715,50 @@
         }
       }
     },
+    "/api/teams/{team_id}/downloads/audit-log": {
+      "get": {
+        "tags": [
+          "audit log"
+        ],
+        "summary": "Download Log",
+        "description": "At most 10,000 entries, the newest.",
+        "operationId": "download_log_api_teams__team_id__downloads_audit_log_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/teams/{team_id}/audit-log/check": {
       "get": {
         "tags": [
@@ -4524,6 +4568,543 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Findings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/numbers": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Show Numbers",
+        "operationId": "show_numbers_api_teams__team_id__numbers_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "by",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "model",
+                "route",
+                "tool",
+                "application",
+                "agent",
+                "person",
+                "team"
+              ],
+              "type": "string",
+              "title": "By"
+            }
+          },
+          {
+            "name": "span",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hour",
+                "day",
+                "week",
+                "month"
+              ],
+              "type": "string",
+              "default": "month",
+              "title": "Span"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumbersPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/downloads/numbers": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Download Numbers",
+        "operationId": "download_numbers_api_teams__team_id__downloads_numbers_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "by",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "model",
+                "route",
+                "tool",
+                "application",
+                "agent",
+                "person",
+                "team"
+              ],
+              "type": "string",
+              "title": "By"
+            }
+          },
+          {
+            "name": "span",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hour",
+                "day",
+                "week",
+                "month"
+              ],
+              "type": "string",
+              "default": "month",
+              "title": "Span"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/downloads/requests": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Download Requests",
+        "description": "At most 10,000, the newest. Without any text.",
+        "operationId": "download_requests_api_teams__team_id__downloads_requests_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "span",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hour",
+                "day",
+                "week",
+                "month"
+              ],
+              "type": "string",
+              "default": "day",
+              "title": "Span"
+            }
+          },
+          {
+            "name": "only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "errors",
+                    "refused",
+                    "fallbacks",
+                    "cache_hits"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Only"
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200,
+                  "pattern": "^[^\\x00]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Model"
+            }
+          },
+          {
+            "name": "route",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200,
+                  "pattern": "^[^\\x00]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Route"
+            }
+          },
+          {
+            "name": "application",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200,
+                  "pattern": "^[^\\x00]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Application"
+            }
+          },
+          {
+            "name": "slower_than_ms",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 10000000,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Slower Than Ms"
+            }
+          },
+          {
+            "name": "older_time",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "next.started_at of the page before",
+              "title": "Older Time"
+            },
+            "description": "next.started_at of the page before"
+          },
+          {
+            "name": "older_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "next.request_id of the page before",
+              "title": "Older Id"
+            },
+            "description": "next.request_id of the page before"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/unused-access": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "List Unused Access",
+        "operationId": "list_unused_access_api_teams__team_id__unused_access_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnusedAccess"
+                  },
+                  "title": "Response List Unused Access Api Teams  Team Id  Unused Access Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/numbers": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Show Numbers Of All",
+        "operationId": "show_numbers_of_all_api_platform_numbers_get",
+        "parameters": [
+          {
+            "name": "by",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "model",
+                "route",
+                "tool",
+                "application",
+                "agent",
+                "person",
+                "team"
+              ],
+              "type": "string",
+              "title": "By"
+            }
+          },
+          {
+            "name": "span",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hour",
+                "day",
+                "week",
+                "month"
+              ],
+              "type": "string",
+              "default": "month",
+              "title": "Span"
+            }
+          },
+          {
+            "name": "are_test_teams",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Are Test Teams"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumbersPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/downloads/numbers": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Download Numbers Of All",
+        "operationId": "download_numbers_of_all_api_platform_downloads_numbers_get",
+        "parameters": [
+          {
+            "name": "by",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "model",
+                "route",
+                "tool",
+                "application",
+                "agent",
+                "person",
+                "team"
+              ],
+              "type": "string",
+              "title": "By"
+            }
+          },
+          {
+            "name": "span",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hour",
+                "day",
+                "week",
+                "month"
+              ],
+              "type": "string",
+              "default": "month",
+              "title": "Span"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -15236,6 +15817,72 @@
         ],
         "title": "Note"
       },
+      "NumberLine": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "tool_calls": {
+            "type": "integer",
+            "title": "Tool Calls"
+          },
+          "refused": {
+            "type": "integer",
+            "title": "Refused"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "cost_micro_inr": {
+            "type": "integer",
+            "title": "Cost Micro Inr"
+          },
+          "average_ms": {
+            "type": "number",
+            "title": "Average Ms"
+          },
+          "last_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "requests",
+          "tool_calls",
+          "refused",
+          "failed",
+          "input_tokens",
+          "output_tokens",
+          "cost_micro_inr",
+          "average_ms",
+          "last_at"
+        ],
+        "title": "NumberLine"
+      },
       "Numbers": {
         "properties": {
           "tokens": {
@@ -15315,6 +15962,28 @@
           "p99_ms"
         ],
         "title": "Numbers"
+      },
+      "NumbersPage": {
+        "properties": {
+          "begin": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Begin"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/NumberLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "begin",
+          "lines"
+        ],
+        "title": "NumbersPage"
       },
       "OtherTeam": {
         "properties": {
@@ -18650,6 +19319,90 @@
         ],
         "title": "Turn",
         "description": "One question, and the answer as far as there is one."
+      },
+      "UnusedAccess": {
+        "properties": {
+          "grant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Grant Id"
+          },
+          "thing_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Thing Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "provider",
+              "model",
+              "route",
+              "guardrail",
+              "tool_server",
+              "tool",
+              "knowledge_base",
+              "agent",
+              "skill"
+            ],
+            "title": "Kind"
+          },
+          "thing": {
+            "type": "string",
+            "title": "Thing"
+          },
+          "to_kind": {
+            "type": "string",
+            "enum": [
+              "everyone",
+              "team",
+              "role",
+              "person",
+              "application"
+            ],
+            "title": "To Kind"
+          },
+          "to_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Name"
+          },
+          "given_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Given At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "grant_id",
+          "thing_id",
+          "kind",
+          "thing",
+          "to_kind",
+          "to_name",
+          "given_at",
+          "last_used_at"
+        ],
+        "title": "UnusedAccess"
       },
       "UsedBy": {
         "properties": {

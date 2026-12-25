@@ -101,7 +101,10 @@ def test_a_custom_role_opens_only_what_it_names(console: ConsoleForTests, team_a
     }
     usage = [
         f"/api/teams/{{team_id}}/{page}"
-        for page in ("overview", "alerts", "guardrail-findings", "requests", "requests/{request_id}")
+        for page in (
+            *("overview", "alerts", "guardrail-findings", "requests", "requests/{request_id}"),
+            *("numbers", "downloads/numbers", "downloads/requests"),
+        )
     ]
     tools = {line.path for line in TABLE if "/tool-s" in line.path and "sign-in" in line.path}  # they need tools.use
     for_everybody = {

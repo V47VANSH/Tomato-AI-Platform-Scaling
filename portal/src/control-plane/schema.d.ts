@@ -1056,6 +1056,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/downloads/audit-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Log
+         * @description At most 10,000 entries, the newest.
+         */
+        get: operations["download_log_api_teams__team_id__downloads_audit_log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/audit-log/check": {
         parameters: {
             query?: never;
@@ -1236,6 +1256,111 @@ export interface paths {
          * @description For each team, so that somebody sees where a rule of the company is in the way.
          */
         get: operations["show_findings_of_all_api_platform_guardrail_findings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show Numbers */
+        get: operations["show_numbers_api_teams__team_id__numbers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/downloads/numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Numbers */
+        get: operations["download_numbers_api_teams__team_id__downloads_numbers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/downloads/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Requests
+         * @description At most 10,000, the newest. Without any text.
+         */
+        get: operations["download_requests_api_teams__team_id__downloads_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/unused-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Unused Access */
+        get: operations["list_unused_access_api_teams__team_id__unused_access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show Numbers Of All */
+        get: operations["show_numbers_of_all_api_platform_numbers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/downloads/numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Numbers Of All */
+        get: operations["download_numbers_of_all_api_platform_downloads_numbers_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4842,6 +4967,32 @@ export interface components {
             /** Note */
             note: string;
         };
+        /** NumberLine */
+        NumberLine: {
+            /** Name */
+            name: string | null;
+            /** Requests */
+            requests: number;
+            /** Tool Calls */
+            tool_calls: number;
+            /** Refused */
+            refused: number;
+            /** Failed */
+            failed: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Cost Micro Inr */
+            cost_micro_inr: number;
+            /** Average Ms */
+            average_ms: number;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+        };
         /** Numbers */
         Numbers: {
             /**
@@ -4880,6 +5031,16 @@ export interface components {
             p95_ms: number | null;
             /** P99 Ms */
             p99_ms: number | null;
+        };
+        /** NumbersPage */
+        NumbersPage: {
+            /**
+             * Begin
+             * Format: date-time
+             */
+            begin: string;
+            /** Lines */
+            lines: components["schemas"]["NumberLine"][];
         };
         /**
          * OtherTeam
@@ -6145,6 +6306,40 @@ export interface components {
              */
             created_at: string;
         };
+        /** UnusedAccess */
+        UnusedAccess: {
+            /**
+             * Grant Id
+             * Format: uuid
+             */
+            grant_id: string;
+            /**
+             * Thing Id
+             * Format: uuid
+             */
+            thing_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "provider" | "model" | "route" | "guardrail" | "tool_server" | "tool" | "knowledge_base" | "agent" | "skill";
+            /** Thing */
+            thing: string;
+            /**
+             * To Kind
+             * @enum {string}
+             */
+            to_kind: "everyone" | "team" | "role" | "person" | "application";
+            /** To Name */
+            to_name: string | null;
+            /**
+             * Given At
+             * Format: date-time
+             */
+            given_at: string;
+            /** Last Used At */
+            last_used_at: string | null;
+        };
         /** UsedBy */
         UsedBy: {
             /** Micro Inr */
@@ -6412,7 +6607,9 @@ export type NewTools = components['schemas']['NewTools'];
 export type NewVirtualServerForm = components['schemas']['NewVirtualServerForm'];
 export type NextQuestion = components['schemas']['NextQuestion'];
 export type Note = components['schemas']['Note'];
+export type NumberLine = components['schemas']['NumberLine'];
 export type Numbers = components['schemas']['Numbers'];
+export type NumbersPage = components['schemas']['NumbersPage'];
 export type OtherTeam = components['schemas']['OtherTeam'];
 export type Overview = components['schemas']['Overview'];
 export type OwnLimit = components['schemas']['OwnLimit'];
@@ -6466,6 +6663,7 @@ export type TraceLine = components['schemas']['TraceLine'];
 export type TracePage = components['schemas']['TracePage'];
 export type TraceText = components['schemas']['TraceText'];
 export type Turn = components['schemas']['Turn'];
+export type UnusedAccess = components['schemas']['UnusedAccess'];
 export type UsedBy = components['schemas']['UsedBy'];
 export type ValidationError = components['schemas']['ValidationError'];
 export type Vendor = components['schemas']['Vendor'];
@@ -8921,6 +9119,37 @@ export interface operations {
             };
         };
     };
+    download_log_api_teams__team_id__downloads_audit_log_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     check_log_api_teams__team_id__audit_log_check_get: {
         parameters: {
             query?: never;
@@ -9239,6 +9468,212 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Findings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_numbers_api_teams__team_id__numbers_get: {
+        parameters: {
+            query: {
+                by: "model" | "route" | "tool" | "application" | "agent" | "person" | "team";
+                span?: "hour" | "day" | "week" | "month";
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NumbersPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_numbers_api_teams__team_id__downloads_numbers_get: {
+        parameters: {
+            query: {
+                by: "model" | "route" | "tool" | "application" | "agent" | "person" | "team";
+                span?: "hour" | "day" | "week" | "month";
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_requests_api_teams__team_id__downloads_requests_get: {
+        parameters: {
+            query?: {
+                span?: "hour" | "day" | "week" | "month";
+                only?: ("errors" | "refused" | "fallbacks" | "cache_hits") | null;
+                model?: string | null;
+                route?: string | null;
+                application?: string | null;
+                slower_than_ms?: number | null;
+                /** @description next.started_at of the page before */
+                older_time?: string | null;
+                /** @description next.request_id of the page before */
+                older_id?: string | null;
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_unused_access_api_teams__team_id__unused_access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnusedAccess"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_numbers_of_all_api_platform_numbers_get: {
+        parameters: {
+            query: {
+                by: "model" | "route" | "tool" | "application" | "agent" | "person" | "team";
+                span?: "hour" | "day" | "week" | "month";
+                are_test_teams?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NumbersPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_numbers_of_all_api_platform_downloads_numbers_get: {
+        parameters: {
+            query: {
+                by: "model" | "route" | "tool" | "application" | "agent" | "person" | "team";
+                span?: "hour" | "day" | "week" | "month";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
                 };
             };
             /** @description Validation Error */

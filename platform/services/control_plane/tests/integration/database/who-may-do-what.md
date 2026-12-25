@@ -54,8 +54,12 @@ request of somebody else, or give a right that they do not have. Other tests che
 | GET | `/api/teams/{team_id}/routes` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/change-requests` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/audit-log` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/downloads/audit-log` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/audit-log/check` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/overview` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/numbers` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/downloads/numbers` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/downloads/requests` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/guardrail-findings` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/requests` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/requests/{request_id}` | x | x | x | x | x | x | x | x |
@@ -63,6 +67,7 @@ request of somebody else, or give a right that they do not have. Other tests che
 | GET | `/api/teams/{team_id}/past-requests` | | x | x | x | | | | |
 | GET | `/api/teams/{team_id}/things` | x | x | x | x | | | | |
 | GET | `/api/teams/{team_id}/things/{thing_id}/access` | x | x | x | x | | | | |
+| GET | `/api/teams/{team_id}/unused-access` | | | | x | | | | |
 | GET | `/api/teams/{team_id}/other-teams` | | | | x | | | | |
 
 ## A team: changing
@@ -174,6 +179,8 @@ Access lists let everybody of the team in, because somebody can manage one singl
 | | Address | Viewer | Developer | Manager | Admin | Platform Viewer | Platform Developer | Platform Manager | Platform Admin |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | GET | `/api/platform/overview` | | | | | x | x | x | x |
+| GET | `/api/platform/numbers` | | | | | x | x | x | x |
+| GET | `/api/platform/downloads/numbers` | | | | | x | x | x | x |
 | GET | `/api/platform/requests` | | | | | x | x | x | x |
 | GET | `/api/platform/guardrail-findings` | | | | | x | x | x | x |
 | GET | `/api/platform/teams` | | | | | x | x | x | x |

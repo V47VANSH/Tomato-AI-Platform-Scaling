@@ -557,3 +557,6 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | A run counts as lost after two minutes without a sign | Its process says every few seconds that it is there. A model can take a minute | `agent_runtime/agents/storage.py` |
 | After a break, the timetable does what it has missed once, and not once for each day | Ten mornings at once after a holiday help nobody | `agent_runtime/agents/worker.py` |
 | The key for conversations is made from the token of the runtime | One secret less to keep. Both services know that token already | `tomato_common/conversations.py` |
+| Who used what is added up by a trigger on the traces | The function that adds traces was copied with each new summary. A trigger sees exactly the new rows, and the function stays as it is | `telemetry/sql_0006/1_use_by_hour.sql` |
+| In a table to download, a text that begins like a formula gets a ' in front | A program for tables works it out otherwise, and somebody could have written it into the name of an application | `control_plane/domain/numbers.py` |
+| Access counts as unused after a month, and only what somebody got by name | A role or a team is a rule for many. That one of them does not use it says nothing | `control_plane/services/numbers.py` |

@@ -7,6 +7,7 @@ import { Lines } from "@/app/teams/[team]/traces/lines";
 import { buttonLook } from "@/components/button";
 import { Card } from "@/components/card";
 import { Choices } from "@/components/choices";
+import { DownloadLink } from "@/components/download-link";
 import { NoRight } from "@/components/no-right";
 import { NothingHere } from "@/components/nothing-here";
 import { PageHead } from "@/components/page-head";
@@ -43,7 +44,7 @@ export default async function TracesPage({ params, searchParams }: TeamPage & { 
     <>
       <PageHead
         title="Traces"
-        about="Every request, with what happened to it. Kept for 30 days, and the text of its messages for 7."
+        about="Every request, with what happened to it. Kept for 90 days, and the text of its messages for 7."
         actions={
           <>
             {isForAll && (
@@ -63,6 +64,7 @@ export default async function TracesPage({ params, searchParams }: TeamPage & { 
                 isChosen: one.span === span,
               }))}
             />
+            {!isForAll && <DownloadLink href={withSearch(`/teams/${id}/downloads/requests`, search, {})} />}
           </>
         }
       />
