@@ -25,13 +25,13 @@ ROUTE_ROWS = "repositories/routes.py"
 TEAMS = "services/platform_teams.py"
 TEAM_ROWS = "repositories/teams.py"
 FRAME = "api/teams.py"
-MODELS = "services/models.py"
 REQUESTS = "services/change_requests.py"
 REQUEST_PAGES = "api/change_requests.py"
 REQUEST_ROWS = "repositories/change_requests.py"
-CUSTOM = "services/custom_models.py"
-CUSTOM_ROWS = "repositories/custom_models.py"
-CUSTOM_PAGES = "api/custom_models.py"
+PROVIDERS = "services/provider_accounts.py"
+OUTSIDE = "services/outside.py"
+PROVIDER_ROWS = "repositories/provider_accounts.py"
+PROVIDER_PAGES = "api/provider_accounts.py"
 SNAPSHOT = "repositories/snapshot.py"
 PASSES = "api/passes.py"
 GATEWAY_SETTINGS = "services/gateway_settings.py"
@@ -190,9 +190,9 @@ FAULTS = [
     ),
     Fault(
         "the name of another provider is refused only by the database",
-        CUSTOM_ROWS,
-        "SELECT EXISTS (SELECT FROM control.providers WHERE name = :name AND",
-        "SELECT EXISTS (SELECT FROM control.providers WHERE name = :name AND false AND",
+        PROVIDERS,
+        "if await rows.is_name_taken(visit.connection, name):",
+        "if False:",
     ),
     Fault(
         "a second wish for the same thing is refused only by the database",
@@ -222,8 +222,8 @@ FAULTS = [
     Fault(
         "whoever signs in becomes the first admin",
         ACCOUNTS,
-        "if found is None and who.email == self._first_admin_email:",
-        "if found is None:",
+        "if account is None and who.email == self._first_admin_email:",
+        "if account is None:",
     ),
     Fault(
         "whatever the first admin's page asks while they get their account is refused",
@@ -271,8 +271,8 @@ FAULTS = [
     Fault(
         "a replaced password stays the one that the admin knows",
         ACCOUNTS,
-        "await rows.set_password_needed(visit.connection, person_id, is_needed=True)",
-        "await rows.set_password_needed(visit.connection, person_id, is_needed=False)",
+        "await rows.note_new_password(visit.connection, person_id, is_temporary=True, kept_session=None)",
+        "await rows.note_new_password(visit.connection, person_id, is_temporary=False, kept_session=None)",
     ),
     Fault(
         "an account that exists already gets a new password",
@@ -462,8 +462,8 @@ FAULTS = [
     Fault(
         "the platform sees the routes of all teams together",
         ROUTE_ROWS,
-        "WHERE routes.team_id = :team_id OR routes.team_id IS NULL GROUP BY",
-        "WHERE routes.team_id = :team_id OR true GROUP BY",
+        "WHERE routes.id IN (SELECT control.known_things(:team_id)) GROUP BY",
+        "GROUP BY",
     ),
     Fault(
         "the platform sees the roles of all teams together",
@@ -475,20 +475,20 @@ FAULTS = [
     Fault(
         "a real team puts the mock provider into its route",
         ROUTE_ROWS,
-        "providers.is_test = :of_mock_provider",
-        "(providers.is_test = :of_mock_provider OR true)",
+        "    AND providers.is_test = (SELECT is_eval FROM control.teams WHERE id = :team_id)\n",
+        "",
     ),
     Fault(
         "a real team chooses the route of the mock provider",
         ROUTE_ROWS,
-        "WHERE NOT found.is_shared OR found.is_test = teams.is_eval OR found.id = teams.default_route_id",
-        "WHERE true",
+        "WHERE found.team_id = :team_id OR things.is_test = teams.is_eval OR found.id = teams.default_route_id\n",
+        "",
     ),
     Fault(
         "a model that is switched off can be put into a route",
         ROUTE_ROWS,
-        "WHERE models.enabled AND providers.enabled AND",
-        "WHERE providers.enabled AND",
+        "WHERE models.enabled AND providers.enabled\n",
+        "WHERE providers.enabled\n",
     ),
     Fault(
         "a price of next year is shown as today's",
@@ -520,12 +520,7 @@ FAULTS = [
         "if owner is None and old.name == FALLBACK and wish.name != FALLBACK:",
         "if False:",
     ),
-    Fault(
-        "a team takes any route as its default",
-        ROUTES,
-        "if route_id is not None and new is None:",
-        "if False:",
-    ),
+    Fault("a team takes any route as its default", ROUTES, "if route_id is not None and chosen is None:", "if False:"),
     # The Platform team
     Fault(
         "a helper of the platform makes themselves its admin",
@@ -559,9 +554,9 @@ FAULTS = [
     ),
     Fault(
         "nobody can say what a model was before",
-        MODELS,
-        "before=old.model_dump(), after=after)",
-        "after=after)",
+        PROVIDERS,
+        'await visit.record("model.changed", "models", model_id, before=before, after=after)',
+        'await visit.record("model.changed", "models", model_id, after=after)',
     ),
     # What needs a second person
     Fault(
@@ -640,8 +635,8 @@ FAULTS = [
     Fault(
         "a page that is just full promises another one",
         LOG_ROWS,
-        "has_more=len(found) > ENTRIES_ON_A_PAGE",
-        "has_more=len(found) >= ENTRIES_ON_A_PAGE",
+        "has_more=len(found) > limit",
+        "has_more=len(found) >= limit",
     ),
     Fault(
         "an entry with another hash still counts as the one we knew",
@@ -719,8 +714,8 @@ FAULTS = [
     Fault(
         "a page of requests that is just full promises another one",
         TRACE_ROWS,
-        "len(found) > LINES_ON_A_PAGE",
-        "len(found) >= LINES_ON_A_PAGE",
+        "len(found) > limit",
+        "len(found) >= limit",
     ),
     Fault(
         "a caller's mistake is in the list of our errors",
@@ -754,119 +749,82 @@ FAULTS = [
         "names = await read_names(visit.connection, are_test_teams=True)\n        return await reports.show_overview",
     ),
     # Custom models
-    Fault(
-        "what was approved becomes something else",
-        CUSTOM,
-        "        if old.is_approved:\n",
-        "        if False:\n",
-    ),
+    Fault("what was approved becomes something else", PROVIDERS, "    if account.is_approved:\n", "    if False:\n"),
     Fault(
         "it changes while somebody decides about it",
-        CUSTOM,
-        "        if old.is_waiting:\n",
-        "        if False:\n",
+        PROVIDERS,
+        """    if account.is_waiting:
+        raise Conflict("Somebody is asked to approve it as it is. Withdraw that request first.")
+    return account""",
+        "    return account",
     ),
     Fault(
         "our key goes to a new address",
-        CUSTOM,
-        "wish.base_url != old.model.base_url",
+        PROVIDERS,
+        "wish.base_url != old.base_url and (keeps_key or keeps_headers)",
         "False",
     ),
     Fault(
         "a new key is sealed for the old address",
-        CUSTOM,
-        "provider_id, self._seal(credential, wish.base_url)",
-        "provider_id, self._seal(credential, old.model.base_url)",
+        PROVIDERS,
+        "await self._store(visit, account_id, secrets, wish.base_url)",
+        "await self._store(visit, account_id, secrets, old.base_url)",
     ),
     Fault(
         "a key is stored as somebody typed it in",
-        CUSTOM,
+        OUTSIDE,
         "return seal_credential(self._sealing_key, credential, address) if credential else None",
         "return credential or None",
     ),
     Fault(
         "nobody looks where a name leads",
-        CUSTOM,
+        OUTSIDE,
         "        check_found(found, allows_private=self._allows_private)\n",
         "        del found\n",
     ),
-    Fault(
-        "a custom model gets the requests of everybody who writes auto",
-        CUSTOM,
-        "wish.name in RESERVED_NAMES or ",
-        "",
-    ),
-    Fault(
-        "a price that nobody changed is a new one",
-        CUSTOM,
-        "if wish.model_dump(include=PRICE) != old.model.model_dump(include=PRICE):",
-        "if True:",
-    ),
-    Fault(
-        "a new price is forgotten",
-        CUSTOM,
-        "if wish.model_dump(include=PRICE) != old.model.model_dump(include=PRICE):",
-        "if False:",
-    ),
+    Fault("a new price is forgotten", PROVIDERS, "    await rows.add_price(visit.connection, model_id, price)\n", ""),
     Fault(
         "somebody refuses or approves what they prepared",
-        CUSTOM,
-        "    if preparation.prepared_by == visit.person.id:\n",
-        "    if False:\n",
+        PROVIDERS,
+        "if await rows.has_prepared(visit.connection, account_id, visit.person.id):",
+        "if False:",
     ),
-    Fault(
-        "what is approved can be asked for again",
-        CUSTOM,
-        "    if preparation.is_approved:\n",
-        "    if False:\n",
-    ),
+    Fault("what is approved can be asked for again", PROVIDERS, "    if not models:\n", "    if False:\n"),
     Fault(
         "a refused model can still be tried",
-        CUSTOM_ROWS,
-        "SET enabled = false",
-        "SET enabled = true",
+        PROVIDER_ROWS,
+        'REFUSE = "UPDATE control.providers SET enabled = false',
+        'REFUSE = "UPDATE control.providers SET enabled = true',
     ),
     Fault(
         "a repaired model stays switched off",
-        CUSTOM_ROWS,
-        "prepared_by = :prepared_by, enabled = true",
-        "prepared_by = :prepared_by",
+        PROVIDER_ROWS,
+        "data_level = :data_level, prepared_by = :person_id, enabled = true",
+        "data_level = :data_level, prepared_by = :person_id",
     ),
     Fault(
         "whoever repairs it is not its author",
-        CUSTOM_ROWS,
-        "prepared_by = :prepared_by, enabled = true",
-        "enabled = true",
-    ),
-    Fault(
-        "a model takes the name of a team's route, and its requests",
-        CUSTOM_ROWS,
-        "  OR EXISTS (SELECT FROM control.routes WHERE name = :name)\n",
-        "",
-    ),
-    Fault(
-        "a model takes the name of a built-in one",
-        CUSTOM_ROWS,
-        "OR EXISTS (SELECT FROM control.models WHERE alias = :name AND",
-        "OR EXISTS (SELECT FROM control.models WHERE alias = :name AND false AND",
+        PROVIDER_ROWS,
+        "data_level = :data_level, prepared_by = :person_id, enabled = true",
+        "data_level = :data_level, enabled = true",
     ),
     Fault(
         "a built-in provider can be changed like a custom one",
-        CUSTOM_ROWS,
-        "WHERE id = :provider_id AND is_custom FOR UPDATE",
-        "WHERE id = :provider_id FOR UPDATE",
+        PROVIDER_ROWS,
+        "FROM control.providers WHERE id = :account_id AND team_id = :team_id FOR UPDATE",
+        "FROM control.providers WHERE id = :account_id FOR UPDATE",
     ),
     Fault(
         "whoever may look can prepare a model",
-        CUSTOM_PAGES,
-        "may_prepare = access.on_platform(Permission.PLATFORM_MODELS_PREPARE)",
-        "may_prepare = access.on_platform(Permission.PLATFORM_SETTINGS_READ)",
+        PROVIDER_PAGES,
+        "may_prepare = rules.may(Permission.ACCOUNTS_PREPARE)",
+        "may_prepare = rules.may_belong",
     ),
     Fault(
         "whoever prepares a model can replace its key after the approval",
-        CUSTOM_PAGES,
-        "access.on_platform(Permission.PLATFORM_PROVIDERS_MANAGE)",
-        "may_prepare",
+        PROVIDER_PAGES,
+        "may_manage = rules.may(Permission.ACCOUNTS_MANAGE)",
+        "may_manage = may_prepare",
     ),
     Fault(
         "whoever decides about caps opens an endpoint",
@@ -888,27 +846,27 @@ FAULTS = [
     ),
     Fault(
         "what concerns all teams is in the log of one",
-        REQUEST_ROWS,
-        "return None if isinstance(self.proposal, NewEndpoint) else self.team_id",
-        "return self.team_id",
+        PROVIDERS,
+        "after=after, team=team_id)\n\n\nasync def set_data_level",
+        "after=after)\n\n\nasync def set_data_level",
     ),
     Fault(
         "the gateways open a custom model before anybody approved it",
         SNAPSHOT,
-        "CASE WHEN NOT is_approved THEN control.platform_team() END AS only_team_id",
-        "cast(NULL AS uuid) AS only_team_id",
+        "WHERE enabled AND (is_approved OR team_id = control.platform_team())",
+        "WHERE enabled",
     ),
     Fault(
         "the gateways treat a custom model like a built-in one",
         SNAPSHOT,
-        "is_test, is_custom,",
-        "is_test, false AS is_custom,",
+        "data_level, is_test, is_custom\nFROM control.providers",
+        "data_level, is_test, false AS is_custom\nFROM control.providers",
     ),
     Fault(
         "a route of all teams contains what nobody approved",
-        ROUTE_ROWS,
-        "    AND (providers.is_approved OR cast(:team_id AS uuid) = control.platform_team())\n",
-        "    AND (true OR cast(:team_id AS uuid) IS NULL)\n",
+        ROUTES,
+        "if model.has_team and (model.is_approved or owner is not None)",
+        "if model.has_team",
     ),
     # Passes for the playground
     Fault(

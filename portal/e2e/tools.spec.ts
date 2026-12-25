@@ -177,7 +177,7 @@ test("at some servers everybody signs in, and works under their own name", async
   await join(owner, team, ravi, "Developer");
   const [hers, his] = [await makeOwnKey(owner, team), await makeOwnKey(ravi, team)];
   expect(await useTool(hers, name, "who_am_i", {})).toContain("You are Asha.");
-  expect(await useTool(await makeKey(owner, team), name, "who_am_i", {})).toContain("belongs to an application");
+  expect(await useTool(await makeKey(owner, team), name, "who_am_i", {})).toContain("no person is asking here");
   expect(await useTool(his, name, "who_am_i", {})).toContain("You are not signed in");
   await enter(ravi, path);
   await signInAtShop(page, "Ravi");

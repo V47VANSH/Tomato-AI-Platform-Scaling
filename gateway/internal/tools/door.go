@@ -18,7 +18,8 @@ import (
 // openDoor makes what one caller sees at one address: only the tools that they may use, with our own words for them.
 func (server *Server) openDoor(visit visit) *mcp.Server {
 	door := mcp.NewServer(&mcp.Implementation{Name: visit.door.Name, Version: "1"}, &mcp.ServerOptions{
-		Instructions: visit.door.Description, HasTools: true, PageSize: len(visit.tools) + 1,
+		Instructions: visit.door.Description, PageSize: len(visit.tools) + 1,
+		Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{}}, // also when this caller may use none of them
 	})
 	for _, tool := range visit.tools {
 		door.AddTool(&mcp.Tool{

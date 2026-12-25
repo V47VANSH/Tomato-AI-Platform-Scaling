@@ -72,7 +72,7 @@ export function Keys({ team, me, keys, applications, roles, rules, mayManage, ma
             "Name",
             "For",
             "Role",
-            { name: "Requests a minute", isNumber: true },
+            { name: "A minute", isNumber: true },
             "State",
             { name: "Actions", isHidden: true },
           ]}
@@ -165,7 +165,8 @@ function State({ of: key }: { of: Key }) {
       <Badge tone="good">works</Badge>
       {key.expires_at && (
         <span className="text-muted block text-xs">
-          until {key.is_renewed ? `${moment(key.expires_at)}, a new one is there` : day(key.expires_at)}
+          until {key.is_renewed ? moment(key.expires_at) : day(key.expires_at)}
+          {key.is_renewed && <span className="block">a new one is there</span>}
         </span>
       )}
     </>

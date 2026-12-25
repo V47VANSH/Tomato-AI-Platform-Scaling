@@ -379,7 +379,7 @@ paths:
           description: It has begun
           content: { application/json: { schema: { $ref: '#/components/schemas/AgentRun' } } }
         '401': { description: 'The key is wrong, has ended, or was not made for agents' }
-        '404': { description: There is no such agent that this key may use, or no such conversation of its owner }
+        '404': { description: 'There is no such agent that this key may use, or no such conversation of its owner' }
         '409': { description: The agent still works on the question before }
         '429': { description: Your team waits for too many answers of agents already }
 

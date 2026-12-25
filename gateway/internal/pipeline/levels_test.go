@@ -21,7 +21,7 @@ type pretendLevels struct {
 	isAway bool
 }
 
-var errAway = errors.New("Redis is away")
+var errAway = errors.New("the store is away")
 
 func (levels *pretendLevels) NoteLevel(_ context.Context, names []string, level string, _ time.Duration) error {
 	if levels.isAway {

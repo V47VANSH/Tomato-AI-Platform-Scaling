@@ -41,8 +41,13 @@ export async function change<Data>(
   }
   const { data, error, response } = answer;
   if (response.ok) {
+    if (secret) {
+      // The page behind the form stays as it is. Otherwise the button that opened the window could go away, and the window
+      // with it, before anybody has copied the secret. components/dialog.tsx loads the page again afterwards.
+      return { kind: "done", secret: secret(data as Data) };
+    }
     revalidatePath("/", "layout"); // the page behind the form shows the change at once
-    return { kind: "done", secret: secret?.(data as Data) };
+    return { kind: "done" };
   }
   const refusal = readRefusal(error);
   leaveIfNeeded(response.status, refusal);

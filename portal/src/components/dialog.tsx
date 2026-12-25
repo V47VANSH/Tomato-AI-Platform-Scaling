@@ -1,6 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { type ReactNode, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/button";
@@ -23,6 +24,7 @@ type Parts = {
 
 /** A button, and the small window with a form that it opens. */
 export function FormDialog({ open, of, look, isSmall, title, about, secretName, children, ...form }: Parts) {
+  const router = useRouter();
   const window = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [round, setRound] = useState(0); // a new number makes a new, empty form
@@ -42,6 +44,7 @@ export function FormDialog({ open, of, look, isSmall, title, about, secretName, 
       <dialog
         ref={window}
         aria-labelledby={titleId}
+        onClose={() => secret && router.refresh()} // see control-plane/answers.ts
         className="border-line bg-surface text-ink m-auto max-h-[90dvh] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border p-0 text-left whitespace-normal shadow-xl"
       >
         <div className="grid gap-4 p-5">

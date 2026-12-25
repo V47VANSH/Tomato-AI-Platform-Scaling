@@ -7,3 +7,7 @@
 # The SHA-256 of an empty text and of "abc", which stand in every textbook.
 8f7846e39b2982fcf411c49467eb900eefdb5fc0:gateway/internal/config/example_test.go:generic-api-key:17
 8f7846e39b2982fcf411c49467eb900eefdb5fc0:gateway/internal/config/example_test.go:generic-api-key:18
+# An invented key and the beginning of an invented private key, on which the guardrails for secrets are tested.
+01ebd1c75962daa01d7dcaf40832119e3f7d4d8f:gateway/internal/guardrails/check_test.go:private-key:19
+01ebd1c75962daa01d7dcaf40832119e3f7d4d8f:gateway/internal/pipeline/policies_test.go:generic-api-key:39
+01ebd1c75962daa01d7dcaf40832119e3f7d4d8f:portal/e2e/guardrails.spec.ts:generic-api-key:11
