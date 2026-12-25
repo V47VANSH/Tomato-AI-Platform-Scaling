@@ -1939,6 +1939,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/tool-servers/{server_id}/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin Tool Sign In
+         * @description Ten minutes are left to come back.
+         */
+        post: operations["begin_tool_sign_in_api_teams__team_id__tool_servers__server_id__sign_in_post"];
+        /**
+         * Sign Out Of Tool Server
+         * @description Only here. At the other side the permission stays, and can be taken back there.
+         */
+        delete: operations["sign_out_of_tool_server_api_teams__team_id__tool_servers__server_id__sign_in_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/tool-sign-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish Tool Sign In */
+        post: operations["finish_tool_sign_in_api_teams__team_id__tool_sign_ins_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2281,6 +2322,21 @@ export interface components {
             tool_id: string;
             /** Name */
             name: string;
+        };
+        /**
+         * ComingBack
+         * @description What the other side has put into the address of our page.
+         */
+        ComingBack: {
+            /** State */
+            state: string;
+            /** Code */
+            code: string;
+            /**
+             * Issuer
+             * @default
+             */
+            issuer: string;
         };
         /**
          * CompanyLimit
@@ -3449,6 +3505,10 @@ export interface components {
             headers?: {
                 [key: string]: string;
             } | null;
+            /** Client Id */
+            client_id?: string | null;
+            /** Client Secret */
+            client_secret?: string | null;
             /**
              * Url
              * @default
@@ -3460,6 +3520,12 @@ export interface components {
              * @enum {string}
              */
             data_level: "public" | "internal" | "confidential" | "restricted";
+            /**
+             * Sign In
+             * @default key
+             * @enum {string}
+             */
+            sign_in: "key" | "person";
             /** Name */
             name: string;
             /**
@@ -3484,6 +3550,12 @@ export interface components {
             data_level: "public" | "internal" | "confidential" | "restricted";
             /** Header Names */
             header_names: string[];
+            /**
+             * Sign In
+             * @default key
+             * @enum {string}
+             */
+            sign_in: "key" | "person";
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -4058,6 +4130,14 @@ export interface components {
             /** Query */
             query: string[];
         };
+        /** SignedInAt */
+        SignedInAt: {
+            /**
+             * Server Id
+             * Format: uuid
+             */
+            server_id: string;
+        };
         /** Switch */
         Switch: {
             /** Enabled */
@@ -4339,6 +4419,22 @@ export interface components {
             /** Is Mine */
             is_mine: boolean;
         };
+        /**
+         * ToolSecretsForm
+         * @description client: who we are where people sign in, if somebody had to register us there. An empty id removes it.
+         */
+        ToolSecretsForm: {
+            /** Credential */
+            credential?: string | null;
+            /** Headers */
+            headers?: {
+                [key: string]: string;
+            } | null;
+            /** Client Id */
+            client_id?: string | null;
+            /** Client Secret */
+            client_secret?: string | null;
+        };
         /** ToolServer */
         ToolServer: {
             /**
@@ -4375,6 +4471,15 @@ export interface components {
             header_names: string[];
             /** Has Credential */
             has_credential: boolean;
+            /**
+             * Sign In
+             * @enum {string}
+             */
+            sign_in: "key" | "person";
+            /** Has Client */
+            has_client: boolean;
+            /** Is Signed In */
+            is_signed_in: boolean;
             /** Enabled */
             enabled: boolean;
             /** Is Approved */
@@ -4398,6 +4503,10 @@ export interface components {
             headers?: {
                 [key: string]: string;
             } | null;
+            /** Client Id */
+            client_id?: string | null;
+            /** Client Secret */
+            client_secret?: string | null;
             /** Url */
             url: string;
             /**
@@ -4406,6 +4515,12 @@ export interface components {
              * @enum {string}
              */
             data_level: "public" | "internal" | "confidential" | "restricted";
+            /**
+             * Sign In
+             * @default key
+             * @enum {string}
+             */
+            sign_in: "key" | "person";
         };
         /**
          * Trace
@@ -4641,6 +4756,11 @@ export interface components {
             /** Tools */
             tools: components["schemas"]["ChosenTool"][];
         };
+        /** WhereToSignIn */
+        WhereToSignIn: {
+            /** Address */
+            address: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -4667,6 +4787,7 @@ export type ChannelForm = components['schemas']['ChannelForm'];
 export type Check = components['schemas']['Check'];
 export type ChosenRole = components['schemas']['ChosenRole'];
 export type ChosenTool = components['schemas']['ChosenTool'];
+export type ComingBack = components['schemas']['ComingBack'];
 export type CompanyLimit = components['schemas']['CompanyLimit'];
 export type CompanyPolicy = components['schemas']['CompanyPolicy'];
 export type Condition = components['schemas']['Condition'];
@@ -4751,6 +4872,7 @@ export type RouteForm = components['schemas']['RouteForm'];
 export type Rules = components['schemas']['Rules'];
 export type SecretsForm = components['schemas']['SecretsForm'];
 export type ServiceCall = components['schemas']['ServiceCall'];
+export type SignedInAt = components['schemas']['SignedInAt'];
 export type Switch = components['schemas']['Switch'];
 export type Switches = components['schemas']['Switches'];
 export type Target = components['schemas']['Target'];
@@ -4763,6 +4885,7 @@ export type TeamNumbers = components['schemas']['TeamNumbers'];
 export type Thing = components['schemas']['Thing'];
 export type Tool = components['schemas']['Tool'];
 export type ToolInServer = components['schemas']['ToolInServer'];
+export type ToolSecretsForm = components['schemas']['ToolSecretsForm'];
 export type ToolServer = components['schemas']['ToolServer'];
 export type ToolServerForm = components['schemas']['ToolServerForm'];
 export type Trace = components['schemas']['Trace'];
@@ -4773,6 +4896,7 @@ export type UsedBy = components['schemas']['UsedBy'];
 export type ValidationError = components['schemas']['ValidationError'];
 export type Vendor = components['schemas']['Vendor'];
 export type VirtualServerForm = components['schemas']['VirtualServerForm'];
+export type WhereToSignIn = components['schemas']['WhereToSignIn'];
 export type $defs = Record<string, never>;
 export interface operations {
     say_healthy_health_get: {
@@ -8745,7 +8869,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SecretsForm"];
+                "application/json": components["schemas"]["ToolSecretsForm"];
             };
         };
         responses: {
@@ -8942,6 +9066,103 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    begin_tool_sign_in_api_teams__team_id__tool_servers__server_id__sign_in_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                server_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhereToSignIn"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_out_of_tool_server_api_teams__team_id__tool_servers__server_id__sign_in_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                server_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finish_tool_sign_in_api_teams__team_id__tool_sign_ins_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComingBack"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedInAt"];
+                };
             };
             /** @description Validation Error */
             422: {

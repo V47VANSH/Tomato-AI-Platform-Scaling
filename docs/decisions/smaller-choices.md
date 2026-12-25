@@ -524,3 +524,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | PyYAML reads OpenAPI documents | Half of them are written in YAML, and Python has no reader for it. Its safe form makes only texts, numbers and lists | `domain/openapi.py` |
 | The list of known tool servers has only addresses that answered us | An address from a blog can be old or false, and people type their keys in there | `catalog/known_tool_servers.toml` |
 | The setup text never has a key in it, only the place where the program finds one | People paste such files into Git | `words/tool-setup.ts` |
+| A person's own key is made for tools too | It is the one that they put into Cursor or Claude Code. What they may use there, their role and the access lists say | `api/keys.py` |
+| We read the pages of a sign-in place ourselves, and not with the library | The library refuses every address without https, also for a test on this computer | `internal/tools/signin_pages.go` |
+| "https://a.example" and "https://a.example/" are the same server when it describes itself | One of the 15 known servers writes it differently from its own address | `internal/tools/signin.go` |
+| Whoever was sent to another place comes back within ten minutes, once, and as the same person | Otherwise somebody could send a link around, and work with the account of whoever follows it | `repositories/tool_sign_ins.py` |

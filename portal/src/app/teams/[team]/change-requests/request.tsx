@@ -177,6 +177,7 @@ function Tools({ wish }: { wish: NewTools }) {
       <Facts
         facts={[
           ["Where calls go", <code key="address">{wish.url}</code>],
+          ["Under whose name", wish.sign_in === "person" ? "everybody signs in there themselves" : "all together"],
           ["Data up to", DATA_LEVELS[wish.data_level].about],
           ["More headers", wish.header_names.join(", ") || "none"],
         ]}

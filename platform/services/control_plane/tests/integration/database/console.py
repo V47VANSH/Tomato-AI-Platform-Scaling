@@ -5,6 +5,7 @@ import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from ipaddress import ip_address
 from typing import Any
 
@@ -16,7 +17,7 @@ from control_plane.database.connection import connect
 from control_plane.domain.addresses import NetworkAddress
 from control_plane.domain.passes import PassKeys
 from control_plane.domain.sealing import read_key
-from control_plane.domain.tools import FoundTool, Look
+from control_plane.domain.tools import FoundTool, Look, SignInStep
 from control_plane.repositories.snapshot import KEYS
 from control_plane.repositories.tool_servers import SealedKeys
 from control_plane.services.accounts import Accounts
@@ -26,6 +27,7 @@ from control_plane.services.login import Login
 from control_plane.services.outside import Outside
 from control_plane.services.provider_accounts import ProviderAccounts
 from control_plane.services.tool_servers import ToolServers
+from control_plane.services.tool_sign_ins import ToolSignIns
 from control_plane.settings import Settings
 from fastapi.testclient import TestClient
 from mock_login.accounts import Account
@@ -72,6 +74,7 @@ class ConsoleForTests:
         self.line = PretendLine()
         self.alerting: Alerting | None = None
         self.tool_gateway = PretendToolGateway()
+        self.sign_ins: ToolSignIns | None = None
 
     def add_person(self, name: str = "asha", team: uuid.UUID | None = None, role: str | uuid.UUID = "Viewer") -> Person:
         """Somebody with an account in both places. role: a default one by its name, or a custom one by its id."""
@@ -195,15 +198,34 @@ class PretendToolGateway:
     def __init__(self) -> None:
         self.answer = Look(problem="", tools=[])
         self.asked: list[tuple[str, SealedKeys]] = []
+        self.renewed = 0
+        self.is_over = False  # the other side does not renew any more
 
     def say(self, *tools: dict[str, Any], problem: str = "") -> None:
         schema = {"type": "object", "properties": {"id": {"type": "string"}}}
         usual = {"description": "Invented", "input_schema": schema, "effect": "read"}
         self.answer = Look(problem=problem, tools=[FoundTool.model_validate(usual | tool) for tool in tools])
 
-    async def look(self, url: str, keys: SealedKeys) -> Look:
+    async def look(self, url: str, keys: SealedKeys, sign_in: str | None = None) -> Look:
         self.asked.append((url, keys))
         return self.answer
+
+    # Signing in: the "sealed" texts here are plain, so that a test can see whose they are.
+
+    async def begin_sign_in(self, url: str, state: str, client: str | None, console: str) -> SignInStep:
+        return SignInStep(address=f"https://sign-in.example/?state={state}", sealed="begun")
+
+    async def finish_sign_in(self, url: str, begun: str, code: str, issuer: str) -> SignInStep:
+        if code == "wrong":
+            return SignInStep(problem="Signing in there did not work.")
+        ends_at = datetime.now(UTC) + (timedelta(minutes=1) if code == "short" else timedelta(hours=1))
+        return SignInStep(sealed=f"token for {code}", ends_at=ends_at)
+
+    async def renew_sign_in(self, url: str, sealed: str) -> SignInStep:
+        self.renewed += 1
+        if self.is_over:
+            return SignInStep(problem="It is over.", is_over=True)
+        return SignInStep(sealed="renewed", ends_at=datetime.now(UTC) + timedelta(hours=1))
 
 
 @contextmanager
@@ -227,12 +249,14 @@ def run_console(database: Database, settings: Settings, *, sign_up_open: bool = 
     channels = AlertChannels(sealing_key, rooms)
     outside = Outside(sealing_key, look_up, allows_private=settings.allow_private_urls)
     tool_gateway = PretendToolGateway()
+    sign_ins = ToolSignIns(tool_gateway, "https://console.example", connections.platform)
     console = Console(
         database=connections,
         login=Login(service, issuer=f"{LOGIN_ADDRESS}/auth/v1"),
         accounts=Accounts(connections, service, FIRST_ADMIN),
         provider_accounts=ProviderAccounts(outside, read_known_providers()),
         tool_servers=ToolServers(outside, tool_gateway),
+        tool_sign_ins=sign_ins,
         pass_keys=PassKeys(settings.pass_signing_key.get_secret_value()),
         alert_channels=channels,
     )
@@ -241,6 +265,7 @@ def run_console(database: Database, settings: Settings, *, sign_up_open: bool = 
         tests = ConsoleForTests(client, TestClient(mock_login), database)
         tests.chat_rooms = sent
         tests.tool_gateway = tool_gateway
+        tests.sign_ins = sign_ins
         tests.alerting = Alerting(tests.line, connections.platform, channels)
         yield tests
         assert client.portal is not None

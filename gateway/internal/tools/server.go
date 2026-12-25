@@ -32,6 +32,8 @@ type Parts struct {
 	Credentials config.Credentials // opens the keys of servers that we only look at
 	Token       string             // that the control plane proves itself with
 	Client      *http.Client       // connects to tool servers
+	Keeper      SignInKeeper       // knows how people have signed in there
+	AllowsPlain bool               // people may sign in without https. Only for development
 	Requests    int                // at once
 	PerTeam     int                // of these, for one team
 }
@@ -40,6 +42,8 @@ type Parts struct {
 type Server struct {
 	parts   Parts
 	outside *Outside
+	signIns *SignIns
+	tokens  *tokens
 	places  *overload.Limit
 	shares  *overload.Shares
 
@@ -48,8 +52,10 @@ type Server struct {
 
 // NewServer connects the parts.
 func NewServer(parts Parts) *Server {
+	signIns := &SignIns{client: parts.Client, box: parts.Credentials.Box, allowsPlain: parts.AllowsPlain}
 	return &Server{
-		parts: parts, outside: NewOutside(parts.Client),
+		parts: parts, outside: NewOutside(parts.Client), signIns: signIns,
+		tokens: &tokens{keeper: parts.Keeper, signIns: signIns, known: map[whose]knownToken{}},
 		places: overload.NewLimit(int64(parts.Requests)), shares: overload.NewShares(parts.PerTeam),
 	}
 }
@@ -59,6 +65,9 @@ func (server *Server) Handler() http.Handler {
 	addresses := http.NewServeMux()
 	addresses.HandleFunc("/mcp/{server}", server.serveTools)
 	addresses.HandleFunc("POST /internal/look", server.look)
+	addresses.HandleFunc("POST /internal/sign-in/begin", server.beginSignIn)
+	addresses.HandleFunc("POST /internal/sign-in/finish", server.finishSignIn)
+	addresses.HandleFunc("POST /internal/sign-in/renew", server.renewSignIn)
 	addresses.HandleFunc("GET /health", func(response http.ResponseWriter, _ *http.Request) {
 		sendJSON(response, http.StatusOK, map[string]string{"status": "ok"})
 	})

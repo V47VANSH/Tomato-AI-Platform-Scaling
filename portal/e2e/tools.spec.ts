@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { join, makePerson, makeTeam, makeToolServer, PLATFORM } from "./platform";
 import { expect, expectEverybodyCanUse, test } from "./test";
-import { makeKey, useTool } from "./traffic";
+import { makeKey, makeOwnKey, useTool } from "./traffic";
 
 const dialog = (page: Page) => page.getByRole("dialog");
 const row = (page: Page, name: string) => page.getByRole("row", { name });
@@ -145,6 +145,52 @@ test("an ordinary web service becomes tools", async ({ page, admin, enter }) => 
   const body = { model: "any", query: "rice", documents: ["a bus", "rice"] };
   expect(await useTool(await makeKey(owner, team), name, "sort_texts", { body })).toContain("relevance_score");
 });
+
+test("at some servers everybody signs in, and works under their own name", async ({ page, admin, enter }) => {
+  const { team, owner } = await makeTeam(admin.api, "Orders");
+  await enter(owner, `/teams/${team.id}/tools/new?kind=another`);
+  await page.getByLabel("Name", { exact: true }).fill("mails");
+  await page.getByLabel("Address").fill("http://mock-provider:8900/mcp-with-sign-in");
+  await page.getByLabel("Under whose name").selectOption("person");
+  await page.getByRole("button", { name: "Add the server" }).click();
+  await expect(page.getByRole("note")).toContainText("Please sign in first");
+  await expectEverybodyCanUse(page);
+  const path = new URL(page.url()).pathname;
+  await signInAtShop(page, "Asha");
+  await expect(row(page, "who_am_i")).toContainText("reads"); // we have looked with her account
+  await expect(page.getByRole("region", { name: "Your account there" })).toContainText("You are signed in");
+  await expectEverybodyCanUse(page);
+
+  await page.getByRole("button", { name: "Change: who_am_i" }).click();
+  await dialog(page).getByLabel("On", { exact: true }).check();
+  await save(page);
+  await page.getByRole("button", { name: "Ask for approval" }).click();
+  await dialog(page).getByLabel("Why").fill("To read our mails.");
+  await save(page, "Ask");
+  const name = await page.getByRole("heading", { level: 1 }).innerText();
+  await enter(admin, `/teams/${PLATFORM.id}/change-requests`);
+  await page.getByRole("button", { name: `Approve: The tool server ${name}` }).click();
+  await save(page, "Approve");
+  await expect(dialog(page)).toBeHidden();
+
+  const ravi = await makePerson(admin.api, "Ravi");
+  await join(owner, team, ravi, "Developer");
+  const [hers, his] = [await makeOwnKey(owner, team), await makeOwnKey(ravi, team)];
+  expect(await useTool(hers, name, "who_am_i", {})).toContain("You are Asha.");
+  expect(await useTool(await makeKey(owner, team), name, "who_am_i", {})).toContain("belongs to an application");
+  expect(await useTool(his, name, "who_am_i", {})).toContain("You are not signed in");
+  await enter(ravi, path);
+  await signInAtShop(page, "Ravi");
+  expect(await useTool(his, name, "who_am_i", {})).toContain("You are Ravi.");
+  expect(await useTool(hers, name, "who_am_i", {})).toContain("You are Asha.");
+});
+
+async function signInAtShop(page: Page, name: string) {
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Your name").fill(name); // on the page of the pretend shop
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("region", { name: "Your account there" })).toContainText("You are signed in");
+}
 
 const RERANKER = `
 openapi: 3.1.0

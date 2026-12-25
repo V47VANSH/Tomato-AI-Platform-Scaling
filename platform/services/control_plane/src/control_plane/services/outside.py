@@ -30,6 +30,14 @@ class Secrets:
         return changed
 
 
+@dataclass(frozen=True)
+class OurClient:
+    """Who we are at a place where people sign in, if somebody had to register us there."""
+
+    id: str  # empty: remove what we have
+    secret: str  # empty: it needs none
+
+
 class Outside:
     def __init__(self, sealing_key: bytes, look_up: LookUp, *, allows_private: bool) -> None:
         """look_up: finds the addresses of a name. allows_private: only for development."""
@@ -46,6 +54,11 @@ class Outside:
 
     def seal(self, credential: str | None, address: str) -> str | None:
         return seal_credential(self._sealing_key, credential, address) if credential else None
+
+    def seal_client(self, client: OurClient | None, address: str) -> str | None:
+        """The gateway opens it in gateway/internal/tools/signin.go."""
+        text = json.dumps({"id": client.id, "secret": client.secret}) if client and client.id else None
+        return self.seal(text, f"sign-in client {address}")
 
     def seal_headers(self, headers: Mapping[str, str] | None, address: str) -> str | None:
         return self.seal(json.dumps(dict(headers)) if headers else None, address)

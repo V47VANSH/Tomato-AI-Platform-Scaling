@@ -32,6 +32,7 @@ from control_plane.services.login import Login
 from control_plane.services.outside import Outside
 from control_plane.services.provider_accounts import ProviderAccounts
 from control_plane.services.tool_servers import ToolServers
+from control_plane.services.tool_sign_ins import ToolSignIns
 from control_plane.settings import Settings
 
 
@@ -61,7 +62,9 @@ async def serve(settings: Settings) -> None:
     console = create_console(settings, database, login_connection, pass_keys, alert_channels, tools)
     public = create_server(create_public_app(console), settings.host, settings.port)
     internal = create_server(
-        create_internal_app(database, access, gateway_settings, create_eval_teams(settings, database)),
+        create_internal_app(
+            database, access, gateway_settings, create_eval_teams(settings, database), console.tool_sign_ins
+        ),
         settings.host,
         settings.internal_port,
     )
@@ -100,6 +103,7 @@ def create_console(
         accounts=Accounts(database, service, settings.first_admin_email),
         provider_accounts=ProviderAccounts(outside, read_known_providers()),
         tool_servers=ToolServers(outside, tool_gateway),
+        tool_sign_ins=ToolSignIns(tool_gateway, settings.console_address.rstrip("/"), database.platform),
         pass_keys=pass_keys,
         alert_channels=alert_channels,
     )

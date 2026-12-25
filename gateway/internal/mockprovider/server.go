@@ -28,6 +28,7 @@ func NewServer(settings Settings) http.Handler {
 	addresses.HandleFunc("POST /v1/moderations", provider.answerTask(moderate))
 	addresses.Handle("/mcp", tools())
 	addresses.Handle("/mcp-with-key", onlyWithKey(tools()))
+	addSignIn(addresses)
 	addresses.HandleFunc("GET /mock/requests", provider.showRequests)
 	addresses.HandleFunc("DELETE /mock/requests", provider.clearRequests)
 	return addresses

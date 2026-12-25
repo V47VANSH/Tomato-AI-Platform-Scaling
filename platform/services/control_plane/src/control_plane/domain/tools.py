@@ -1,6 +1,7 @@
 """Servers with tools that a model can ask for (docs/decisions/0053-tool-servers-v1.md)."""
 
 import json
+from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
@@ -9,6 +10,7 @@ from control_plane.domain.provider_accounts import DataLevel
 
 # "remote" speaks MCP, "openapi" is an ordinary web service, and "virtual" is a team's own choice of tools from others.
 ServerKind = Literal["remote", "openapi", "virtual"]
+SignInKind = Literal["key", "person"]  # everybody uses the company's key, or signs in there themselves
 Effect = Literal["read", "write", "destroy", "unknown"]  # what a call does to the world, the mildest first
 EFFECTS: list[Effect] = ["read", "write", "destroy", "unknown"]
 
@@ -42,6 +44,16 @@ class Look(BaseModel):
 
     problem: str
     tools: list[FoundTool]
+
+
+class SignInStep(BaseModel):
+    """What the gateway answers when somebody signs in at a tool server. problem: for people. Empty: it worked."""
+
+    problem: str = ""
+    is_over: bool = False  # it can never be renewed again
+    address: str = ""  # where the browser has to go
+    sealed: str = ""  # only a gateway can open it
+    ends_at: datetime | None = None  # None: nobody said
 
 
 class Tool(BaseModel):
@@ -80,6 +92,7 @@ class NewServer(BaseModel):
     url: str
     data_level: DataLevel  # the most sensitive data that may be sent there
     header_names: list[str]  # sent besides the key
+    sign_in: SignInKind = "key"
 
 
 def sort_out(found: list[FoundTool]) -> tuple[list[FoundTool], list[str]]:

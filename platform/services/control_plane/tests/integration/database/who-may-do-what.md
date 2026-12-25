@@ -112,6 +112,9 @@ Access lists let everybody of the team in, because somebody can manage one singl
 | POST | `/api/teams/{team_id}/tool-servers` | | | x | x | | | | |
 | PUT | `/api/teams/{team_id}/tool-servers/{server_id}` | | | x | x | | | | |
 | POST | `/api/teams/{team_id}/tool-servers/{server_id}/look` | | | x | x | | | | |
+| POST | `/api/teams/{team_id}/tool-servers/{server_id}/sign-in` | x | x | x | x | | | | |
+| POST | `/api/teams/{team_id}/tool-sign-ins` | x | x | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/tool-servers/{server_id}/sign-in` | x | x | x | x | | | | |
 | PUT | `/api/teams/{team_id}/tool-servers/{server_id}/document` | | | x | x | | | | |
 | PUT | `/api/teams/{team_id}/tool-servers/{server_id}/tools/{tool_id}` | | | x | x | | | | |
 | POST | `/api/teams/{team_id}/tool-servers/{server_id}/approval` | | | x | x | | | | |

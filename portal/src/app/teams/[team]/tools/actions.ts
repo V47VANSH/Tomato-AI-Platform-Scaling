@@ -21,7 +21,9 @@ export async function addServer(team_id: string, _: Outcome, form: FormData): Pr
   return makeAndOpen(api.POST("/api/teams/{team_id}/tool-servers", { params, body }), async ({ id }) => {
     // At once, so that somebody finds its tools there. If it does not answer, the page of the server says why.
     const path = { team_id, server_id: id };
-    if (!document) await api.POST("/api/teams/{team_id}/tool-servers/{server_id}/look", { params: { path } });
+    // Where everybody signs in themselves, they have to do that first.
+    const canLook = !document && server.sign_in === "key";
+    if (canLook) await api.POST("/api/teams/{team_id}/tool-servers/{server_id}/look", { params: { path } });
     return `/teams/${team_id}/tools/${id}`;
   });
 }
@@ -55,9 +57,33 @@ export async function replaceHeaders(path: Server, _: Outcome, form: FormData): 
   return headers ? replaceSecrets(path, { headers }) : refused(WRONG_HEADERS, "headers");
 }
 
-async function replaceSecrets(path: Server, body: { credential?: string; headers?: Record<string, string> }) {
+export async function replaceClient(path: Server, _: Outcome, form: FormData): Promise<Outcome> {
+  return replaceSecrets(path, { client_id: text(form, "client_id"), client_secret: text(form, "client_secret") });
+}
+
+type Secrets = {
+  credential?: string;
+  headers?: Record<string, string>;
+  client_id?: string;
+  client_secret?: string;
+};
+
+async function replaceSecrets(path: Server, body: Secrets) {
   const address = "/api/teams/{team_id}/tool-servers/{server_id}/secrets";
   return change((await controlPlane()).PUT(address, { params: { path }, body }));
+}
+
+/** The browser goes to the other side, and comes back to /tools/signed-in. */
+export async function signIn(path: Server): Promise<Outcome> {
+  const api = await controlPlane();
+  const begun = api.POST("/api/teams/{team_id}/tool-servers/{server_id}/sign-in", { params: { path } });
+  return makeAndOpen(begun, ({ address }) => address);
+}
+
+export async function signOut(path: Server): Promise<Outcome> {
+  return change(
+    (await controlPlane()).DELETE("/api/teams/{team_id}/tool-servers/{server_id}/sign-in", { params: { path } }),
+  );
 }
 
 export async function markTool(path: Server, tool_id: string, _: Outcome, form: FormData): Promise<Outcome> {
@@ -130,5 +156,8 @@ function readServer(form: FormData) {
     data_level: text(form, "data_level") as DataLevel,
     credential: text(form, "credential") || null,
     headers: Object.keys(headers).length > 0 ? headers : null,
+    sign_in: text(form, "sign_in") === "person" ? ("person" as const) : ("key" as const),
+    client_id: text(form, "client_id") || null,
+    client_secret: text(form, "client_secret"),
   };
 }

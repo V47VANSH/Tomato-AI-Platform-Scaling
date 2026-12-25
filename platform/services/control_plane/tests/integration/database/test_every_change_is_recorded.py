@@ -253,6 +253,14 @@ def a_tool_server(story: Story, asha: Person, team: str) -> None:
     other = {"document": document.replace("get", "post")}
     story.do(asha, f"PUT {own}/{{id}}/document", other, "tool.server_looked_at", team=team, id=web)
 
+    personal = {"url": "https://models.example/mcp", "sign_in": "person", "name": f"p-{uuid.uuid4().hex[:8]}"}
+    mails = story.do(asha, f"POST {own}", personal, "tool.server_added", team=team)["id"]
+    # To begin changes nothing yet: whoever does not come back has not signed in.
+    where = story.do(asha, f"POST {own}/{{id}}/sign-in", None, team=team, id=mails)["address"]
+    back = {"state": where.partition("state=")[2], "code": "asha"}
+    story.do(asha, f"POST {TEAM}/tool-sign-ins", back, "tool.signed_in", team=team)
+    story.do(asha, f"DELETE {own}/{{id}}/sign-in", None, "tool.signed_out", team=team, id=mails)
+
     there = "/api/platform/teams/{team}/tool-servers/{id}"
     story.do(story.approver, f"PUT {there}/data-level", {"data_level": "public"}, "tool.server_changed", **ids)
     story.do(story.approver, f"DELETE {there}/approval", None, "tool.approval_taken_back", **ids)

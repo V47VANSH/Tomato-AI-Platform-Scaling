@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     # The gateway for tools, which looks at tool servers for us. The same token as above opens it.
     tool_gateway_address: str = Field(default="http://127.0.0.1:8100", validation_alias="TOMATO_TOOL_GATEWAY")
 
+    # The console as browsers reach it. Tool servers send people back there after they have signed in.
+    console_address: str = Field(default="http://localhost:3000", validation_alias="TOMATO_CONSOLE_URL")
+
     # Where gateways hear that settings have changed. Secret, because an address can hold a password.
     redis_url: SecretStr = Field(default=SecretStr("redis://127.0.0.1:6380/0"), validation_alias="REDIS_LIMITS_URL")
 

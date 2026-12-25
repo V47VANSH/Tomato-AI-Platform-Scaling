@@ -766,3 +766,7 @@ The pretend shop in `gateway/internal/mockprovider/tools.go` answers. Its custom
 | An OpenAPI document with a value in the path, one behind the "?", a body that contains itself, a picture; nine documents of no use, and a short one that stands for an endless one | The tools and the arguments that come out of it | `tests/unit/test_openapi.py` of the control plane |
 | Values with a space, "/", "..", a list; one that is missing; a service that says no or sends us elsewhere | The exact address that is asked, and what the model reads | `gateway/internal/tools/service_test.go` |
 | The same document again, and one with another path | Whether the tool is still approved | `test_tool_servers.py` |
+| A sign-in at the pretend shop. The answer comes from another place, without a name, with another code, for another server | Only the right one gives a token | `gateway/internal/tools/signin_test.go` |
+| Places that send a browser to a script, speak for another place, or ask for no proof | We send nobody there | the same |
+| Two people and an application at one server | Each their own token, and none for the application | the same, and `portal/e2e/tools.spec.ts` |
+| Somebody else comes back with what I began; the same answer twice; a token that ends in a minute | Refused, refused, and renewed once | `test_tool_sign_ins.py` |

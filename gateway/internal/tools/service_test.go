@@ -45,7 +45,7 @@ func TestCallsOfAnOrdinaryWebService(t *testing.T) {
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			outside := NewOutside(providers.NewClientForCustomModels(true))
-			result, err := outside.Call(t.Context(), &config.Tool{Server: server, Call: testCase.call}, []byte(testCase.arguments))
+			result, err := outside.Call(t.Context(), &config.Tool{Server: server, Call: testCase.call}, server.Secrets, []byte(testCase.arguments))
 			if err != nil {
 				t.Fatal(err)
 			}

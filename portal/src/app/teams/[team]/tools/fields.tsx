@@ -1,5 +1,5 @@
 import { DataLevelField, HeadersField, KeyField } from "@/app/teams/[team]/providers/fields";
-import { CheckBox, Field, TextArea } from "@/components/field";
+import { CheckBox, Choice, Field, TextArea } from "@/components/field";
 import type { KnownServer, ToolServer } from "@/control-plane/schema";
 import { works } from "@/words/tools";
 
@@ -50,6 +50,30 @@ export function DocumentField() {
 
 type ServerParts = { server?: ToolServer; known?: KnownServer; isService?: boolean };
 
+/** Some places know only programs that a person has registered there by hand. */
+export function ClientFields({ hint }: { hint: string }) {
+  return (
+    <>
+      <Field label="Client id" name="client_id" maxLength={500} autoComplete="off" hint={hint} />
+      <Field label="Client secret" name="client_secret" type="password" maxLength={2000} autoComplete="new-password" />
+    </>
+  );
+}
+
+function SignInField({ chosen }: { chosen: "key" | "person" }) {
+  return (
+    <Choice
+      label="Under whose name are its tools used?"
+      name="sign_in"
+      defaultValue={chosen}
+      hint="With their own accounts, each person sees only what they may see there. Applications cannot use such a server."
+    >
+      <option value="key">All together, with one key or none</option>
+      <option value="person">Everybody signs in there with their own account</option>
+    </Choice>
+  );
+}
+
 /** Where a server is, how we prove who we are, and what may be sent there. */
 export function ServerFields({ server, known, isService = server?.kind === "openapi" }: ServerParts) {
   return (
@@ -66,6 +90,7 @@ export function ServerFields({ server, known, isService = server?.kind === "open
         }
         required={!isService || !!server}
       />
+      {!isService && <SignInField chosen={server?.sign_in ?? (known?.sign_in === "person" ? "person" : "key")} />}
       <KeyField
         hint={
           server
@@ -76,6 +101,14 @@ export function ServerFields({ server, known, isService = server?.kind === "open
       <HeadersField
         hint={server ? "Empty: they stay as they are." : "One on each line, kept like the key. Most need none."}
       />
+      {!isService && (
+        <details>
+          <summary className="cursor-pointer text-sm">Signing in there needs a client id</summary>
+          <div className="mt-3 grid gap-4">
+            <ClientFields hint="Only if that place wants us registered by hand, as GitHub does. People come back to /tools/signed-in of this console." />
+          </div>
+        </details>
+      )}
       <DataLevelField chosen={server?.data_level} />
     </>
   );

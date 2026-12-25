@@ -21,12 +21,12 @@ import (
 // every other.
 
 // callService makes a request from the arguments. What the service refuses is a result too, because the model can read why.
-func (outside *Outside) callService(ctx context.Context, tool *config.Tool, arguments jsontext.Value) (*mcp.CallToolResult, error) {
+func (outside *Outside) callService(ctx context.Context, tool *config.Tool, secrets config.Secrets, arguments jsontext.Value) (*mcp.CallToolResult, error) {
 	request, mistake := prepareCall(ctx, tool, arguments)
 	if mistake != "" {
 		return sayMistake(mistake), nil
 	}
-	client, carrier := outside.clientFor(tool.Server.Secrets)
+	client, carrier := outside.clientFor(secrets)
 	response, err := client.Do(request)
 	if err != nil {
 		return nil, carrier.explain(err)

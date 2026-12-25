@@ -67,13 +67,13 @@ func (outside *Outside) ListTools(ctx context.Context, address string, secrets c
 }
 
 // Call uses one tool once. It never tries again: nobody knows whether a call that failed did something all the same.
-func (outside *Outside) Call(ctx context.Context, tool *config.Tool, arguments jsontext.Value) (*mcp.CallToolResult, error) {
+func (outside *Outside) Call(ctx context.Context, tool *config.Tool, secrets config.Secrets, arguments jsontext.Value) (*mcp.CallToolResult, error) {
 	ctx, cancel := context.WithTimeout(ctx, longestCall)
 	defer cancel()
 	if tool.Call != nil {
-		return outside.callService(ctx, tool, arguments)
+		return outside.callService(ctx, tool, secrets, arguments)
 	}
-	session, carrier, err := outside.connect(ctx, tool.Server.Address, tool.Server.Secrets)
+	session, carrier, err := outside.connect(ctx, tool.Server.Address, secrets)
 	if err != nil {
 		return nil, err
 	}

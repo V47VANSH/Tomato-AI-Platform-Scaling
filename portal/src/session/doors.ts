@@ -3,7 +3,8 @@
 export const SIGN_IN = "/sign-in";
 
 export function isOpen(path: string): boolean {
-  return path === SIGN_IN || path === "/health";
+  // The last one tells tool servers who we are, when somebody signs in there.
+  return path === SIGN_IN || path === "/health" || path === "/tools/about-us.json";
 }
 
 /**

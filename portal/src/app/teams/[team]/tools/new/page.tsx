@@ -33,8 +33,7 @@ export default async function NewToolServerPage({ params, searchParams }: Addres
   if (!new Rights(permissions).has("tools.prepare"))
     return <NoRight needed="Add tool servers, choose and describe their tools, and ask for their approval" />;
   const server = known.find((one) => one.id === kind);
-  if (!server && kind !== ANOTHER && kind !== WEB_SERVICE)
-    return <ChooseServer team={id} known={known.filter((one) => one.sign_in !== "person")} />;
+  if (!server && kind !== ANOTHER && kind !== WEB_SERVICE) return <ChooseServer team={id} known={known} />;
   return <ServerForm team={team} known={server} isService={kind === WEB_SERVICE} />;
 }
 

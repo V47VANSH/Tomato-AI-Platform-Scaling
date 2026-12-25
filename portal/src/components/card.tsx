@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-type Parts = { title?: string; about?: ReactNode; actions?: ReactNode; children: ReactNode; isFlush?: boolean };
+type Parts = { title?: string; about?: ReactNode; actions?: ReactNode; children?: ReactNode; isFlush?: boolean };
 
 /** A part of a page. "isFlush": its content, such as a table, reaches the edge. */
 export function Card({ title, about, actions, children, isFlush }: Parts) {
@@ -17,7 +17,7 @@ export function Card({ title, about, actions, children, isFlush }: Parts) {
           {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
         </header>
       )}
-      <div className={isFlush ? "" : "p-5"}>{children}</div>
+      {children ? <div className={isFlush ? "" : "p-5"}>{children}</div> : <div className="pb-4" />}
     </section>
   );
 }

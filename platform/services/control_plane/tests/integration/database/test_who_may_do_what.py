@@ -103,8 +103,9 @@ def test_a_custom_role_opens_only_what_it_names(console: ConsoleForTests, team_a
         f"/api/teams/{{team_id}}/{page}"
         for page in ("overview", "alerts", "guardrail-findings", "requests", "requests/{request_id}")
     ]
+    tools = {line.path for line in TABLE if "/tool-s" in line.path and "sign-in" in line.path}  # they need tools.use
     for_everybody = {
-        (line.method, line.path) for line in TABLE if line.in_team == set(ROLES) and line.path not in usage
+        (line.method, line.path) for line in TABLE if line.in_team == set(ROLES) and line.path not in tools.union(usage)
     }
     assert ask_everywhere(console, person, team_a.id) == for_everybody | guardrails
 

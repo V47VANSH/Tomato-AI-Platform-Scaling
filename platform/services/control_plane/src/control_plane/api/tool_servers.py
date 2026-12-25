@@ -4,7 +4,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, SecretStr, StringConstraints
 
 from control_plane.api.forms import Created, Slug
 from control_plane.api.person_access import PersonAccess
@@ -14,23 +14,37 @@ from control_plane.domain.known_tool_servers import KnownServer
 from control_plane.domain.openapi import LONGEST_DOCUMENT
 from control_plane.domain.permissions import Permission
 from control_plane.domain.provider_accounts import DataLevel
-from control_plane.domain.tools import MOST_TOOLS, Marks, NewServer, ToolName
+from control_plane.domain.tools import MOST_TOOLS, Marks, NewServer, SignInKind, ToolName
 from control_plane.repositories import tool_servers as rows
 from control_plane.repositories.tool_servers import Found, ToolServer
 from control_plane.services import tool_servers as servers
 from control_plane.services.access import look_as
-from control_plane.services.tool_servers import ToolServers
+from control_plane.services.outside import OurClient
+from control_plane.services.tool_servers import ToolSecrets, ToolServers
 from control_plane.services.visit import Visit
 
 Description = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
 
 
-class ToolServerForm(SecretsForm):
+class ToolSecretsForm(SecretsForm):
+    """client: who we are where people sign in, if somebody had to register us there. An empty id removes it."""
+
+    client_id: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
+    client_secret: Annotated[SecretStr, Field(max_length=2000)] | None = None
+
+    def read_all(self) -> ToolSecrets:
+        secret = "" if self.client_secret is None else self.client_secret.get_secret_value()
+        client = None if self.client_id is None else OurClient(self.client_id, secret)
+        return ToolSecrets(**vars(self.read_secrets()), client=client)
+
+
+class ToolServerForm(ToolSecretsForm):
     url: Text
     data_level: DataLevel = "internal"
+    sign_in: SignInKind = "key"
 
     def read(self) -> NewServer:
-        return NewServer(url=self.url, data_level=self.data_level, header_names=[])
+        return NewServer(url=self.url, data_level=self.data_level, header_names=[], sign_in=self.sign_in)
 
 
 Document = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=LONGEST_DOCUMENT)]
@@ -78,15 +92,13 @@ def create_router(rules: TeamRules, access: PersonAccess, service: ToolServers, 
     @router.post("/teams/{team_id}/tool-servers", status_code=201)
     async def add_tool_server(visit: Annotated[Visit, may_prepare], form: NewToolServerForm) -> Created:
         """Then look what it can do, choose tools, and ask for their approval."""
-        server_id = await service.add(
-            visit, form.name, form.description, form.read(), form.read_secrets(), form.document
-        )
+        server_id = await service.add(visit, form.name, form.description, form.read(), form.read_all(), form.document)
         return Created(id=server_id)
 
     @router.put(one, status_code=204)
     async def change_tool_server(visit: Annotated[Visit, may_prepare], server_id: UUID, form: ToolServerForm) -> None:
         """Until it is approved."""
-        await service.change(visit, server_id, form.read(), form.read_secrets())
+        await service.change(visit, server_id, form.read(), form.read_all())
 
     @router.post(f"{one}/look")
     async def look_at_tool_server(visit: Annotated[Visit, may_prepare], server_id: UUID) -> Found:
@@ -117,10 +129,10 @@ def create_router(rules: TeamRules, access: PersonAccess, service: ToolServers, 
 
     @router.put(f"{one}/secrets", status_code=204)
     async def replace_tool_server_secrets(
-        visit: Annotated[Visit, may_manage], server_id: UUID, form: SecretsForm
+        visit: Annotated[Visit, may_manage], server_id: UUID, form: ToolSecretsForm
     ) -> None:
         """Its key and its headers, also after the approval."""
-        await service.replace_secrets(visit, server_id, form.read_secrets())
+        await service.replace_secrets(visit, server_id, form.read_all())
 
     @router.put(f"{one}/switch", status_code=204)
     async def switch_tool_server(visit: Annotated[Visit, may_manage], server_id: UUID, form: Switch) -> None:

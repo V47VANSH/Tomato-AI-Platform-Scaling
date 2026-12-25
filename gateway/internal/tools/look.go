@@ -1,8 +1,6 @@
 package tools
 
 import (
-	"crypto/subtle"
-	"encoding/json/v2"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -19,6 +17,7 @@ type lookQuestion struct {
 	URL              string  `json:"url"`
 	CredentialSealed *string `json:"credential_sealed"`
 	HeadersSealed    *string `json:"headers_sealed"`
+	SignInSealed     *string `json:"sign_in_sealed"` // of the person who is looking. nil: everybody uses the company's key
 }
 
 type lookAnswer struct {
@@ -37,13 +36,8 @@ const largestQuestion = 64 << 10 // 64 KB, for an address and two sealed texts
 
 // look serves POST /internal/look. It proves itself with the token that also opens the settings for us.
 func (server *Server) look(response http.ResponseWriter, request *http.Request) {
-	if subtle.ConstantTimeCompare([]byte(request.Header.Get("Authorization")), []byte("Bearer "+server.parts.Token)) != 1 {
-		sendJSON(response, http.StatusUnauthorized, map[string]string{"error": "this address is for the control plane"})
-		return
-	}
-	var question lookQuestion
-	if err := json.UnmarshalRead(http.MaxBytesReader(response, request.Body, largestQuestion), &question); err != nil {
-		sendJSON(response, http.StatusBadRequest, map[string]string{"error": "the question cannot be read"})
+	question, isReadable := readFromControlPlane[lookQuestion](server, response, request)
+	if !isReadable {
 		return
 	}
 	secrets, err := server.parts.Credentials.Open(question.CredentialSealed, question.HeadersSealed, question.URL)
@@ -51,6 +45,12 @@ func (server *Server) look(response http.ResponseWriter, request *http.Request) 
 		slog.Error("the key of a tool server cannot be opened", "error", err)
 		sendJSON(response, http.StatusOK, lookAnswer{Problem: "Its key cannot be opened any more. Please enter it again.", Tools: []foundTool{}})
 		return
+	}
+	if question.SignInSealed != nil {
+		if secrets.Key, err = server.signIns.OpenToken(question.URL, *question.SignInSealed); err != nil {
+			sendJSON(response, http.StatusOK, lookAnswer{Problem: explainSignIn(errOver), Tools: []foundTool{}})
+			return
+		}
 	}
 	found, err := server.outside.ListTools(request.Context(), question.URL, secrets)
 	if err != nil {

@@ -1,10 +1,14 @@
 package config
 
 import (
+	"bytes"
 	"context"
+	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 )
 
 // largestSettings protects our memory. 10,000 keys take about 4 MB.
@@ -56,4 +60,39 @@ func (controlPlane *ControlPlane) FetchSettings(ctx context.Context, knownVersio
 		return nil, err
 	}
 	return &document, nil
+}
+
+// SignIn is how a person has signed in at a tool server. Sealed is empty if they have not.
+type SignIn struct {
+	Sealed string     `json:"sealed"`
+	EndsAt *time.Time `json:"ends_at"`
+}
+
+const largestSignIn = 256 << 10 // 256 KB. Some tokens are very long
+
+// FindSignIn asks for one that is good for the next minute at least. The control plane has it renewed if it must be.
+func (controlPlane *ControlPlane) FindSignIn(ctx context.Context, serverID, personID string) (SignIn, error) {
+	question, err := json.Marshal(map[string]string{"server_id": serverID, "person_id": personID})
+	if err != nil {
+		return SignIn{}, err
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, controlPlane.address+"/internal/tool-sign-in", bytes.NewReader(question))
+	if err != nil {
+		return SignIn{}, err
+	}
+	request.Header.Set("Authorization", "Bearer "+controlPlane.token)
+	request.Header.Set("Content-Type", "application/json")
+	response, err := controlPlane.client.Do(request)
+	if err != nil {
+		return SignIn{}, err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return SignIn{}, fmt.Errorf("the control plane answered with status %d", response.StatusCode)
+	}
+	var found SignIn
+	if json.UnmarshalRead(io.LimitReader(response.Body, largestSignIn), &found) != nil {
+		return SignIn{}, errors.New("the answer of the control plane cannot be read")
+	}
+	return found, nil
 }

@@ -34,6 +34,13 @@ export async function makeKey(owner: Person, team: Team, application = "refund-a
   return must(await owner.api.POST("/api/teams/{team_id}/keys", { params, body })).secret;
 }
 
+/** A key of a person, for their own programs. */
+export async function makeOwnKey(person: Person, team: Team): Promise<string> {
+  const params = { path: { team_id: team.id } };
+  return must(await person.api.POST("/api/teams/{team_id}/own-keys", { params, body: { name: "Laptop", days: 1 } }))
+    .secret;
+}
+
 type Wish = { question?: string; model?: string; headers?: Record<string, string>; isStream?: boolean };
 
 /** One question. A new key and a new team are known to the gateways within a second. */

@@ -34,6 +34,7 @@ from control_plane.api import (
     settings_for_gateways,
     teams,
     tool_servers,
+    tool_sign_ins,
 )
 from control_plane.api.person_access import PersonAccess, check_every_address_has_a_rule
 from control_plane.api.problems import add_problem_answers
@@ -49,6 +50,7 @@ from control_plane.services.gateway_settings import GatewaySettings
 from control_plane.services.login import Login
 from control_plane.services.provider_accounts import ProviderAccounts
 from control_plane.services.tool_servers import ToolServers
+from control_plane.services.tool_sign_ins import ToolSignIns
 
 
 @dataclass(frozen=True)
@@ -60,6 +62,7 @@ class Console:
     accounts: Accounts
     provider_accounts: ProviderAccounts
     tool_servers: ToolServers
+    tool_sign_ins: ToolSignIns
     pass_keys: PassKeys
     alert_channels: AlertChannels
 
@@ -91,6 +94,7 @@ def create_public_app(console: Console) -> FastAPI:
         platform_shared.create_router(access),
         provider_accounts.create_router(rules, access, console.provider_accounts),
         tool_servers.create_router(rules, access, console.tool_servers, read_known_tool_servers()),
+        tool_sign_ins.create_router(rules, console.tool_sign_ins),
     ):
         app.include_router(router)
     check_every_address_has_a_rule(app)
@@ -105,7 +109,11 @@ async def forbid_copies(request: Request, call_next: Callable[[Request], Awaitab
 
 
 def create_internal_app(
-    database: Database, access: ServiceAccess, settings: GatewaySettings, eval_teams: EvalTeams | None = None
+    database: Database,
+    access: ServiceAccess,
+    settings: GatewaySettings,
+    eval_teams: EvalTeams | None = None,
+    sign_ins: ToolSignIns | None = None,
 ) -> FastAPI:
     """For our own services and monitoring only. Without eval_teams, the address of the test hook does not exist."""
     app = create_app("Tomato control plane, internal")
@@ -120,6 +128,8 @@ def create_internal_app(
 
     app.add_api_route("/ready", say_ready, methods=["GET"])
     app.include_router(settings_for_gateways.create_router(settings, access))
+    if sign_ins is not None:
+        app.include_router(tool_sign_ins.create_internal_router(sign_ins, access))
     if eval_teams is not None:
         app.include_router(eval_hook.create_router(eval_teams, access))
     return app

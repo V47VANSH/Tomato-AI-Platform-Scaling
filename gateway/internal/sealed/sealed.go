@@ -82,6 +82,15 @@ func (box *Box) Open(sealed []byte) ([]byte, error) {
 	return nil, ErrNotOurs
 }
 
+// SealCredential seals a secret for one address only. OpenCredential opens it again, and so does the control plane.
+func (box *Box) SealCredential(content, address string) string {
+	key := box.keys[0]
+	nonce := make([]byte, key.method.NonceSize())
+	_, _ = rand.Read(nonce) // never fails, as Go promises
+	sealed := key.method.Seal(nonce, nonce, []byte(content), []byte(credentialFormat+"\n"+address))
+	return key.name + "." + base64.StdEncoding.EncodeToString(sealed)
+}
+
 // OpenCredential opens the key of a custom model, as the control plane has sealed it:  name of our key . base64
 //
 // It opens only together with the address it was entered for. Whoever can write to the database can then still not make us

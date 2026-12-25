@@ -139,7 +139,7 @@ def test_an_own_key_is_small_and_ends(console: ConsoleForTests, team_a: Team, ad
     assert (key["id"], key["owner_id"], key["owner"], key["role"]) == (made["id"], str(dev.id), "Dev", None)
     assert (key["owner_kind"], key["environment"], key["rpm_limit"], key["uses"]) == (
         *("person", "development", 60),
-        ["models"],
+        ["models", "tools"],
     )
     end = datetime.fromisoformat(key["expires_at"])
     assert abs(end - datetime.now(UTC) - timedelta(days=30)) < timedelta(minutes=1)

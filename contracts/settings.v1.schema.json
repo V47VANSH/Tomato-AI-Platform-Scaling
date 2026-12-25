@@ -109,7 +109,7 @@
       "description": "Servers with tools that somebody has approved. A gateway for models can leave them out",
       "items": {
         "type": "object",
-        "required": ["id", "name", "description", "url", "credential_sealed", "headers_sealed", "data_level", "tools"],
+        "required": ["id", "name", "description", "url", "credential_sealed", "headers_sealed", "sign_in", "data_level", "tools"],
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "#/$defs/id" },
@@ -125,6 +125,10 @@
             "type": ["string", "null"],
             "pattern": "^[0-9a-f]{8}\\.[A-Za-z0-9+/]+=*$",
             "description": "More headers for this provider, as a JSON object, encrypted like the key. Null: none"
+          },
+          "sign_in": {
+            "enum": ["key", "person"],
+            "description": "key: everybody uses it with our key, or it needs none. person: everybody signs in there themselves, and an application cannot use it"
           },
           "data_level": { "$ref": "#/$defs/data_level", "description": "The most sensitive data that may be sent there" },
           "tools": {

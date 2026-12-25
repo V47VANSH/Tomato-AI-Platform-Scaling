@@ -94,7 +94,10 @@ export async function makeToolServer(
   const params = { path: { team_id: team.id } };
   const body = { name: "shop", description: "Orders", url: "http://mock-provider:8900/mcp" };
   const { id: server_id } = must(
-    await owner.api.POST("/api/teams/{team_id}/tool-servers", { params, body: { ...body, data_level: "internal" } }),
+    await owner.api.POST("/api/teams/{team_id}/tool-servers", {
+      params,
+      body: { ...body, data_level: "internal", sign_in: "key" },
+    }),
   );
   const path = { team_id: team.id, server_id };
   must(await owner.api.POST("/api/teams/{team_id}/tool-servers/{server_id}/look", { params: { path } }));

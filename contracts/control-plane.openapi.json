@@ -6408,7 +6408,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SecretsForm"
+                "$ref": "#/components/schemas/ToolSecretsForm"
               }
             }
           }
@@ -6712,6 +6712,158 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/tool-servers/{server_id}/sign-in": {
+      "post": {
+        "tags": [
+          "tool servers"
+        ],
+        "summary": "Begin Tool Sign In",
+        "description": "Ten minutes are left to come back.",
+        "operationId": "begin_tool_sign_in_api_teams__team_id__tool_servers__server_id__sign_in_post",
+        "parameters": [
+          {
+            "name": "server_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Server Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhereToSignIn"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "tool servers"
+        ],
+        "summary": "Sign Out Of Tool Server",
+        "description": "Only here. At the other side the permission stays, and can be taken back there.",
+        "operationId": "sign_out_of_tool_server_api_teams__team_id__tool_servers__server_id__sign_in_delete",
+        "parameters": [
+          {
+            "name": "server_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Server Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/tool-sign-ins": {
+      "post": {
+        "tags": [
+          "tool servers"
+        ],
+        "summary": "Finish Tool Sign In",
+        "operationId": "finish_tool_sign_in_api_teams__team_id__tool_sign_ins_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComingBack"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedInAt"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -7632,6 +7784,35 @@
           "name"
         ],
         "title": "ChosenTool"
+      },
+      "ComingBack": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "State"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "issuer": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Issuer",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "code"
+        ],
+        "title": "ComingBack",
+        "description": "What the other side has put into the address of our page."
       },
       "CompanyLimit": {
         "properties": {
@@ -10721,6 +10902,32 @@
             ],
             "title": "Headers"
           },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Secret"
+          },
           "url": {
             "type": "string",
             "maxLength": 2000,
@@ -10737,6 +10944,15 @@
             ],
             "title": "Data Level",
             "default": "internal"
+          },
+          "sign_in": {
+            "type": "string",
+            "enum": [
+              "key",
+              "person"
+            ],
+            "title": "Sign In",
+            "default": "key"
           },
           "name": {
             "type": "string",
@@ -10792,6 +11008,15 @@
             },
             "type": "array",
             "title": "Header Names"
+          },
+          "sign_in": {
+            "type": "string",
+            "enum": [
+              "key",
+              "person"
+            ],
+            "title": "Sign In",
+            "default": "key"
           },
           "kind": {
             "type": "string",
@@ -12249,6 +12474,20 @@
         "title": "ServiceCall",
         "description": "How a tool of an ordinary web service is called."
       },
+      "SignedInAt": {
+        "properties": {
+          "server_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Server Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "server_id"
+        ],
+        "title": "SignedInAt"
+      },
       "Switch": {
         "properties": {
           "enabled": {
@@ -12941,6 +13180,75 @@
         ],
         "title": "ToolInServer"
       },
+      "ToolSecretsForm": {
+        "properties": {
+          "credential": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000,
+                "pattern": "^[!-~]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credential"
+          },
+          "headers": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[A-Za-z0-9-]+$": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "minLength": 1,
+                    "pattern": "^[ -~]*$"
+                  }
+                },
+                "propertyNames": {
+                  "maxLength": 100
+                },
+                "type": "object",
+                "maxProperties": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headers"
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Secret"
+          }
+        },
+        "type": "object",
+        "title": "ToolSecretsForm",
+        "description": "client: who we are where people sign in, if somebody had to register us there. An empty id removes it."
+      },
       "ToolServer": {
         "properties": {
           "id": {
@@ -13010,6 +13318,22 @@
             "type": "boolean",
             "title": "Has Credential"
           },
+          "sign_in": {
+            "type": "string",
+            "enum": [
+              "key",
+              "person"
+            ],
+            "title": "Sign In"
+          },
+          "has_client": {
+            "type": "boolean",
+            "title": "Has Client"
+          },
+          "is_signed_in": {
+            "type": "boolean",
+            "title": "Is Signed In"
+          },
           "enabled": {
             "type": "boolean",
             "title": "Enabled"
@@ -13078,6 +13402,9 @@
           "data_level",
           "header_names",
           "has_credential",
+          "sign_in",
+          "has_client",
+          "is_signed_in",
           "enabled",
           "is_approved",
           "preparer",
@@ -13126,6 +13453,32 @@
             ],
             "title": "Headers"
           },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Secret"
+          },
           "url": {
             "type": "string",
             "maxLength": 300,
@@ -13142,6 +13495,15 @@
             ],
             "title": "Data Level",
             "default": "internal"
+          },
+          "sign_in": {
+            "type": "string",
+            "enum": [
+              "key",
+              "person"
+            ],
+            "title": "Sign In",
+            "default": "key"
           }
         },
         "type": "object",
@@ -13815,6 +14177,19 @@
           "tools"
         ],
         "title": "VirtualServerForm"
+      },
+      "WhereToSignIn": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "address"
+        ],
+        "title": "WhereToSignIn"
       }
     }
   }

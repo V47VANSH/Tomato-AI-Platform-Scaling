@@ -4,6 +4,7 @@ import {
   changeVirtualServer,
   lookAgain,
   removeServer,
+  replaceClient,
   replaceDocument,
   replaceHeaders,
   replaceKey,
@@ -11,7 +12,13 @@ import {
   switchServer,
   takeBackApproval,
 } from "@/app/teams/[team]/tools/actions";
-import { ChoiceOfTools, DescriptionField, DocumentField, ServerFields } from "@/app/teams/[team]/tools/fields";
+import {
+  ChoiceOfTools,
+  ClientFields,
+  DescriptionField,
+  DocumentField,
+  ServerFields,
+} from "@/app/teams/[team]/tools/fields";
 import { DataLevelField, HeadersField, KeyField } from "@/app/teams/[team]/providers/fields";
 import { FormDialog } from "@/components/dialog";
 import { TextArea } from "@/components/field";
@@ -134,6 +141,17 @@ function RemoteServer({ server, may }: { server: ToolServer; may: May }) {
           >
             <KeyField hint="Empty: the server needs no key." />
           </FormDialog>
+          {server.sign_in === "person" && (
+            <FormDialog
+              open="Client id"
+              title={`Who we are at ${server.name}`}
+              about="For signing in there. It counts for whoever signs in from now on."
+              change={replaceClient.bind(null, path)}
+              submit="Save"
+            >
+              <ClientFields hint="Empty: we introduce ourselves." />
+            </FormDialog>
+          )}
           <FormDialog
             open="Headers"
             title={`More headers for ${server.name}`}

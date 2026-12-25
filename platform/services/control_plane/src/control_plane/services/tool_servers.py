@@ -5,6 +5,7 @@ decision again, and until then nobody can use it.
 """
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
 
@@ -14,17 +15,26 @@ from control_plane.domain.problems import Conflict, Invalid, NeedsSecondPerson, 
 from control_plane.domain.provider_accounts import DataLevel, name_in_company
 from control_plane.domain.tools import FoundTool, Look, Marks, NewServer, ServerKind, Tool, is_looser, sort_out
 from control_plane.repositories import change_requests as requests
-from control_plane.repositories import teams
+from control_plane.repositories import teams, tool_sign_ins
 from control_plane.repositories import tool_servers as rows
 from control_plane.repositories.tool_servers import SealedKeys, State
-from control_plane.services.outside import Outside, Secrets
+from control_plane.services.outside import OurClient, Outside, Secrets
 from control_plane.services.visit import Visit
 
 
 class ToolGateway(Protocol):
     """It alone opens keys and connects to tool servers. See clients/tool_gateway.py."""
 
-    async def look(self, url: str, keys: SealedKeys) -> Look: ...
+    async def look(self, url: str, keys: SealedKeys, sign_in: str | None = None) -> Look: ...
+
+
+@dataclass(frozen=True)
+class ToolSecrets(Secrets):
+    client: OurClient | None = None  # for signing in there. None: as before
+
+    def describe(self) -> dict[str, object]:
+        about_client = {} if self.client is None else {"has_client": self.client.id != ""}
+        return super().describe() | about_client
 
 
 class ToolServers:
@@ -33,10 +43,12 @@ class ToolServers:
         self._gateway = gateway
 
     async def add(
-        self, visit: Visit, name: str, description: str, wish: NewServer, secrets: Secrets, document: str | None
+        self, visit: Visit, name: str, description: str, wish: NewServer, secrets: ToolSecrets, document: str | None
     ) -> UUID:
         """document: OpenAPI, for an ordinary web service. Without it, the next step is to look what it can do."""
         service = read_service(document) if document else None
+        if service and wish.sign_in == "person":
+            raise Invalid("People can only sign in themselves at a server that speaks MCP.")
         if service and not wish.url:
             wish = wish.model_copy(update={"url": service.address})
         name = await choose_name(visit, name)
@@ -44,7 +56,9 @@ class ToolServers:
             update={"url": await self._outside.check_address(wish.url), "header_names": sorted(secrets.headers or {})}
         )
         keys = SealedKeys(
-            self._outside.seal(secrets.credential, wish.url), self._outside.seal_headers(secrets.headers, wish.url)
+            self._outside.seal(secrets.credential, wish.url),
+            self._outside.seal_headers(secrets.headers, wish.url),
+            self._outside.seal_client(secrets.client, wish.url),
         )
         kind: ServerKind = "openapi" if service else "remote"
         server_id = await rows.add(
@@ -56,7 +70,7 @@ class ToolServers:
             await note_tools(visit, server_id, name, service.tools, service.left_out)
         return server_id
 
-    async def change(self, visit: Visit, server_id: UUID, wish: NewServer, secrets: Secrets) -> None:
+    async def change(self, visit: Visit, server_id: UUID, wish: NewServer, secrets: ToolSecrets) -> None:
         """Until it is approved."""
         old = await find_remote(visit, server_id)
         if old.is_approved:
@@ -65,15 +79,18 @@ class ToolServers:
         wish = wish.model_copy(update={"url": await self._outside.check_address(wish.url)})
         keeps_key = secrets.credential is None and old.has_credential
         keeps_headers = secrets.headers is None and bool(old.header_names)
-        if wish.url != old.url and (keeps_key or keeps_headers):
-            raise Invalid("The address is another one now. Please enter its key and headers again.")
+        keeps_client = secrets.client is None and old.has_client
+        if wish.url != old.url and (keeps_key or keeps_headers or keeps_client):
+            raise Invalid("The address is another one now. Please enter its keys and headers again.")
+        if old.kind == "openapi" and wish.sign_in == "person":
+            raise Invalid("People can only sign in themselves at a server that speaks MCP.")
         await rows.change(visit.connection, server_id, wish, visit.person.id)
         await self._store(visit, server_id, secrets, wish.url)
         before = {"name": old.name, "url": old.url, "data_level": old.data_level}
         after = {"name": old.name, **wish.model_dump(exclude={"header_names"}), **secrets.describe()}
         await visit.record("tool.server_changed", "tool_servers", server_id, before=before, after=after)
 
-    async def replace_secrets(self, visit: Visit, server_id: UUID, secrets: Secrets) -> None:
+    async def replace_secrets(self, visit: Visit, server_id: UUID, secrets: ToolSecrets) -> None:
         """Also after the approval, because keys run out. The address stays the same."""
         old = await find_remote(visit, server_id)
         await self._store(visit, server_id, secrets, old.url or "")
@@ -86,20 +103,30 @@ class ToolServers:
         check_nobody_decides(server)
         if server.kind == "openapi":
             raise Conflict("It cannot tell us what it can do. Please give us its new OpenAPI document.")
-        look = await self._gateway.look(server.url or "", await rows.read_keys(visit.connection, server_id))
+        sign_in = None
+        if server.sign_in == "person":
+            sign_in = await tool_sign_ins.read(visit.connection, server_id, visit.person.id)
+            if sign_in is None:
+                raise Conflict(
+                    "Everybody signs in there themselves. Please sign in first, so that we can look for you."
+                )
+        keys = await rows.read_keys(visit.connection, server_id)
+        look = await self._gateway.look(server.url or "", keys, sign_in)
         if look.problem:
             await rows.note_problem(visit.connection, server_id, look.problem)
             return rows.Found(new=[], changed=[], gone=[])
         tools, left_out = sort_out(look.tools)
         return await note_tools(visit, server_id, server.name, tools, left_out)
 
-    async def _store(self, visit: Visit, server_id: UUID, secrets: Secrets, address: str) -> None:
+    async def _store(self, visit: Visit, server_id: UUID, secrets: ToolSecrets, address: str) -> None:
         if secrets.credential is not None:
             sealed = self._outside.seal(secrets.credential, address)
             await rows.set_credential(visit.connection, server_id, sealed)
         if secrets.headers is not None:
             sealed = self._outside.seal_headers(secrets.headers, address)
             await rows.set_headers(visit.connection, server_id, sorted(secrets.headers), sealed)
+        if secrets.client is not None:
+            await rows.set_client(visit.connection, server_id, self._outside.seal_client(secrets.client, address))
 
 
 async def replace_document(visit: Visit, server_id: UUID, document: str) -> rows.Found:
@@ -181,6 +208,7 @@ def describe_for_approval(server_id: UUID, server: State, tools: Mapping[UUID, T
         url=server.url or "",
         data_level=server.data_level,
         header_names=server.header_names,
+        sign_in=server.sign_in,
         tools=list(tools.values()),
     )
 
@@ -193,7 +221,7 @@ async def add_virtual(visit: Visit, name: str, description: str, tools: Mapping[
     name = await choose_name(visit, name)
     await check_choice(visit, tools)
     server_id = await rows.add(
-        visit.connection, visit.team_id, visit.person.id, name, description, None, SealedKeys(None, None), "virtual"
+        visit.connection, visit.team_id, visit.person.id, name, description, None, SealedKeys(), "virtual"
     )
     await rows.choose_tools(visit.connection, server_id, tools)
     after = {"name": name, "description": description, "tools": sorted(tools.values())}

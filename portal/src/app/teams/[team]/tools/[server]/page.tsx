@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ServerActions } from "@/app/teams/[team]/tools/[server]/server-actions";
+import { MySignIn } from "@/app/teams/[team]/tools/[server]/my-sign-in";
 import { ToolsOfServer } from "@/app/teams/[team]/tools/[server]/tools-of-server";
 import { Badge } from "@/components/badge";
 import { ButtonLink } from "@/components/button";
@@ -68,6 +69,7 @@ export default async function ToolServerPage({ params }: Address) {
         }
       />
       <NextStep server={server} team={id} />
+      {server.sign_in === "person" && <MySignIn server={server} team={id} mayUse={permissions.includes("tools.use")} />}
       <Card title="About it">
         <Facts facts={factsOf(server, address)} />
       </Card>
@@ -97,7 +99,14 @@ function factsOf(server: ToolServer, address: string): [string, React.ReactNode]
   return [
     ...facts,
     ["Where it is", <code key="url">{server.url}</code>],
-    ["Key", server.has_credential ? "kept encrypted" : "it needs none"],
+    [
+      "Key",
+      server.sign_in === "person"
+        ? "everybody has their own"
+        : server.has_credential
+          ? "kept encrypted"
+          : "it needs none",
+    ],
     ["More headers", server.header_names.join(", ") || "none"],
     ["Prepared by", server.preparer ?? "somebody who left"],
     [
@@ -122,6 +131,8 @@ function NextStep({ server, team }: { server: ToolServer; team: string }) {
     );
   }
   if (!server.is_ours || server.kind === "virtual" || !server.enabled) return null;
+  if (server.tools.length === 0 && server.sign_in === "person")
+    return <Notice>Please sign in first. Then we can ask it for its tools, with your account.</Notice>;
   if (server.tools.every((tool) => !tool.enabled))
     return <Notice>Every tool is off at the beginning. Switch on those that you need.</Notice>;
   if (server.tools.some((tool) => stateOfTool(tool).word === "not approved yet"))

@@ -12,7 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from control_plane.domain.provider_accounts import DataLevel
-from control_plane.domain.tools import Effect, FoundTool, Marks, NewServer, ServerKind, ServiceCall, Tool
+from control_plane.domain.tools import Effect, FoundTool, Marks, NewServer, ServerKind, ServiceCall, SignInKind, Tool
 from control_plane.repositories.access import Viewer
 
 
@@ -45,6 +45,9 @@ class ToolServer(BaseModel):
     data_level: DataLevel  # the most sensitive data that may be sent there
     header_names: list[str]  # the values are never shown
     has_credential: bool
+    sign_in: SignInKind
+    has_client: bool  # somebody has registered us there and typed in who we are
+    is_signed_in: bool  # whoever is asking
     enabled: bool
     is_approved: bool
     preparer: str | None
@@ -65,6 +68,8 @@ class State:
     has_credential: bool
     header_names: list[str]
     data_level: DataLevel
+    sign_in: SignInKind
+    has_client: bool
     enabled: bool
     is_approved: bool
     is_waiting: bool  # somebody has asked for its approval, and nobody has decided yet
@@ -72,8 +77,9 @@ class State:
 
 @dataclass(frozen=True)
 class SealedKeys:
-    credential: str | None
-    headers: str | None
+    credential: str | None = None
+    headers: str | None = None
+    client: str | None = None
 
 
 # sees_all: the Platform team also sees where the servers of others are.
@@ -103,6 +109,10 @@ listed AS (
 SELECT servers.id, servers.team_id, control.name_of('team', servers.team_id) AS team,
   servers.team_id = :team_id AS is_ours,
   servers.name, servers.description, servers.kind, servers.data_level, servers.has_credential, servers.enabled,
+  servers.sign_in, servers.has_client,
+  EXISTS (
+    SELECT FROM control.tool_sign_ins WHERE server_id = servers.id AND person_id = :person_id
+  ) AS is_signed_in,
   CASE WHEN servers.team_id = :team_id OR :sees_all THEN servers.url END AS url,
   CASE WHEN servers.team_id = :team_id OR :sees_all THEN servers.header_names ELSE '{}' END AS header_names,
   servers.is_approved, preparers.display_name AS preparer, requests.id AS waiting_request, servers.looked_at,
@@ -124,7 +134,8 @@ IS_NAME_TAKEN = "SELECT control.is_server_name_taken(:name)"
 
 # FOR UPDATE: whoever changes it, asks for its approval or decides about it waits here for the others.
 LOCK = """
-SELECT name, description, kind, url, has_credential, header_names, data_level, enabled, is_approved, EXISTS (
+SELECT name, description, kind, url, has_credential, header_names, data_level, sign_in, has_client,
+  enabled, is_approved, EXISTS (
     SELECT FROM control.change_requests WHERE kind = 'tool' AND subject = servers.id::text AND status = 'waiting'
   ) AS is_waiting
 FROM control.tool_servers AS servers WHERE id = :server_id AND team_id = :team_id FOR UPDATE
@@ -133,15 +144,18 @@ FROM control.tool_servers AS servers WHERE id = :server_id AND team_id = :team_i
 ADD = """
 INSERT INTO control.tool_servers (
   team_id, name, description, kind, url, credential_ciphertext, header_names, headers_ciphertext, data_level,
-  prepared_by
+  sign_in, client_ciphertext, prepared_by
 ) VALUES (
-  :team_id, :name, :description, :kind, :url, :credential, :header_names, :headers, :data_level, :person_id
+  :team_id, :name, :description, :kind, :url, :credential, :header_names, :headers, :data_level,
+  :sign_in, :client, :person_id
 ) RETURNING id
 """
 CHANGE = """
-UPDATE control.tool_servers SET url = :url, data_level = :data_level, prepared_by = :person_id WHERE id = :server_id
+UPDATE control.tool_servers SET url = :url, data_level = :data_level, sign_in = :sign_in, prepared_by = :person_id
+WHERE id = :server_id
 """
 SET_CREDENTIAL = "UPDATE control.tool_servers SET credential_ciphertext = :credential WHERE id = :server_id"
+SET_CLIENT = "UPDATE control.tool_servers SET client_ciphertext = :client WHERE id = :server_id"
 SET_HEADERS = """
 UPDATE control.tool_servers SET header_names = :header_names, headers_ciphertext = :headers WHERE id = :server_id
 """
@@ -284,18 +298,24 @@ async def add(
         "header_names": [] if wish is None else wish.header_names,
         "credential": keys.credential,
         "headers": keys.headers,
+        "sign_in": "key" if wish is None else wish.sign_in,
+        "client": keys.client,
     }
     server_id: UUID = (await connection.execute(text(ADD), values)).scalar_one()
     return server_id
 
 
 async def change(connection: AsyncConnection, server_id: UUID, wish: NewServer, person_id: UUID) -> None:
-    values = {"server_id": server_id, "url": wish.url, "data_level": wish.data_level, "person_id": person_id}
-    await connection.execute(text(CHANGE), values)
+    values = {"server_id": server_id, "url": wish.url, "data_level": wish.data_level, "sign_in": wish.sign_in}
+    await connection.execute(text(CHANGE), values | {"person_id": person_id})
 
 
 async def set_credential(connection: AsyncConnection, server_id: UUID, credential: str | None) -> None:
     await connection.execute(text(SET_CREDENTIAL), {"server_id": server_id, "credential": credential})
+
+
+async def set_client(connection: AsyncConnection, server_id: UUID, client: str | None) -> None:
+    await connection.execute(text(SET_CLIENT), {"server_id": server_id, "client": client})
 
 
 async def set_headers(connection: AsyncConnection, server_id: UUID, names: Sequence[str], headers: str | None) -> None:

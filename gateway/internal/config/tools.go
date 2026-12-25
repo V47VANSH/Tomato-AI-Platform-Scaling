@@ -9,10 +9,12 @@ import (
 
 // ToolServer is a server with tools that somebody has approved (docs/decisions/0053).
 type ToolServer struct {
-	Name      string
-	Address   string
-	Secrets   Secrets
-	DataLevel DataLevel // the most sensitive data that may be sent there
+	ID         string
+	Name       string
+	Address    string
+	Secrets    Secrets
+	IsPersonal bool      // everybody signs in there themselves (docs/decisions/0055)
+	DataLevel  DataLevel // the most sensitive data that may be sent there
 }
 
 // Tool is something that a model can ask for.
@@ -114,6 +116,8 @@ const (
 	kindToolServer = "tool_server"
 )
 
+const signInOfPerson = "person"
+
 func (name NameDocument) isAboutTools() bool {
 	return name.Kind == kindTool || name.Kind == kindToolServer
 }
@@ -129,7 +133,10 @@ func (work *preparation) addTools(document Document, credentials Credentials) {
 			slog.Error("the key of a tool server cannot be opened, so it is switched off", "server", description.Name, "error", err)
 			continue
 		}
-		server := &ToolServer{Name: description.Name, Address: description.URL, Secrets: secrets, DataLevel: DataLevel(description.DataLevel)}
+		server := &ToolServer{
+			ID: description.ID, Name: description.Name, Address: description.URL, Secrets: secrets,
+			IsPersonal: description.SignIn == signInOfPerson, DataLevel: DataLevel(description.DataLevel),
+		}
 		door := &ToolDoor{ID: description.ID, Name: description.Name, Description: description.Description}
 		for _, one := range description.Tools {
 			tool := &Tool{
@@ -172,6 +179,7 @@ type ToolServerDocument struct {
 	URL              string         `json:"url"`
 	CredentialSealed *string        `json:"credential_sealed"`
 	HeadersSealed    *string        `json:"headers_sealed"`
+	SignIn           string         `json:"sign_in"` // "key" or "person"
 	DataLevel        string         `json:"data_level"`
 	Tools            []ToolDocument `json:"tools"`
 }

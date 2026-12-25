@@ -15,6 +15,10 @@ export const settings = {
   get publicGateway() {
     return readAddress("GATEWAY_PUBLIC_URL");
   },
+  /** This console as browsers reach it. */
+  get publicConsole() {
+    return readAddress("CONSOLE_PUBLIC_URL");
+  },
   get loginService() {
     return readAddress("SUPABASE_URL");
   },

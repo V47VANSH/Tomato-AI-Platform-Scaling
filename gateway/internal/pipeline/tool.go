@@ -179,6 +179,9 @@ func (work *toolCall) admit(ctx context.Context) *chat.Error {
 }
 
 func (work *toolCall) explain(ctx context.Context, err error) *chat.Error {
+	if problem, isOurs := errors.AsType[*chat.Error](err); isOurs { // we did not even ask the server
+		return problem
+	}
 	if ctx.Err() != nil {
 		work.outcome = outcomes[string(providers.CallerLeft)]
 		return callerLeft
