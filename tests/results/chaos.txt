@@ -1,13 +1,13 @@
 Question: Do callers still get answers while one service after the other is stopped?
 Command: uv run --no-project --python 3.13 --with-requirements tests/chaos/requirements.txt pytest tests/chaos -v -p no:cacheprovider
-Commit: 4d6a0c3
-Computer: Windows 11, 16 logical cores
-Took: 872 seconds
+Commit: d7fb84e
+Computer: Linux 7.0.0-56-generic, 16 logical cores
+Took: 812 seconds
 Exit code: 0
 Passed: 16
 
-============================= test session starts =============================
-platform win32 -- Python 3.13.3, pytest-9.2.0, pluggy-1.7.0 -- <home>\AppData\Local\uv\cache\archive-v0\ngAtVu1sJjRaJZ2FnbVhP\Scripts\python.exe
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- <home>/.cache/uv/builds-v0/.tmpJOu9Q9/bin/python
 rootdir: <repository>
 plugins: anyio-4.16.0
 collecting ... collected 16 items
@@ -29,4 +29,4 @@ tests/chaos/test_services_stop.py::test_a_gateway_starts_from_a_copy_when_the_ot
 tests/chaos/test_services_stop.py::test_all_providers_are_away_and_come_back PASSED [ 93%]
 tests/chaos/test_services_stop.py::test_a_revoked_key_stops_on_both_gateways PASSED [100%]
 
-======================= 16 passed in 871.06s (0:14:31) ========================
+======================== 16 passed in 811.37s (0:13:31) ========================

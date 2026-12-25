@@ -1,13 +1,13 @@
 Question: Does OpenAI's own library work through the proxy and both gateways?
 Command: uv run --no-project --python 3.13 --with-requirements tests/contract/requirements.txt pytest tests/contract --tool-model mock-a-tool-call --mock http://127.0.0.1:8900 -v -p no:cacheprovider
-Commit: 4d6a0c3
-Computer: Windows 11, 16 logical cores
-Took: 11 seconds
+Commit: f5b33fa
+Computer: Linux 7.0.0-56-generic, 16 logical cores
+Took: 8 seconds
 Exit code: 0
 Passed: 19
 
-============================= test session starts =============================
-platform win32 -- Python 3.13.3, pytest-9.2.0, pluggy-1.7.0 -- <home>\AppData\Local\uv\cache\archive-v0\ngAtVu1sJjRaJZ2FnbVhP\Scripts\python.exe
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- <home>/.cache/uv/builds-v0/.tmpSLzFd1/bin/python
 rootdir: <repository>
 plugins: anyio-4.16.0
 collecting ... collected 19 items
@@ -32,4 +32,4 @@ tests/contract/test_limits_and_guardrails.py::test_personal_data_does_not_reach_
 tests/contract/test_limits_and_guardrails.py::test_personal_data_does_not_reach_the_provider[True] PASSED [ 94%]
 tests/contract/test_limits_and_guardrails.py::test_an_answer_follows_the_schema_or_is_an_error PASSED [100%]
 
-============================= 19 passed in 8.08s ==============================
+============================== 19 passed in 6.96s ==============================

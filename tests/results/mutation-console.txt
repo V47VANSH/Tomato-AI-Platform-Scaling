@@ -1,0 +1,151 @@
+Question: The same for the code behind the console: who gets in, and what is saved
+Command: /usr/bin/python3 tests/mutation/run.py console
+Commit: f5b33fa
+Computer: Linux 7.0.0-56-generic, 16 logical cores
+Took: 231 seconds
+Exit code: 0
+Passed: 142
+
+noticed: a team's request uses the database user that sees all teams  <-  test_a_member_enters_with_the_rights_of_their_role
+noticed: every member may do everything  <-  test_without_the_right_the_answer_names_it
+noticed: a team that is not yours answers differently from one that does not exist  <-  test_another_team_looks_like_one_that_does_not_exist[members]
+noticed: the platform may look at a team that does not exist  <-  test_the_platform_team_looks_at_every_team_without_a_right_in_it
+noticed: a visitor from the platform brings the rights of the Platform team  <-  test_the_platform_team_looks_at_every_team_without_a_right_in_it
+noticed: everybody in the Platform team may look, whatever their role  <-  test_the_platform_team_looks_at_every_team_without_a_right_in_it
+noticed: an address without a rule starts  <-  test_an_address_that_forgot_its_rule_stops_the_start
+noticed: a check that finds no address is content  <-  test_finding_no_address_at_all_is_a_mistake_too
+noticed: a platform page checks no right  <-  test_only_the_platform_team_opens_its_pages
+noticed: "done" leaves before it is saved  <-  test_what_was_not_saved_is_never_called_done[the connection breaks]
+noticed: a temporary password opens everything  <-  test_a_new_account_must_change_its_password_first
+noticed: a disabled account still opens pages  <-  test_a_disabled_account_opens_nothing_from_the_next_click_on
+noticed: a disabled team still opens  <-  test_a_disabled_team_is_gone
+noticed: a disabled team is still offered  <-  test_a_disabled_team_is_not_offered
+noticed: every refusal of the database is called a conflict  <-  test_every_change_leaves_its_line
+noticed: the last admin is refused only by the database, without the name of the team  <-  test_the_only_admin_of_a_team_cannot_be_disabled
+noticed: a disabled colleague counts as another admin  <-  test_the_only_admin_of_a_team_cannot_be_disabled
+noticed: whoever is slower by a moment hears of our own mistake  <-  test_one_name_wanted_by_two_people_at_the_same_moment
+noticed: the name of another team is refused only by the database  <-  test_a_new_team_with_its_first_admin
+noticed: the name of another route is refused only by the database  <-  test_a_route_that_would_not_work[names6-changes6-409]
+noticed: the name of another role is refused only by the database  <-  test_two_roles_with_one_name_would_mislead[tester]
+noticed: a refused password is repeated in the answer  <-  test_nobody_has_to_read_a_pattern
+noticed: somebody who has mistyped an address has to read a pattern  <-  test_nobody_has_to_read_a_pattern
+noticed: a second wish for the same thing is refused only by the database  <-  test_one_request_for_the_same_cap_at_a_time
+noticed: the name of another provider is refused only by the database  <-  test_a_name_that_somebody_uses_already
+noticed: somebody who belongs to the team already is refused only by the database  <-  test_adding_changing_and_removing_a_person
+noticed: a text that cannot be stored looks like our own mistake  <-  test_every_change_leaves_its_line
+noticed: whoever signs in becomes the first admin  <-  test_nobody_else_gets_in_like_that
+noticed: whoever chooses what is just being removed hears of our own mistake  <-  test_a_route_that_is_removed_while_somebody_chooses_it
+noticed: whatever the first admin's page asks while they get their account is refused  <-  test_the_first_admin_gets_in_although_a_page_asks_many_things_at_once
+noticed: a second first admin  <-  test_the_first_admin_gets_in_although_a_page_asks_many_things_at_once
+noticed: a disabled admin counts as one, and nobody gets back in  <-  test_a_disabled_admin_makes_room_for_the_first_one_again
+noticed: a first admin although strangers can sign up  <-  test_there_is_no_first_admin_while_strangers_can_sign_up
+noticed: whoever may do less replaces an admin's password  <-  test_nobody_manages_the_account_of_somebody_who_may_do_more
+noticed: an admin disables their own account  <-  test_nobody_disables_themselves
+noticed: a new account keeps the password that the admin knows  <-  test_a_new_account_must_change_its_password_first
+noticed: a replaced password stays the one that the admin knows  <-  test_a_forgotten_password_is_replaced
+noticed: an account that exists already gets a new password  <-  test_an_address_can_have_only_one_account
+noticed: the log does not say which request it was  <-  test_the_log_says_who_and_never_the_password
+noticed: somebody gives a role that allows more than they may do  <-  test_nobody_gives_or_takes_more_than_they_have
+noticed: somebody changes the role of a person who may do more  <-  test_nobody_gives_or_takes_more_than_they_have
+noticed: somebody removes a person who may do more  <-  test_nobody_gives_or_takes_more_than_they_have
+noticed: the shared roles can be given in the Platform team  <-  test_in_the_platform_team_only_its_own_roles_are_given
+noticed: a new role gets rights that its maker does not have  <-  test_a_role_never_gets_more_than_its_maker_has
+noticed: a changed role gets rights that nobody here has  <-  test_a_role_never_gets_more_than_its_maker_has
+noticed: somebody takes rights away that they do not have  <-  test_a_role_never_gets_more_than_its_maker_has
+noticed: somebody removes a role that may do more  <-  test_a_role_never_gets_more_than_its_maker_has
+noticed: a team's role may be called like a default one  <-  test_two_roles_with_one_name_would_mislead[Admin]
+noticed: a role for all teams may run the platform  <-  test_a_role_for_all_teams_never_runs_the_platform
+noticed: a key gets a role that allows more than its maker may do  <-  test_a_new_key_is_shown_once_and_kept_as_a_hash
+noticed: a changed role keeps the rights that were taken away  <-  test_making_changing_and_removing_a_role
+noticed: a person revokes the key of a colleague  <-  test_who_may_revoke_an_own_key
+noticed: the audit log keeps the hash of a key  <-  test_a_new_key_is_shown_once_and_kept_as_a_hash
+noticed: the list says that a key works although its owner has left  <-  test_an_own_key_stops_with_its_owner
+noticed: a person's own key has no small limit  <-  test_an_own_key_is_small_and_ends
+noticed: a budget goes past its cap  <-  test_a_team_goes_up_to_its_cap_and_no_further
+noticed: a budget with a cap may be exactly one below it  <-  test_a_team_goes_up_to_its_cap_and_no_further
+noticed: a budget only in tokens escapes the cap in rupees  <-  test_a_team_goes_up_to_its_cap_and_no_further
+noticed: the days of the budgets are not those of India  <-  test_what_is_spent_comes_from_the_ledger
+noticed: the platform raises a cap alone  <-  test_a_cap_can_be_set_and_lowered_and_not_raised
+noticed: a lower cap leaves the budget above it  <-  test_a_cap_can_be_set_and_lowered_and_not_raised
+noticed: the platform sees the keys of all teams together  <-  test_the_platform_sees_of_a_team_what_the_team_sees
+noticed: what other teams spent counts as well  <-  test_the_platform_sees_of_a_team_what_the_team_sees
+noticed: the platform sees the people of all teams together  <-  test_the_platform_sees_of_a_team_what_the_team_sees
+noticed: the platform sees the routes of all teams together  <-  test_the_platform_sees_of_a_team_what_the_team_sees
+noticed: the platform sees the roles of all teams together  <-  test_in_the_platform_team_only_its_own_roles_are_given
+noticed: a real team puts the mock provider into its route  <-  test_the_models_that_a_team_can_use
+noticed: a model that is switched off can be put into a route  <-  test_the_models_that_a_team_can_use
+noticed: a real team chooses the route of the mock provider  <-  test_routes_of_others_cannot_be_used
+noticed: a price of next year is shown as today's  <-  test_the_models_that_a_team_can_use
+noticed: a team changes a route that all teams share  <-  test_making_changing_and_removing_a_route
+noticed: a route is called like a model  <-  test_a_route_that_would_not_work[names7-changes7-409]
+noticed: a team takes any route as its default  <-  test_a_route_that_is_removed_while_somebody_chooses_it
+noticed: a helper of the platform makes themselves its admin  <-  test_nobody_becomes_an_admin_of_the_platform_through_somebody_who_is_none
+noticed: the route that everybody falls back to can be removed  <-  test_the_route_that_everybody_falls_back_to_stays
+noticed: the route that everybody falls back to gets another name  <-  test_the_route_that_everybody_falls_back_to_stays
+noticed: the Platform team disables itself  <-  test_the_platform_team_stays
+noticed: nobody is told about an admin from the platform  <-  test_the_teams_admins_are_told_about_an_admin_from_the_platform
+noticed: test teams hide the real ones  <-  test_test_teams_come_only_when_asked_for
+noticed: an account that is disabled becomes an admin  <-  test_an_admin_who_cannot_sign_in_helps_nobody
+noticed: nobody can say what a model was before  <-  test_switching_and_judging_a_model
+noticed: a refusal does not say why  <-  test_a_refusal_says_why_and_changes_nothing
+noticed: somebody approves a step that they did not see  <-  test_nobody_approves_a_step_that_changed_meanwhile
+noticed: a refusal raises the cap as well  <-  test_a_refusal_says_why_and_changes_nothing
+noticed: an approval changes nothing  <-  test_from_the_wish_to_the_bigger_budget
+noticed: one's own wish is a decision that somebody else made already  <-  test_nobody_decides_about_their_own_wish
+noticed: a colleague can withdraw a wish  <-  test_only_the_person_who_asked_can_withdraw
+noticed: a wish for the same cap  <-  test_a_wish_that_makes_no_sense
+noticed: everybody in the team may ask for a bigger cap  <-  test_who_may_ask
+noticed: whoever may look at the platform may decide  <-  test_who_may_decide
+noticed: the platform sees the log of all teams together  <-  test_the_platform_sees_of_a_team_what_the_team_sees
+noticed: the platform's own log contains that of the teams  <-  test_the_platforms_own_log_is_apart
+noticed: an entry is on two pages  <-  test_page_after_page_nothing_is_missing_or_twice
+noticed: a page that is just full promises another one  <-  test_a_last_page_that_is_just_full
+noticed: an entry with another hash still counts as the one we knew  <-  test_a_lost_end_of_the_log_is_noticed_within_the_hour[UPDATE audit.audit_log SET row_hash = 'written anew' WHERE id = %s]
+noticed: the watch forgets what it saw  <-  test_a_lost_end_of_the_log_is_noticed_within_the_hour[DELETE FROM audit.audit_log WHERE id = %s]
+noticed: the platform sees the requests of all teams added up as one team's  <-  test_the_platform_sees_each_team
+noticed: money for a model that is gone is left out  <-  test_the_overview_of_a_team
+noticed: a week shows what is older too  <-  test_what_is_older_does_not_count
+noticed: the platform sees the money of all teams added up as one team's  <-  test_the_platform_sees_of_a_team_what_the_team_sees
+noticed: p95 is p50  <-  test_the_overview_of_a_team
+noticed: the longest waiting times are left out  <-  test_the_overview_of_a_team
+noticed: a request can be opened under any team  <-  test_one_request_with_every_attempt
+noticed: the list of a team shows the requests of all  <-  test_a_line_names_the_caller_and_the_team
+noticed: a request is on two pages  <-  test_page_after_page_nothing_is_missing_or_twice
+noticed: requests of the same moment are left out  <-  test_page_after_page_nothing_is_missing_or_twice
+noticed: a page of requests that is just full promises another one  <-  test_page_after_page_nothing_is_missing_or_twice
+noticed: a caller's mistake is in the list of our errors  <-  test_each_filter
+noticed: nobody learns who read a text  <-  test_reading_the_text_stands_in_the_audit_log
+noticed: without the traces nobody sees the money  <-  test_without_the_traces_only_they_are_missing
+noticed: whoever may see usage may read the text  <-  test_reading_the_text_stands_in_the_audit_log
+noticed: test teams are in the reports  <-  test_the_platform_sees_each_team
+noticed: what was approved becomes something else  <-  test_nobody_changes_what_somebody_decides_about
+noticed: it changes while somebody decides about it  <-  test_nobody_changes_what_somebody_decides_about
+noticed: our key goes to a new address  <-  test_the_key_stays_only_at_its_address
+noticed: a key is stored as somebody typed it in  <-  test_the_key_opens_only_for_its_address
+noticed: a new key is sealed for the old address  <-  test_the_key_stays_only_at_its_address
+noticed: nobody looks where a name leads  <-  test_an_address_that_we_refuse[https://nobody.example/v1-Nobody knows]
+noticed: a custom model gets the requests of everybody who writes auto  <-  test_a_name_that_somebody_uses_already
+noticed: a price that nobody changed is a new one  <-  test_a_change_is_written_down
+noticed: a new price is forgotten  <-  test_a_change_is_written_down
+noticed: somebody refuses or approves what they prepared  <-  test_nobody_approves_what_they_prepared_or_asked_for
+noticed: a refused model can still be tried  <-  test_a_refused_one_cannot_even_be_tried
+noticed: what is approved can be asked for again  <-  test_nobody_changes_what_somebody_decides_about
+noticed: a repaired model stays switched off  <-  test_a_refused_one_cannot_even_be_tried
+noticed: whoever repairs it is not its author  <-  test_a_change_is_written_down
+noticed: a model takes the name of a team's route, and its requests  <-  test_a_name_that_somebody_uses_already
+noticed: a model takes the name of a built-in one  <-  test_a_name_that_somebody_uses_already
+noticed: a built-in provider can be changed like a custom one  <-  test_only_custom_models_can_be_changed
+noticed: whoever may look can prepare a model  <-  test_who_may_prepare_and_ask
+noticed: whoever prepares a model can replace its key after the approval  <-  test_an_admin_replaces_the_key_also_after_the_approval
+noticed: whoever decides about caps opens an endpoint  <-  test_each_kind_of_request_has_its_own_right
+noticed: the gateways open a custom model before anybody approved it  <-  test_from_preparing_it_to_all_teams
+noticed: what concerns all teams is in the log of one  <-  test_from_preparing_it_to_all_teams
+noticed: the gateways treat a custom model like a built-in one  <-  test_from_preparing_it_to_all_teams
+noticed: a decision about a cap works for an endpoint too  <-  test_each_kind_of_request_has_its_own_right
+noticed: a decision about an endpoint works for a cap too  <-  test_each_kind_of_request_has_its_own_right
+noticed: whoever may look can spend the team's money  <-  test_who_gets_one[Viewer-403]
+noticed: gateways do not notice another signing key  <-  test_other_pass_keys_are_newer_settings
+noticed: somebody who left keeps the playground  <-  test_who_may_come_with_a_pass
+noticed: a route of all teams contains what nobody approved  <-  test_a_route_can_use_it_only_when_it_is_approved
+noticed: the people of a disabled team are still told to the gateways, which refuse all settings then  <-  test_who_may_come_with_a_pass
+console: 142 breaks, 0 not noticed

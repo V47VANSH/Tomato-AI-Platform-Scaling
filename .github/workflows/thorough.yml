@@ -13,7 +13,7 @@ jobs:
   mutation:
     name: Tests notice mistakes (${{ matrix.part }})
     runs-on: ubuntu-latest
-    timeout-minutes: 75 # Go: 500 breaks took 10 minutes, and there are 1,100 now
+    timeout-minutes: 75 # the longest is Go: 1,100 breaks take 42
     strategy:
       fail-fast: false
       matrix:

@@ -1,8 +1,8 @@
 Question: The same for the scripts in Redis that count requests and money
-Command: <home>\AppData\Local\Programs\Python\Python313\python.exe tests/mutation/run.py lua
-Commit: 4d6a0c3
-Computer: Windows 11, 16 logical cores
-Took: 178 seconds
+Command: <home>/.local/bin/python tests/mutation/run.py lua
+Commit: d7fb84e
+Computer: Linux 7.0.0-56-generic, 16 logical cores
+Took: 225 seconds
 Exit code: 0
 Passed: 32
 

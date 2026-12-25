@@ -1,0 +1,251 @@
+Question: Do the parts of the console do what they should, each one alone?
+Command: npm test -- --reporter=verbose
+Commit: f5b33fa
+Computer: Linux 7.0.0-56-generic, 16 logical cores
+Took: 1 seconds
+Exit code: 0
+Passed: 230
+
+
+> test
+> vitest run --reporter=verbose
+
+
+ RUN  v5.1.2 <repository>/portal
+
+ ✓ src/gateway/events.test.ts > the network cuts the answer every 1 bytes 6ms
+ ✓ src/gateway/events.test.ts > the network cuts the answer every 2 bytes 2ms
+ ✓ src/gateway/events.test.ts > the network cuts the answer every 3 bytes 1ms
+ ✓ src/gateway/events.test.ts > the network cuts the answer every 7 bytes 1ms
+ ✓ src/gateway/events.test.ts > the network cuts the answer every 64 bytes 1ms
+ ✓ src/gateway/events.test.ts > the network cuts the answer every 10000 bytes 0ms
+ ✓ src/gateway/events.test.ts > what comes after the last event does not count 1ms
+ ✓ src/gateway/events.test.ts > the gateway says why an answer broke off, and the words until then are not lost 2ms
+ ✓ src/gateway/events.test.ts > an answer without a last event is not whole: "data: {\"choices\":[{\"delta\":{\"content\":\"Half\"}}]}\n\n" 4ms
+ ✓ src/gateway/events.test.ts > an answer without a last event is not whole: "data: {\"choices\":[{\"delta\":{\"content\":\"Half\"}}]}\n\ndata: {" 1ms
+ ✓ src/gateway/events.test.ts > an answer without a last event is not whole: "" 0ms
+ ✓ src/gateway/events.test.ts > whoever stops listening hangs up 1ms
+ ✓ src/session/our-page.test.ts > {"origin":"http://localhost:3000","host":"localhost:3000"}: true 28ms
+ ✓ src/session/our-page.test.ts > {"origin":"https://console.tomato.example","host":"10.0.0.7:3000","x-forwarded-host":"console.tomato.example"}: true 0ms
+ ✓ src/session/our-page.test.ts > {"origin":"https://evil.example","host":"console.tomato.example"}: false 0ms
+ ✓ src/session/our-page.test.ts > {"origin":"https://console.tomato.example.evil.example","host":"console.tomato.example"}: false 0ms
+ ✓ src/session/our-page.test.ts > {"origin":"http://localhost:4000","host":"localhost:3000"}: false 0ms
+ ✓ src/session/our-page.test.ts > {"origin":"null","host":"localhost:3000"}: false 0ms
+ ✓ src/session/our-page.test.ts > {"host":"localhost:3000"}: false 0ms
+ ✓ src/session/our-page.test.ts > {}: false 0ms
+ ✓ src/words/snippets.test.ts > curl gets exactly the question, whatever signs are in it 7ms
+ ✓ src/words/snippets.test.ts > JavaScript sends exactly the question 46ms
+ ✓ src/words/snippets.test.ts > Python, as people are used to it 1ms
+ ✓ src/words/numbers.test.ts > null millionths of a rupee are written – 2ms
+ ✓ src/words/numbers.test.ts > 0 millionths of a rupee are written ₹0 21ms
+ ✓ src/words/numbers.test.ts > 1 millionths of a rupee are written ₹0.000001 0ms
+ ✓ src/words/numbers.test.ts > 4215 millionths of a rupee are written ₹0.0042 1ms
+ ✓ src/words/numbers.test.ts > 999999 millionths of a rupee are written ₹1 0ms
+ ✓ src/words/numbers.test.ts > 1000000 millionths of a rupee are written ₹1.00 0ms
+ ✓ src/words/numbers.test.ts > 12500000 millionths of a rupee are written ₹12.50 0ms
+ ✓ src/words/numbers.test.ts > 999990000 millionths of a rupee are written ₹999.99 0ms
+ ✓ src/words/numbers.test.ts > 1250000000 millionths of a rupee are written ₹1,250 1ms
+ ✓ src/words/numbers.test.ts > 99999000000 millionths of a rupee are written ₹99,999 0ms
+ ✓ src/words/numbers.test.ts > 125000000000 millionths of a rupee are written ₹1.25 L 0ms
+ ✓ src/words/numbers.test.ts > 9900000000000 millionths of a rupee are written ₹99 L 0ms
+ ✓ src/words/numbers.test.ts > 12500000000000 millionths of a rupee are written ₹1.25 Cr 0ms
+ ✓ src/words/numbers.test.ts > one request is shown to the last millionth 0ms
+ ✓ src/words/numbers.test.ts > undefined is written – 0ms
+ ✓ src/words/numbers.test.ts > 0 is written 0 0ms
+ ✓ src/words/numbers.test.ts > 9999 is written 9,999 0ms
+ ✓ src/words/numbers.test.ts > 12940 is written 12.9K 0ms
+ ✓ src/words/numbers.test.ts > 4200000 is written 4.2M 0ms
+ ✓ src/words/numbers.test.ts > 1250000000 is written 1.25B 0ms
+ ✓ src/words/numbers.test.ts > null milliseconds are written – 0ms
+ ✓ src/words/numbers.test.ts > 0 milliseconds are written 0 ms 0ms
+ ✓ src/words/numbers.test.ts > 3.24 milliseconds are written 3.2 ms 0ms
+ ✓ src/words/numbers.test.ts > 840.4 milliseconds are written 840 ms 0ms
+ ✓ src/words/numbers.test.ts > 1240 milliseconds are written 1.24 s 0ms
+ ✓ src/words/numbers.test.ts > 59999 milliseconds are written 60 s 0ms
+ ✓ src/words/numbers.test.ts > 125000 milliseconds are written 2 min 5 s 0ms
+ ✓ src/words/numbers.test.ts > 0 of 0 is – 0ms
+ ✓ src/words/numbers.test.ts > 0 of 10 is 0% 0ms
+ ✓ src/words/numbers.test.ts > 1 of 1000000 is <0.01% 0ms
+ ✓ src/words/numbers.test.ts > 4 of 1000 is 0.4% 0ms
+ ✓ src/words/numbers.test.ts > 1 of 30 is 3.3% 0ms
+ ✓ src/words/numbers.test.ts > 1 of 3 is 33% 0ms
+ ✓ src/words/numbers.test.ts > 999999 of 1000000 is >99.99% 0ms
+ ✓ src/words/numbers.test.ts > 999 of 1000 is 99.9% 0ms
+ ✓ src/words/numbers.test.ts > 10 of 10 is 100% 3ms
+ ✓ src/words/numbers.test.ts > somebody typed 500 0ms
+ ✓ src/words/numbers.test.ts > somebody typed ₹ 500 0ms
+ ✓ src/words/numbers.test.ts > somebody typed 1,50,000.50 0ms
+ ✓ src/words/numbers.test.ts > somebody typed 0.000001 0ms
+ ✓ src/words/numbers.test.ts > somebody typed 0 0ms
+ ✓ src/words/numbers.test.ts > somebody typed 1073741824.1 0ms
+ ✓ src/words/numbers.test.ts > "" is not an amount 0ms
+ ✓ src/words/numbers.test.ts > " " is not an amount 0ms
+ ✓ src/words/numbers.test.ts > "abc" is not an amount 0ms
+ ✓ src/words/numbers.test.ts > "-5" is not an amount 0ms
+ ✓ src/words/numbers.test.ts > "1.2.3" is not an amount 0ms
+ ✓ src/words/numbers.test.ts > "5 000" is not an amount 0ms
+ ✓ src/words/numbers.test.ts > "1e5" is not an amount 0ms
+ ✓ src/words/numbers.test.ts > "0.0000001" is not an amount 0ms
+ ✓ src/words/numbers.test.ts > ",5" is not an amount 0ms
+ ✓ src/words/numbers.test.ts > "₹" is not an amount 0ms
+ ✓ src/words/numbers.test.ts > an amount goes into a form and comes back unchanged 0ms
+ ✓ src/words/numbers.test.ts > the price 27.50 0ms
+ ✓ src/words/numbers.test.ts > the price 1,00,000 0ms
+ ✓ src/words/numbers.test.ts > the price 1,00,000.000001 0ms
+ ✓ src/words/numbers.test.ts > the price free 0ms
+ ✓ src/control-plane/answers.test.ts > a page gets its answer 32ms
+ ✓ src/control-plane/answers.test.ts > 401 not_signed_in: no page can be shown, and no change made 2ms
+ ✓ src/control-plane/answers.test.ts > 403 password_change_needed: no page can be shown, and no change made 1ms
+ ✓ src/control-plane/answers.test.ts > 403 no_account: no page can be shown, and no change made 1ms
+ ✓ src/control-plane/answers.test.ts > a page about something that does not exist 0ms
+ ✓ src/control-plane/answers.test.ts > a page that this role may not see says why 0ms
+ ✓ src/control-plane/answers.test.ts > a change that was made: the pages behind the form are loaded again 1ms
+ ✓ src/control-plane/answers.test.ts > a secret comes back once, and nothing else of the answer 1ms
+ ✓ src/control-plane/answers.test.ts > status 404: the form says what the platform said, and shows nothing new 1ms
+ ✓ src/control-plane/answers.test.ts > status 409: the form says what the platform said, and shows nothing new 0ms
+ ✓ src/control-plane/answers.test.ts > status 422: the form says what the platform said, and shows nothing new 0ms
+ ✓ src/control-plane/answers.test.ts > nobody is told that a change failed when it may have been made 1ms
+ ✓ src/control-plane/answers.test.ts > an answer that is not a refusal of ours is not repeated to anybody: undefined 0ms
+ ✓ src/control-plane/answers.test.ts > an answer that is not a refusal of ours is not repeated to anybody: "Internal Server Error" 0ms
+ ✓ src/control-plane/answers.test.ts > an answer that is not a refusal of ours is not repeated to anybody: null 0ms
+ ✓ src/control-plane/answers.test.ts > an answer that is not a refusal of ours is not repeated to anybody: {"detail":["no","text"]} 0ms
+ ✓ src/session/doors.test.ts > only the sign-in page and the health check are open 4ms
+ ✓ src/session/doors.test.ts > after signing in, people arrive where they wanted to go 1ms
+ ✓ src/session/doors.test.ts > https://evil.example/teams is not a page of ours 0ms
+ ✓ src/session/doors.test.ts > //evil.example is not a page of ours 0ms
+ ✓ src/session/doors.test.ts > /\evil.example is not a page of ours 0ms
+ ✓ src/session/doors.test.ts > javascript:alert(1) is not a page of ours 0ms
+ ✓ src/session/doors.test.ts > teams/1 is not a page of ours 0ms
+ ✓ src/session/doors.test.ts >  is not a page of ours 0ms
+ ✓ src/session/doors.test.ts > null is not a page of ours 1ms
+ ✓ src/session/doors.test.ts > undefined is not a page of ours 0ms
+ ✓ src/components/charts/scale.test.ts > the highest value is 4 3ms
+ ✓ src/components/charts/scale.test.ts > the highest value is 5 0ms
+ ✓ src/components/charts/scale.test.ts > the highest value is 100 0ms
+ ✓ src/components/charts/scale.test.ts > the highest value is 1204 0ms
+ ✓ src/components/charts/scale.test.ts > the highest value is 0.3 0ms
+ ✓ src/components/charts/scale.test.ts > nobody can send a quarter of a request: 1 0ms
+ ✓ src/components/charts/scale.test.ts > nobody can send a quarter of a request: 3 0ms
+ ✓ src/components/charts/scale.test.ts > nobody can send a quarter of a request: 9 0ms
+ ✓ src/components/charts/scale.test.ts > nobody can send a quarter of a request: 90 1ms
+ ✓ src/components/charts/scale.test.ts > every value fits into its chart, and none fills less than half of it 6ms
+ ✓ src/components/charts/scale.test.ts > without a value above zero there is only a zero: 0 0ms
+ ✓ src/components/charts/scale.test.ts > without a value above zero there is only a zero: -1 0ms
+ ✓ src/components/charts/scale.test.ts > without a value above zero there is only a zero: NaN 0ms
+ ✓ src/components/charts/scale.test.ts > the last time always has a name 0ms
+ ✓ src/components/charts/scale.test.ts > a line is broken where nothing happened 0ms
+ ✓ src/components/charts/scale.test.ts > a value without neighbours is found, so that it gets a dot 0ms
+ ✓ src/words/form-values.test.ts > a field is a text without spaces around it, also when it is missing or a file 27ms
+ ✓ src/words/form-values.test.ts > an empty field and a wrong one are two things 1ms
+ ✓ src/words/form-values.test.ts > the whole number "0" 0ms
+ ✓ src/words/form-values.test.ts > the whole number "1000000" 0ms
+ ✓ src/words/form-values.test.ts > the whole number "10,00,000" 0ms
+ ✓ src/words/form-values.test.ts > the whole number "1.5" 0ms
+ ✓ src/words/form-values.test.ts > the whole number "-1" 0ms
+ ✓ src/words/form-values.test.ts > the whole number "1e3" 0ms
+ ✓ src/words/form-values.test.ts > the whole number "" 1ms
+ ✓ src/words/form-values.test.ts > the whole number "99999999999999999999" 0ms
+ ✓ src/app/teams/[team]/overview/steps.test.ts > minutes and hours are named by the clock 3ms
+ ✓ src/app/teams/[team]/overview/steps.test.ts > parts of a day are named by the day, and pointing at them says which part 0ms
+ ✓ src/app/teams/[team]/overview/steps.test.ts > days are named by the day 0ms
+ ✓ src/session/login-service.test.ts > somebody signs in 32ms
+ ✓ src/session/login-service.test.ts > a session is renewed 1ms
+ ✓ src/session/login-service.test.ts > status 400 means refused 1ms
+ ✓ src/session/login-service.test.ts > status 401 means refused 1ms
+ ✓ src/session/login-service.test.ts > status 403 means refused 1ms
+ ✓ src/session/login-service.test.ts > status 422 means refused 0ms
+ ✓ src/session/login-service.test.ts > status 429 means too often 0ms
+ ✓ src/session/login-service.test.ts > status 500 means away 0ms
+ ✓ src/session/login-service.test.ts > status 503 means away 1ms
+ ✓ src/session/login-service.test.ts > a login service that cannot be reached is away, and nobody typed a wrong password 1ms
+ ✓ src/session/login-service.test.ts > an answer that is not JSON does not stop the console 1ms
+ ✓ src/session/login-service.test.ts > signing out ends the session at the login service, and only this one 0ms
+ ✓ src/session/login-service.test.ts > people can leave while the login service is away 1ms
+ ✓ src/words/audit.test.ts > the action key.created 2ms
+ ✓ src/words/audit.test.ts > the action guardrail.changed 0ms
+ ✓ src/words/audit.test.ts > the action member.admin_assigned 0ms
+ ✓ src/words/audit.test.ts > the action cache.switched_off 0ms
+ ✓ src/words/audit.test.ts > what it was about: {"person":"Ravi","after":{"name":"not this"}} 0ms
+ ✓ src/words/audit.test.ts > what it was about: {"after":{"name":"Night shift"},"before":{"name":"Night"}} 0ms
+ ✓ src/words/audit.test.ts > what it was about: {"before":{"name":"Old script"}} 0ms
+ ✓ src/words/audit.test.ts > what it was about: {"entity":"budgets","entity_id":"month"} 0ms
+ ✓ src/words/audit.test.ts > what it was about: {"after":{"name":5}} 1ms
+ ✓ src/words/audit.test.ts > what it was about: {} 0ms
+ ✓ src/words/audit.test.ts > who it was: {} 0ms
+ ✓ src/words/audit.test.ts > who it was: {"actor":null} 0ms
+ ✓ src/words/audit.test.ts > who it was: {"actor":null,"action":"budget.cap_set"} 0ms
+ ✓ src/words/audit.test.ts > who it was: {"actor":null,"action":"team.disabled"} 0ms
+ ✓ src/words/audit.test.ts > who it was: {"actor":null,"actor_kind":"service","actor_id":"control-plane"} 0ms
+ ✓ src/words/audit.test.ts > who it was: {"actor":null,"actor_kind":"agent","actor_id":"refunds"} 0ms
+ ✓ src/words/audit.test.ts > only what changed is shown, money as money and times as times 5ms
+ ✓ src/words/audit.test.ts > what was taken away has only a before 0ms
+ ✓ src/app/teams/[team]/models/test-connection.test.ts > the model answers 34ms
+ ✓ src/app/teams/[team]/models/test-connection.test.ts > another model answers in its place, which is no good answer 2ms
+ ✓ src/app/teams/[team]/models/test-connection.test.ts > the same, and nobody knows why 1ms
+ ✓ src/app/teams/[team]/models/test-connection.test.ts > nobody answers 1ms
+ ✓ src/app/teams/[team]/models/test-connection.test.ts > the gateway answers with something strange, or not at all 1ms
+ ✓ src/session/cookie.test.ts > what is written can be read again 3ms
+ ✓ src/session/cookie.test.ts > a script on the page and another website cannot use the session 1ms
+ ✓ src/session/cookie.test.ts > without https the browser would throw a secure cookie away 0ms
+ ✓ src/session/cookie.test.ts > nothing is not a session 1ms
+ ✓ src/session/cookie.test.ts > an empty text is not a session 0ms
+ ✓ src/session/cookie.test.ts > no JSON is not a session 0ms
+ ✓ src/session/cookie.test.ts > null is not a session 0ms
+ ✓ src/session/cookie.test.ts > a list is not a session 0ms
+ ✓ src/session/cookie.test.ts > no token is not a session 1ms
+ ✓ src/session/cookie.test.ts > a token that is a number is not a session 0ms
+ ✓ src/session/cookie.test.ts > nothing to renew it with is not a session 0ms
+ ✓ src/session/cookie.test.ts > an end that is a text is not a session 0ms
+ ✓ src/proxy.test.ts > a page without a session leads to the sign-in page, and remembers where they wanted to go 10ms
+ ✓ src/proxy.test.ts > a cookie that is no session counts as none 2ms
+ ✓ src/proxy.test.ts > /sign-in is open 2ms
+ ✓ src/proxy.test.ts > /health is open 1ms
+ ✓ src/proxy.test.ts > a form or a script is not led away: the code behind it answers 2ms
+ ✓ src/proxy.test.ts > a session with enough time left is used as it is 2ms
+ ✓ src/proxy.test.ts > a session that is ending is renewed, for this page and for the next ones 5ms
+ ✓ src/proxy.test.ts > behind https the new cookie is only for https 3ms
+ ✓ src/proxy.test.ts > a page that asks for five things renews its session once 4ms
+ ✓ src/proxy.test.ts > a session that somebody ended leads to the sign-in page, which forgets it 1ms
+ ✓ src/proxy.test.ts > while the login service is away, the old session is still tried 1ms
+ ✓ src/proxy.test.ts > only scripts with the number of this answer run, and no two answers have the same 1ms
+ ✓ src/proxy.test.ts > nothing about anybody is kept by a browser or a proxy on the way 1ms
+ ✓ src/words/messages.test.ts > a question and its answer 2ms
+ ✓ src/words/messages.test.ts > a model that wants to use a tool, and what the tool said 0ms
+ ✓ src/words/messages.test.ts > nothing that a caller sent can break the page: {} 0ms
+ ✓ src/words/messages.test.ts > nothing that a caller sent can break the page: {"request":null,"response":null} 0ms
+ ✓ src/words/messages.test.ts > nothing that a caller sent can break the page: {"request":"text","response":5} 0ms
+ ✓ src/words/messages.test.ts > nothing that a caller sent can break the page: {"request":{"messages":"text"},"response":{"choices":[null,{},7]}} 0ms
+ ✓ src/words/messages.test.ts > nothing that a caller sent can break the page: {"request":{"messages":[null,1,"text"]}} 0ms
+ ✓ src/words/messages.test.ts > a message without a text says so 0ms
+ ✓ src/words/traces.test.ts > status 200 with null 2ms
+ ✓ src/words/traces.test.ts > status 429 with budget_exceeded 0ms
+ ✓ src/words/traces.test.ts > status 400 with blocked_topic 0ms
+ ✓ src/words/traces.test.ts > status 503 with all_providers_failed 0ms
+ ✓ src/words/traces.test.ts > status 200 with stream_broken 0ms
+ ✓ src/words/traces.test.ts > an outcome that is newer than the console is still shown 0ms
+ ✓ src/words/address.test.ts > only what we know is taken from an address 2ms
+ ✓ src/words/address.test.ts > a text can be missing, empty or there twice 1ms
+ ✓ src/words/address.test.ts > one value changes and the others stay 0ms
+ ✓ src/app/sign-in/actions.test.ts > the account is opened before the page, because the first admin gets it by asking who they are 11ms
+ ✓ src/app/sign-in/actions.test.ts > without a control plane people still get to the page, which tells them 2ms
+ ✓ src/words/times.test.ts > times are those of India, where the budgets begin their day 2ms
+ ✓ src/words/times.test.ts > -5 seconds before now 0ms
+ ✓ src/words/times.test.ts > 59 seconds before now 0ms
+ ✓ src/words/times.test.ts > 60 seconds before now 0ms
+ ✓ src/words/times.test.ts > 10800 seconds before now 0ms
+ ✓ src/words/times.test.ts > 86400 seconds before now 0ms
+ ✓ src/words/times.test.ts > 259200 seconds before now 0ms
+ ✓ src/words/times.test.ts > 3456000 seconds before now 0ms
+ ✓ src/session/renewal.test.ts > with 3600 seconds left, is it ending? false 2ms
+ ✓ src/session/renewal.test.ts > with 60 seconds left, is it ending? false 0ms
+ ✓ src/session/renewal.test.ts > with 59 seconds left, is it ending? true 0ms
+ ✓ src/session/renewal.test.ts > with 0 seconds left, is it ending? true 0ms
+ ✓ src/session/renewal.test.ts > with -86400 seconds left, is it ending? true 0ms
+ ✓ src/app/teams/[team]/playground/messages.test.ts > the first question, without anything else 2ms
+ ✓ src/app/teams/[team]/playground/messages.test.ts > a later one brings the instructions and what was said, but no question that nobody answered 0ms
+
+ Test Files  21 passed (21)
+      Tests  230 passed (230)
+   Start at  13:47:42
+   Duration  510ms (import 36%, transform 30%, tests 27%, worker 6%)
+

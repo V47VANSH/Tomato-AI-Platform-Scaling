@@ -1,6 +1,6 @@
 """Run the tests and keep their complete output here, so that anybody can check what our claims rest on.
 
-Run:  python tests/results/record.py                 everything, about 55 minutes
+Run:  python tests/results/record.py                 everything, more than an hour
       python tests/results/record.py go contract     only these
 
 Each run writes one text file, and summary.md is made new from all of them. The contract, browser, chaos and privacy

@@ -11,7 +11,7 @@ python tests/mutation/run.py lua
 python tests/mutation/run.py check        # one second: does every mistake of our own lists still fit into the code?
 ```
 
-Everything happens in a temporary copy. On a PC with 16 GB, Go takes 18 minutes, Python 4, SQL 13 and Lua 3. SQL and the console need Docker.
+Everything happens in a temporary copy. On a PC with 16 cores and 16 GB all of them fit beside each other, and the longest, SQL, is done after 18 minutes. SQL and the console need Docker.
 
 | File | Job |
 |---|---|

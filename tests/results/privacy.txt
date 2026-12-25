@@ -1,13 +1,13 @@
 Question: Is a customer's personal data anywhere in the platform after their request?
 Command: uv run --no-project --python 3.13 --with-requirements tests/privacy/requirements.txt pytest tests/privacy -v -p no:cacheprovider
-Commit: dd16620
+Commit: f5b33fa
 Computer: Linux 7.0.0-56-generic, 16 logical cores
-Took: 4 seconds
+Took: 6 seconds
 Exit code: 0
 Passed: 5
 
 ============================= test session starts ==============================
-platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- <home>/.cache/uv/builds-v0/.tmpg4d3YY/bin/python
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- <home>/.cache/uv/builds-v0/.tmpS1Vpbv/bin/python
 rootdir: <repository>
 collecting ... collected 5 items
 
@@ -17,4 +17,4 @@ tests/privacy/test_nothing_personal_is_kept.py::test_the_provider_gets_placehold
 tests/privacy/test_nothing_personal_is_kept.py::test_no_disk_has_it PASSED [ 80%]
 tests/privacy/test_nothing_personal_is_kept.py::test_no_log_has_it PASSED [100%]
 
-============================== 5 passed in 3.78s ===============================
+============================== 5 passed in 5.33s ===============================
