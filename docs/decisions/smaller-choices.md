@@ -560,3 +560,4 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Who used what is added up by a trigger on the traces | The function that adds traces was copied with each new summary. A trigger sees exactly the new rows, and the function stays as it is | `telemetry/sql_0006/1_use_by_hour.sql` |
 | In a table to download, a text that begins like a formula gets a ' in front | A program for tables works it out otherwise, and somebody could have written it into the name of an application | `control_plane/domain/numbers.py` |
 | Access counts as unused after a month, and only what somebody got by name | A role or a team is a rule for many. That one of them does not use it says nothing | `control_plane/services/numbers.py` |
+| An opinion is stored with the settings and not with the traces | It stays when the trace is deleted after 90 days, and people write only into one database | `sql_0032/1_what_is_kept.sql` |

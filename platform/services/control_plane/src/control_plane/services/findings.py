@@ -10,6 +10,7 @@ from control_plane.domain.problems import NotFound
 from control_plane.domain.reports import Span, choose_window
 from control_plane.repositories import findings as rows
 from control_plane.repositories.findings import FalseAlarms, Finding
+from control_plane.services.kept import find_closed_applications, find_oldest_text
 from control_plane.services.reports import open_traces
 from control_plane.services.visit import Visit
 
@@ -55,8 +56,9 @@ async def unmark_false_alarm(visit: Visit, request_id: UUID, policy_id: UUID) ->
 
 async def read_past_requests(visit: Visit) -> list[PastRequest]:
     """The newest requests of the team. That somebody took them stands in the audit log, as if they had read them."""
+    oldest, closed = await find_oldest_text(visit), await find_closed_applications(visit)
     async with open_traces(visit) as connection:
-        kept = await rows.read_recent_texts(connection, visit.team_id)
+        kept = await rows.read_recent_texts(connection, visit.team_id, oldest, closed)
     await visit.record("message.read_many", "traces", visit.team_id, after={"requests": len(kept)})
     return [
         PastRequest(request_id=request_id, texts=[*texts_of_question(question), *texts_of_answer(answer)])

@@ -111,6 +111,10 @@ def keys(story: Story, asha: Person, team: str) -> None:
     }
     address = f"PUT {TEAM}/applications/{{application}}"
     story.do(asha, address, off, "application.changed", team=team, application=chat)
+    texts = {"keeps_texts": False, "text_readers": "owner"}
+    of_chat = f"PUT {TEAM}/kept/applications/{{application}}"
+    story.do(asha, of_chat, texts, "application.texts_changed", team=team, application=chat)
+    story.do(asha, f"PUT {TEAM}/kept", {"text_days": 3}, "team.text_days_changed", team=team)
     form = {"name": "Chat", "application_id": chat, "environment": "production", "role_id": viewer}
     key = story.do(asha, f"POST {TEAM}/keys", form, "key.created", team=team)["id"]
     story.do(asha, f"PUT {TEAM}/keys/{{key}}", {"name": "Chat", "rpm_limit": 5}, "key.changed", team=team, key=key)
@@ -371,6 +375,10 @@ def a_false_alarm(story: Story, asha: Person, team: str, telemetry: Database) ->
     ids = {"team": team, "request": sent["request_id"], "policy": policy}
     story.do(asha, f"PUT {address}", None, "guardrail.false_alarm_marked", **ids)
     story.do(asha, f"DELETE {address}", None, "guardrail.false_alarm_unmarked", **ids)
+    address = f"{TEAM}/requests/{{request}}/opinion"
+    ids = {"team": team, "request": sent["request_id"]}
+    story.do(asha, f"PUT {address}", {"is_good": False, "reason": "wrong"}, "message.judged", **ids)
+    story.do(asha, f"DELETE {address}", None, "message.judgement_removed", **ids)
 
 
 def test_every_change_leaves_its_line(console: ConsoleForTests, telemetry: Database) -> None:

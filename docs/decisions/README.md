@@ -86,5 +86,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0057](0057-knowledge-for-the-company-v1.md) | Knowledge for the whole company, where a second person approves each new version | Accepted |
 | [0058](0058-the-level-stays-with-the-conversation-v1.md) | What a sensitive tool said stays sensitive for the whole conversation | Accepted |
 | [0059](0059-agents-are-applications-v1.md) | An agent is an application that thinks: no key, versions, and only what it and its person may do | Accepted |
+| [0060](0060-what-is-kept-v1.md) | A team decides how long its texts are kept, and who reads them | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

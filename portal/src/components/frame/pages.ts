@@ -6,6 +6,7 @@ import {
   ChartLine,
   Cpu,
   DoorOpen,
+  Archive,
   FileClock,
   GitPullRequestArrow,
   GraduationCap,
@@ -60,6 +61,7 @@ export const PAGES: Group[] = [
       { path: "guardrails", name: "Guardrails", Icon: ShieldCheck },
       { path: "approvals", name: "Tool approvals", Icon: Hand },
       { path: "budgets", name: "Budgets and limits", Icon: Wallet },
+      { path: "kept", name: "What is kept", Icon: Archive },
     ],
   },
   {

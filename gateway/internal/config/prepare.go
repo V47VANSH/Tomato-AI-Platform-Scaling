@@ -136,6 +136,7 @@ func (work *preparation) addTeams(teams []TeamDocument) {
 		work.teams[team.ID] = &Team{
 			ID: team.ID, IsTest: team.IsTest,
 			Budgets: work.readBudgets(team), PersonalData: mode, BlockedTopics: team.BlockedTopics, RepairsSchema: team.SchemaRepair,
+			KeepsTexts: team.KeepsTexts,
 		}
 	}
 }
@@ -262,8 +263,8 @@ func (work *preparation) addKeys(keys []KeyDocument) {
 		work.settings.keys[key.Hash] = &Key{
 			ID: &key.ID, CountsAs: key.ID, Team: team, OwnerKind: key.OwnerKind, ActorID: key.ActorID,
 			Application: key.Application, Environment: key.Environment, ExpiresAt: key.ExpiresAt, PerMinute: key.RPMLimit,
-			LeastLevel: work.readLeastLevel("key "+key.ID, key.DataLevel),
-			Access:     access, uses: asSet(key.Uses), permissions: permissions,
+			LeastLevel: work.readLeastLevel("key "+key.ID, key.DataLevel), KeepsTexts: keepsTexts(team, key.KeepsTexts),
+			Access: access, uses: asSet(key.Uses), permissions: permissions,
 		}
 	}
 }
@@ -284,10 +285,15 @@ func (work *preparation) addMembers(members []MemberDocument) {
 		}
 		work.settings.members[membership{member.TeamID, member.PersonID}] = &Key{
 			CountsAs: member.TeamID + "/" + member.PersonID, Team: team, OwnerKind: OwnedByPerson, ActorID: member.PersonID,
-			Application: "playground", Environment: "development", PerMinute: member.RPMLimit,
+			Application: "playground", Environment: "development", PerMinute: member.RPMLimit, KeepsTexts: keepsTexts(team, true),
 			Access: access, uses: map[string]bool{"models": true, "tools": true}, permissions: permissions,
 		}
 	}
+}
+
+// keepsTexts says whether a trace may have the text. Both the team and the application have to want it.
+func keepsTexts(team *Team, application bool) bool {
+	return team != nil && team.KeepsTexts && application // without a team the settings are refused anyway
 }
 
 // readLeastLevel returns nothing if nobody has chosen a level.
@@ -319,7 +325,8 @@ func (work *preparation) addAgents(agents []AgentDocument) {
 		work.settings.agents[agent.ID] = &Key{
 			CountsAs: "agent/" + agent.ID, Team: team, OwnerKind: OwnedByAgent, ActorID: agent.ID,
 			Application: agent.Name, Environment: "production", LeastLevel: work.readLeastLevel(whose, agent.DataLevel),
-			Access: access, uses: map[string]bool{"models": true, "tools": true}, permissions: permissions,
+			KeepsTexts: keepsTexts(team, agent.KeepsTexts),
+			Access:     access, uses: map[string]bool{"models": true, "tools": true}, permissions: permissions,
 		}
 	}
 }

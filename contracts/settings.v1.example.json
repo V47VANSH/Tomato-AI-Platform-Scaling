@@ -254,7 +254,8 @@
       ],
       "pii_mode": "block",
       "blocked_topics": ["politics", "medical advice"],
-      "schema_repair": false
+      "schema_repair": false,
+      "keeps_texts": true
     },
     {
       "id": "01900000-0000-7000-8000-000000000502",
@@ -263,7 +264,8 @@
       "budgets": [{ "period": "total", "limit_micro_inr": 0, "limit_tokens": null }],
       "pii_mode": "redact",
       "blocked_topics": [],
-      "schema_repair": true
+      "schema_repair": true,
+      "keeps_texts": false
     }
   ],
   "guardrail_groups": [
@@ -401,7 +403,8 @@
       "rpm_limit": 600,
       "expires_at": null,
       "access": 1,
-      "data_level": "confidential"
+      "data_level": "confidential",
+      "keeps_texts": true
     },
     {
       "id": "01900000-0000-7000-8000-000000000602",
@@ -416,7 +419,8 @@
       "rpm_limit": null,
       "expires_at": "2099-01-01T00:00:00Z",
       "access": 2,
-      "data_level": null
+      "data_level": null,
+      "keeps_texts": false
     }
   ],
   "members": [
@@ -442,7 +446,8 @@
       "role_id": "01900000-0000-7000-8000-000000000401",
       "name": "order-helper",
       "access": 1,
-      "data_level": "confidential"
+      "data_level": "confidential",
+      "keeps_texts": true
     }
   ],
   "pass_keys": [{ "id": "81ebc23c", "public_key": "GSBMjDuoW6BZzRiskBe9AqGNpdEMaPt3mjS+Q+8Gd5E=" }]

@@ -1369,6 +1369,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/opinions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show Opinions
+         * @description How often people liked the answers of each model.
+         */
+        get: operations["show_opinions_api_teams__team_id__opinions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/requests/{request_id}/opinions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show Opinions Of Request */
+        get: operations["show_opinions_of_request_api_teams__team_id__requests__request_id__opinions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/requests/{request_id}/opinion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Judge
+         * @description A second time replaces the first.
+         */
+        put: operations["judge_api_teams__team_id__requests__request_id__opinion_put"];
+        post?: never;
+        /** Take Back */
+        delete: operations["take_back_api_teams__team_id__requests__request_id__opinion_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/kept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show What Is Kept */
+        get: operations["show_what_is_kept_api_teams__team_id__kept_get"];
+        /**
+         * Set Text Days
+         * @description What is older cannot be read from now on, and is deleted within an hour.
+         */
+        put: operations["set_text_days_api_teams__team_id__kept_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/kept/applications/{application_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Texts Of Application */
+        put: operations["set_texts_of_application_api_teams__team_id__kept_applications__application_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/teams": {
         parameters: {
             query?: never;
@@ -3166,6 +3262,25 @@ export interface components {
             /** Data Level */
             data_level: ("public" | "internal" | "confidential" | "restricted") | null;
         };
+        /** ApplicationTexts */
+        ApplicationTexts: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Owner Id */
+            owner_id: string | null;
+            /** Keeps Texts */
+            keeps_texts: boolean;
+            /**
+             * Text Readers
+             * @enum {string}
+             */
+            text_readers: "role" | "owner" | "nobody";
+        };
         /**
          * ArgumentCondition
          * @description A demand on one value of a call. If the call has no such value, the rule applies all the same.
@@ -3843,6 +3958,13 @@ export interface components {
             detail?: components["schemas"]["ValidationError"][];
         };
         JsonValue: unknown;
+        /** Kept */
+        Kept: {
+            /** Text Days */
+            text_days: number;
+            /** Applications */
+            applications: components["schemas"]["ApplicationTexts"][];
+        };
         /** Key */
         Key: {
             /**
@@ -5042,6 +5164,30 @@ export interface components {
             /** Lines */
             lines: components["schemas"]["NumberLine"][];
         };
+        /** Opinion */
+        Opinion: {
+            /** Is Good */
+            is_good: boolean;
+            /** Reason */
+            reason: ("wrong" | "incomplete" | "not_followed" | "harmful" | "other") | null;
+        };
+        /** OpinionsOfAModel */
+        OpinionsOfAModel: {
+            /** Model */
+            model: string;
+            /** Good */
+            good: number;
+            /** Bad */
+            bad: number;
+        };
+        /** OpinionsOfARequest */
+        OpinionsOfARequest: {
+            mine: components["schemas"]["Opinion"] | null;
+            /** Good */
+            good: number;
+            /** Bad */
+            bad: number;
+        };
         /**
          * OtherTeam
          * @description All that others learn about a team.
@@ -5791,6 +5937,21 @@ export interface components {
             /** Team */
             team: string;
         };
+        /** TextDays */
+        TextDays: {
+            /** Text Days */
+            text_days: number;
+        };
+        /** TextsForm */
+        TextsForm: {
+            /** Keeps Texts */
+            keeps_texts: boolean;
+            /**
+             * Text Readers
+             * @enum {string}
+             */
+            text_readers: "role" | "owner" | "nobody";
+        };
         /**
          * Thing
          * @description Something that this team knows about, as this person sees it.
@@ -6515,6 +6676,7 @@ export type Alert = components['schemas']['Alert'];
 export type AlertChannel = components['schemas']['AlertChannel'];
 export type Application = components['schemas']['Application'];
 export type ApplicationForm = components['schemas']['ApplicationForm'];
+export type ApplicationTexts = components['schemas']['ApplicationTexts'];
 export type ArgumentCondition = components['schemas']['ArgumentCondition'];
 export type Asked = components['schemas']['Asked'];
 export type Attempt = components['schemas']['Attempt'];
@@ -6553,6 +6715,7 @@ export type GuardrailGroup = components['schemas']['GuardrailGroup'];
 export type Guardrails = components['schemas']['Guardrails'];
 export type HttpValidationError = components['schemas']['HTTPValidationError'];
 export type JsonValue = components['schemas']['JsonValue'];
+export type Kept = components['schemas']['Kept'];
 export type Key = components['schemas']['Key'];
 export type KeyForm = components['schemas']['KeyForm'];
 export type KnowledgeBase = components['schemas']['KnowledgeBase'];
@@ -6610,6 +6773,9 @@ export type Note = components['schemas']['Note'];
 export type NumberLine = components['schemas']['NumberLine'];
 export type Numbers = components['schemas']['Numbers'];
 export type NumbersPage = components['schemas']['NumbersPage'];
+export type Opinion = components['schemas']['Opinion'];
+export type OpinionsOfAModel = components['schemas']['OpinionsOfAModel'];
+export type OpinionsOfARequest = components['schemas']['OpinionsOfARequest'];
 export type OtherTeam = components['schemas']['OtherTeam'];
 export type Overview = components['schemas']['Overview'];
 export type OwnLimit = components['schemas']['OwnLimit'];
@@ -6649,6 +6815,8 @@ export type TeamForm = components['schemas']['TeamForm'];
 export type TeamLine = components['schemas']['TeamLine'];
 export type TeamName = components['schemas']['TeamName'];
 export type TeamNumbers = components['schemas']['TeamNumbers'];
+export type TextDays = components['schemas']['TextDays'];
+export type TextsForm = components['schemas']['TextsForm'];
 export type Thing = components['schemas']['Thing'];
 export type Tool = components['schemas']['Tool'];
 export type ToolInServer = components['schemas']['ToolInServer'];
@@ -9675,6 +9843,233 @@ export interface operations {
                 content: {
                     "text/csv": string;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_opinions_api_teams__team_id__opinions_get: {
+        parameters: {
+            query?: {
+                span?: "hour" | "day" | "week" | "month";
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpinionsOfAModel"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_opinions_of_request_api_teams__team_id__requests__request_id__opinions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpinionsOfARequest"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    judge_api_teams__team_id__requests__request_id__opinion_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Opinion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_back_api_teams__team_id__requests__request_id__opinion_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_what_is_kept_api_teams__team_id__kept_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Kept"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_text_days_api_teams__team_id__kept_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextDays"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_texts_of_application_api_teams__team_id__kept_applications__application_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextsForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

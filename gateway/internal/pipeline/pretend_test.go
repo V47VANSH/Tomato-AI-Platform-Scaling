@@ -188,11 +188,11 @@ func newWorld(t *testing.T) *world {
 	}
 	world.document.Routes[1].Strategy = "weighted"
 	world.document.Teams = []config.TeamDocument{
-		{ID: "team", DefaultRouteID: "default", PIIMode: "redact"}, {ID: "test-team", DefaultRouteID: "for-tests", IsTest: true, PIIMode: "redact"},
+		{ID: "team", DefaultRouteID: "default", PIIMode: "redact", KeepsTexts: true}, {ID: "test-team", DefaultRouteID: "for-tests", IsTest: true, PIIMode: "redact", KeepsTexts: true},
 	}
 	world.document.Roles = []config.RoleDocument{{ID: "role"}}
 	for _, team := range []string{"team", "test-team"} {
-		world.document.Keys = append(world.document.Keys, config.KeyDocument{ID: "key of " + team, Hash: team, TeamID: team, RoleID: "role"})
+		world.document.Keys = append(world.document.Keys, config.KeyDocument{ID: "key of " + team, Hash: team, TeamID: team, RoleID: "role", KeepsTexts: true})
 	}
 	world.give("team", "a b c", "default backwards for-tests mixed without-tools empty")
 	world.give("test-team", "a b c pretend", "default for-tests mixed without-tools empty")

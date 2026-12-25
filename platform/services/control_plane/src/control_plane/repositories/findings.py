@@ -40,7 +40,10 @@ SELECT request_id FROM telemetry.traces WHERE request_id = :request_id AND team_
 
 RECENT_TEXTS = """
 SELECT request_id, request_redacted AS request, response_redacted AS response
-FROM telemetry.trace_bodies WHERE team_id = :team_id ORDER BY started_at DESC LIMIT :limit
+FROM telemetry.trace_bodies AS bodies JOIN telemetry.traces USING (request_id, started_at)
+WHERE bodies.team_id = :team_id AND traces.team_id = :team_id AND started_at >= :oldest
+  AND request_redacted <> '{}' AND NOT traces.application = ANY(:closed)
+ORDER BY started_at DESC LIMIT :limit
 """
 
 
@@ -96,7 +99,11 @@ async def has_finding(traces: AsyncConnection, team_id: UUID, request_id: UUID, 
     return (await traces.execute(text(HAS_FINDING), values)).first() is not None
 
 
-async def read_recent_texts(traces: AsyncConnection, team_id: UUID) -> list[tuple[UUID, Any, Any]]:
-    """Of the newest requests: the id, the question and the answer, as the gateway kept them."""
-    rows = await traces.execute(text(RECENT_TEXTS), {"team_id": team_id, "limit": MOST_TEXTS})
+async def read_recent_texts(
+    traces: AsyncConnection, team_id: UUID, oldest: datetime, closed: list[str]
+) -> list[tuple[UUID, Any, Any]]:
+    """Of the newest requests: the id, the question and the answer, as the gateway kept them. closed: the applications
+    whose texts this reader may not see."""
+    values = {"team_id": team_id, "limit": MOST_TEXTS, "oldest": oldest, "closed": closed}
+    rows = await traces.execute(text(RECENT_TEXTS), values)
     return [(row.request_id, row.request, row.response) for row in rows]

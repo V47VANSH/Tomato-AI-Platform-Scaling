@@ -84,6 +84,12 @@ class TraceText(BaseModel):
     response: Any  # None: there was no answer
 
 
+@dataclass(frozen=True)
+class TextOfApplication:
+    application: str
+    text: TraceText  # with an empty question: it was not kept
+
+
 class Place(BaseModel):
     """The end of the page before. Two requests can begin in the same moment, so the time alone is not enough."""
 
@@ -134,8 +140,9 @@ FROM telemetry.trace_attempts WHERE request_id = :request_id AND team_id = :team
 """
 
 READ_TEXT = """
-SELECT request_redacted AS request, response_redacted AS response
-FROM telemetry.trace_bodies WHERE request_id = :request_id AND team_id = :team_id
+SELECT traces.application, bodies.request_redacted AS request, bodies.response_redacted AS response
+FROM telemetry.trace_bodies AS bodies JOIN telemetry.traces USING (request_id, started_at)
+WHERE request_id = :request_id AND bodies.team_id = :team_id AND traces.team_id = :team_id AND started_at >= :oldest
 """
 
 
@@ -182,8 +189,12 @@ async def read_trace(traces: AsyncConnection, team_id: UUID, request_id: UUID) -
     return Trace(**row, attempts=[Attempt(**attempt) for attempt in attempts.mappings()])
 
 
-async def read_text(traces: AsyncConnection, team_id: UUID, request_id: UUID) -> TraceText | None:
+async def read_text(
+    traces: AsyncConnection, team_id: UUID, request_id: UUID, oldest: datetime
+) -> TextOfApplication | None:
     """None: there is no such request, or its text was not kept that long."""
-    row = (await traces.execute(text(READ_TEXT), {"team_id": team_id, "request_id": request_id})).mappings()
-    found = row.one_or_none()
-    return None if found is None else TraceText(**found)
+    values = {"team_id": team_id, "request_id": request_id, "oldest": oldest}
+    found = (await traces.execute(text(READ_TEXT), values)).one_or_none()
+    if found is None:
+        return None
+    return TextOfApplication(found.application, TraceText(request=found.request, response=found.response))

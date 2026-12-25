@@ -29,6 +29,7 @@ from control_plane.services.audit_watch import AuditWatch
 from control_plane.services.catalog import read_known_providers
 from control_plane.services.eval_teams import EvalTeams
 from control_plane.services.gateway_settings import GatewaySettings
+from control_plane.services.kept import Forgetting
 from control_plane.services.login import Login
 from control_plane.services.outside import Outside
 from control_plane.services.provider_accounts import ProviderAccounts
@@ -48,7 +49,7 @@ def main() -> None:
 
 
 async def serve(settings: Settings) -> None:
-    """Run both apps in one process until it is told to stop, and three small tasks beside them."""
+    """Run both apps in one process until it is told to stop, and four small tasks beside them."""
     database = connect(settings)
     redis = connect_redis(settings.redis_url.get_secret_value())
     pass_keys = PassKeys(settings.pass_signing_key.get_secret_value())
@@ -80,12 +81,14 @@ async def serve(settings: Settings) -> None:
     announcing = asyncio.create_task(Announcer(gateway_settings, sealed_copy).run())
     watching = asyncio.create_task(AuditWatch(database.platform).run())
     alerting = asyncio.create_task(Alerting(AlertsInRedis(redis), database.platform, alert_channels).run())
+    forgetting = asyncio.create_task(Forgetting(database.platform, database.all_traces).run())
     try:
         await asyncio.gather(public.serve(), internal.serve())
     finally:
         announcing.cancel()
         watching.cancel()
         alerting.cancel()
+        forgetting.cancel()
         await channels.close()
         await tool_gateway.aclose()
         await login_connection.aclose()

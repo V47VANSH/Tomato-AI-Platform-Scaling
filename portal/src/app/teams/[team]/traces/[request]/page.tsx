@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Attempts } from "@/app/teams/[team]/traces/[request]/attempts";
 import { Conversation } from "@/app/teams/[team]/traces/[request]/conversation";
+import { Opinions } from "@/app/teams/[team]/traces/[request]/opinions";
 import { PolicyFindings } from "@/app/teams/[team]/traces/[request]/policy-findings";
 import { Result } from "@/app/teams/[team]/traces/lines";
 import { ButtonLink } from "@/components/button";
@@ -29,7 +30,8 @@ export default async function TracePage({ params, searchParams }: Parts) {
   const trace = await look(
     (await controlPlane()).GET("/api/teams/{team_id}/requests/{request_id}", { params: { path } }),
   );
-  const mayRead = new Rights((await readFrame(team)).permissions).has("messages.read");
+  const rights = new Rights((await readFrame(team)).permissions);
+  const mayRead = rights.has("messages.read");
   const wantsText = (await searchParams).text === "1";
   return (
     <>
@@ -72,6 +74,7 @@ export default async function TracePage({ params, searchParams }: Parts) {
         </Card>
       </div>
       <PolicyFindings path={path} trace={trace} mayJudge={mayRead} />
+      {trace.kind !== "tool" && trace.served_model && <Opinions path={path} mayJudge={rights.has("usage.read")} />}
       <Attempts attempts={trace.attempts} />
       <Card title="Who asked">
         <Facts

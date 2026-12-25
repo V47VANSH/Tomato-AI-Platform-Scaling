@@ -20,6 +20,7 @@ from control_plane.services import agents, applications
 from control_plane.services.access import look_as
 from control_plane.services.agent_runs import AgentRuns, Conversation
 from control_plane.services.agents import AgentWish
+from control_plane.services.kept import may_read_texts_of
 from control_plane.services.visit import Visit
 
 LongText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50_000)]
@@ -179,7 +180,7 @@ def create_router(rules: TeamRules, runs: AgentRuns) -> APIRouter:
     async def list_agent_runs(visit: Annotated[Visit, rules.may_belong], agent_id: UUID) -> list[run_rows.AgentRun]:
         """What it did last, whoever asked."""
         await agents.find_agent(visit, agent_id)
-        may_read = visit.access.allows(Permission.MESSAGES_READ)
+        may_read = visit.access.allows(Permission.MESSAGES_READ) and await may_read_texts_of(visit, agent_id)
         return await run_rows.list_runs(visit.connection, visit.team_id, agent_id, visit.person.id, may_read=may_read)
 
     @router.get(f"{one}/sessions")

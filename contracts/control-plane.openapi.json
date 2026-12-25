@@ -5122,6 +5122,368 @@
         }
       }
     },
+    "/api/teams/{team_id}/opinions": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Show Opinions",
+        "description": "How often people liked the answers of each model.",
+        "operationId": "show_opinions_api_teams__team_id__opinions_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "span",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hour",
+                "day",
+                "week",
+                "month"
+              ],
+              "type": "string",
+              "default": "month",
+              "title": "Span"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OpinionsOfAModel"
+                  },
+                  "title": "Response Show Opinions Api Teams  Team Id  Opinions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/requests/{request_id}/opinions": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Show Opinions Of Request",
+        "operationId": "show_opinions_of_request_api_teams__team_id__requests__request_id__opinions_get",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpinionsOfARequest"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/requests/{request_id}/opinion": {
+      "put": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Judge",
+        "description": "A second time replaces the first.",
+        "operationId": "judge_api_teams__team_id__requests__request_id__opinion_put",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Opinion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Take Back",
+        "operationId": "take_back_api_teams__team_id__requests__request_id__opinion_delete",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/kept": {
+      "get": {
+        "tags": [
+          "team"
+        ],
+        "summary": "Show What Is Kept",
+        "operationId": "show_what_is_kept_api_teams__team_id__kept_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Kept"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "team"
+        ],
+        "summary": "Set Text Days",
+        "description": "What is older cannot be read from now on, and is deleted within an hour.",
+        "operationId": "set_text_days_api_teams__team_id__kept_put",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TextDays"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams/{team_id}/kept/applications/{application_id}": {
+      "put": {
+        "tags": [
+          "team"
+        ],
+        "summary": "Set Texts Of Application",
+        "operationId": "set_texts_of_application_api_teams__team_id__kept_applications__application_id__put",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Application Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TextsForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/teams": {
       "get": {
         "tags": [
@@ -11075,6 +11437,53 @@
         ],
         "title": "ApplicationForm"
       },
+      "ApplicationTexts": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "owner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Id"
+          },
+          "keeps_texts": {
+            "type": "boolean",
+            "title": "Keeps Texts"
+          },
+          "text_readers": {
+            "type": "string",
+            "enum": [
+              "role",
+              "owner",
+              "nobody"
+            ],
+            "title": "Text Readers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "owner_id",
+          "keeps_texts",
+          "text_readers"
+        ],
+        "title": "ApplicationTexts"
+      },
       "ArgumentCondition": {
         "properties": {
           "name": {
@@ -12854,6 +13263,27 @@
         "title": "HTTPValidationError"
       },
       "JsonValue": {},
+      "Kept": {
+        "properties": {
+          "text_days": {
+            "type": "integer",
+            "title": "Text Days"
+          },
+          "applications": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationTexts"
+            },
+            "type": "array",
+            "title": "Applications"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text_days",
+          "applications"
+        ],
+        "title": "Kept"
+      },
       "Key": {
         "properties": {
           "id": {
@@ -15985,6 +16415,90 @@
         ],
         "title": "NumbersPage"
       },
+      "Opinion": {
+        "properties": {
+          "is_good": {
+            "type": "boolean",
+            "title": "Is Good"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "wrong",
+                  "incomplete",
+                  "not_followed",
+                  "harmful",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_good",
+          "reason"
+        ],
+        "title": "Opinion"
+      },
+      "OpinionsOfAModel": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "good": {
+            "type": "integer",
+            "title": "Good"
+          },
+          "bad": {
+            "type": "integer",
+            "title": "Bad"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "good",
+          "bad"
+        ],
+        "title": "OpinionsOfAModel"
+      },
+      "OpinionsOfARequest": {
+        "properties": {
+          "mine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Opinion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "good": {
+            "type": "integer",
+            "title": "Good"
+          },
+          "bad": {
+            "type": "integer",
+            "title": "Bad"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mine",
+          "good",
+          "bad"
+        ],
+        "title": "OpinionsOfARequest"
+      },
       "OtherTeam": {
         "properties": {
           "id": {
@@ -17822,6 +18336,44 @@
           "team"
         ],
         "title": "TeamNumbers"
+      },
+      "TextDays": {
+        "properties": {
+          "text_days": {
+            "type": "integer",
+            "maximum": 7.0,
+            "minimum": 0.0,
+            "title": "Text Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text_days"
+        ],
+        "title": "TextDays"
+      },
+      "TextsForm": {
+        "properties": {
+          "keeps_texts": {
+            "type": "boolean",
+            "title": "Keeps Texts"
+          },
+          "text_readers": {
+            "type": "string",
+            "enum": [
+              "role",
+              "owner",
+              "nobody"
+            ],
+            "title": "Text Readers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keeps_texts",
+          "text_readers"
+        ],
+        "title": "TextsForm"
       },
       "Thing": {
         "properties": {

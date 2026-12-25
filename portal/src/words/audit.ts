@@ -67,6 +67,9 @@ const ACTIONS: Record<string, string> = {
   "member.admin_assigned": "made admin by the Platform team",
   "member.removed": "removed from the team",
   "member.role_changed": "role of a person changed",
+  "application.texts_changed": "texts of an application kept or read differently",
+  "message.judged": "opinion about an answer given",
+  "message.judgement_removed": "opinion about an answer taken back",
   "message.read": "messages of a request read",
   "message.read_many": "messages of many requests read, to try checks",
   "provider.approval_taken_back": "approval of a provider account taken back",
@@ -75,6 +78,7 @@ const ACTIONS: Record<string, string> = {
   "provider.prepared": "provider account prepared",
   "route.default_chosen": "default route chosen",
   "team.audit_log_downloaded": "audit log downloaded",
+  "team.text_days_changed": "days that texts are kept changed",
   "team.requests_downloaded": "list of requests downloaded",
   "tool.approval_taken_back": "approval of a tool server taken back",
   "tool.call_approved": "call of a tool approved",
@@ -112,13 +116,15 @@ export function subjectOf({ person, before, after, entity_id }: Entry): string |
 }
 
 // A team cannot see who is in the Platform team. But nobody else can do these to it.
+const BY_THE_TEAM = ["team.audit_log_downloaded", "team.requests_downloaded", "team.text_days_changed"];
 const BY_THE_PLATFORM_TEAM = ["budget.cap_set", "member.admin_assigned", "request.approved", "request.refused"];
 
 /** Who did it, also if it was no person or somebody whose name this team cannot see. */
 export function actorOf({ actor, actor_kind, actor_id, action }: Entry): string {
   if (actor) return actor;
   if (actor_kind === "person") {
-    const isOfPlatform = BY_THE_PLATFORM_TEAM.includes(action) || action.startsWith("team.");
+    const isOfPlatform =
+      BY_THE_PLATFORM_TEAM.includes(action) || (action.startsWith("team.") && !BY_THE_TEAM.includes(action));
     return isOfPlatform ? "The Platform team" : "Somebody who left";
   }
   return actor_kind === "service" ? "The platform itself" : `The ${actor_kind} ${actor_id}`;

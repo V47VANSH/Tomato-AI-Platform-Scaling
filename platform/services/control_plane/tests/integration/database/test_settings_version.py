@@ -28,7 +28,7 @@ def test_every_table_of_settings_is_watched(database: Database) -> None:
                  AND relname NOT IN ('settings_version', 'alembic_version')
                  AND relname <> 'change_requests' -- a wish is no setting. What it changes is in another table
                  AND relname <> 'ended_sessions' -- about people in the console, and no gateway knows them
-                 AND relname <> 'false_alarms' -- what people think about a request that is over
+                 AND relname NOT IN ('false_alarms', 'opinions') -- what people think about a request that is over
                  -- what has happened, and whom to tell
                  AND relname NOT IN ('alerts', 'alert_channels', 'alert_deliveries')
                  -- the gateway asks for one of these when a person calls a tool

@@ -1,6 +1,7 @@
 package pipeline
 
 import (
+	"encoding/json/jsontext"
 	"maps"
 	"slices"
 	"strings"
@@ -65,8 +66,11 @@ func (answer *Answer) Trace() records.Trace {
 		Route: story.route, Strategy: story.strategy, RequestedModel: story.hide(story.question.Request.Model),
 		IsStream: story.wantStream, CacheResult: "bypass", // there is no cache yet
 		FallbackCount: answer.Fallbacks, Attempts: answer.describeAttempts(), Guardrails: findings,
-		Request: describeQuestion(story.question.Request), StartedAt: story.question.ArrivedAt.UTC(),
+		Request: jsontext.Value("{}"), StartedAt: story.question.ArrivedAt.UTC(),
 		DataLevel: string(story.question.DataLevel), Labels: map[string]string{},
+	}
+	if key.KeepsTexts {
+		trace.Request = describeQuestion(story.question.Request)
 	}
 	if key.OwnerKind == config.OwnedByAgent {
 		trace.AgentID = &key.ActorID
@@ -88,7 +92,9 @@ func (answer *Answer) Trace() records.Trace {
 		usage, _ := answer.bill.total()
 		trace.InputTokens, trace.OutputTokens = usage.PromptTokens, usage.CompletionTokens
 		trace.Cost = amountOf(answer.bill.calls[0].model, usage).MicroRupees
-		trace.Response = answer.bill.calls[len(answer.bill.calls)-1].said.describe(story.hide)
+		if key.KeepsTexts {
+			trace.Response = answer.bill.calls[len(answer.bill.calls)-1].said.describe(story.hide)
+		}
 	}
 	return trace
 }

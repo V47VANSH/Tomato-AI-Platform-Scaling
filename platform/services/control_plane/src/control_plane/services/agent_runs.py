@@ -12,6 +12,7 @@ from control_plane.domain.problems import Conflict, NotAllowed, NotFound, Unavai
 from control_plane.repositories import agent_runs as rows
 from control_plane.repositories.agent_runs import AgentStep, Began, RunStatus, SealedRun, SessionFacts, WaitsFor
 from control_plane.services import agents
+from control_plane.services.kept import may_read_texts_of
 from control_plane.services.visit import Visit
 
 LONGEST_TITLE = 80
@@ -123,7 +124,9 @@ class AgentRuns:
         messages, and otherwise see only what was done."""
         session = await self._find_session(visit, agent_id, session_id)
         is_mine = is_theirs(visit, session)
-        may_read = is_mine or visit.access.allows(Permission.MESSAGES_READ)
+        may_read = is_mine or (
+            visit.access.allows(Permission.MESSAGES_READ) and await may_read_texts_of(visit, agent_id)
+        )
         steps = await rows.list_steps(visit.connection, session_id)
         turns = []
         for run in await rows.list_runs_of_session(visit.connection, session_id):

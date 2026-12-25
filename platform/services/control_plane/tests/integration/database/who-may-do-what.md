@@ -63,6 +63,9 @@ request of somebody else, or give a right that they do not have. Other tests che
 | GET | `/api/teams/{team_id}/guardrail-findings` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/requests` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/requests/{request_id}` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/requests/{request_id}/opinions` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/opinions` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/kept` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/requests/{request_id}/text` | | x | x | x | | | | |
 | GET | `/api/teams/{team_id}/past-requests` | | x | x | x | | | | |
 | GET | `/api/teams/{team_id}/things` | x | x | x | x | | | | |
@@ -103,6 +106,10 @@ request of somebody else, or give a right that they do not have. Other tests che
 | POST | `/api/teams/{team_id}/policies` | | | x | x | | | | |
 | PUT | `/api/teams/{team_id}/policies/{policy_id}` | | | x | x | | | | |
 | DELETE | `/api/teams/{team_id}/policies/{policy_id}` | | | x | x | | | | |
+| PUT | `/api/teams/{team_id}/requests/{request_id}/opinion` | x | x | x | x | | | | |
+| DELETE | `/api/teams/{team_id}/requests/{request_id}/opinion` | x | x | x | x | | | | |
+| PUT | `/api/teams/{team_id}/kept` | | | | x | | | | |
+| PUT | `/api/teams/{team_id}/kept/applications/{application_id}` | | | | x | | | | |
 | PUT | `/api/teams/{team_id}/requests/{request_id}/false-alarms/{policy_id}` | | x | x | x | | | | |
 | DELETE | `/api/teams/{team_id}/requests/{request_id}/false-alarms/{policy_id}` | | x | x | x | | | | |
 | POST | `/api/teams/{team_id}/routes` | | | x | x | | | | |

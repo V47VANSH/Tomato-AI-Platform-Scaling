@@ -125,6 +125,7 @@ type TeamDocument struct {
 	PIIMode       string           `json:"pii_mode"`
 	BlockedTopics []string         `json:"blocked_topics"`
 	SchemaRepair  bool             `json:"schema_repair"`
+	KeepsTexts    bool             `json:"keeps_texts"` // missing in an old copy: no. The careful answer is the right guess
 }
 
 type BudgetDocument struct {
@@ -217,6 +218,7 @@ type KeyDocument struct {
 	ExpiresAt   *time.Time `json:"expires_at"`
 	Access      int        `json:"access"`
 	DataLevel   *string    `json:"data_level"` // the least level of its application's requests. nil: none was chosen
+	KeepsTexts  bool       `json:"keeps_texts"`
 }
 
 // MemberDocument is a person in a team. They need no API key if they come with a pass from the console.
@@ -230,12 +232,13 @@ type MemberDocument struct {
 
 // AgentDocument is an agent that we run ourselves. It has no key: our agent runtime comes with a pass that names it.
 type AgentDocument struct {
-	ID        string  `json:"id"` // also that of its application
-	TeamID    string  `json:"team_id"`
-	RoleID    string  `json:"role_id"`
-	Name      string  `json:"name"`
-	Access    int     `json:"access"`
-	DataLevel *string `json:"data_level"` // as for a key
+	ID         string  `json:"id"` // also that of its application
+	TeamID     string  `json:"team_id"`
+	RoleID     string  `json:"role_id"`
+	Name       string  `json:"name"`
+	Access     int     `json:"access"`
+	DataLevel  *string `json:"data_level"` // as for a key
+	KeepsTexts bool    `json:"keeps_texts"`
 }
 
 // PassKeyDocument checks who signed a pass. Everybody may know it: signing needs the other half, which only the control

@@ -152,14 +152,14 @@ func (platform *platform) describe(models []string) config.Document {
 	document.Everyone = append(document.Everyone, config.NameDocument{Kind: "route", ID: route.ID, Name: route.Name})
 	document.Routes = []config.RouteDocument{route}
 	document.Roles = []config.RoleDocument{{ID: "role"}}
-	document.Teams = []config.TeamDocument{{ID: "team", DefaultRouteID: "route", PIIMode: "redact"}}
+	document.Teams = []config.TeamDocument{{ID: "team", DefaultRouteID: "route", PIIMode: "redact", KeepsTexts: true}}
 	document.Keys = []config.KeyDocument{describeKey(newKey("first"))}
 	return document
 }
 
 func describeKey(key string) config.KeyDocument {
 	digest := sha256.Sum256([]byte(key))
-	return config.KeyDocument{ID: key[4:9], Hash: hex.EncodeToString(digest[:]), TeamID: "team", RoleID: "role", OwnerKind: "application", Uses: []string{"models"}, Access: 1}
+	return config.KeyDocument{ID: key[4:9], Hash: hex.EncodeToString(digest[:]), TeamID: "team", RoleID: "role", OwnerKind: "application", Uses: []string{"models"}, Access: 1, KeepsTexts: true}
 }
 
 func (platform *platform) answerAsControlPlane(response http.ResponseWriter, request *http.Request) {

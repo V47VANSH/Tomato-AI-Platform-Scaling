@@ -800,3 +800,13 @@ The pretend shop in `gateway/internal/mockprovider/tools.go` answers. Its custom
 | An application with the name `=1+1` | It is a text in the table, and not a formula | `test_numbers.py` |
 | A role that may see numbers of all teams and nothing else | It sees them, and no text | `test_numbers.py` |
 | Two people got the same route 40 days ago, one has used it | Only the other one is shown | `test_numbers.py` |
+
+## What is kept, and opinions
+
+| Values | Must happen | Tested in |
+|---|---|---|
+| A text of three days ago, and a team that chooses two days. The same text in another team | It cannot be read at once, and is deleted. That of the other team stays | `test_kept.py` |
+| A key whose application keeps no text | The trace has everything but the text | `kept_test.go`, `test_kept.py` |
+| An application whose texts only its owner reads, or nobody | A developer, and then the admin too, gets 403, also in the list of past requests | `test_kept.py` |
+| Somebody who makes applications, and is no admin | May be stricter, not looser | `test_kept.py` |
+| Two opinions of one person, one of another, one from a stranger | The last of each person counts, the stranger gets 404 | `test_kept.py` |

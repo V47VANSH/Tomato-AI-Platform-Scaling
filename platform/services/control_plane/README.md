@@ -40,6 +40,8 @@ Owns all settings: teams, people, keys, models, routes. It gives the gateways th
 | `src/control_plane/api/audit_log.py`, `repositories/audit_log.py`, `services/audit_watch.py` | Read the audit log, check its chain, and write its newest hash into the service log each hour |
 | `src/control_plane/api/reports.py`, `services/reports.py`, `domain/reports.py`, `repositories/reports.py` | **The Overview page**: requests, waiting times, errors and money for an hour, a day, a week or a month |
 | `src/control_plane/api/numbers.py`, `services/numbers.py`, `domain/numbers.py`, `repositories/numbers.py` | Who uses what and what it costs, tables to download, and access that nobody uses |
+| `src/control_plane/api/kept.py`, `services/kept.py`, `repositories/kept.py` | How long texts are kept, who may read them, and deleting them earlier |
+| `src/control_plane/api/opinions.py`, `repositories/opinions.py` | Whether people found an answer good |
 | `src/control_plane/repositories/traces.py` | The list of requests with its filters, one request with every attempt, and its text |
 | `src/control_plane/api/platform_teams.py`, `api/platform_shared.py` | The addresses of the Platform team: all teams and their caps, roles and routes for all teams |
 | `src/control_plane/api/problems.py` | Turns a refusal into an answer with a sentence for people and a word for programs |

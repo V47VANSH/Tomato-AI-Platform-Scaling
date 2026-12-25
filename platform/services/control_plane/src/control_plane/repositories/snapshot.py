@@ -58,7 +58,8 @@ SELECT teams.id, coalesce(teams.default_route_id, shared.id) AS default_route_id
   ), '[]') AS budgets,
   coalesce(policies.pii_mode, 'redact') AS pii_mode,
   coalesce(policies.blocked_topics, '[]') AS blocked_topics,
-  coalesce(policies.schema_repair, true) AS schema_repair
+  coalesce(policies.schema_repair, true) AS schema_repair,
+  teams.text_days > 0 AS keeps_texts
 FROM control.teams
 LEFT JOIN control.guardrail_policies AS policies ON policies.team_id = teams.id
 LEFT JOIN control.routes AS shared ON shared.team_id IS NULL AND shared.name = 'default'
@@ -111,7 +112,7 @@ WITH usable_teams AS ({TEAMS})
 SELECT keys.id, keys.key_hash AS hash, keys.team_id, coalesce(keys.role_id, members.role_id) AS role_id,
   keys.owner_kind, CASE WHEN keys.owner_kind = 'person' THEN keys.owner_user_id ELSE keys.id END AS actor_id,
   keys.application, keys.environment, keys.uses, keys.rpm_limit, keys.expires_at, applications.data_level,
-  keys.application_id
+  coalesce(applications.keeps_texts, true) AS keeps_texts, keys.application_id
 FROM control.api_keys AS keys
 JOIN usable_teams ON usable_teams.id = keys.team_id
 LEFT JOIN control.users AS owners ON owners.id = keys.owner_user_id
@@ -139,7 +140,8 @@ ORDER BY members.team_id, members.user_id
 # The agents that we run ourselves. One that nobody has made live yet is here too: its makers try it out.
 AGENTS = f"""
 WITH usable_teams AS ({TEAMS})
-SELECT agents.id, agents.team_id, agents.role_id, agents.name, applications.data_level
+SELECT agents.id, agents.team_id, agents.role_id, agents.name, applications.data_level,
+  applications.keeps_texts
 FROM control.agents
 JOIN usable_teams ON usable_teams.id = agents.team_id
 JOIN control.applications ON applications.id = agents.id

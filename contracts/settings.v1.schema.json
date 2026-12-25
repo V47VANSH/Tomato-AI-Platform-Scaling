@@ -210,7 +210,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "default_route_id", "is_test", "budgets", "pii_mode", "blocked_topics", "schema_repair"],
+        "required": ["id", "default_route_id", "is_test", "budgets", "pii_mode", "blocked_topics", "schema_repair", "keeps_texts"],
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "#/$defs/id" },
@@ -232,7 +232,8 @@
           },
           "pii_mode": { "enum": ["redact", "block"], "description": "Hide personal data from providers, or refuse the request. There is no off" },
           "blocked_topics": { "type": "array", "items": { "type": "string" }, "description": "Plain texts, never patterns" },
-          "schema_repair": { "type": "boolean", "description": "Whether an answer that breaks the caller's JSON schema is asked for once more" }
+          "schema_repair": { "type": "boolean", "description": "Whether an answer that breaks the caller's JSON schema is asked for once more" },
+          "keeps_texts": { "type": "boolean", "description": "Whether traces of this team may have the text of questions and answers" }
         }
       }
     },
@@ -393,7 +394,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "hash", "team_id", "role_id", "owner_kind", "actor_id", "application", "environment", "uses", "rpm_limit", "expires_at", "access", "data_level"],
+        "required": ["id", "hash", "team_id", "role_id", "owner_kind", "actor_id", "application", "environment", "uses", "rpm_limit", "expires_at", "access", "data_level", "keeps_texts"],
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "#/$defs/id" },
@@ -411,7 +412,8 @@
           "data_level": {
             "enum": ["public", "internal", "confidential", "restricted", null],
             "description": "Requests with this key are at least so sensitive. Null: nobody has chosen, so they are internal unless the caller says otherwise"
-          }
+          },
+          "keeps_texts": { "type": "boolean", "description": "The same for one application. The text is kept only if both say yes" }
         }
       }
     },
@@ -436,7 +438,7 @@
       "description": "The agents that our agent runtime runs. It comes with a pass that names the agent and, if there is one, the person for whom it works. For a person it gets only tools that both may use",
       "items": {
         "type": "object",
-        "required": ["id", "team_id", "role_id", "name", "access", "data_level"],
+        "required": ["id", "team_id", "role_id", "name", "access", "data_level", "keeps_texts"],
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "#/$defs/id", "description": "Also that of its application" },
@@ -447,7 +449,8 @@
           "data_level": {
             "enum": ["public", "internal", "confidential", "restricted", null],
             "description": "Its requests are at least so sensitive. Null: nobody has chosen"
-          }
+          },
+          "keeps_texts": { "type": "boolean", "description": "The same for one agent" }
         }
       }
     },

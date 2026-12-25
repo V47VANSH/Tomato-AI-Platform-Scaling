@@ -12,12 +12,13 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from control_plane.domain.problems import NotFound, Unavailable
+from control_plane.domain.problems import NotAllowed, NotFound, Unavailable
 from control_plane.domain.reports import Overview, Span, choose_window, put_together
 from control_plane.repositories import reports, traces
 from control_plane.repositories.findings import read_marks
 from control_plane.repositories.people import set_identity
 from control_plane.repositories.traces import Place, Search, Trace, TraceLine, TraceText
+from control_plane.services.kept import find_closed_applications, find_oldest_text
 from control_plane.services.visit import Visit
 
 logger = logging.getLogger(__name__)
@@ -67,12 +68,17 @@ async def show_request(visit: Visit, request_id: UUID) -> Trace:
 
 async def read_text(visit: Visit, request_id: UUID) -> TraceText:
     """That somebody read it stands in the team's audit log, saved before they get to see it."""
+    oldest, closed = await find_oldest_text(visit), await find_closed_applications(visit)
     async with open_traces(visit) as connection:
-        found = await traces.read_text(connection, visit.team_id, request_id)
+        found = await traces.read_text(connection, visit.team_id, request_id, oldest)
     if found is None:
-        raise NotFound("There is no text for this request. It is kept for 7 days.")
+        raise NotFound("There is no text for this request. It is kept for 7 days, or as long as the team has chosen.")
+    if found.application in closed:
+        raise NotAllowed(f"Who may read the texts of {found.application} is decided on the page “What is kept”.")
+    if not found.text.request:
+        raise NotFound("The text of this request was not kept. The team or the application has chosen that.")
     await visit.record("message.read", "traces", request_id)
-    return found
+    return found.text
 
 
 async def add_names(visit: Visit, lines: list[TraceLine] | list[Trace], teams: dict[UUID, str]) -> None:

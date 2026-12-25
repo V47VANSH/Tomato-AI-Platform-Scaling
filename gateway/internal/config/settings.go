@@ -89,6 +89,7 @@ type Team struct {
 	Policies      []*Policy // checks that go beyond these simple ones
 	toolRules     []*ToolRule
 	ToolsSayUpTo  DataLevel // the most sensitive that any tool of the company can say
+	KeepsTexts    bool      // whether traces may have the text of questions and answers
 	RepairsSchema bool      // ask once more when an answer breaks the caller's JSON schema
 }
 
@@ -140,6 +141,7 @@ type Key struct {
 	ExpiresAt   *time.Time // nil: never
 	PerMinute   *int       // requests in any 60 seconds. nil: no limit
 	LeastLevel  DataLevel  // its requests are at least so sensitive. Empty: nobody has chosen
+	KeepsTexts  bool       // as its team says, and its application too
 	Access      *Access    // which models and routes they may use
 	uses        map[string]bool
 	permissions map[string]bool

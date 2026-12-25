@@ -11,7 +11,7 @@ import { Cell, Row, Table } from "@/components/table";
 import { look } from "@/control-plane/answers";
 import { controlPlane } from "@/control-plane/client";
 import { readFrame, readPlatformRights, Rights } from "@/control-plane/frame";
-import type { NumberLine } from "@/control-plane/schema";
+import type { NumberLine, OpinionsOfAModel } from "@/control-plane/schema";
 import { oneOf, type Search, withSearch } from "@/words/address";
 import { count, duration, rupees, share } from "@/words/numbers";
 import { ago } from "@/words/times";
@@ -48,6 +48,10 @@ export default async function NumbersPage({ params, searchParams }: TeamPage & {
       ? api.GET("/api/platform/numbers", { params: { query } })
       : api.GET("/api/teams/{team_id}/numbers", { params: { path: { team_id: id }, query } }),
   );
+  const opinions =
+    by === "model" && !isForAll
+      ? await look(api.GET("/api/teams/{team_id}/opinions", { params: { path: { team_id: id }, query: { span } } }))
+      : [];
   const here = `/teams/${id}/numbers`;
   const link = (changes: Search) => withSearch(here, search, changes as Record<string, string>);
   const file = withSearch(`/teams/${id}/downloads/${isForAll ? "numbers-of-all" : "numbers"}`, {}, query);
@@ -85,7 +89,26 @@ export default async function NumbersPage({ params, searchParams }: TeamPage & {
           <Questions lines={lines} by={by} />
         )}
       </Card>
+      {opinions.length > 0 && <Opinions of={opinions} />}
     </>
+  );
+}
+
+function Opinions({ of: models }: { of: OpinionsOfAModel[] }) {
+  const numbers = ["Good", "Not good", "Share of good"].map((name) => ({ name, isNumber: true }));
+  return (
+    <Card title="What people thought of the answers" about="They say it on the page of a request." isFlush>
+      <Table label="What people thought of the answers" columns={["Model", ...numbers]}>
+        {models.map(({ model, good, bad }) => (
+          <Row key={model}>
+            <Cell isWide>{model}</Cell>
+            <Cell isNumber>{count(good)}</Cell>
+            <Cell isNumber>{count(bad)}</Cell>
+            <Cell isNumber>{share(good, good + bad)}</Cell>
+          </Row>
+        ))}
+      </Table>
+    </Card>
   );
 }
 
