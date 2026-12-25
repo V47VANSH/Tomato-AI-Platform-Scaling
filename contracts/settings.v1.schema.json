@@ -46,7 +46,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "name", "kind", "provider", "upstream_name", "supports_tools", "supports_json_schema", "context_window", "price_id", "input_price", "output_price", "quality"],
+        "required": ["id", "name", "kind", "provider", "upstream_name", "supports_tools", "supports_json_schema", "context_window", "price_id", "input_price", "output_price", "cache_read_price", "cache_write_price", "quality"],
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "#/$defs/id" },
@@ -60,6 +60,8 @@
           "price_id": { "$ref": "#/$defs/id" },
           "input_price": { "$ref": "#/$defs/price" },
           "output_price": { "$ref": "#/$defs/price" },
+          "cache_read_price": { "$ref": "#/$defs/price", "description": "Of input that the provider still knows from an earlier question" },
+          "cache_write_price": { "$ref": "#/$defs/price", "description": "Of input that it writes down for a later one" },
           "quality": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "Null when nobody has measured it" }
         }
       }

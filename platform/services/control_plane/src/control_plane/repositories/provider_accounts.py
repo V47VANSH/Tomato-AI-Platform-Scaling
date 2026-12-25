@@ -9,12 +9,14 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from control_plane.domain.provider_accounts import DataLevel, Format, ModelKind, NewAccount, NewModel
+from control_plane.domain.provider_accounts import DataLevel, Format, ModelKind, NewAccount, NewModel, NewPrice
 
 
 class Price(BaseModel):
     input_micro_inr_per_mtok: int
     output_micro_inr_per_mtok: int
+    cache_read_micro_inr_per_mtok: int | None  # None: the same as the rest of the input
+    cache_write_micro_inr_per_mtok: int | None
     source_url: str
     effective_from: datetime
 
@@ -94,6 +96,8 @@ SELECT providers.id, providers.team_id, control.name_of('team', providers.team_i
         SELECT jsonb_agg(jsonb_build_object(
           'input_micro_inr_per_mtok', input_micro_inr_per_mtok,
           'output_micro_inr_per_mtok', output_micro_inr_per_mtok,
+          'cache_read_micro_inr_per_mtok', cache_read_micro_inr_per_mtok,
+          'cache_write_micro_inr_per_mtok', cache_write_micro_inr_per_mtok,
           'source_url', source_url, 'effective_from', effective_from
         ) ORDER BY effective_from DESC)
         FROM control.model_prices WHERE model_id = models.id
@@ -125,7 +129,8 @@ FROM control.models WHERE id = :model_id FOR UPDATE
 READ_WAITING_MODELS = """
 SELECT DISTINCT ON (models.alias) models.alias AS name, models.kind, models.upstream_name, models.supports_tools,
   models.supports_json_schema, models.context_window, prices.input_micro_inr_per_mtok,
-  prices.output_micro_inr_per_mtok, prices.usd_inr_rate, prices.source_url AS price_source
+  prices.output_micro_inr_per_mtok, prices.cache_read_micro_inr_per_mtok, prices.cache_write_micro_inr_per_mtok,
+  prices.usd_inr_rate, prices.source_url AS price_source
 FROM control.models JOIN control.model_prices AS prices ON prices.model_id = models.id
 WHERE models.provider_id = :account_id AND NOT models.is_approved
 ORDER BY models.alias, prices.effective_from DESC
@@ -175,8 +180,9 @@ WHERE id = :model_id
 SWITCH_MODEL = "UPDATE control.models SET enabled = :enabled, quality_score = :quality WHERE id = :model_id"
 ADD_PRICE = """
 INSERT INTO control.model_prices (
-  model_id, input_micro_inr_per_mtok, output_micro_inr_per_mtok, usd_inr_rate, source_url, effective_from
-) VALUES (:model_id, :input, :output, :usd_inr_rate, :source_url, now())
+  model_id, input_micro_inr_per_mtok, output_micro_inr_per_mtok, cache_read_micro_inr_per_mtok,
+  cache_write_micro_inr_per_mtok, usd_inr_rate, source_url, effective_from
+) VALUES (:model_id, :input, :output, :cache_read, :cache_write, :usd_inr_rate, :source_url, now())
 """
 
 IS_NAME_TAKEN = "SELECT control.is_account_name_taken(:name)"
@@ -293,20 +299,18 @@ async def switch_model(connection: AsyncConnection, model_id: UUID, *, enabled: 
     await connection.execute(text(SWITCH_MODEL), {"model_id": model_id, "enabled": enabled, "quality": quality})
 
 
-async def add_price(connection: AsyncConnection, model_id: UUID, wish: NewModel) -> None:
+async def add_price(connection: AsyncConnection, model_id: UUID, price: NewPrice) -> None:
     """From now on. Old prices stay, so that old costs can be explained."""
     values = {
-        **{"model_id": model_id, "input": wish.input_micro_inr_per_mtok, "output": wish.output_micro_inr_per_mtok},
-        **{"usd_inr_rate": wish.usd_inr_rate, "source_url": wish.price_source},
+        "model_id": model_id,
+        "input": price.input_micro_inr_per_mtok,
+        "output": price.output_micro_inr_per_mtok,
+        "cache_read": price.cache_read_micro_inr_per_mtok,
+        "cache_write": price.cache_write_micro_inr_per_mtok,
+        "usd_inr_rate": price.usd_inr_rate,
+        "source_url": price.price_source,
     }
     await connection.execute(text(ADD_PRICE), values)
-
-
-async def add_price_by_hand(
-    connection: AsyncConnection, model_id: UUID, input_price: int, output_price: int, source_url: str
-) -> None:
-    values = {"model_id": model_id, "input": input_price, "output": output_price, "source_url": source_url}
-    await connection.execute(text(ADD_PRICE), {**values, "usd_inr_rate": None})
 
 
 async def has_prepared(connection: AsyncConnection, account_id: UUID, person_id: UUID) -> bool:

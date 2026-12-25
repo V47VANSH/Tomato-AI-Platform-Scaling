@@ -181,6 +181,7 @@ def test_models_and_shared_routes(client: TestClient) -> None:
     assert (model["name"], model["provider"], model["upstream_name"]) == ("large", "groq", "openai/large")
     assert (model["context_window"], model["quality"]) == (131072, 0.8)
     assert (model["input_price"], model["output_price"]) == (4, 8)  # the newer of its two prices
+    assert (model["cache_read_price"], model["cache_write_price"]) == (4, 4)  # nobody gave one, so it is that of input
     [default] = [route for route in snapshot["routes"] if route["team_id"] is None]
     assert (default["name"], default["strategy"]) == ("default", "cheapest")
     assert default["targets"] == [{"model": "large", "weight": 5, "ends_at": None}]

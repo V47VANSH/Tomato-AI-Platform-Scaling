@@ -7,6 +7,7 @@ import { FormDialog } from "@/components/dialog";
 import { CheckBox, Field } from "@/components/field";
 import type { Change } from "@/components/form";
 import { NothingHere } from "@/components/nothing-here";
+import { CachePrice } from "@/components/cache-price";
 import { PriceSource } from "@/components/price-source";
 import { Cell, Row, Table } from "@/components/table";
 import type { ModelInAccount, ProviderAccount, Vendor } from "@/control-plane/schema";
@@ -122,6 +123,7 @@ function Prices({ model }: { model: ModelInAccount }) {
   return (
     <>
       {write(newest)}
+      <CachePrice price={newest} />
       <span className="text-muted block text-xs">
         <PriceSource source={newest.source_url}>since {day(newest.effective_from)}</PriceSource>
       </span>
@@ -153,7 +155,7 @@ function PriceDialog({ model }: { model: ModelInAccount }) {
       change={addPrice.bind(null, model.id)}
       submit="Save"
     >
-      <PriceFields input={newest?.input_micro_inr_per_mtok} output={newest?.output_micro_inr_per_mtok} />
+      <PriceFields price={newest} />
       <Field label="Where the provider says so" name="source" type="url" placeholder="https://" required />
     </FormDialog>
   );

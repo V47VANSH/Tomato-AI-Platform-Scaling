@@ -13,8 +13,17 @@ type Amount struct {
 
 const perMillion = 1_000_000
 
-// Cost works out the price of a request in micro-rupees, rounded to the nearest one. The prices are for a million tokens.
-func Cost(inputTokens, outputTokens int, inputPrice, outputPrice int64) int64 {
-	together := int64(inputTokens)*inputPrice + int64(outputTokens)*outputPrice
+// Tokens are some tokens that have the same price.
+type Tokens struct {
+	Count int
+	Price int64 // of a million, in micro-rupees
+}
+
+// Cost works out the price of a request in micro-rupees, rounded to the nearest one. It rounds once, at the end.
+func Cost(parts ...Tokens) int64 {
+	together := int64(0)
+	for _, part := range parts {
+		together += int64(part.Count) * part.Price
+	}
 	return (together + perMillion/2) / perMillion
 }

@@ -12,7 +12,7 @@ from control_plane.domain.addresses import NetworkAddress, check_found, read_end
 from control_plane.domain.change_requests import NewEndpoint
 from control_plane.domain.known_providers import KnownProviders, Vendor
 from control_plane.domain.problems import Conflict, Invalid, NeedsSecondPerson, NotFound
-from control_plane.domain.provider_accounts import DataLevel, NewAccount, NewModel, name_in_company
+from control_plane.domain.provider_accounts import DataLevel, NewAccount, NewModel, NewPrice, name_in_company
 from control_plane.domain.sealing import seal_credential
 from control_plane.repositories import change_requests as requests
 from control_plane.repositories import provider_accounts as rows
@@ -218,13 +218,17 @@ async def set_data_level(visit: Visit, account_id: UUID, team_id: UUID, data_lev
     await visit.record("provider.changed", "providers", account_id, before=before, after=after, team=team_id)
 
 
-async def add_price(visit: Visit, model_id: UUID, input_price: int, output_price: int, source_url: str) -> None:
-    """In micro-rupees for a million tokens, from now on. The old price stays, so old costs can be explained."""
+async def add_price(visit: Visit, model_id: UUID, price: NewPrice) -> None:
+    """From now on. The old price stays, so old costs can be explained."""
     model = await rows.lock_model(visit.connection, model_id)
     if model is None:
         raise NotFound("There is no such model.")
-    await rows.add_price_by_hand(visit.connection, model_id, input_price, output_price, source_url)
-    after = {"model": model.name, "input": input_price, "output": output_price, "source_url": source_url}
+    await rows.add_price(visit.connection, model_id, price)
+    after = {
+        **{"model": model.name, "input": price.input_micro_inr_per_mtok, "output": price.output_micro_inr_per_mtok},
+        **{"cache_read": price.cache_read_micro_inr_per_mtok, "cache_write": price.cache_write_micro_inr_per_mtok},
+        "source_url": price.price_source,
+    }
     await visit.record("price.added", "model_prices", model_id, after=after)
 
 

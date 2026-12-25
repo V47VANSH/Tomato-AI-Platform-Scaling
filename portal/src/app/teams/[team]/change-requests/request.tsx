@@ -3,6 +3,7 @@ import { Badge, type Tone } from "@/components/badge";
 import { FormDialog } from "@/components/dialog";
 import { Facts } from "@/components/facts";
 import { TextArea } from "@/components/field";
+import { CachePrice } from "@/components/cache-price";
 import { PriceSource } from "@/components/price-source";
 import { Cell, Row, Table } from "@/components/table";
 import type { ChangeRequest, NewEndpoint, NewModel } from "@/control-plane/schema";
@@ -154,6 +155,7 @@ function Account({ account }: { account: NewEndpoint }) {
             <Cell isNumber>{count(model.context_window)}</Cell>
             <Cell>
               {exactRupees(model.input_micro_inr_per_mtok)} and {exactRupees(model.output_micro_inr_per_mtok)}
+              <CachePrice price={model} />
               <span className="text-muted block text-xs">
                 <PriceSource source={model.price_source}>{sourceOf(model)}</PriceSource>
               </span>

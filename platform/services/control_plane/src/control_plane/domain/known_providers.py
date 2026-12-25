@@ -24,6 +24,8 @@ class KnownModel(Part):
     context_window: int
     input_usd: Decimal
     output_usd: Decimal = Decimal(0)
+    cache_read_usd: Decimal | None = None  # what it remembers of an earlier question. None: the same as input_usd
+    cache_write_usd: Decimal | None = None
 
 
 class Vendor(Part):
@@ -47,6 +49,9 @@ class KnownProviders(Part):
     def in_micro_inr(self, usd: Decimal) -> int:
         return int((usd * self.usd_inr_rate * MICRO).to_integral_value(ROUND_HALF_UP))
 
+    def in_micro_inr_or_none(self, usd: Decimal | None) -> int | None:
+        return None if usd is None else self.in_micro_inr(usd)
+
     def describe(self, model: KnownModel) -> NewModel:
         """In the form in which every model is stored, with its price in rupees."""
         return NewModel(
@@ -58,6 +63,8 @@ class KnownProviders(Part):
             context_window=model.context_window,
             input_micro_inr_per_mtok=self.in_micro_inr(model.input_usd),
             output_micro_inr_per_mtok=self.in_micro_inr(model.output_usd),
+            cache_read_micro_inr_per_mtok=self.in_micro_inr_or_none(model.cache_read_usd),
+            cache_write_micro_inr_per_mtok=self.in_micro_inr_or_none(model.cache_write_usd),
             usd_inr_rate=self.usd_inr_rate,
             price_source=self.price_source,
         )

@@ -33,6 +33,9 @@ type Model struct {
 	IsTest       bool // only test teams may use it
 	Provider     providers.Provider
 	Facts        routing.Candidate // what routing decides by
+
+	// What a million tokens cost that the provider still knows from an earlier question, or writes down for a later one.
+	CacheReadPrice, CacheWritePrice int64
 }
 
 // ModelKind is what a model answers. Each kind has its own address, because the questions look different.

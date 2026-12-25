@@ -53,6 +53,16 @@
       "type": "integer",
       "minimum": 0
     },
+    "cache_read_tokens": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The part of input_tokens that the provider still knew from an earlier question. Absent: none"
+    },
+    "cache_write_tokens": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The part of input_tokens that it wrote down for a later one. Absent: none"
+    },
     "output_tokens": {
       "type": "integer",
       "minimum": 0

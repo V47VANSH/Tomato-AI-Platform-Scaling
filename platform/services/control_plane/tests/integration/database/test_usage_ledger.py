@@ -84,7 +84,18 @@ def test_every_field_arrives(database: Database, team: str) -> None:
     assert row is not None
     saved = row[0]
     assert datetime.fromisoformat(saved.pop("occurred_at")) == NOW
+    assert (saved.pop("cache_read_tokens"), saved.pop("cache_write_tokens")) == (0, 0)  # most records do not name them
     assert saved | {"v": 1, "occurred_at": sent["occurred_at"]} == sent
+
+
+def test_tokens_from_the_cache_of_a_provider_are_kept(database: Database, team: str) -> None:
+    add(database, record(team, cache_read_tokens=6, cache_write_tokens=4))
+    with database.transaction("control_platform") as platform:
+        statement = "SELECT cache_read_tokens, cache_write_tokens FROM billing.usage_ledger WHERE team_id = %s"
+        assert platform.execute(statement, [team]).fetchall() == [(6, 4)]
+
+    with pytest.raises(CheckViolation):  # they are a part of the 10 input tokens
+        add(database, record(team, cache_read_tokens=7, cache_write_tokens=4))
 
 
 def test_hours_and_months_are_those_of_india(database: Database, team: str) -> None:

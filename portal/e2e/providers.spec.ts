@@ -40,9 +40,11 @@ test("an account of the Platform team: added, tried, approved by somebody else, 
   await dialog(page).getByLabel("Longest input, in tokens").fill("131,072");
   await dialog(page).getByLabel("₹ for a million tokens read").fill("8.50");
   await dialog(page).getByLabel("₹ for a million written").fill("25");
+  await dialog(page).getByLabel("₹ for a million read again").fill("0.85");
   await dialog(page).getByLabel("It can use tools").check();
   await save(page, "Add");
   await expect(row(page, model)).toContainText("₹8.5 and ₹25");
+  await expect(row(page, model)).toContainText("₹0.85 read again");
 
   await page.goto(`/teams/${PLATFORM.id}/models`);
   await expect(async () => {
@@ -63,6 +65,7 @@ test("an account of the Platform team: added, tried, approved by somebody else, 
   const wish = page.getByRole("listitem", { name: `The provider account ${name}` });
   await expect(wish).toContainText(SERVER);
   await expect(wish.getByRole("row", { name: model })).toContainText("₹8.5 and ₹25");
+  await expect(wish.getByRole("row", { name: model })).toContainText("₹0.85 read again");
   await wish.getByRole("button", { name: "Approve" }).click();
   await save(page, "Approve");
   await expect(dialog(page)).toBeHidden();

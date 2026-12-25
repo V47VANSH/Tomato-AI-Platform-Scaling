@@ -529,7 +529,7 @@ func TestCost(t *testing.T) {
 		// The dearest price that the console takes, and the most tokens that we believe a provider.
 		{10_000_000, 10_000_000, 100_000 * rupee, 100_000 * rupee, 2_000_000 * rupee},
 	} {
-		if cost := Cost(testCase.input, testCase.output, testCase.inputPrice, testCase.outputPrice); cost != testCase.expected {
+		if cost := Cost(Tokens{testCase.input, testCase.inputPrice}, Tokens{testCase.output, testCase.outputPrice}); cost != testCase.expected {
 			t.Errorf("%+v costs %d", testCase, cost)
 		}
 	}

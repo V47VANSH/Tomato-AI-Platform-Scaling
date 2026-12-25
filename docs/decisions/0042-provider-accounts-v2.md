@@ -32,7 +32,7 @@ conflict, and whoever reads a trace sees whose account was used. An account cann
 **An account says which data may be sent there:** public, internal, confidential or restricted. Before the approval the team says it, and the second person sees it. After it, only the Platform team can change it.
 This record only stores and shows the level. That a gateway keeps a request with more sensitive data away from the account is a part of the rules for routes, and is not built yet.
 
-**OpenAI's format or Anthropic's.** An account says how its server wants to be asked. The gateway translates between the two ([0043](0043-anthropics-format-v1.md)).
+**OpenAI's format or Anthropic's.** An account says how its server wants to be asked. The gateway translates between the two ([0043](0043-anthropics-format-v2.md)).
 
 **Keys and extra headers** are encrypted and bound to the address, so a stolen row is useless for another address. Nobody can read them again. The names of the headers can be seen, because they explain what an
 account does.

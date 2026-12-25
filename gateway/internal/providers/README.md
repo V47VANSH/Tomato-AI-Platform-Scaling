@@ -3,7 +3,7 @@
 Sends a chat request to an LLM provider and returns the answer in OpenAI's form, whichever provider it was.
 
 There is one adapter for nearly all providers, because they offer OpenAI's format ([decision](../../../docs/decisions/0005-provider-adapters-v1.md)), and one for those that speak
-Anthropic's ([decision](../../../docs/decisions/0043-anthropics-format-v1.md)).
+Anthropic's ([decision](../../../docs/decisions/0043-anthropics-format-v2.md)).
 Each has habits that would break a caller's program. The [recorded answers](testdata/README.md) show them, and this folder repairs them.
 
 | File, in reading order | Job |

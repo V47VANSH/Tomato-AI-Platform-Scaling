@@ -116,22 +116,10 @@ func (reader *Reader) Usage() chat.Chunk {
 	fresh, written, read, answered := valueOf(counted.InputTokens), valueOf(counted.CacheWriteTokens), valueOf(counted.CacheReadTokens), valueOf(counted.OutputTokens)
 	total := chat.Usage{PromptTokens: fresh + written + read, CompletionTokens: answered}
 	total.TotalTokens = total.PromptTokens + total.CompletionTokens
-	if written+read > 0 {
-		total.Unknown = write(usageDetails{cacheDetails{Read: read, Written: written}})
-	}
+	total = total.WithCache(chat.CacheDetails{Read: read, Written: written})
 	last := reader.piece()
 	last.Usage = &total
 	return last
-}
-
-// usageDetails is how OpenAI's format tells what came from the provider's cache.
-type usageDetails struct {
-	Prompt cacheDetails `json:"prompt_tokens_details"`
-}
-
-type cacheDetails struct {
-	Read    int `json:"cached_tokens"`
-	Written int `json:"cache_write_tokens"`
 }
 
 func (reader *Reader) piece() chat.Chunk {

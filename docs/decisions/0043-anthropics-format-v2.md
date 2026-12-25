@@ -1,6 +1,6 @@
 # 0043. Anthropic's format in both directions, with the original beside our own shapes
 
-- **Version:** 1
+- **Version:** 2
 - **Status:** Accepted
 
 ## Context
@@ -53,5 +53,5 @@ silence ends the request. The provider sends a sign of life when it has nothing 
 
 - Two adapters now share one part that sends, measures time and explains failures.
 - When a gateway stops, it waits up to 275 seconds for open answers and not 95.
-- **Tokens from the provider's cache are counted at the full price for now,** which is up to ten times too much for them. A budget is therefore used up too early and never too late.
+- **Tokens from a provider's cache have two prices of their own,** one for reading them again and one for writing them down, because such programs read most of their text that way. This holds for every provider that tells these counts, in both formats. A text that Anthropic keeps for an hour and not for five minutes costs more to write down than we count.
 - When an answer must follow a JSON schema, we check it and send it in our own events, so thoughts are missing there.

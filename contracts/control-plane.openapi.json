@@ -4651,7 +4651,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NewPrice"
+                "$ref": "#/components/schemas/NewPriceForm"
               }
             }
           }
@@ -5997,6 +5997,28 @@
             "type": "string",
             "title": "Output Usd",
             "default": "0"
+          },
+          "cache_read_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Read Usd"
+          },
+          "cache_write_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Write Usd"
           }
         },
         "additionalProperties": false,
@@ -6288,6 +6310,44 @@
       },
       "ModelForm": {
         "properties": {
+          "input_micro_inr_per_mtok": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Input Micro Inr Per Mtok"
+          },
+          "output_micro_inr_per_mtok": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Output Micro Inr Per Mtok"
+          },
+          "cache_read_micro_inr_per_mtok": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Read Micro Inr Per Mtok"
+          },
+          "cache_write_micro_inr_per_mtok": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Write Micro Inr Per Mtok"
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -6321,18 +6381,6 @@
             "minimum": 1.0,
             "title": "Context Window"
           },
-          "input_micro_inr_per_mtok": {
-            "type": "integer",
-            "maximum": 100000000000.0,
-            "minimum": 0.0,
-            "title": "Input Micro Inr Per Mtok"
-          },
-          "output_micro_inr_per_mtok": {
-            "type": "integer",
-            "maximum": 100000000000.0,
-            "minimum": 0.0,
-            "title": "Output Micro Inr Per Mtok"
-          },
           "price_source": {
             "anyOf": [
               {
@@ -6350,10 +6398,10 @@
         },
         "type": "object",
         "required": [
-          "upstream_name",
-          "context_window",
           "input_micro_inr_per_mtok",
-          "output_micro_inr_per_mtok"
+          "output_micro_inr_per_mtok",
+          "upstream_name",
+          "context_window"
         ],
         "title": "ModelForm",
         "description": "A model that somebody describes by hand."
@@ -7076,6 +7124,51 @@
       },
       "NewModel": {
         "properties": {
+          "input_micro_inr_per_mtok": {
+            "type": "integer",
+            "title": "Input Micro Inr Per Mtok"
+          },
+          "output_micro_inr_per_mtok": {
+            "type": "integer",
+            "title": "Output Micro Inr Per Mtok"
+          },
+          "cache_read_micro_inr_per_mtok": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Read Micro Inr Per Mtok"
+          },
+          "cache_write_micro_inr_per_mtok": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Write Micro Inr Per Mtok"
+          },
+          "usd_inr_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usd Inr Rate"
+          },
+          "price_source": {
+            "type": "string",
+            "title": "Price Source"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -7105,48 +7198,63 @@
           "context_window": {
             "type": "integer",
             "title": "Context Window"
-          },
-          "input_micro_inr_per_mtok": {
-            "type": "integer",
-            "title": "Input Micro Inr Per Mtok"
-          },
-          "output_micro_inr_per_mtok": {
-            "type": "integer",
-            "title": "Output Micro Inr Per Mtok"
-          },
-          "usd_inr_rate": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Usd Inr Rate"
-          },
-          "price_source": {
-            "type": "string",
-            "title": "Price Source"
           }
         },
         "type": "object",
         "required": [
+          "input_micro_inr_per_mtok",
+          "output_micro_inr_per_mtok",
+          "price_source",
           "name",
           "kind",
           "upstream_name",
           "supports_tools",
           "supports_json_schema",
-          "context_window",
-          "input_micro_inr_per_mtok",
-          "output_micro_inr_per_mtok",
-          "price_source"
+          "context_window"
         ],
         "title": "NewModel",
         "description": "What one person types in, or takes from the list of known models, and another one approves."
       },
       "NewModelForm": {
         "properties": {
+          "input_micro_inr_per_mtok": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Input Micro Inr Per Mtok"
+          },
+          "output_micro_inr_per_mtok": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Output Micro Inr Per Mtok"
+          },
+          "cache_read_micro_inr_per_mtok": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Read Micro Inr Per Mtok"
+          },
+          "cache_write_micro_inr_per_mtok": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Write Micro Inr Per Mtok"
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -7180,18 +7288,6 @@
             "minimum": 1.0,
             "title": "Context Window"
           },
-          "input_micro_inr_per_mtok": {
-            "type": "integer",
-            "maximum": 100000000000.0,
-            "minimum": 0.0,
-            "title": "Input Micro Inr Per Mtok"
-          },
-          "output_micro_inr_per_mtok": {
-            "type": "integer",
-            "maximum": 100000000000.0,
-            "minimum": 0.0,
-            "title": "Output Micro Inr Per Mtok"
-          },
           "price_source": {
             "anyOf": [
               {
@@ -7215,10 +7311,10 @@
         },
         "type": "object",
         "required": [
-          "upstream_name",
-          "context_window",
           "input_micro_inr_per_mtok",
           "output_micro_inr_per_mtok",
+          "upstream_name",
+          "context_window",
           "name"
         ],
         "title": "NewModelForm"
@@ -7289,7 +7385,7 @@
         "title": "NewPassword",
         "description": "Shown to the admin once, who tells it to the person. The person has to change it at the first sign-in."
       },
-      "NewPrice": {
+      "NewPriceForm": {
         "properties": {
           "input_micro_inr_per_mtok": {
             "type": "integer",
@@ -7302,6 +7398,32 @@
             "maximum": 100000000000.0,
             "minimum": 0.0,
             "title": "Output Micro Inr Per Mtok"
+          },
+          "cache_read_micro_inr_per_mtok": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Read Micro Inr Per Mtok"
+          },
+          "cache_write_micro_inr_per_mtok": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Write Micro Inr Per Mtok"
           },
           "source_url": {
             "type": "string",
@@ -7317,7 +7439,7 @@
           "output_micro_inr_per_mtok",
           "source_url"
         ],
-        "title": "NewPrice"
+        "title": "NewPriceForm"
       },
       "NewTeam": {
         "properties": {
@@ -7733,6 +7855,28 @@
             "type": "integer",
             "title": "Output Micro Inr Per Mtok"
           },
+          "cache_read_micro_inr_per_mtok": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Read Micro Inr Per Mtok"
+          },
+          "cache_write_micro_inr_per_mtok": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Write Micro Inr Per Mtok"
+          },
           "source_url": {
             "type": "string",
             "title": "Source Url"
@@ -7747,6 +7891,8 @@
         "required": [
           "input_micro_inr_per_mtok",
           "output_micro_inr_per_mtok",
+          "cache_read_micro_inr_per_mtok",
+          "cache_write_micro_inr_per_mtok",
           "source_url",
           "effective_from"
         ],

@@ -129,8 +129,15 @@ function readAccount(form: FormData) {
 function readPrices(form: FormData) {
   const input = readPrice(text(form, "input"));
   const output = readPrice(text(form, "output"));
-  if (input === null || output === null) return null;
-  return { input_micro_inr_per_mtok: input, output_micro_inr_per_mtok: output };
+  const cacheRead = optional(text(form, "cache_read"), readPrice);
+  const cacheWrite = optional(text(form, "cache_write"), readPrice);
+  if (input === null || output === null || cacheRead === "wrong" || cacheWrite === "wrong") return null;
+  return {
+    input_micro_inr_per_mtok: input,
+    output_micro_inr_per_mtok: output,
+    cache_read_micro_inr_per_mtok: cacheRead,
+    cache_write_micro_inr_per_mtok: cacheWrite,
+  };
 }
 
 /** "0.82". Null if it is no number from 0 to 1. */

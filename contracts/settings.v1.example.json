@@ -60,6 +60,8 @@
       "price_id": "01900000-0000-7000-8000-000000000201",
       "input_price": 13000000,
       "output_price": 52000000,
+      "cache_read_price": 6500000,
+      "cache_write_price": 13000000,
       "quality": 0.8
     },
     {
@@ -74,6 +76,8 @@
       "price_id": "01900000-0000-7000-8000-000000000202",
       "input_price": 9000000,
       "output_price": 36000000,
+      "cache_read_price": 900000,
+      "cache_write_price": 9000000,
       "quality": null
     },
     {
@@ -88,6 +92,8 @@
       "price_id": "01900000-0000-7000-8000-000000000203",
       "input_price": 1000000,
       "output_price": 2000000,
+      "cache_read_price": 1000000,
+      "cache_write_price": 1000000,
       "quality": 0.5
     },
     {
@@ -102,6 +108,8 @@
       "price_id": "01900000-0000-7000-8000-000000000204",
       "input_price": 500000,
       "output_price": 500000,
+      "cache_read_price": 500000,
+      "cache_write_price": 500000,
       "quality": null
     }
   ],

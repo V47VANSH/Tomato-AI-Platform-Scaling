@@ -1,6 +1,9 @@
 package chat
 
-import "encoding/json/jsontext"
+import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+)
 
 // Completion is a whole answer, sent in one piece. Like Request, it keeps the fields that we do not know.
 type Completion struct {
@@ -88,6 +91,40 @@ type Usage struct {
 	CompletionTokens int            `json:"completion_tokens"`
 	TotalTokens      int            `json:"total_tokens"`
 	Unknown          jsontext.Value `json:",embed"`
+}
+
+// CacheDetails is how OpenAI's format tells which part of the question the provider still knew from an earlier one, or has
+// written down for a later one. Both have a price of their own.
+type CacheDetails struct {
+	Read    int `json:"cached_tokens"`
+	Written int `json:"cache_write_tokens"`
+}
+
+type usageDetails struct {
+	Prompt CacheDetails `json:"prompt_tokens_details"`
+}
+
+// FromCache returns nothing if the provider does not tell, and also if its numbers cannot be true: they are a part of the
+// question, so they cannot be more than that.
+func (usage Usage) FromCache() CacheDetails {
+	var details usageDetails
+	if len(usage.Unknown) == 0 || json.Unmarshal(usage.Unknown, &details) != nil {
+		return CacheDetails{}
+	}
+	read, written := details.Prompt.Read, details.Prompt.Written
+	if read < 0 || written < 0 || read > usage.PromptTokens || written > usage.PromptTokens-read {
+		return CacheDetails{}
+	}
+	return details.Prompt
+}
+
+// WithCache returns the same count with these details in place of all that the provider had added.
+func (usage Usage) WithCache(details CacheDetails) Usage {
+	usage.Unknown = nil
+	if details != (CacheDetails{}) {
+		usage.Unknown, _ = json.Marshal(usageDetails{details}) // two numbers can always be written
+	}
+	return usage
 }
 
 // The reasons for the end of an answer that the gateway has to know.

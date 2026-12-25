@@ -10,7 +10,19 @@ ModelKind = Literal["chat", "embedding", "rerank", "moderation"]  # what a model
 DataLevel = Literal["public", "internal", "confidential", "restricted"]  # how sensitive data is, the least first
 
 
-class NewModel(BaseModel):
+class NewPrice(BaseModel):
+    """In micro-rupees for a million tokens: ₹1 is 1,000,000."""
+
+    input_micro_inr_per_mtok: int
+    output_micro_inr_per_mtok: int
+    # What the provider still remembers of an earlier question. None: it costs the same as the rest of the input.
+    cache_read_micro_inr_per_mtok: int | None = None
+    cache_write_micro_inr_per_mtok: int | None = None
+    usd_inr_rate: Decimal | None = None  # with which a price in dollars became rupees
+    price_source: str  # where the price comes from
+
+
+class NewModel(NewPrice):
     """What one person types in, or takes from the list of known models, and another one approves."""
 
     name: str  # callers send "account/name"
@@ -19,10 +31,6 @@ class NewModel(BaseModel):
     supports_tools: bool
     supports_json_schema: bool
     context_window: int
-    input_micro_inr_per_mtok: int
-    output_micro_inr_per_mtok: int
-    usd_inr_rate: Decimal | None = None  # with which a price in dollars became rupees
-    price_source: str  # where the price comes from
 
 
 class NewAccount(BaseModel):

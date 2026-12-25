@@ -50,6 +50,8 @@ type ModelDocument struct {
 	PriceID            string   `json:"price_id"`
 	InputPrice         int64    `json:"input_price"`
 	OutputPrice        int64    `json:"output_price"`
+	CacheReadPrice     *int64   `json:"cache_read_price"` // nil in settings from before there was one
+	CacheWritePrice    *int64   `json:"cache_write_price"`
 	Quality            *float64 `json:"quality"`
 }
 

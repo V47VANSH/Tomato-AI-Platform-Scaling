@@ -42,6 +42,9 @@ func (pipeline *Pipeline) openBill(ctx context.Context, question Question, model
 		PromptTokens:     min(needs.InputTokens, model.Facts.ContextWindow),
 		CompletionTokens: min(needs.OutputTokens, model.Facts.ContextWindow),
 	}
+	if model.CacheWritePrice > model.Facts.InputPrice { // the provider may write down the whole question
+		expected = expected.WithCache(chat.CacheDetails{Written: expected.PromptTokens})
+	}
 
 	admission, refusal, err := pipeline.limiter.Admit(ctx, key, question.ID, amountOf(model, expected))
 	if err != nil {
@@ -78,14 +81,17 @@ func (bill *bill) total() (usage chat.Usage, isEstimated bool) {
 	if len(bill.calls) == 1 {
 		return bill.calls[0].used() // with the provider's extra fields
 	}
+	var cache chat.CacheDetails
 	for _, call := range bill.calls {
 		used, isGuess := call.used()
+		cache.Read += used.FromCache().Read
+		cache.Written += used.FromCache().Written
 		usage.PromptTokens += used.PromptTokens
 		usage.CompletionTokens += used.CompletionTokens
 		usage.TotalTokens += used.TotalTokens
 		isEstimated = isEstimated || isGuess
 	}
-	return usage, isEstimated
+	return usage.WithCache(cache), isEstimated
 }
 
 // settle replaces the estimate by the truth, first in our own book and then in Redis.
@@ -107,10 +113,11 @@ func (bill *bill) settle(ctx context.Context) {
 }
 
 func (bill *bill) record(model *config.Model, usage chat.Usage, isEstimated bool) []byte {
-	key := bill.question.Caller.Key
+	key, cache := bill.question.Caller.Key, usage.FromCache()
 	record, err := json.Marshal(records.Usage{
 		Format: records.UsageFormat, RequestID: bill.question.ID, TeamID: key.Team.ID, KeyID: key.ID,
 		ModelID: model.ID, PriceID: model.PriceID, InputTokens: usage.PromptTokens, OutputTokens: usage.CompletionTokens,
+		CacheRead: cache.Read, CacheWritten: cache.Written,
 		Cost: amountOf(model, usage).MicroRupees, IsEstimated: isEstimated, OccurredAt: bill.admission.At.UTC(),
 	})
 	if err != nil {
@@ -120,8 +127,14 @@ func (bill *bill) record(model *config.Model, usage chat.Usage, isEstimated bool
 }
 
 func amountOf(model *config.Model, usage chat.Usage) limits.Amount {
+	cache := usage.FromCache()
 	return limits.Amount{
-		MicroRupees: limits.Cost(usage.PromptTokens, usage.CompletionTokens, model.Facts.InputPrice, model.Facts.OutputPrice),
-		Tokens:      int64(usage.PromptTokens + usage.CompletionTokens),
+		MicroRupees: limits.Cost(
+			limits.Tokens{Count: usage.PromptTokens - cache.Read - cache.Written, Price: model.Facts.InputPrice},
+			limits.Tokens{Count: cache.Read, Price: model.CacheReadPrice},
+			limits.Tokens{Count: cache.Written, Price: model.CacheWritePrice},
+			limits.Tokens{Count: usage.CompletionTokens, Price: model.Facts.OutputPrice},
+		),
+		Tokens: int64(usage.PromptTokens + usage.CompletionTokens),
 	}
 }

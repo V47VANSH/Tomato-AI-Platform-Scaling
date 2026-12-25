@@ -1837,6 +1837,10 @@ export interface components {
              * @default 0
              */
             output_usd: string;
+            /** Cache Read Usd */
+            cache_read_usd?: string | null;
+            /** Cache Write Usd */
+            cache_write_usd?: string | null;
         };
         /** KnownModels */
         KnownModels: {
@@ -1958,6 +1962,14 @@ export interface components {
          * @description A model that somebody describes by hand.
          */
         ModelForm: {
+            /** Input Micro Inr Per Mtok */
+            input_micro_inr_per_mtok: number;
+            /** Output Micro Inr Per Mtok */
+            output_micro_inr_per_mtok: number;
+            /** Cache Read Micro Inr Per Mtok */
+            cache_read_micro_inr_per_mtok?: number | null;
+            /** Cache Write Micro Inr Per Mtok */
+            cache_write_micro_inr_per_mtok?: number | null;
             /**
              * Kind
              * @default chat
@@ -1978,10 +1990,6 @@ export interface components {
             supports_json_schema: boolean;
             /** Context Window */
             context_window: number;
-            /** Input Micro Inr Per Mtok */
-            input_micro_inr_per_mtok: number;
-            /** Output Micro Inr Per Mtok */
-            output_micro_inr_per_mtok: number;
             /** Price Source */
             price_source?: string | null;
         };
@@ -2274,6 +2282,18 @@ export interface components {
          * @description What one person types in, or takes from the list of known models, and another one approves.
          */
         NewModel: {
+            /** Input Micro Inr Per Mtok */
+            input_micro_inr_per_mtok: number;
+            /** Output Micro Inr Per Mtok */
+            output_micro_inr_per_mtok: number;
+            /** Cache Read Micro Inr Per Mtok */
+            cache_read_micro_inr_per_mtok?: number | null;
+            /** Cache Write Micro Inr Per Mtok */
+            cache_write_micro_inr_per_mtok?: number | null;
+            /** Usd Inr Rate */
+            usd_inr_rate?: string | null;
+            /** Price Source */
+            price_source: string;
             /** Name */
             name: string;
             /**
@@ -2289,17 +2309,17 @@ export interface components {
             supports_json_schema: boolean;
             /** Context Window */
             context_window: number;
+        };
+        /** NewModelForm */
+        NewModelForm: {
             /** Input Micro Inr Per Mtok */
             input_micro_inr_per_mtok: number;
             /** Output Micro Inr Per Mtok */
             output_micro_inr_per_mtok: number;
-            /** Usd Inr Rate */
-            usd_inr_rate?: string | null;
-            /** Price Source */
-            price_source: string;
-        };
-        /** NewModelForm */
-        NewModelForm: {
+            /** Cache Read Micro Inr Per Mtok */
+            cache_read_micro_inr_per_mtok?: number | null;
+            /** Cache Write Micro Inr Per Mtok */
+            cache_write_micro_inr_per_mtok?: number | null;
             /**
              * Kind
              * @default chat
@@ -2320,10 +2340,6 @@ export interface components {
             supports_json_schema: boolean;
             /** Context Window */
             context_window: number;
-            /** Input Micro Inr Per Mtok */
-            input_micro_inr_per_mtok: number;
-            /** Output Micro Inr Per Mtok */
-            output_micro_inr_per_mtok: number;
             /** Price Source */
             price_source?: string | null;
             /** Name */
@@ -2364,12 +2380,16 @@ export interface components {
             /** Temporary Password */
             temporary_password: string;
         };
-        /** NewPrice */
-        NewPrice: {
+        /** NewPriceForm */
+        NewPriceForm: {
             /** Input Micro Inr Per Mtok */
             input_micro_inr_per_mtok: number;
             /** Output Micro Inr Per Mtok */
             output_micro_inr_per_mtok: number;
+            /** Cache Read Micro Inr Per Mtok */
+            cache_read_micro_inr_per_mtok?: number | null;
+            /** Cache Write Micro Inr Per Mtok */
+            cache_write_micro_inr_per_mtok?: number | null;
             /**
              * Source Url
              * Format: uri
@@ -2555,6 +2575,10 @@ export interface components {
             input_micro_inr_per_mtok: number;
             /** Output Micro Inr Per Mtok */
             output_micro_inr_per_mtok: number;
+            /** Cache Read Micro Inr Per Mtok */
+            cache_read_micro_inr_per_mtok: number | null;
+            /** Cache Write Micro Inr Per Mtok */
+            cache_write_micro_inr_per_mtok: number | null;
             /** Source Url */
             source_url: string;
             /**
@@ -3162,7 +3186,7 @@ export type NewModelForm = components['schemas']['NewModelForm'];
 export type NewOwnKey = components['schemas']['NewOwnKey'];
 export type NewPass = components['schemas']['NewPass'];
 export type NewPassword = components['schemas']['NewPassword'];
-export type NewPrice = components['schemas']['NewPrice'];
+export type NewPriceForm = components['schemas']['NewPriceForm'];
 export type NewTeam = components['schemas']['NewTeam'];
 export type Note = components['schemas']['Note'];
 export type Numbers = components['schemas']['Numbers'];
@@ -6066,7 +6090,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NewPrice"];
+                "application/json": components["schemas"]["NewPriceForm"];
             };
         };
         responses: {

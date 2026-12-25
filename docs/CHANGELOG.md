@@ -6,6 +6,7 @@ record explains itself, so it needs no row here; a new version of one does.
 
 | Date | Document | Version | What changed | Why |
 |---|---|---|---|---|
+| 25 December 2026 | `0043-anthropics-format` | 2 | Tokens from a provider's cache are charged at their own price | At the full price, a program such as Claude Code used up its budget several times too fast |
 | 25 December 2026 | `0042-provider-accounts` | 2 | Accounts with Anthropic's format work | The gateway speaks this format now (record 0043), so the sentence that such accounts stay switched off was no longer true |
 | 25 December 2026 | `0011-custom-models-and-mcp` | 2 | Models of one's own are now part of a provider account, which any team can add; the part about MCP stays | A custom model could only be added by the Platform team and had one model for each address, and a second account at the same provider needed a restart |
 | 25 December 2026 | `0041-one-way-to-give-access` | 2 | Whoever asks for something that their own team knows, but that they may not use, reads that and where to ask for it. Only names of other teams look unknown | While building it became clear that a person who sees a model in the console and reads "unknown model" from the gateway looks for a mistake in their program, and does not ask for access |

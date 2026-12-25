@@ -92,6 +92,7 @@ func (work *preparation) addModels(document Document, credentials Credentials, c
 		ready := &Model{
 			ID: model.ID, Name: model.Name, Kind: ModelKind(model.Kind), UpstreamName: model.UpstreamName, PriceID: model.PriceID,
 			IsTest: provider.IsTest, Provider: connection,
+			CacheReadPrice: orElse(model.CacheReadPrice, model.InputPrice), CacheWritePrice: orElse(model.CacheWritePrice, model.InputPrice),
 			Facts: routing.Candidate{
 				Model: model.Name, Provider: model.Provider,
 				SupportsTools: model.SupportsTools, SupportsJSONSchema: model.SupportsJSONSchema, ContextWindow: model.ContextWindow,
@@ -100,6 +101,13 @@ func (work *preparation) addModels(document Document, credentials Credentials, c
 		}
 		work.settings.models[model.Name], work.models[model.ID] = ready, ready
 	}
+}
+
+func orElse(price *int64, usual int64) int64 {
+	if price == nil {
+		return usual
+	}
+	return *price
 }
 
 func (work *preparation) addTeams(teams []TeamDocument) {

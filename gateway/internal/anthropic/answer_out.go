@@ -220,8 +220,7 @@ func writeReason(reason string) string {
 }
 
 func writeUsage(counted chat.Usage) usage {
-	var details usageDetails
-	_ = json.Unmarshal(counted.Unknown, &details) // most providers have no cache, or do not tell
-	fresh := max(0, counted.PromptTokens-details.Prompt.Read-details.Prompt.Written)
-	return usage{InputTokens: &fresh, CacheWriteTokens: &details.Prompt.Written, CacheReadTokens: &details.Prompt.Read, OutputTokens: &counted.CompletionTokens}
+	cache := counted.FromCache()
+	fresh := counted.PromptTokens - cache.Read - cache.Written
+	return usage{InputTokens: &fresh, CacheWriteTokens: &cache.Written, CacheReadTokens: &cache.Read, OutputTokens: &counted.CompletionTokens}
 }

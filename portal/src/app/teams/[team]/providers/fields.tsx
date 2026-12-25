@@ -131,7 +131,7 @@ export function ModelFields({ account, model }: { account: string; model?: Model
         placeholder="131072"
         required
       />
-      <PriceFields input={price?.input_micro_inr_per_mtok} output={price?.output_micro_inr_per_mtok} />
+      <PriceFields price={price} />
       <Field
         label="Where the price is written"
         name="source"
@@ -151,22 +151,36 @@ export function ModelFields({ account, model }: { account: string; model?: Model
   );
 }
 
-export function PriceFields({ input, output }: { input?: number; output?: number }) {
+export function PriceFields({ price }: { price?: ModelInAccount["prices"][number] }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <Field
         label="₹ for a million tokens read"
         name="input"
         inputMode="decimal"
-        defaultValue={typedRupees(input)}
+        defaultValue={typedRupees(price?.input_micro_inr_per_mtok)}
         required
       />
       <Field
         label="₹ for a million written"
         name="output"
         inputMode="decimal"
-        defaultValue={typedRupees(output)}
+        defaultValue={typedRupees(price?.output_micro_inr_per_mtok)}
         required
+      />
+      <Field
+        label="₹ for a million read again"
+        name="cache_read"
+        inputMode="decimal"
+        defaultValue={typedRupees(price?.cache_read_micro_inr_per_mtok)}
+        hint="What the provider still knows from an earlier question. Empty: no discount."
+      />
+      <Field
+        label="₹ for a million remembered"
+        name="cache_write"
+        inputMode="decimal"
+        defaultValue={typedRupees(price?.cache_write_micro_inr_per_mtok)}
+        hint="What it writes down for a later one. Empty: the same as read."
       />
     </div>
   );

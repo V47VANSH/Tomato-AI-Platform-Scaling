@@ -2,6 +2,7 @@ package pipeline
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"net/http"
 	"reflect"
@@ -284,6 +285,37 @@ func TestEveryPieceOfAnAnswerIsCounted(t *testing.T) {
 	}
 	if expected := 2 * (4 + 8 + 2*(4+8)); meter.answerBytes != expected {
 		t.Errorf("counted %d of %d bytes", meter.answerBytes, expected)
+	}
+}
+
+func TestTokensFromTheProvidersCacheHaveTheirOwnPrice(t *testing.T) {
+	model := &config.Model{CacheReadPrice: 100_000, CacheWritePrice: 1_250_000}
+	model.Facts.InputPrice, model.Facts.OutputPrice = 1_000_000, 5_000_000
+	for name, testCase := range map[string]struct {
+		details string
+		cost    int64
+	}{
+		"nothing from the cache":   {``, 1000 + 50},
+		"read again":               {`{"prompt_tokens_details":{"cached_tokens":900}}`, 100 + 90 + 50},
+		"read and written":         {`{"prompt_tokens_details":{"cached_tokens":500,"cache_write_tokens":400}}`, 100 + 50 + 500 + 50},
+		"more than the question":   {`{"prompt_tokens_details":{"cached_tokens":1001}}`, 1000 + 50},
+		"together more than it":    {`{"prompt_tokens_details":{"cached_tokens":600,"cache_write_tokens":600}}`, 1000 + 50},
+		"less than nothing":        {`{"prompt_tokens_details":{"cached_tokens":-5}}`, 1000 + 50},
+		"no number":                {`{"prompt_tokens_details":{"cached_tokens":"many"}}`, 1000 + 50},
+		"details without a number": {`{"prompt_tokens_details":null}`, 1000 + 50},
+	} {
+		usage := chat.Usage{PromptTokens: 1000, CompletionTokens: 10, Unknown: jsontext.Value(testCase.details)}
+		if cost := amountOf(model, usage).MicroRupees; cost != testCase.cost {
+			t.Errorf("%s: costs %d and not %d", name, cost, testCase.cost)
+		}
+	}
+}
+
+func TestTheCacheIsAddedUpOverAllCalls(t *testing.T) {
+	told := (chat.Usage{PromptTokens: 10}).WithCache(chat.CacheDetails{Read: 3, Written: 4})
+	usage, _ := (&bill{calls: []*meter{{told: &told}, {told: &told}}}).total()
+	if cache := usage.FromCache(); cache != (chat.CacheDetails{Read: 6, Written: 8}) {
+		t.Errorf("got %+v", cache)
 	}
 }
 

@@ -149,6 +149,8 @@ def test_a_team_adds_an_account_of_a_provider_we_know(
     assert (waiting["team_id"], waiting["requester"]) == (str(team_a.id), "Ann")
     assert (waiting["proposal"]["vendor"], len(waiting["proposal"]["models"])) == ("openai", 2)
     assert Decimal(waiting["proposal"]["models"][0]["usd_inr_rate"]) == Decimal("92.3659")
+    luna = next(one for one in waiting["proposal"]["models"] if one["upstream_name"] == "gpt-6-luna")
+    assert luna["cache_read_micro_inr_per_mtok"] * 10 == luna["input_micro_inr_per_mtok"]
     assert console.ask(approver, "PUT", decision, YES)[0] == 204
 
     assert list_models(console, admin, team_a)[luna["name"]] is True

@@ -12,7 +12,7 @@ from control_plane.api.person_access import PersonAccess
 from control_plane.api.team_access import TeamRules
 from control_plane.domain.known_providers import KnownProviders
 from control_plane.domain.permissions import Permission
-from control_plane.domain.provider_accounts import DataLevel, Format, ModelKind, NewModel
+from control_plane.domain.provider_accounts import DataLevel, Format, ModelKind, NewModel, NewPrice
 from control_plane.domain.provider_accounts import NewAccount as AccountWish
 from control_plane.repositories import provider_accounts as rows
 from control_plane.repositories.provider_accounts import ProviderAccount
@@ -58,7 +58,14 @@ class NewAccountForm(AccountForm):
     known_models: Annotated[list[Text], Field(max_length=100)] = []  # of that provider, with the prices of the list
 
 
-class ModelForm(BaseModel):
+class PriceForm(BaseModel):
+    input_micro_inr_per_mtok: Price
+    output_micro_inr_per_mtok: Price
+    cache_read_micro_inr_per_mtok: Price | None = None  # None: the same as the rest of the input
+    cache_write_micro_inr_per_mtok: Price | None = None
+
+
+class ModelForm(PriceForm):
     """A model that somebody describes by hand."""
 
     kind: ModelKind = "chat"
@@ -66,8 +73,6 @@ class ModelForm(BaseModel):
     supports_tools: bool = False
     supports_json_schema: bool = False
     context_window: Annotated[int, Field(ge=1, le=10_000_000)]
-    input_micro_inr_per_mtok: Price
-    output_micro_inr_per_mtok: Price
     price_source: HttpUrl | None = None  # None: nobody publishes it, because it is our own server
 
     def read(self, name: str = "") -> NewModel:
@@ -99,9 +104,7 @@ class NewDataLevel(BaseModel):
     data_level: DataLevel
 
 
-class NewPrice(BaseModel):
-    input_micro_inr_per_mtok: Price
-    output_micro_inr_per_mtok: Price
+class NewPriceForm(PriceForm):
     source_url: HttpUrl  # where the provider says so
 
 
@@ -194,10 +197,11 @@ def create_router(rules: TeamRules, access: PersonAccess, service: ProviderAccou
 
     @router.post("/platform/models/{model_id}/prices", status_code=204)
     async def add_price(
-        visit: Annotated[Visit, access.on_platform(Permission.PLATFORM_PRICES_MANAGE)], model_id: UUID, form: NewPrice
+        visit: Annotated[Visit, access.on_platform(Permission.PLATFORM_PRICES_MANAGE)],
+        model_id: UUID,
+        form: NewPriceForm,
     ) -> None:
-        await accounts.add_price(
-            visit, model_id, form.input_micro_inr_per_mtok, form.output_micro_inr_per_mtok, str(form.source_url)
-        )
+        price = NewPrice(price_source=str(form.source_url), **form.model_dump(exclude={"source_url"}))
+        await accounts.add_price(visit, model_id, price)
 
     return router

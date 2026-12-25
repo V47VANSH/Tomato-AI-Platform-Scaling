@@ -1,7 +1,7 @@
 # anthropic
 
 Translates between Anthropic's Messages format and the shapes in [chat](../chat/README.md), in both directions: some callers speak it, such as Claude Code, and some providers do
-([decision](../../../docs/decisions/0043-anthropics-format-v1.md)). There is no network here.
+([decision](../../../docs/decisions/0043-anthropics-format-v2.md)). There is no network here.
 
 | File, in reading order | Job |
 |---|---|

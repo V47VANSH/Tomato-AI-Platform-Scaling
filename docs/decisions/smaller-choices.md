@@ -254,6 +254,9 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | All instructions of the system come first, also those from the middle of a conversation | Older models refuse them in the middle | `internal/anthropic/question_out.go` |
 | "Any JSON object" becomes a sentence in the instructions | The format only knows schemas. We check the answer anyway | `internal/anthropic/question_out.go` |
 | Claude Code's line for Anthropic's billing is taken out for other providers | Anthropic takes it out itself. Another model would read it as an instruction | `internal/anthropic/question_in.go` |
+| Without a price for the provider's cache, its tokens cost the same as the rest of the question | Nobody has to know these prices to add a model, and a missing one is never too cheap for reading | `internal/config/prepare.go` |
+| Counts of the cache that cannot be true are ignored: less than nothing, or more than the question | They would make a request cheaper than it is, or give money back | `internal/chat/answer.go` |
+| If writing into the cache is dearer than reading, the reservation expects that for the whole question | Otherwise the real cost could be a quarter higher than what was reserved for the question | `internal/pipeline/bill.go` |
 | The end of a text that a guardrail held back is sent before the text is closed, and not at the end of the answer | In this format every text has an end of its own, and nothing may follow it | `internal/guardrails/restored_stream.go` |
 | "Your credit is used up" counts as our mistake, although the provider says "bad request" | The caller cannot help it, and another model can answer | `internal/providers/refusal.go` |
 | A code is recognised by its field, its letters and at least 64 of them | The field "data" can also hold the text of a document, with a phone number in it | `internal/guardrails/request.go` |
