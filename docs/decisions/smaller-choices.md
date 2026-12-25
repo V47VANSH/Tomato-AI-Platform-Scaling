@@ -159,7 +159,8 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 
 | Choice | Why | Where |
 |---|---|---|
-| Nobody changes or removes a person, role or key that may do more than they do | Otherwise somebody who only manages members could remove the admins | `domain/access.py` |
+| Nobody changes or removes a person or a role that may do more than they do | Otherwise somebody who only manages members could remove the admins | `domain/access.py` |
+| Whoever manages keys can revoke any key of the team, also one with a bigger role than their own | A leaked key has to be stopped by whoever hears of it first, and stopping it gives nobody more rights | `services/keys.py` |
 | A person finds colleagues to add only by the exact email address | A team does not learn who works in other teams | `services/members.py` |
 | A role that a key has or had cannot be deleted, only emptied | The key's history names it | `services/roles.py` |
 | In the Platform team, the shared default roles are not offered | They look the same there, and could do nothing for the platform | `repositories/roles.py` |

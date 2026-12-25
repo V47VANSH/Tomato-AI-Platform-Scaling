@@ -29,7 +29,7 @@ class Access:
             raise NotAllowed(f"You can only give rights that you have yourself. Missing: {', '.join(missing)}.")
 
     def check_may_change(self, permissions: Iterable[str]) -> None:
-        """Nobody changes or removes a person, role or key that may do more than they do."""
+        """Nobody changes or removes a person or a role that may do more than they do."""
         missing = sorted(set(permissions) - self.permissions)
         if missing:
             raise NotAllowed(f"This includes rights that you do not have yourself: {', '.join(missing)}.")

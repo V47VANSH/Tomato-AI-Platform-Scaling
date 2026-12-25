@@ -53,8 +53,7 @@ RETURNING id
 
 # Only a key that still works: revoking twice must not move the time of the first one.
 FIND_WORKING_KEY = """
-SELECT id, name, prefix, rpm_limit, owner_user_id AS owner_id,
-  ARRAY(SELECT permission FROM control.role_permissions WHERE role_id = api_keys.role_id) AS permissions
+SELECT id, name, prefix, rpm_limit, owner_user_id AS owner_id
 FROM control.api_keys
 WHERE team_id = :team_id AND id = :key_id AND revoked_at IS NULL
 FOR UPDATE
@@ -78,7 +77,6 @@ class WorkingKey(BaseModel):
     prefix: str
     rpm_limit: int | None
     owner_id: UUID | None
-    permissions: list[str]
 
 
 async def list_keys(connection: AsyncConnection, team_id: UUID) -> list[Key]:

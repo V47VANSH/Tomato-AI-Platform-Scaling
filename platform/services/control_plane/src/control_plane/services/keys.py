@@ -61,7 +61,10 @@ async def change_key(visit: Visit, key_id: UUID, name: str, rpm_limit: int | Non
 
 
 async def revoke_key(visit: Visit, key_id: UUID, *, only_own: bool = False) -> None:
-    """There is no way back. Whoever needs access again gets a new key."""
+    """There is no way back. Whoever needs access again gets a new key.
+
+    Also a key that may do more than this person: a leaked one has to be stopped by whoever hears of it first.
+    """
     key = await find_working_key(visit, key_id)
     if only_own and key.owner_id != visit.person.id:
         raise NotFound("You have no such key that still works.")

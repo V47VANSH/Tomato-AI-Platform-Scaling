@@ -101,6 +101,13 @@ def test_a_key_never_gets_more_than_its_maker_has(
     assert console.ask(admin, "POST", base, wish(team_b.role))[0] == 404
 
 
+def test_whoever_manages_keys_can_stop_any_of_them(console: ConsoleForTests, team_a: Team, admin: Person) -> None:
+    base = f"/api/teams/{team_a.id}/keys"
+    leaked = console.ask(admin, "POST", base, wish(console.find_role(team_a.id, "Admin")))[1]["id"]
+    helper = console.add_person("helper", team_a.id, console.make_role(team_a.id, "application_keys.manage"))
+    assert console.ask(helper, "DELETE", f"{base}/{leaked}")[0] == 204
+
+
 def test_changing_and_revoking(console: ConsoleForTests, team_a: Team, admin: Person) -> None:
     address = f"/api/teams/{team_a.id}/keys/{team_a.key}"
     assert console.ask(admin, "PUT", address, {"name": "Chat 2", "rpm_limit": 5})[0] == 204
