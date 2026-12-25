@@ -222,6 +222,12 @@ def test_a_wish_with_a_mistake_names_the_field(console: ConsoleForTests, admin: 
     assert refusal.json()["field"] in ("email", "name")
 
 
+def test_nobody_has_to_read_a_pattern(console: ConsoleForTests, admin: Person) -> None:
+    wish = {"email": "ravi@tomato", "name": "Ravi"}
+    refusal = console.client.post("/api/platform/accounts", json=wish, headers=admin.headers)
+    assert refusal.json()["detail"] == "email: This is not in the right form"
+
+
 def test_a_refused_password_is_not_repeated(console: ConsoleForTests, admin: Person) -> None:
     refusal = console.client.post("/api/me/password", json={"password": "secret-1"}, headers=admin.headers)
     assert refusal.status_code == 422

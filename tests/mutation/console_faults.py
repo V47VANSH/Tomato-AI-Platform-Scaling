@@ -148,8 +148,14 @@ FAULTS = [
     Fault(
         "a refused password is repeated in the answer",
         PROBLEMS,
-        """    message = f"{field}: {first['msg']}" if field else str(first["msg"])""",
-        """    message = f"{field}: {first['msg']} {first['input']}" if field else str(first["msg"])""",
+        'message = f"{field}: {reason}" if field',
+        """message = f"{field}: {reason} {first['input']}" if field""",
+    ),
+    Fault(
+        "somebody who has mistyped an address has to read a pattern",
+        PROBLEMS,
+        'if first["type"] == "string_pattern_mismatch"',
+        "if False",
     ),
     Fault(
         "every refusal of the database is called a conflict",

@@ -68,5 +68,7 @@ async def answer_wrong_form(_: Request, error: Exception) -> JSONResponse:
     first = error.errors()[0]
     # ("body", "name")  ->  "name".  A mistake in the whole body has no name.
     field = ".".join(str(part) for part in first["loc"][1:]) or None
-    message = f"{field}: {first['msg']}" if field else str(first["msg"])
+    # Nobody who has mistyped an email address should have to read "String should match pattern '^[^@\s]+@...'".
+    reason = "This is not in the right form" if first["type"] == "string_pattern_mismatch" else first["msg"]
+    message = f"{field}: {reason}" if field else str(reason)
     return JSONResponse({"detail": message, "code": problems.Invalid.code, "field": field}, status_code=422)
