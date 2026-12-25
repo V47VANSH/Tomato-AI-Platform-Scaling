@@ -161,4 +161,28 @@ FAULTS = [
         "used * 100 >= allowed * percent",
         "used * 100 > allowed * percent",
     ),
+    Fault(
+        "after a crash, the requests stay reserved",
+        ADMIT,
+        "        redis.call('HINCRBY', counter, 'reserved_requests', '-' .. (reservation[3] or 0))\n",
+        "",
+    ),
+    Fault(
+        "after a crash, the counter of a past day comes back",
+        ADMIT,
+        "if redis.call('EXISTS', counter) == 1 then",
+        "if true then",
+    ),
+    Fault(
+        "nobody hears about tokens",
+        SETTLE,
+        "tell(counter, 'tokens', redis.call('HINCRBY', counter, 'spent_tokens', ARGV[2]), ARGV[first + 1], about)",
+        "redis.call('HINCRBY', counter, 'spent_tokens', ARGV[2])",
+    ),
+    Fault(
+        "nobody hears about requests",
+        SETTLE,
+        "tell(counter, 'requests', redis.call('HINCRBY', counter, 'requests', ARGV[3]), ARGV[first + 2], about)",
+        "redis.call('HINCRBY', counter, 'requests', ARGV[3])",
+    ),
 ]

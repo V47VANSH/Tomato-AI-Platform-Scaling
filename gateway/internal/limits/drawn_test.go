@@ -1,6 +1,7 @@
 package limits
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -56,12 +57,18 @@ func TestRequestsAreCountedAsWell(t *testing.T) {
 	key := keyOf(teamWith())
 	desk.limits = []config.CountedLimit{limitOf("few", "together", config.Budget{Period: config.PerHour, Requests: pointer(int64(2))})}
 	first := desk.mustAdmit(key, Amount{Requests: 1})
-	desk.mustAdmit(key, Amount{Requests: 1})
+	second := desk.mustAdmit(key, Amount{Requests: 1})
 	if _, refusal := desk.admit(key, Amount{Requests: 1}); refusal == nil || refusal.Reason != NoRequestsLeft {
 		t.Fatalf("got %+v", refusal)
 	}
 	desk.settle(first, Amount{}) // no provider did anything
-	desk.mustAdmit(key, Amount{Requests: 1})
+	third := desk.mustAdmit(key, Amount{Requests: 1})
+
+	desk.settle(second, Amount{Requests: 1})
+	desk.settle(third, Amount{Requests: 1})
+	if _, refusal := desk.admit(key, Amount{Requests: 1}); refusal == nil || refusal.Reason != NoRequestsLeft {
+		t.Errorf("two requests are done, and got %+v", refusal)
+	}
 }
 
 func TestTheLimitOfAModelCountsNothingTwice(t *testing.T) {
@@ -127,6 +134,10 @@ func TestAlertsComeOnceForEachStep(t *testing.T) {
 	if got := percents(); len(got) != 3 || got[2] != "100" {
 		t.Errorf("got %v", got)
 	}
+	desk.settle(desk.mustAdmit(key, Amount{}), Amount{MicroRupees: 1651 * rupee}) // now ₹3,750 of ₹5,000
+	if got := percents(); len(got) != 4 || got[3] != "75" {
+		t.Errorf("after the change of the budget: %v", got)
+	}
 }
 
 func TestALimitHoldsWithoutRedis(t *testing.T) {
@@ -169,5 +180,22 @@ func TestTheLedgerFillsTheLimits(t *testing.T) {
 	}
 	if _, refusal := desk.admit(key, Amount{}); refusal == nil || refusal.Limit.ID != "daily" {
 		t.Errorf("what was spent before is forgotten: %+v", refusal)
+	}
+}
+
+func TestAlertsTellWhatIsRunningOut(t *testing.T) {
+	desk := newDesk(t)
+	desk.limits = []config.CountedLimit{
+		limitOf("words", "together", config.Budget{Period: config.PerDay, Tokens: pointer(int64(100))}),
+		limitOf("few", "together", config.Budget{Period: config.PerDay, Requests: pointer(int64(1))}),
+	}
+	desk.settle(desk.mustAdmit(keyOf(teamWith()), Amount{Requests: 1}), Amount{Tokens: 80, Requests: 1})
+	entries, _ := desk.redis.Stream("tomato:alerts")
+	var told []string
+	for _, entry := range entries {
+		told = append(told, entry.Values[3]+" "+entry.Values[5])
+	}
+	if !slices.Equal(told, []string{"tokens 75", "requests 100"}) {
+		t.Errorf("got %q", told)
 	}
 }

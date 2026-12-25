@@ -462,6 +462,39 @@ func TestTheReservationOfACrashedGatewayIsGivenBack(t *testing.T) {
 }
 
 // Redis must not fill up with old teams, days and requests.
+// A request may end when Redis has already forgotten the day in which it began. Its counter comes back, and must go again.
+func TestACounterThatComesBackIsForgottenToo(t *testing.T) {
+	desk := newDesk(t)
+	admission := desk.mustAdmit(keyOf(teamWith()), Amount{MicroRupees: 1})
+	const day = "tomato:bud:{team}:2026-12-24"
+	desk.redis.Del(day)
+	desk.settle(admission, Amount{MicroRupees: 1})
+	if !desk.redis.Exists(day) {
+		t.Fatal("the money of the request was not counted")
+	}
+	desk.redis.FastForward(37 * time.Hour)
+	if desk.redis.Exists(day) {
+		t.Error("the counter of this day stays for ever")
+	}
+}
+
+func TestWhatACrashedGatewayLeavesBehind(t *testing.T) {
+	desk := newDesk(t)
+	key := keyOf(teamWith())
+	const day, total = "tomato:bud:{team}:2026-12-24", "tomato:bud:{team}:total"
+	desk.mustAdmit(key, Amount{MicroRupees: 1, Requests: 1}) // and then the gateway crashes
+	desk.wait(24 * time.Hour)
+	desk.redis.Del(day) // Redis has forgotten this day meanwhile
+
+	desk.mustAdmit(key, Amount{})
+	if reserved := desk.redis.HGet(total, "reserved_requests"); reserved != "0" {
+		t.Errorf("%s requests are still reserved", reserved)
+	}
+	if desk.redis.Exists(day) {
+		t.Error("the counter of the past day came back, and nothing would ever remove it")
+	}
+}
+
 func TestRedisForgetsWhatIsOver(t *testing.T) {
 	desk := newDesk(t)
 	key := keyOf(teamWith())

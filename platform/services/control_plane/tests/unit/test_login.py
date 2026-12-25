@@ -114,7 +114,7 @@ NOW = datetime.now(UTC)
     [
         {"exp": NOW - timedelta(minutes=1)},
         {"exp": None},
-        {"iat": NOW + timedelta(minutes=5)},  # made in the future
+        {"iat": NOW + timedelta(days=1)},  # made in the future. A day, because the whole run may take minutes
         {"iat": None},
         {"iss": "https://another.example/auth/v1"},
         {"iss": None},
