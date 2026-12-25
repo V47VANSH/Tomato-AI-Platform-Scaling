@@ -1,11 +1,13 @@
 import {
   ChartLine,
+  Cpu,
   FileClock,
   GitPullRequestArrow,
   KeyRound,
   ListTree,
   type LucideIcon,
   ShieldCheck,
+  Split,
   UsersRound,
   Wallet,
 } from "lucide-react";
@@ -23,7 +25,11 @@ export const PAGES: { group: string; pages: Page[] }[] = [
   },
   {
     group: "Gateway",
-    pages: [{ path: "guardrails", name: "Guardrails", Icon: ShieldCheck }],
+    pages: [
+      { path: "models", name: "Models", Icon: Cpu },
+      { path: "routes", name: "Routes", Icon: Split },
+      { path: "guardrails", name: "Guardrails", Icon: ShieldCheck },
+    ],
   },
   {
     group: "Govern",

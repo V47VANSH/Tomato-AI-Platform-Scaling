@@ -403,3 +403,6 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Words for the audit log are made from the names that were stored. Only the odd ones are on a list | A new kind of entry can be read without a change of the console | `words/audit.ts` |
 | A team reads "the Platform team" and no name | The database gives a team only the names of its own people. The Platform team sees the names in its own view | `words/audit.ts` |
 | The chain of the audit log is checked when somebody asks for it | 300,000 entries take about three seconds. The control plane watches the newest entries by itself | `audit-log/page.tsx` |
+| The connection test says so if another model answered | The gateway hides a failing model from callers, and here somebody wants to know exactly that. The reason comes from the trace | `models/test-connection.ts` |
+| After its approval, only the price, the quality and the key of a custom model can be changed | A second person has approved the address and the abilities as they are | `models/custom-models.tsx` |
+| The route of the test teams is shown without buttons | The form does not know the models of the mock provider, so saving would lose them | `routes/routes.tsx` |

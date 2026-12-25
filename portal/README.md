@@ -32,6 +32,7 @@ Read [proxy.ts](src/proxy.ts) first, then `src/app/teams/[team]/layout.tsx` and 
 | [src/proxy.ts](src/proxy.ts) | Every request comes through here first: is there a session, is it ending, what may the page load? |
 | [src/session/](src/session) | `login-service.ts` the three calls to Supabase, `cookie.ts` how a session is kept, `renewal.ts` when it is renewed, `doors.ts` who gets in without one, `safety-headers.ts` what a browser may do with our pages, `current.ts` the session for a page |
 | [src/control-plane/](src/control-plane) | `client.ts` the typed client, `answers.ts` what a refusal means for a page or a form, `frame.ts` who is signed in and what they may do, `schema.d.ts` made by a program |
+| [src/gateway/](src/gateway) | `ask.ts` asks a model in the name of whoever is signed in, with a pass that never reaches the browser |
 | [src/app/](src/app) | The pages. The folder is the address. `actions.ts` beside a page holds its changes; they run on the server side |
 | [src/components/](src/components) | What several pages use. `frame/` is the menu around every page |
 | [src/components/charts/](src/components/charts) | `time-chart.tsx` the one kind of chart we need, `scale.ts` its sums |

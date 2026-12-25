@@ -1,0 +1,61 @@
+import type { Metadata } from "next";
+
+import type { TeamPage } from "@/app/teams/[team]/layout";
+import {
+  chooseDefault,
+  removeRoute,
+  removeSharedRoute,
+  saveRoute,
+  saveSharedRoute,
+} from "@/app/teams/[team]/routes/actions";
+import { Routes } from "@/app/teams/[team]/routes/routes";
+import { PageHead } from "@/components/page-head";
+import { look } from "@/control-plane/answers";
+import { controlPlane } from "@/control-plane/client";
+import { readFrame, readPlatformRights, Rights } from "@/control-plane/frame";
+
+export const metadata: Metadata = { title: "Routes" };
+
+export default async function RoutesPage({ params }: TeamPage) {
+  const { team: id } = await params;
+  const api = await controlPlane();
+  const path = { params: { path: { team_id: id } } };
+  const [{ team, permissions }, platform, routes, models] = await Promise.all([
+    readFrame(id),
+    readPlatformRights(),
+    look(api.GET("/api/teams/{team_id}/routes", path)),
+    look(api.GET("/api/teams/{team_id}/models", path)),
+  ]);
+  const seesPlatform = team.is_platform && platform.has("platform.settings.read");
+  const shared = seesPlatform ? await look(api.GET("/api/platform/routes")) : [];
+  return (
+    <>
+      <PageHead
+        title="Routes"
+        about="A caller asks for a route and not for a model. So a model can fail, or be replaced, and no program has to change."
+      />
+      <Routes
+        title="Routes"
+        about="A caller who names no route writes “auto”."
+        routes={routes}
+        models={models}
+        mayEdit={new Rights(permissions).has("routes.edit")}
+        save={saveRoute.bind(null, id)}
+        remove={removeRoute.bind(null, id)}
+        choose={chooseDefault.bind(null, id)}
+      />
+      {seesPlatform && (
+        <Routes
+          title="Routes for all teams"
+          about="Every team can use them. “default” serves every team that has chosen no other."
+          routes={shared}
+          models={models.filter((model) => model.is_approved)}
+          mayEdit={platform.has("platform.routes.prepare")}
+          save={saveSharedRoute}
+          remove={removeSharedRoute}
+          isOfThePlatform
+        />
+      )}
+    </>
+  );
+}

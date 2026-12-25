@@ -667,3 +667,15 @@ and `test_hooks_test.go`.
 | 5 entries, of which the administrator of the database then changes one | The check names it | browser: `a_changed_entry_is_found` |
 | Reading the messages of a request | It is in the log, with a link to the request | browser: `whoever_reads` |
 | Entries as they are stored: money, times, lists, yes and no, taken away, without a name | How they are written | `portal/src/words/audit.test.ts` |
+
+## Models and routes in the console
+
+`browser` is `portal/e2e/models.spec.ts`. The answers come from the mock provider, through the gateways.
+
+| Set | Used | Test |
+|---|---|---|
+| One model that answers, and one that always answers with an error 500 | The connection test names the reason, and who answered instead | browser: `a_team_sees_its_models` |
+| A custom model: first the address where clouds keep their secrets, then the mock provider. Key, price ₹8.50 and ₹25 | Prepared, tried, approved by a second person, asked by another team, new price ₹9, quality "82" and 0.82, switched off | browser: `a_custom_model` |
+| A route of two models: moved, by weight "half", 100 and 0, chosen for "auto" | Which model answers, asked at the gateway each time | browser: `a_route` |
+| A route for all teams; the route "default"; the one of the test teams | What can be removed, and what a team sees | browser: `a_route_for_all_teams` |
+| A Viewer | Which buttons they do not have | browser: `a_Viewer_sees_models` |

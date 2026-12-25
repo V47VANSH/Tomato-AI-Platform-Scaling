@@ -1,0 +1,166 @@
+import { STRATEGIES } from "@/app/teams/[team]/routes/strategies";
+import { TargetFields } from "@/app/teams/[team]/routes/target-fields";
+import { Badge } from "@/components/badge";
+import { Card } from "@/components/card";
+import { FormDialog } from "@/components/dialog";
+import { Field } from "@/components/field";
+import type { Change } from "@/components/form";
+import { NothingHere } from "@/components/nothing-here";
+import { Cell, Row, Table } from "@/components/table";
+import type { Outcome } from "@/control-plane/answers";
+import type { Model, Route } from "@/control-plane/schema";
+
+type Actions = {
+  save: (route: string | null, before: Outcome, form: FormData) => Promise<Outcome>;
+  remove: (route: string) => Promise<Outcome>;
+  choose?: (route: string) => Promise<Outcome>; // as the default route. Only a team has one
+};
+
+type Parts = Actions & {
+  title: string;
+  about: string;
+  routes: Route[];
+  models: Model[]; // that these routes can use
+  mayEdit: boolean;
+  isOfThePlatform?: boolean; // these routes belong to all teams, and are changed here
+};
+
+export function Routes({ title, about, routes, models, mayEdit, isOfThePlatform = false, ...actions }: Parts) {
+  // The models of the pretend provider are not in the list, so such a route could not be saved again.
+  const isForTests = ({ targets }: Route) =>
+    targets.some((target) => target.is_usable && !models.some((model) => model.id === target.model_id));
+  return (
+    <Card
+      title={title}
+      about={about}
+      isFlush
+      actions={
+        mayEdit && (
+          <RouteDialog open="New route" title="New route" change={actions.save.bind(null, null)} models={models} />
+        )
+      }
+    >
+      {routes.length === 0 ? (
+        <NothingHere title="No route yet" />
+      ) : (
+        <Table label={title} columns={["Name", "Models", ...(mayEdit ? [{ name: "Actions", isHidden: true }] : [])]}>
+          {routes.map((route) => (
+            <Row key={route.id}>
+              <Cell>
+                <code className="font-medium">{route.name}</code>{" "}
+                {actions.choose && route.is_default && <Badge tone="accent">used for “auto”</Badge>}{" "}
+                {route.is_shared && !isOfThePlatform && <Badge>for all teams</Badge>}
+                {isForTests(route) && <Badge>only for teams of tests</Badge>}
+                <span className="text-muted block text-xs">{STRATEGIES[route.strategy].name}</span>
+              </Cell>
+              <Cell isWide>
+                <Targets route={route} />
+              </Cell>
+              {mayEdit && (
+                <Cell>
+                  <Changes
+                    route={route}
+                    models={models}
+                    isOurs={route.is_shared === isOfThePlatform && !isForTests(route)}
+                    {...actions}
+                  />
+                </Cell>
+              )}
+            </Row>
+          ))}
+        </Table>
+      )}
+    </Card>
+  );
+}
+
+function Targets({ route }: { route: Route }) {
+  const all = route.targets.reduce((sum, { weight }) => sum + weight, 0);
+  return (
+    <ol className="flex flex-wrap gap-x-4 gap-y-1">
+      {route.targets.map(({ model_id, model, weight, is_usable }) => (
+        <li key={model_id} className={is_usable ? "" : "text-muted line-through"}>
+          <code>{model}</code>
+          {route.strategy === "weighted" && <span className="text-muted"> {Math.round((100 * weight) / all)}%</span>}
+          {!is_usable && <span className="sr-only"> (switched off)</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Changes({
+  route,
+  models,
+  isOurs,
+  save,
+  remove,
+  choose,
+}: Actions & { route: Route; models: Model[]; isOurs: boolean }) {
+  return (
+    <div className="flex justify-end gap-1">
+      {choose && !route.is_default && (
+        <FormDialog
+          open="Use for auto"
+          of={route.name}
+          isSmall
+          title={`Use ${route.name} for “auto”?`}
+          about="From the next second on, requests for “auto” go there. So does the fallback of a model that was asked by its name."
+          change={choose.bind(null, route.id)}
+          submit="Use it"
+        />
+      )}
+      {isOurs && (
+        <>
+          <RouteDialog
+            open="Change"
+            title={`Change ${route.name}`}
+            change={save.bind(null, route.id)}
+            models={models}
+            route={route}
+          />
+          <FormDialog
+            open="Remove"
+            of={route.name}
+            isSmall
+            look="danger"
+            title={`Remove the route ${route.name}?`}
+            about="Requests that ask for it are refused from then on."
+            change={remove.bind(null, route.id)}
+            submit="Remove"
+            isDanger
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
+type DialogParts = { open: string; title: string; change: Change; models: Model[]; route?: Route };
+
+function RouteDialog({ open, title, change, models, route }: DialogParts) {
+  return (
+    <FormDialog
+      open={open}
+      of={route?.name}
+      look={route ? "plain" : "main"}
+      isSmall={!!route}
+      title={title}
+      change={change}
+      submit="Save"
+    >
+      <Field
+        label="Name"
+        name="name"
+        defaultValue={route?.name}
+        maxLength={60}
+        pattern="[a-z0-9]+([.\-][a-z0-9]+)*"
+        title="Small letters and numbers, with - or . between them, like support-chat"
+        placeholder="support-chat"
+        hint="What a caller writes as the model."
+        required
+      />
+      <TargetFields models={models} route={route} />
+    </FormDialog>
+  );
+}

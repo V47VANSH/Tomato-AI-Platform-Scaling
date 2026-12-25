@@ -38,6 +38,15 @@ function tidyUp(): void {
     DELETE FROM control.users WHERE id IN (SELECT id FROM person);
     UPDATE control.teams SET is_eval = true, status = 'disabled' WHERE slug LIKE '${TEST_SLUG}%';
     DELETE FROM control.change_requests WHERE team_id IN (SELECT id FROM control.teams WHERE slug LIKE '${TEST_SLUG}%');
+    -- Custom models and routes for all teams belong to no team, and their names begin like those of the teams.
+    CREATE TEMP TABLE model ON COMMIT DROP AS SELECT id FROM control.models WHERE alias LIKE '${TEST_SLUG}%';
+    CREATE TEMP TABLE route ON COMMIT DROP AS SELECT id FROM control.routes WHERE name LIKE '${TEST_SLUG}%';
+    DELETE FROM control.route_targets WHERE model_id IN (SELECT id FROM model) OR route_id IN (SELECT id FROM route);
+    DELETE FROM control.routes WHERE id IN (SELECT id FROM route);
+    DELETE FROM control.model_prices WHERE model_id IN (SELECT id FROM model);
+    DELETE FROM control.models WHERE id IN (SELECT id FROM model);
+    DELETE FROM control.providers WHERE name LIKE '${TEST_SLUG}%';
+    DELETE FROM control.change_requests WHERE proposal->>'name' LIKE '${TEST_SLUG}%';
     COMMIT;
   `);
 }

@@ -42,7 +42,8 @@ export async function ask(
     expect([401, 503]).not.toContain(answer.status);
   }).toPass({ timeout: 10_000 });
   await answer!.text();
-  return { status: answer!.status, id: answer!.headers.get("x-request-id")! };
+  const { status, headers: given } = answer!;
+  return { status, id: given.get("x-request-id")!, servedBy: given.get("x-tomato-model") };
 }
 
 /** The ingester writes a trace about a second after the answer. */
