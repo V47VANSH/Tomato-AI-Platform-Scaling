@@ -6,7 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter
 from pydantic import BaseModel, Field, HttpUrl, Secret, StringConstraints
 
-from control_plane.api.forms import Created, MicroRupees, Slug
+from control_plane.api.forms import Created, Price, Slug
 from control_plane.api.person_access import PersonAccess
 from control_plane.domain.custom_models import CustomModel
 from control_plane.domain.permissions import Permission
@@ -24,9 +24,9 @@ class CustomModelForm(BaseModel):
     upstream_name: Text
     supports_tools: bool
     supports_json_schema: bool
-    context_window: Annotated[int, Field(ge=1, le=100_000_000)]
-    input_micro_inr_per_mtok: MicroRupees
-    output_micro_inr_per_mtok: MicroRupees
+    context_window: Annotated[int, Field(ge=1, le=10_000_000)]
+    input_micro_inr_per_mtok: Price
+    output_micro_inr_per_mtok: Price
     price_source: HttpUrl | None = None  # None: nobody publishes it, because it is our own server
     credential: Credential | None = None  # None: as before, so a new model has none
 

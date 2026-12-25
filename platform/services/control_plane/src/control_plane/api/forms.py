@@ -15,6 +15,9 @@ Slug = Annotated[str, StringConstraints(max_length=60, pattern=r"^[a-z0-9]+(-[a-
 PerMinute = Annotated[int, Field(ge=1, le=1_000_000)]
 MicroRupees = Annotated[int, Field(ge=0, le=10**15)]  # up to a billion rupees. 0 is a real budget: spend nothing
 Tokens = Annotated[int, Field(ge=0, le=10**15)]
+# For a million tokens: up to ₹100,000. No model we know costs that much. The gateway multiplies it by up to ten
+# million tokens, and the result has to fit into 64 bits.
+Price = Annotated[int, Field(ge=0, le=10**11)]
 
 
 class Created(BaseModel):

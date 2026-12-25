@@ -6,7 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter
 from pydantic import BaseModel, Field, HttpUrl
 
-from control_plane.api.forms import MicroRupees
+from control_plane.api.forms import Price
 from control_plane.api.person_access import PersonAccess
 from control_plane.domain.permissions import Permission
 from control_plane.repositories import models as rows
@@ -24,8 +24,8 @@ class ModelForm(BaseModel):
 
 
 class NewPrice(BaseModel):
-    input_micro_inr_per_mtok: MicroRupees
-    output_micro_inr_per_mtok: MicroRupees
+    input_micro_inr_per_mtok: Price
+    output_micro_inr_per_mtok: Price
     source_url: HttpUrl  # where the provider says so
 
 

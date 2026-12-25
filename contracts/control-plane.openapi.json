@@ -4119,19 +4119,19 @@
           },
           "context_window": {
             "type": "integer",
-            "maximum": 100000000.0,
+            "maximum": 10000000.0,
             "minimum": 1.0,
             "title": "Context Window"
           },
           "input_micro_inr_per_mtok": {
             "type": "integer",
-            "maximum": 1000000000000000.0,
+            "maximum": 100000000000.0,
             "minimum": 0.0,
             "title": "Input Micro Inr Per Mtok"
           },
           "output_micro_inr_per_mtok": {
             "type": "integer",
-            "maximum": 1000000000000000.0,
+            "maximum": 100000000000.0,
             "minimum": 0.0,
             "title": "Output Micro Inr Per Mtok"
           },
@@ -5296,13 +5296,13 @@
         "properties": {
           "input_micro_inr_per_mtok": {
             "type": "integer",
-            "maximum": 1000000000000000.0,
+            "maximum": 100000000000.0,
             "minimum": 0.0,
             "title": "Input Micro Inr Per Mtok"
           },
           "output_micro_inr_per_mtok": {
             "type": "integer",
-            "maximum": 1000000000000000.0,
+            "maximum": 100000000000.0,
             "minimum": 0.0,
             "title": "Output Micro Inr Per Mtok"
           },

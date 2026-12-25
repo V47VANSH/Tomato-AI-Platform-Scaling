@@ -116,6 +116,8 @@ func TestWhoPaysWhenItGoesWrong(t *testing.T) {
 		{"the caller leaves after \"It is on \"", answers, answers, answers, true, 3, count(5, 3), "model a", true},
 		{"the provider does not count", behaviour{usage: &chat.Usage{}}, answers, answers, false, 0, count(5, 5), "model a", true},
 		{"the same as a stream", behaviour{usage: &chat.Usage{}}, answers, answers, true, 0, count(5, 5), "model a", true},
+		{"the provider counts below zero", behaviour{usage: count(5, -1000)}, answers, answers, false, 0, count(5, 5), "model a", true},
+		{"the provider's count is absurd", behaviour{usage: count(5, 1<<60)}, answers, answers, true, 0, count(5, 5), "model a", true},
 		{"a tool is called, and not counted", behaviour{calls: `{"id": 12345}`, usage: &chat.Usage{}}, answers, answers, false, 0, count(5, 5), "model a", true},
 	}
 	for _, testCase := range cases {
@@ -176,6 +178,17 @@ func TestWhoPaysWhenItGoesWrong(t *testing.T) {
 				}
 			})
 		})
+	}
+}
+
+func TestWhichCountsOfAProviderAreBelieved(t *testing.T) {
+	for count, isBelieved := range map[[2]int]bool{ // of the question and of the answer
+		{1, 0}: true, {mostTokens, mostTokens}: true,
+		{0, 5}: false, {-1, 5}: false, {5, -1}: false, {mostTokens + 1, 5}: false, {5, mostTokens + 1}: false,
+	} {
+		if canBeTrue(&chat.Usage{PromptTokens: count[0], CompletionTokens: count[1]}) != isBelieved {
+			t.Errorf("%v: expected %v", count, isBelieved)
+		}
 	}
 }
 

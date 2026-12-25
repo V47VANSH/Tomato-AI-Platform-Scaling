@@ -5,6 +5,9 @@ import (
 	"tomato-ai-platform/gateway/internal/config"
 )
 
+// mostTokens is more than any request can have: a question is 10 MB at most, and a token at least one byte.
+const mostTokens = 10_000_000
+
 // meter counts what one call to a provider uses. The provider's own count is the right one. It comes at the very end, so
 // for an answer that breaks off, or whose caller leaves, we have to count ourselves.
 type meter struct {
@@ -33,12 +36,19 @@ func (meter *meter) watch(chunk *chat.Chunk) {
 	if chunk.Usage == nil {
 		return
 	}
-	if chunk.Usage.PromptTokens > 0 { // no question has 0 tokens
+	if canBeTrue(chunk.Usage) {
 		meter.told = chunk.Usage
 		return
 	}
 	counted, _ := meter.used()
 	chunk.Usage = &counted
+}
+
+// canBeTrue says whether to believe what a provider counted. With a number below zero, a broken or dishonest one would
+// give a team its budget back. With an absurd one, it would use up all of it.
+func canBeTrue(told *chat.Usage) bool {
+	return told.PromptTokens > 0 && told.PromptTokens <= mostTokens && // no question has 0 tokens
+		told.CompletionTokens >= 0 && told.CompletionTokens <= mostTokens
 }
 
 func (meter *meter) used() (usage chat.Usage, isEstimated bool) {

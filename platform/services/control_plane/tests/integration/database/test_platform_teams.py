@@ -252,6 +252,8 @@ def test_a_new_price_leaves_the_old_one(
     assert [price["input_micro_inr_per_mtok"] for price in prices] == [6, 4]
     assert console.ask(second, "POST", address, form)[0] == 403
     assert console.ask(boss, "POST", address, {**form, "source_url": "a friend told me"})[0] == 422
+    a_slip = {**form, "output_micro_inr_per_mtok": 10**11 + 1}  # a micro-rupee more than ₹100,000
+    assert console.ask(boss, "POST", address, a_slip)[0] == 422
     assert console.ask(boss, "POST", f"/api/platform/models/{uuid.uuid4()}/prices", form)[0] == 404
 
 

@@ -253,6 +253,8 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 |---|---|---|
 | What was used is settled after the last byte has left | The caller does not wait for our accounting | `internal/api/chat.go` |
 | A provider that sends no token count, or breaks off, is counted by us: four bytes are one token, rounded up. The record says that it is an estimate | Zero would be a gift for whoever hangs up before the end, where the count stands | `internal/pipeline/meter.go` |
+| A provider's count below zero, or above ten million tokens, is not believed. Ours takes its place | With the first, a broken or dishonest server would give a team its budget back. With the second it would use it up | `internal/pipeline/meter.go` |
+| A price is at most ₹100,000 for a million tokens | Price times tokens has to fit into 64 bits. A slip of a few zeros in a form would otherwise come out below zero | `api/forms.py` |
 | The caller's `usage` shows the same numbers as the ledger, also when we counted | Otherwise no team could check its bill | `internal/pipeline/meter.go` |
 | A failed attempt that the caller has seen nothing of costs the team nothing | They did not get it. The few tokens are ours to pay | `internal/pipeline/pipeline.go` |
 | A repair is paid by the team, and `usage` contains it | Two calls were really made, and a team can switch repairs off | `internal/pipeline/repair.go` |

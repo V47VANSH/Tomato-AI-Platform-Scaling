@@ -430,7 +430,7 @@ Tests are in `gateway/internal/pipeline/`, with pretend providers and a pretend 
 | Set | Used | Test |
 |---|---|---|
 | The estimate: from the question, `max_tokens`, more than the model can read | The reservation, and the first line in the journal | `bill_test.go`: `WhatARequestCosts`, `AnEstimateIsNeverMoreThanAModelCanRead` |
-| The provider's count: there, missing, all zeros, never sent because the answer broke off or the caller left | What is settled, the record, the caller's `usage` | `WhoPaysWhenItGoesWrong` with nine endings, `ACallerWhoLeavesDuringAWholeAnswerPaysForItsBeginning`; whole: `ACallerWhoLeavesPaysForWhatTheySaw` |
+| The provider's count: there, missing, all zeros, below zero, absurdly large, never sent because the answer broke off or the caller left | What is settled, the record, the caller's `usage` | `WhoPaysWhenItGoesWrong` with eleven endings, `WhichCountsOfAProviderAreBelieved`, `ACallerWhoLeavesDuringAWholeAnswerPaysForItsBeginning`; whole: `ACallerWhoLeavesPaysForWhatTheySaw` |
 | The model that answered: the first, another, none | Whose price counts; nothing to pay | `WhoPaysWhenItGoesWrong` |
 | A refusal: too many requests, no money, no tokens, for a day, a month, all time, all test teams | The words, `Retry-After`, the headers | `TheLimitsRefuse`; `api`: `TheLimitIsTold`, `ABudgetIsCountedForWholeAndStreamedAnswers` |
 | Limits that cannot be checked; that go away before settling | A 503; the journal | `WithoutLimitsNobodyIsAnswered`, `UsageThatRedisDoesNotTakeIsInTheJournal` |
