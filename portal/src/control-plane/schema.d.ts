@@ -1686,6 +1686,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show Health
+         * @description Asks every part now. At most a few seconds.
+         */
+        get: operations["show_health_api_platform_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/known-providers": {
         parameters: {
             query?: never;
@@ -3834,6 +3854,13 @@ export interface components {
              */
             id: string;
         };
+        /** DatabaseHealth */
+        DatabaseHealth: {
+            /** Is Well */
+            is_well: boolean;
+            /** Size Bytes */
+            size_bytes?: number | null;
+        };
         /** Decision */
         Decision: {
             /** Is Approved */
@@ -4171,6 +4198,16 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** Health */
+        Health: {
+            /** Parts */
+            parts: components["schemas"]["PartHealth"][];
+            settings_database: components["schemas"]["DatabaseHealth"];
+            traces_database: components["schemas"]["DatabaseHealth"];
+            redis: components["schemas"]["RedisHealth"];
+            /** Newest Trace At */
+            newest_trace_at: string | null;
         };
         JsonValue: unknown;
         /** Kept */
@@ -5558,6 +5595,15 @@ export interface components {
             /** Has More */
             has_more: boolean;
         };
+        /** PartHealth */
+        PartHealth: {
+            /** Name */
+            name: string;
+            /** Is Well */
+            is_well: boolean;
+            /** Answered Ms */
+            answered_ms: number | null;
+        };
         /** PastRequest */
         PastRequest: {
             /**
@@ -5873,6 +5919,19 @@ export interface components {
             waiting_request: string | null;
             /** Models */
             models: components["schemas"]["ModelInAccount"][];
+        };
+        /** RedisHealth */
+        RedisHealth: {
+            /** Is Well */
+            is_well: boolean;
+            /** Used Bytes */
+            used_bytes?: number | null;
+            /** Most Bytes */
+            most_bytes?: number | null;
+            /** Usage Waiting */
+            usage_waiting?: number | null;
+            /** Records Refused */
+            records_refused?: number | null;
         };
         /** Renewal */
         Renewal: {
@@ -7217,6 +7276,7 @@ export type CompanyToolRule = components['schemas']['CompanyToolRule'];
 export type Condition = components['schemas']['Condition'];
 export type Conversation = components['schemas']['Conversation'];
 export type Created = components['schemas']['Created'];
+export type DatabaseHealth = components['schemas']['DatabaseHealth'];
 export type Decision = components['schemas']['Decision'];
 export type DefaultRoute = components['schemas']['DefaultRoute'];
 export type DocumentFinding = components['schemas']['DocumentFinding'];
@@ -7234,6 +7294,7 @@ export type GuardrailCheck = components['schemas']['GuardrailCheck'];
 export type GuardrailGroup = components['schemas']['GuardrailGroup'];
 export type Guardrails = components['schemas']['Guardrails'];
 export type HttpValidationError = components['schemas']['HTTPValidationError'];
+export type Health = components['schemas']['Health'];
 export type JsonValue = components['schemas']['JsonValue'];
 export type Kept = components['schemas']['Kept'];
 export type Key = components['schemas']['Key'];
@@ -7305,6 +7366,7 @@ export type Overview = components['schemas']['Overview'];
 export type OwnLimit = components['schemas']['OwnLimit'];
 export type OwnPassword = components['schemas']['OwnPassword'];
 export type Page = components['schemas']['Page'];
+export type PartHealth = components['schemas']['PartHealth'];
 export type PastRequest = components['schemas']['PastRequest'];
 export type PastText = components['schemas']['PastText'];
 export type Permission = components['schemas']['Permission'];
@@ -7318,6 +7380,7 @@ export type PolicyForm = components['schemas']['PolicyForm'];
 export type PolicyItem = components['schemas']['PolicyItem'];
 export type Price = components['schemas']['Price'];
 export type ProviderAccount = components['schemas']['ProviderAccount'];
+export type RedisHealth = components['schemas']['RedisHealth'];
 export type Renewal = components['schemas']['Renewal'];
 export type ResultLevel = components['schemas']['ResultLevel'];
 export type RoleForm = components['schemas']['RoleForm'];
@@ -11135,6 +11198,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_health_api_platform_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Health"];
                 };
             };
         };

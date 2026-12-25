@@ -52,6 +52,13 @@ func Run(ctx context.Context, settings Settings) error {
 	us := uuid.NewV7().String()
 	usage := &Mover{Redis: redis.Client(), Stream: records.UsageStream, AtOnce: records.MostAtOnce, Us: us, Save: ledger.AddUsage}
 	traces := &Mover{Redis: traceRedis.Client(), Stream: records.TraceStream, AtOnce: tracesAtOnce, Us: us, Save: telemetry.AddTraces}
+	forwarder, err := NewForwarder(settings.OtherSystem, settings.OtherHeaders)
+	if err != nil {
+		return err
+	}
+	if forwarder != nil {
+		traces.Save = forwarder.After(telemetry.AddTraces)
+	}
 	keeper := &Keeper{Redis: redis.Client(), Ledger: ledger, Prepare: []func(context.Context) error{ledger.PrepareMonths, telemetry.PrepareDays}}
 
 	var all sync.WaitGroup
@@ -61,6 +68,9 @@ func Run(ctx context.Context, settings Settings) error {
 	all.Go(func() { usage.Move(ctx) })
 	all.Go(func() { traces.Move(ctx) })
 	all.Go(func() { keeper.Keep(ctx) })
+	if forwarder != nil {
+		all.Go(func() { forwarder.Run(ctx) })
+	}
 	return serve(ctx, settings.Address, &Door{Token: settings.Token, IsReady: keeper.IsReady, Redis: redis.Client(), Save: ledger.AddUsage})
 }
 

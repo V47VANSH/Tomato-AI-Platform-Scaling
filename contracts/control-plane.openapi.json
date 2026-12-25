@@ -6210,6 +6210,28 @@
         }
       }
     },
+    "/api/platform/health": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Show Health",
+        "description": "Asks every part now. At most a few seconds.",
+        "operationId": "show_health_api_platform_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/teams/{team_id}/known-providers": {
       "get": {
         "tags": [
@@ -12889,6 +12911,30 @@
         "title": "Created",
         "description": "The id of what an address has made."
       },
+      "DatabaseHealth": {
+        "properties": {
+          "is_well": {
+            "type": "boolean",
+            "title": "Is Well"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_well"
+        ],
+        "title": "DatabaseHealth"
+      },
       "Decision": {
         "properties": {
           "is_approved": {
@@ -13826,6 +13872,47 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/PartHealth"
+            },
+            "type": "array",
+            "title": "Parts"
+          },
+          "settings_database": {
+            "$ref": "#/components/schemas/DatabaseHealth"
+          },
+          "traces_database": {
+            "$ref": "#/components/schemas/DatabaseHealth"
+          },
+          "redis": {
+            "$ref": "#/components/schemas/RedisHealth"
+          },
+          "newest_trace_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newest Trace At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "parts",
+          "settings_database",
+          "traces_database",
+          "redis",
+          "newest_trace_at"
+        ],
+        "title": "Health"
       },
       "JsonValue": {},
       "Kept": {
@@ -17471,6 +17558,36 @@
         ],
         "title": "Page"
       },
+      "PartHealth": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_well": {
+            "type": "boolean",
+            "title": "Is Well"
+          },
+          "answered_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "is_well",
+          "answered_ms"
+        ],
+        "title": "PartHealth"
+      },
       "PastRequest": {
         "properties": {
           "request_id": {
@@ -18262,6 +18379,63 @@
           "models"
         ],
         "title": "ProviderAccount"
+      },
+      "RedisHealth": {
+        "properties": {
+          "is_well": {
+            "type": "boolean",
+            "title": "Is Well"
+          },
+          "used_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used Bytes"
+          },
+          "most_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Most Bytes"
+          },
+          "usage_waiting": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Waiting"
+          },
+          "records_refused": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Records Refused"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_well"
+        ],
+        "title": "RedisHealth"
       },
       "Renewal": {
         "properties": {

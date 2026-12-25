@@ -130,6 +130,9 @@ services:
       REDIS_LIMITS_URL: redis://redis:6379/0
       REDIS_QUEUE_URL: redis://redis:6379/1
       TOMATO_JOURNAL_TOKEN: ${TOMATO_JOURNAL_TOKEN}
+      # Another system for monitoring, which gets the numbers of each request and no texts.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
     depends_on:
       prepare-database:
         condition: service_completed_successfully
@@ -220,6 +223,14 @@ services:
       TOMATO_AGENT_RUNTIME_TOKEN: ${TOMATO_AGENT_RUNTIME_TOKEN:-} # without it, agents are switched off
       TOMATO_TOOL_GATEWAY: http://mcp-gateway:8100
       TOMATO_CONSOLE_URL: ${TOMATO_CONSOLE_URL:-http://localhost:3000}
+      # What the page "Health" asks.
+      TOMATO_PARTS: >-
+        gateway-1=http://gateway-1:8090/ready,
+        gateway-2=http://gateway-2:8090/ready,
+        tool-gateway=http://mcp-gateway:8100/ready,
+        ingester=http://ingester:8091/ready,
+        agent-runtime=http://agent-runtime:8200/health,
+        embedder=http://embedder:8300/health
       REDIS_LIMITS_URL: redis://redis:6379/0
       TOMATO_EVAL_HOOKS: ${TOMATO_EVAL_HOOKS:-0}
       TOMATO_EVAL_ROUTE: ${TOMATO_EVAL_ROUTE:-default}

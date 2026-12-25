@@ -76,3 +76,11 @@ export function typedRupees(micro: number | null | undefined): string {
 function shorten(number: number): string {
   return String(Number(number.toFixed(number < 10 ? 2 : 1)));
 }
+
+/** "310 MB", for the size of a database. */
+export function size(bytes: number | null | undefined): string {
+  if (bytes === null || bytes === undefined) return "unknown";
+  const megabytes = bytes / 1024 ** 2;
+  if (megabytes < 1) return "under 1 MB";
+  return megabytes < 1024 ? `${Math.round(megabytes)} MB` : `${(megabytes / 1024).toFixed(1)} GB`;
+}

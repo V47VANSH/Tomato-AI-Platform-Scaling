@@ -7,12 +7,13 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from ipaddress import ip_address
-from typing import Any
+from typing import Any, cast
 
 import httpx2
 from control_plane.apps import Console, create_public_app
 from control_plane.clients.channels import Channels
 from control_plane.clients.login_service import LoginService
+from control_plane.database.connection import Database as Connections
 from control_plane.database.connection import connect
 from control_plane.domain.addresses import NetworkAddress
 from control_plane.domain.passes import PassKeys
@@ -24,6 +25,7 @@ from control_plane.services.accounts import Accounts
 from control_plane.services.agent_runs import AgentRuns
 from control_plane.services.alerts import AlertChannels, Alerting
 from control_plane.services.catalog import read_known_providers
+from control_plane.services.health import HealthCheck
 from control_plane.services.login import Login
 from control_plane.services.outside import Outside
 from control_plane.services.provider_accounts import ProviderAccounts
@@ -35,6 +37,7 @@ from fastapi.testclient import TestClient
 from mock_login.accounts import Account
 from mock_login.app import create_mock_login
 from mock_login.settings import Settings as LoginSettings
+from redis.asyncio import Redis
 
 from .throwaway_server import Database
 
@@ -234,6 +237,28 @@ class PretendToolGateway:
         return SignInStep(sealed="renewed", ends_at=datetime.now(UTC) + timedelta(hours=1))
 
 
+class PretendRedis:
+    async def info(self, _: str) -> dict[str, int]:
+        return {"used_memory": 1000, "maxmemory": 4000}
+
+    async def xlen(self, line: str) -> int:
+        return 2 if line.endswith("refused") else 0
+
+
+def create_health_check(connections: Connections) -> HealthCheck:
+    """One part that is ready, one that is not, and one that does not answer."""
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        if request.url.host == "gone":
+            raise httpx2.ConnectError("nobody is there")
+        return httpx2.Response(200 if request.url.host == "well" else 503)
+
+    http = httpx2.AsyncClient(transport=httpx2.MockTransport(answer))
+    parts = {name: f"http://{name}/ready" for name in ("well", "unwell", "gone")}
+    redis = cast(Redis, PretendRedis())
+    return HealthCheck(http, redis, connections.platform, connections.all_traces, parts)
+
+
 @contextmanager
 def run_console(database: Database, settings: Settings, *, sign_up_open: bool = False) -> Iterator[ConsoleForTests]:
     mock_login = create_mock_login(LoginSettings(SUPABASE_URL=LOGIN_ADDRESS, sign_up_open=sign_up_open))
@@ -266,6 +291,7 @@ def run_console(database: Database, settings: Settings, *, sign_up_open: bool = 
         pass_keys=PassKeys(settings.pass_signing_key.get_secret_value()),
         alert_channels=channels,
         agent_runs=AgentRuns(AGENT_RUNTIME_TOKEN),
+        health=create_health_check(connections),
     )
     # "with" keeps one event loop for all requests. Connections to the database belong to the loop that opened them.
     with TestClient(create_public_app(console), raise_server_exceptions=False) as client:

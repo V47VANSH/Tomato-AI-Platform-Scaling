@@ -43,6 +43,7 @@ Owns all settings: teams, people, keys, models, routes. It gives the gateways th
 | `src/control_plane/api/key_rules.py`, `services/key_rules.py`, `repositories/key_rules.py` | What the company asks of new keys |
 | `src/control_plane/domain/networks.py` | Reads networks as people write them |
 | `src/control_plane/settings_file/` | All settings of a team as one file: `document.py` what stands in it, `parts.py` one class for each kind of setting, `service.py` check and apply |
+| `src/control_plane/api/health.py`, `services/health.py` | How the other parts of the platform are, for the Platform team |
 | `src/control_plane/api/kept.py`, `services/kept.py`, `repositories/kept.py` | How long texts are kept, who may read them, and deleting them earlier |
 | `src/control_plane/api/opinions.py`, `repositories/opinions.py` | Whether people found an answer good |
 | `src/control_plane/repositories/traces.py` | The list of requests with its filters, one request with every attempt, and its text |

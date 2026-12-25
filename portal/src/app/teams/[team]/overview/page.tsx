@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { Waiting } from "@/app/teams/[team]/change-requests/waiting";
 import { ByModel, ByTeam } from "@/app/teams/[team]/overview/tables";
+import { FirstSteps } from "@/app/teams/[team]/overview/first-steps";
 import { nameSteps } from "@/app/teams/[team]/overview/steps";
 import type { TeamPage } from "@/app/teams/[team]/layout";
 import { AdminsFromThePlatform } from "@/components/admins-from-the-platform";
@@ -69,6 +70,7 @@ export default async function OverviewPage({ params, searchParams }: TeamPage & 
           Requests are still answered.
         </Notice>
       )}
+      {!isForAll && overview.has_traces && overview.total.requests === 0 && <FirstSteps team={id} />}
       <Tiles overview={overview} />
       <Charts overview={overview} />
       {isForAll && <ByTeam overview={overview} span={span} />}

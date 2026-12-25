@@ -15,6 +15,7 @@ a gateway's journal, five minutes later, over HTTP  ->  the ledger, if something
 | `database.go` | The few functions that we may call in Postgres |
 | `keeper.go` | Prepares the tables for the next days, and fills the counters of the budgets and limits if Redis has lost them |
 | `door.go` | Its addresses: `/health`, `/ready`, and the one for the journals |
+| `forwarder.go` | Sends a copy of the traces to another system for monitoring, if there is one |
 | `settings.go` | What can be chosen at the start |
 
 ## Worth knowing
@@ -33,4 +34,5 @@ a gateway's journal, five minutes later, over HTTP  ->  the ledger, if something
 | `INGESTER_DATABASE_URL`, `INGESTER_TELEMETRY_DATABASE_URL` | none, must be set | The two databases, as the user `ingester` |
 | `TOMATO_JOURNAL_TOKEN` | none, must be set | Shows that a gateway is asking. The gateways need the same one |
 | `REDIS_LIMITS_URL`, `REDIS_QUEUE_URL` | `redis://127.0.0.1:6380/0` and `/1` | Where usage and traces wait |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` | none | Another system for monitoring that takes OTLP over HTTP as JSON, and its key: `name=value,name=value`. It gets numbers and names of models, no texts and no persons. What it does not take in time is left out |
 | `INGESTER_ADDRESS` | `127.0.0.1:8091` | Its own addresses. Never published |

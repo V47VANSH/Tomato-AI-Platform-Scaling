@@ -829,3 +829,10 @@ The pretend shop in `gateway/internal/mockprovider/tools.go` answers. Its custom
 | One item of every kind, the route "quick" to the model "rt-first" | Invented in `test_settings_file.py`, the model by `test_console_routes.py` | Checked, applied, and taken out again: a check changes nothing, and both name the same changes |
 | A policy with a group that is not there, a route to an unknown model | Invented there | Both are named, and nothing is changed |
 | The file of one team | Taken out in the test | Applied to another team, which then has the same rules |
+
+## Health, and traces for another system
+
+| Value | Where it comes from | Where it is used |
+|---|---|---|
+| Three parts: ready, not ready, and one that does not answer | Invented in `console.py` of the database tests | `test_health.py`: each one is an answer, and nobody else's page |
+| A trace with a question, an answer, a person and a label | Invented in `forwarder_test.go` | The numbers arrive at a pretend system, and none of these four |

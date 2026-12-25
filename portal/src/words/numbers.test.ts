@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { count, duration, exactRupees, readPrice, readRupees, rupees, share, typedRupees } from "@/words/numbers";
+import { count, duration, exactRupees, readPrice, readRupees, rupees, share, size, typedRupees } from "@/words/numbers";
 
 const rupee = 1_000_000;
 
@@ -91,4 +91,13 @@ test.each([
   ["free", null],
 ])("the price %s", (text, micro) => {
   expect(readPrice(text)).toBe(micro);
+});
+
+test("the size of a database", () => {
+  expect([null, 900, 310 * 1024 ** 2, 1.5 * 1024 ** 3].map(size)).toEqual([
+    "unknown",
+    "under 1 MB",
+    "310 MB",
+    "1.5 GB",
+  ]);
 });

@@ -563,3 +563,5 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | An opinion is stored with the settings and not with the traces | It stays when the trace is deleted after 90 days, and people write only into one database | `sql_0032/1_what_is_kept.sql` |
 | In the file of settings, teams that somebody chose are named by their ids | A team cannot see which other teams there are. Only the Platform team chooses teams | `control_plane/settings_file/document.py` |
 | In the console, only a text that was just checked can be applied | Otherwise somebody would apply something else than what they looked at | `portal/…/settings-file/editor.tsx` |
+| The page "Health" asks the parts at that moment, and nothing is stored | Whoever opens it wants to know how it is now. What happened before is in the metrics and the traces | `control_plane/services/health.py` |
+| The list of parts for that page is a setting | On another computer they have other addresses, and the control plane should not know the names of containers | `compose.yaml`, `TOMATO_PARTS` |

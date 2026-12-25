@@ -29,13 +29,14 @@ from control_plane.services.audit_watch import AuditWatch
 from control_plane.services.catalog import read_known_providers
 from control_plane.services.eval_teams import EvalTeams
 from control_plane.services.gateway_settings import GatewaySettings
+from control_plane.services.health import HealthCheck
 from control_plane.services.kept import Forgetting
 from control_plane.services.login import Login
 from control_plane.services.outside import Outside
 from control_plane.services.provider_accounts import ProviderAccounts
 from control_plane.services.tool_servers import ToolServers
 from control_plane.services.tool_sign_ins import ToolSignIns
-from control_plane.settings import Settings
+from control_plane.settings import Settings, read_parts
 
 
 def main() -> None:
@@ -64,7 +65,9 @@ async def serve(settings: Settings) -> None:
     alert_channels = AlertChannels(read_key(settings.encryption_key.get_secret_value()), channels)
     tool_gateway = connect_tool_gateway(settings.tool_gateway_address)
     tools = ToolGateway(tool_gateway, settings.gateway_token.get_secret_value())
-    console = create_console(settings, database, login_connection, pass_keys, alert_channels, tools)
+    parts_connection = httpx2.AsyncClient(trust_env=False)
+    health = HealthCheck(parts_connection, redis, database.platform, database.all_traces, read_parts(settings.parts))
+    console = create_console(settings, database, login_connection, pass_keys, alert_channels, tools, health)
     public = create_server(create_public_app(console), settings.host, settings.port)
     internal = create_server(
         create_internal_app(
@@ -90,6 +93,7 @@ async def serve(settings: Settings) -> None:
         alerting.cancel()
         forgetting.cancel()
         await channels.close()
+        await parts_connection.aclose()
         await tool_gateway.aclose()
         await login_connection.aclose()
         await redis.aclose()
@@ -103,6 +107,7 @@ def create_console(
     pass_keys: PassKeys,
     alert_channels: AlertChannels,
     tool_gateway: ToolGateway,
+    health: HealthCheck,
 ) -> Console:
     """Without the address of a login service nobody can sign in. The rest of the control plane works all the same."""
     outside = Outside(
@@ -119,6 +124,7 @@ def create_console(
         pass_keys=pass_keys,
         agent_runs=AgentRuns(settings.agent_runtime_token.get_secret_value()),
         alert_channels=alert_channels,
+        health=health,
     )
 
 

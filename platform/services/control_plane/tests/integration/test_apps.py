@@ -1,5 +1,6 @@
 import base64
 
+import httpx2
 import pytest
 from control_plane.__main__ import create_console
 from control_plane.api.person_access import check_every_address_has_a_rule, list_addresses
@@ -12,8 +13,10 @@ from control_plane.clients.tool_gateway import ToolGateway, connect_tool_gateway
 from control_plane.database.connection import Database, connect
 from control_plane.describe_api import FILE, describe
 from control_plane.domain.passes import PassKeys
+from control_plane.repositories.settings_in_redis import connect_redis
 from control_plane.services.alerts import AlertChannels
 from control_plane.services.gateway_settings import GatewaySettings
+from control_plane.services.health import HealthCheck
 from control_plane.settings import Settings
 from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
@@ -42,7 +45,9 @@ def public(database: Database) -> TestClient:
     alert_channels = AlertChannels(b"k" * 32, connect_channels(look_up, allows_private=False))
     tool_gateway = ToolGateway(connect_tool_gateway("http://127.0.0.1:1"), "only-for-tests")
     login = connect_login_service("")
-    console = create_console(Settings(), database, login, PassKeys(""), alert_channels, tool_gateway)
+    redis = connect_redis("redis://127.0.0.1:1")
+    health = HealthCheck(httpx2.AsyncClient(), redis, database.platform, database.all_traces, {})
+    console = create_console(Settings(), database, login, PassKeys(""), alert_channels, tool_gateway, health)
     return TestClient(create_public_app(console), raise_server_exceptions=False)
 
 

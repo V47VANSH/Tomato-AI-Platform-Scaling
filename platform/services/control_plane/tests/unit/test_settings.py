@@ -1,7 +1,7 @@
 import base64
 
 import pytest
-from control_plane.settings import Settings
+from control_plane.settings import Settings, read_parts
 from pydantic import ValidationError
 
 # The settings without a default.
@@ -126,3 +126,14 @@ def test_a_secret_is_not_printed_by_mistake(monkeypatch: pytest.MonkeyPatch) -> 
 
     assert "value-of-" not in printed
     assert KEY not in printed
+
+
+def test_the_other_parts_of_the_platform() -> None:
+    text = "gateway-1=http://gateway-1:8090/ready, embedder=http://embedder:8300/health,"
+    assert read_parts(text) == {
+        "gateway-1": "http://gateway-1:8090/ready",
+        "embedder": "http://embedder:8300/health",
+    }
+    assert read_parts("") == {}
+    with pytest.raises(ValueError, match="TOMATO_PARTS"):
+        read_parts("gateway-1")

@@ -216,6 +216,7 @@ Access lists let everybody of the team in, because somebody can manage one singl
 | POST | `/api/platform/accounts/{person_id}/enable` | | | | | | | | x |
 | POST | `/api/platform/teams` | | | | | | | | x |
 | PUT | `/api/platform/teams/{team_id}` | | | | | | | | x |
+| GET | `/api/platform/health` | | | | | x | x | x | x |
 | PUT | `/api/platform/key-rules` | | | | | | | | x |
 | PUT | `/api/platform/teams/{team_id}/admins/{person_id}` | | | | | | | | x |
 | PUT | `/api/platform/teams/{team_id}/caps/{period}` | | | | | | | | x |

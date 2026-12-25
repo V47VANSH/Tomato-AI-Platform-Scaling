@@ -9,6 +9,14 @@ from control_plane.domain.passes import PassKeys
 from control_plane.domain.sealing import read_key
 
 
+def read_parts(text: str) -> dict[str, str]:
+    """ "a=http://a/ready,b=http://b/ready"  ->  the name of each part and its address."""
+    parts = dict(pair.strip().partition("=")[::2] for pair in text.split(",") if pair.strip())
+    if not all(name and address.startswith("http") for name, address in parts.items()):
+        raise ValueError("TOMATO_PARTS needs the form name=http://address,name=http://address")
+    return parts
+
+
 class Settings(BaseSettings):
     """Each field is read from the environment: "port" comes from CONTROL_PLANE_PORT."""
 
@@ -79,6 +87,9 @@ class Settings(BaseSettings):
     # Custom models on this computer and in its network, also without https. Only for development.
     allow_private_urls: bool = Field(default=False, validation_alias="TOMATO_ALLOW_PRIVATE_URLS")
 
+    # The other parts of the platform, for the page that shows how they are: "gateway-1=http://gateway-1:8090/ready,…".
+    parts: str = Field(default="", validation_alias="TOMATO_PARTS")
+
     # Who may sign in to the console (docs/decisions/0014). Without these nobody can, and everything else works.
     login_address: str = Field(default="", validation_alias="SUPABASE_URL")
     login_secret_key: SecretStr = Field(default=SecretStr(""), validation_alias="SUPABASE_SECRET_KEY")
@@ -88,6 +99,12 @@ class Settings(BaseSettings):
     @classmethod
     def without_a_slash_at_the_end(cls, value: str) -> str:
         return value.rstrip("/")  # it is also part of the name of who made a token, and that must fit exactly
+
+    @field_validator("parts")
+    @classmethod
+    def check_parts(cls, value: str) -> str:
+        read_parts(value)
+        return value
 
     @field_validator("encryption_key")
     @classmethod

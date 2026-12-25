@@ -20,7 +20,7 @@ func TestTheSettings(t *testing.T) {
 		t.Errorf("got %+v and %v", settings, err)
 	}
 	needed["INGESTER_ADDRESS"], needed["REDIS_LIMITS_URL"], needed["REDIS_QUEUE_URL"] = "d", "e", "f"
-	if settings, err := ReadSettings(read); err != nil || settings != (Settings{"d", "a", "b", "e", "f", "c"}) {
+	if settings, err := ReadSettings(read); err != nil || settings != (Settings{"d", "a", "b", "e", "f", "c", "", ""}) {
 		t.Errorf("got %+v and %v", settings, err)
 	}
 	for _, name := range []string{"INGESTER_DATABASE_URL", "INGESTER_TELEMETRY_DATABASE_URL", "TOMATO_JOURNAL_TOKEN"} {

@@ -21,6 +21,7 @@ from control_plane.api import (
     change_requests,
     eval_hook,
     guardrails,
+    health,
     kept,
     key_rules,
     keys,
@@ -57,6 +58,7 @@ from control_plane.services.alerts import AlertChannels
 from control_plane.services.catalog import read_known_tool_servers
 from control_plane.services.eval_teams import EvalTeams
 from control_plane.services.gateway_settings import GatewaySettings
+from control_plane.services.health import HealthCheck
 from control_plane.services.login import Login
 from control_plane.services.provider_accounts import ProviderAccounts
 from control_plane.services.tool_rules import WaitingCalls
@@ -77,6 +79,7 @@ class Console:
     pass_keys: PassKeys
     agent_runs: AgentRuns
     alert_channels: AlertChannels
+    health: HealthCheck
 
 
 def create_public_app(console: Console) -> FastAPI:
@@ -108,6 +111,7 @@ def create_public_app(console: Console) -> FastAPI:
         kept.create_router(rules),
         platform_teams.create_router(access),
         platform_shared.create_router(access),
+        health.create_router(access, console.health),
         provider_accounts.create_router(rules, access, console.provider_accounts),
         tool_servers.create_router(rules, access, console.tool_servers, read_known_tool_servers()),
         tool_sign_ins.create_router(rules, console.tool_sign_ins),

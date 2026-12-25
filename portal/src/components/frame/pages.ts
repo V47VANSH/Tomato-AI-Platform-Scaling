@@ -12,6 +12,7 @@ import {
   GitPullRequestArrow,
   GraduationCap,
   Hand,
+  HeartPulse,
   KeyRound,
   KeySquare,
   ListTree,
@@ -85,7 +86,10 @@ export const PAGES: Group[] = [
   {
     group: "Platform",
     isOfThePlatform: true,
-    pages: [{ path: "teams", name: "Teams", Icon: Building2 }],
+    pages: [
+      { path: "teams", name: "Teams", Icon: Building2 },
+      { path: "health", name: "Health", Icon: HeartPulse },
+    ],
   },
 ];
 
