@@ -160,7 +160,10 @@ func (pipeline *Pipeline) answer(ctx context.Context, question Question, answer 
 			return problem
 		}
 	}
-	whole := request.hidden.RestoreAnswer(*answer.Whole)
+	whole := *answer.Whole
+	if question.Request.Task != chat.Embedding { // which has thousands of numbers and no text
+		whole = request.hidden.RestoreAnswer(whole)
+	}
 	whole.Usage, _ = answer.bill.total() // with a repair, that is more than the last answer
 	answer.Whole = &whole
 	if wantsStream {
@@ -231,6 +234,9 @@ func (pipeline *Pipeline) try(ctx context.Context, question Question, model *con
 
 	request := question.Request
 	request.Model = model.UpstreamName
+	if request.Task != "" {
+		return pipeline.tryTask(ctx, request, model, permit, answer)
+	}
 	begin := time.Now()
 	stream, err := model.Provider.Stream(ctx, request)
 	if err != nil {

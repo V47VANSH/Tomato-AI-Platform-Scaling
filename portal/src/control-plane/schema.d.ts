@@ -1924,6 +1924,8 @@ export interface components {
              * @enum {string}
              */
             kind: "chat" | "embedding" | "rerank" | "moderation";
+            /** Upstream Name */
+            upstream_name: string;
             /** Is Custom */
             is_custom: boolean;
             /** Is Approved */
@@ -2676,6 +2678,11 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chat" | "embedding" | "rerank" | "moderation";
             /** Is Shared */
             is_shared: boolean;
             /** Owner */

@@ -11,6 +11,7 @@ import { NothingHere } from "@/components/nothing-here";
 import { Cell, Row, Table } from "@/components/table";
 import type { Outcome } from "@/control-plane/answers";
 import type { Model, Route } from "@/control-plane/schema";
+import { MODEL_KINDS } from "@/words/providers";
 
 type Actions = {
   save: (route: string | null, before: Outcome, form: FormData) => Promise<Outcome>;
@@ -58,6 +59,7 @@ export function Routes({ team, title, about, routes, models, mayEdit, isOfThePla
                   {route.name}
                 </Link>{" "}
                 {actions.choose && route.is_default && <Badge tone="accent">used for “auto”</Badge>}{" "}
+                {route.kind !== "chat" && <Badge>{MODEL_KINDS[route.kind].name}</Badge>}{" "}
                 {route.is_shared && !isOfThePlatform && <Badge>for all teams</Badge>}{" "}
                 {route.owner && <Badge>from {route.owner}</Badge>}{" "}
                 {!route.is_mine && <Badge tone="warning">not for you yet</Badge>}{" "}
@@ -110,7 +112,7 @@ function Changes({
 }: Actions & { route: Route; models: Model[]; isOurs: boolean }) {
   return (
     <div className="flex justify-end gap-1">
-      {choose && route.has_team && !route.is_default && (
+      {choose && route.has_team && !route.is_default && route.kind === "chat" && (
         <FormDialog
           open="Use for auto"
           of={route.name}

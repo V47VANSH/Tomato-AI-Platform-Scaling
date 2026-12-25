@@ -33,8 +33,11 @@ func (pipeline *Pipeline) choose(question Question, story *story) ([]*config.Mod
 	if isKnown && !permit.IsValid(now) {
 		return nil, notAllowed(name)
 	}
+	if question.Request.Task != "" {
+		return pipeline.chooseForTask(question, permit, story)
+	}
 	if named != nil && named.Kind != config.Chat {
-		return nil, chat.InvalidRequest("model", fmt.Sprintf("The model %q is not for chats. Its kind is %q, which has an address of its own.", name, named.Kind))
+		return nil, wrongKind(name, named.Kind)
 	}
 	mayUseRoute := permit.Route != nil || caller.Access.MayUse(route, now)
 	if !mayUseRoute && named == nil {
@@ -58,6 +61,9 @@ func (pipeline *Pipeline) choose(question Question, story *story) ([]*config.Mod
 		if model != named {
 			models = append(models, model)
 		}
+	}
+	if len(models) > 0 && models[0].Kind != config.Chat { // all models of a route are of one kind
+		return nil, wrongKind(name, models[0].Kind)
 	}
 	if len(models) > 0 {
 		return models, nil

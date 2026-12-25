@@ -23,6 +23,9 @@ func NewServer(settings Settings) http.Handler {
 	addresses.HandleFunc("POST /v1/chat/completions", provider.answerChat)
 	addresses.HandleFunc("POST /v1/messages", provider.answerMessage)
 	addresses.HandleFunc("POST /v1/messages/count_tokens", provider.countMessage)
+	addresses.HandleFunc("POST /v1/embeddings", provider.answerTask(embed))
+	addresses.HandleFunc("POST /v1/rerank", provider.answerTask(rerank))
+	addresses.HandleFunc("POST /v1/moderations", provider.answerTask(moderate))
 	addresses.HandleFunc("GET /mock/requests", provider.showRequests)
 	addresses.HandleFunc("DELETE /mock/requests", provider.clearRequests)
 	return addresses

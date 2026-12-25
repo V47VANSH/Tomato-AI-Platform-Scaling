@@ -30,6 +30,9 @@ type Request struct {
 	// Tomato is our own extension. A provider must never see it.
 	Tomato *Extension `json:"tomato,omitzero"`
 
+	// Task is empty for a chat. For everything else, all fields but the model are in Unknown.
+	Task Task `json:"-"`
+
 	// Original is nil if the caller speaks OpenAI's format.
 	Original *Original `json:"-"`
 

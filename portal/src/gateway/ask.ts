@@ -14,6 +14,9 @@ export type Question = {
   stream?: boolean;
 };
 
+/** For a model that does not chat. */
+export type Task = { model: string; input?: string; query?: string; documents?: string[] };
+
 /**
  * A question to the gateway, in the name of whoever is signed in. They have no key. The control plane gives a pass for
  * this one question if their role allows it, and the pass never reaches the browser.
@@ -23,9 +26,10 @@ export type Question = {
 export async function askGateway(
   session: Session,
   team: string,
-  question: Question,
+  question: Question | Task,
   signal: AbortSignal,
   headers: Record<string, string> = {},
+  address = "/v1/chat/completions",
 ): Promise<Response> {
   const path = { team_id: team };
   const given = await controlPlaneFor(session).POST("/api/teams/{team_id}/passes", { params: { path } });
@@ -33,7 +37,7 @@ export async function askGateway(
     const { detail, code } = readRefusal(given.error);
     return Response.json({ error: { message: detail, code } }, { status: given.response.status });
   }
-  return fetch(`${settings.gateway}/v1/chat/completions`, {
+  return fetch(`${settings.gateway}${address}`, {
     method: "POST",
     headers: { ...headers, Authorization: `Bearer ${given.data.secret}`, "Content-Type": "application/json" },
     body: JSON.stringify(question),

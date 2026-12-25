@@ -15,6 +15,8 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption("--model", default="auto", help="the model for plain and streamed answers")
     parser.addoption("--mock", default="", help="the mock provider behind the gateways, if there is one")
     parser.addoption("--tool-model", default="auto", help="the model for tool calls")
+    parser.addoption("--embedding-model", default="", help="a model for embeddings, if there is one")
+    parser.addoption("--moderation-model", default="", help="a model for moderation, if there is one")
 
 
 @pytest.fixture(scope="session")

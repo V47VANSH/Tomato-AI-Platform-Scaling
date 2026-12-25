@@ -258,6 +258,9 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Without a price for the provider's cache, its tokens cost the same as the rest of the question | Nobody has to know these prices to add a model, and a missing one is never too cheap for reading | `internal/config/prepare.go` |
 | Counts of the cache that cannot be true are ignored: less than nothing, or more than the question | They would make a request cheaper than it is, or give money back | `internal/chat/answer.go` |
 | If writing into the cache is dearer than reading, the reservation expects that for the whole question | Otherwise the real cost could be a quarter higher than what was reserved for the question | `internal/pipeline/bill.go` |
+| `top_n` of a reranking is not sent on. We cut off the answer ourselves | One provider calls it `top_k` and refuses the other name | `internal/tasks/question.go` |
+| An answer with fewer embeddings than texts counts as broken, and the next provider is asked | The caller would give the numbers of one text to another | `internal/tasks/answer.go` |
+| The pretend embeddings count words | Texts with the same words are then similar, so a test can check a search | `internal/mockprovider/task.go` |
 | The end of a text that a guardrail held back is sent before the text is closed, and not at the end of the answer | In this format every text has an end of its own, and nothing may follow it | `internal/guardrails/restored_stream.go` |
 | "Your credit is used up" counts as our mistake, although the provider says "bad request" | The caller cannot help it, and another model can answer | `internal/providers/refusal.go` |
 | A code is recognised by its field, its letters and at least 64 of them | The field "data" can also hold the text of a document, with a phone number in it | `internal/guardrails/request.go` |

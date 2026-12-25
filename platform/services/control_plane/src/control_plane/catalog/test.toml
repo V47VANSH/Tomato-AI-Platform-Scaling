@@ -64,6 +64,27 @@ supports_json_schema = true
 context_window = 131072
 price = { input_usd = 0.10, output_usd = 0.20, source = "invented" }
 
+[[providers.models]]
+name = "mock-a-embedding"
+upstream_name = "mock-embedding"
+kind = "embedding"
+context_window = 8192
+price = { input_usd = 0.02, output_usd = 0, source = "invented" }
+
+[[providers.models]]
+name = "mock-a-rerank"
+upstream_name = "mock-rerank"
+kind = "rerank"
+context_window = 8192
+price = { input_usd = 0.02, output_usd = 0, source = "invented" }
+
+[[providers.models]]
+name = "mock-a-moderation"
+upstream_name = "mock-moderation"
+kind = "moderation"
+context_window = 8192
+price = { input_usd = 0.02, output_usd = 0, source = "invented" }
+
 [[providers]]
 name = "mock-b"
 base_url = "{MOCK_PROVIDER_URL}"
@@ -76,8 +97,20 @@ supports_json_schema = true
 context_window = 131072
 price = { input_usd = 0.20, output_usd = 0.40, source = "invented" }
 
+[[providers.models]]
+name = "mock-b-embedding"
+upstream_name = "mock-embedding"
+kind = "embedding"
+context_window = 8192
+price = { input_usd = 0.04, output_usd = 0, source = "invented" }
+
 # The cheaper mock-a is always asked first, so a test knows what to expect.
 [[routes]]
 name = "test"
 strategy = "cheapest"
 models = ["mock-a-ok", "mock-b-ok"]
+
+[[routes]]
+name = "test-vectors"
+strategy = "cheapest"
+models = ["mock-a-embedding", "mock-b-embedding"]

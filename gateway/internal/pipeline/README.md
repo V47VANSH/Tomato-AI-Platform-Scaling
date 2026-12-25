@@ -16,6 +16,7 @@ ask the models:  for each, in order:  may it be asked?  ->  ask it  ->  learn fr
 | `pipeline.go` | `Ask`: the steps above. **Start here** |
 | `inspect.go` | What must not leave: blocked topics, and personal data |
 | `choose.go` | What the name in a request means, and which models follow from it |
+| `task.go` | The same for what is not a chat: which models can do it, and asking one of them |
 | `estimate.go` | How long question and answer will probably be |
 | `permit.go` | May this model be asked now? Tells the breaker how it ended |
 | `broken_models.go` | Tells the other gateways about a broken model, and listens to them |

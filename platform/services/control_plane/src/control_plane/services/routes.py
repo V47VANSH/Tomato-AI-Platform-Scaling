@@ -5,7 +5,7 @@ from uuid import UUID
 
 from control_plane.domain.problems import Conflict, Invalid, NotFound
 from control_plane.repositories import routes as rows
-from control_plane.repositories.routes import Route, Strategy
+from control_plane.repositories.routes import Model, Route, Strategy
 from control_plane.services.access import look_as
 from control_plane.services.visit import Visit
 
@@ -54,9 +54,12 @@ async def choose_default(visit: Visit, route_id: UUID | None) -> None:
     """None: go back to the one that all teams share."""
     routes = await rows.list_routes(visit.connection, look_as(visit))
     old = next((route.name for route in routes if route.is_default), None)
-    new = next((route.name for route in routes if route.id == route_id and route.has_team), None)
-    if route_id is not None and new is None:
+    chosen = next((route for route in routes if route.id == route_id and route.has_team), None)
+    if route_id is not None and chosen is None:
         raise NotFound("Your team has no such route.")
+    if chosen is not None and chosen.kind != "chat":
+        raise Invalid("The default route must be one for chats.")
+    new = None if chosen is None else chosen.name
     await rows.set_default_route(visit.connection, visit.team_id, route_id)
     before, after = {"default_route": old}, {"default_route": new}
     await visit.record("route.default_chosen", "teams", visit.team_id, before=before, after=after)
@@ -74,15 +77,15 @@ async def find_route(visit: Visit, owner: UUID | None, route_id: UUID) -> Route:
 
 async def check_wish(
     visit: Visit, owner: UUID | None, wish: RouteWish, except_for: UUID | None = None
-) -> dict[UUID, str]:
-    """Return the names of all models that this owner can put into a route."""
+) -> dict[UUID, Model]:
+    """Return all models that this owner can put into a route."""
     if await rows.is_name_taken(visit.connection, owner, wish.name, except_for):
         raise Conflict(f'There is a route with the name "{wish.name}" already.')
     if await rows.is_model(visit.connection, wish.name):
         raise Conflict(f'"{wish.name}" is the name of a model. Callers could not say which of the two they mean.')
     # What nobody has approved yet must not reach all teams through a route that they share.
     models = {
-        model.id: model.name
+        model.id: model
         for model in await rows.list_models(visit.connection, look_as(visit))
         if model.has_team and (model.is_approved or owner is not None)
     }
@@ -91,13 +94,27 @@ async def check_wish(
         raise Invalid("Each model can be in a route only once.")
     if not set(chosen) <= set(models):
         raise Invalid("One of these models does not exist, is switched off, or is not for your whole team.")
+    check_kinds([models[model] for model in chosen], is_default=owner is None and wish.name == FALLBACK)
     if wish.strategy == "weighted" and not any(weight for _, weight in wish.targets):
         raise Invalid("At least one model needs a weight above 0.")
     return models
 
 
-def describe_wish(wish: RouteWish, models: dict[UUID, str]) -> dict[str, object]:
-    targets = [{"model": models[model], "weight": weight} for model, weight in wish.targets]
+def check_kinds(models: list[Model], *, is_default: bool) -> None:
+    """Whatever model of a route answers, the caller must be able to use the answer."""
+    kinds = {model.kind for model in models}
+    if len(kinds) > 1:
+        raise Invalid("All models of a route must be of the same kind.")
+    if is_default and kinds != {"chat"}:
+        raise Invalid(f'"{FALLBACK}" must have models for chats, because it answers everybody who names no route.')
+    # Numbers that two different models have made of the same text cannot be compared. Some providers write the maker in
+    # front of a model's name and some do not: "BAAI/bge-m3" and "bge-m3".
+    if kinds == {"embedding"} and len({model.upstream_name.rsplit("/")[-1].lower() for model in models}) > 1:
+        raise Invalid("All models of a route for embeddings must be the same model, at different providers.")
+
+
+def describe_wish(wish: RouteWish, models: dict[UUID, Model]) -> dict[str, object]:
+    targets = [{"model": models[model].name, "weight": weight} for model, weight in wish.targets]
     return {"name": wish.name, "strategy": wish.strategy, "targets": targets}
 
 

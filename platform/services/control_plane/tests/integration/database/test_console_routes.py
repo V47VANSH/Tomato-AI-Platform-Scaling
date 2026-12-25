@@ -219,3 +219,41 @@ def test_who_may_not_change_routes(
         assert console.ask(person, "GET", base)[0] == 200
         assert console.ask(person, "POST", base, form(models, "rt-first"))[0] == status
         assert console.ask(person, "PUT", f"/api/teams/{team_a.id}/default-route", {"route_id": None})[0] == status
+
+
+def test_all_models_of_a_route_are_of_one_kind(
+    console: ConsoleForTests, team_a: Team, manager: Person, models: dict[str, str], database: Database
+) -> None:
+    vectors = []
+    with database.transaction("control_platform") as platform:
+        for name, upstream in (("a", "BAAI/bge-m3"), ("b", "bge-m3"), ("c", "another")):
+            vectors.append(
+                insert(
+                    platform,
+                    """INSERT INTO control.models (provider_id, alias, kind, upstream_name, context_window)
+                       SELECT provider_id, %s, 'embedding', %s, 1000 FROM control.models WHERE id = %s RETURNING id""",
+                    f"rt-vectors-{name}-{uuid.uuid4()}",
+                    upstream,
+                    models["rt-first"],
+                )
+            )
+            platform.execute(
+                "INSERT INTO control.model_prices VALUES (default, %s, 1, 0, 90, 'https://p.example', '2026-01-01')",
+                [vectors[-1]],
+            )
+    first, second, different = map(str, vectors)
+
+    def save(*chosen: str) -> tuple[int, dict[str, str]]:
+        targets = [{"model_id": model, "weight": 1} for model in chosen]
+        form = {"name": f"vectors-{len(chosen)}", "strategy": "cheapest", "targets": targets}
+        return console.ask(manager, "POST", f"/api/teams/{team_a.id}/routes", form)
+
+    assert save(first, models["rt-first"])[0] == 422  # a chat and an embedding
+    assert save(first, different)[0] == 422  # their numbers cannot be compared
+    status, made = save(first, second)
+    assert status == 201, made
+
+    routes = console.ask(manager, "GET", f"/api/teams/{team_a.id}/routes")[1]
+    assert [route["kind"] for route in routes if route["id"] == made["id"]] == ["embedding"]
+    chosen = {"route_id": made["id"]}
+    assert console.ask(manager, "PUT", f"/api/teams/{team_a.id}/default-route", chosen)[0] == 422

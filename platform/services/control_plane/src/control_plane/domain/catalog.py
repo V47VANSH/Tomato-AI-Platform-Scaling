@@ -6,6 +6,8 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
+from control_plane.domain.provider_accounts import ModelKind
+
 MICRO = 1_000_000  # we count money in millionths of a rupee, as whole numbers
 
 
@@ -24,8 +26,9 @@ class Price(Part):
 class Model(Part):
     name: str
     upstream_name: str
-    supports_tools: bool
-    supports_json_schema: bool
+    kind: ModelKind = "chat"
+    supports_tools: bool = False
+    supports_json_schema: bool = False
     context_window: int
     price: Price
 

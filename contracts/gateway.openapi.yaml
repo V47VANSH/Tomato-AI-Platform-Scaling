@@ -155,6 +155,63 @@ paths:
           description: As for `/v1/messages`. 404 when the provider of the model cannot count
           content: { application/json: { schema: { $ref: '#/components/schemas/MessageError' } } }
 
+  /v1/embeddings:
+    post:
+      operationId: createEmbeddings
+      summary: Turn texts into numbers that can be compared. OpenAI's format
+      parameters:
+        - $ref: '#/components/parameters/Chaos'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmbeddingRequest' }
+      responses:
+        '200':
+          description: A list of numbers for each text, in the same order
+          content: { application/json: { schema: { $ref: '#/components/schemas/TaskAnswer' } } }
+        default:
+          description: The same status codes and errors as `/v1/chat/completions`
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /v1/rerank:
+    post:
+      operationId: createRerank
+      summary: Sort texts by how well they fit a question. Cohere's format
+      parameters:
+        - $ref: '#/components/parameters/Chaos'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RerankRequest' }
+      responses:
+        '200':
+          description: The best text first, each with its place in the question and a score
+          content: { application/json: { schema: { $ref: '#/components/schemas/TaskAnswer' } } }
+        default:
+          description: The same status codes and errors as `/v1/chat/completions`
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /v1/moderations:
+    post:
+      operationId: createModeration
+      summary: Say whether texts are harmful. OpenAI's format
+      parameters:
+        - $ref: '#/components/parameters/Chaos'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ModerationRequest' }
+      responses:
+        '200':
+          description: A judgement for each text
+          content: { application/json: { schema: { $ref: '#/components/schemas/TaskAnswer' } } }
+        default:
+          description: The same status codes and errors as `/v1/chat/completions`
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
   /v1/models:
     get:
       operationId: listModels
@@ -330,6 +387,41 @@ components:
         model: { type: string }
         output: { type: array, items: { type: object } }
         usage: { type: [object, 'null'] }
+    EmbeddingRequest:
+      type: object
+      description: Fields that are not listed go on to the provider.
+      required: [model, input]
+      additionalProperties: true
+      properties:
+        model: { type: string, description: A model or route of the kind `embedding`. There is no default }
+        input: { description: 'A text or a list of texts. Numbers of tokens are refused, because no guardrail can read them' }
+    RerankRequest:
+      type: object
+      description: Fields that are not listed go on to the provider.
+      required: [model, query, documents]
+      additionalProperties: true
+      properties:
+        model: { type: string, description: A model or route of the kind `rerank`. There is no default }
+        query: { type: string }
+        documents: { type: array, minItems: 1, items: {} }
+        top_n: { type: integer, minimum: 1, description: How many results to return. All by default }
+    ModerationRequest:
+      type: object
+      description: Fields that are not listed go on to the provider.
+      required: [model, input]
+      additionalProperties: true
+      properties:
+        model: { type: string, description: A model or route of the kind `moderation`. There is no default }
+        input: { description: A text or a list of texts }
+    TaskAnswer:
+      type: object
+      required: [model]
+      additionalProperties: true
+      properties:
+        model: { type: string, description: The one that answered }
+        data: { type: array, items: { type: object }, description: Embeddings }
+        results: { type: array, items: { type: object }, description: Of a reranking or a moderation }
+        usage: { type: object, description: Not for a moderation }
     MessageRequest:
       type: object
       description: Anthropic's format. `max_tokens` is needed for an answer, and not for a count.

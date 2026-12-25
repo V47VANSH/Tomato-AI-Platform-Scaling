@@ -18,6 +18,12 @@ test("a team sees its models with prices, and tests one", async ({ page, admin, 
     await expect(row(page, "mock-a-ok").getByRole("status")).toContainText("It answered in", { timeout: 2_000 });
   }).toPass({ timeout: 15_000 });
 
+  // Each kind of model is asked something that it can answer.
+  for (const model of ["mock-a-embedding", "mock-a-rerank", "mock-a-moderation"]) {
+    await page.getByRole("button", { name: `Test: ${model}` }).click();
+    await expect(row(page, model).getByRole("status")).toContainText("It answered in");
+  }
+
   // The gateway would hide this failure from a caller. Whoever tests the model has to see it.
   await page.getByRole("button", { name: "Test: mock-a-error-500" }).click();
   await expect(row(page, "mock-a-error-500").getByRole("status")).toHaveText(

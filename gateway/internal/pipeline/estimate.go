@@ -2,6 +2,7 @@ package pipeline
 
 import (
 	"tomato-ai-platform/gateway/internal/chat"
+	"tomato-ai-platform/gateway/internal/config"
 	"tomato-ai-platform/gateway/internal/routing"
 )
 
@@ -26,6 +27,9 @@ func estimateNeeds(request chat.Request) routing.Needs {
 }
 
 func bytesOf(request chat.Request) int {
+	if request.Task != "" {
+		return len(request.Unknown)
+	}
 	size := 0
 	for _, message := range request.Messages {
 		size += len(message.Content) + len(message.Unknown)
@@ -36,6 +40,16 @@ func bytesOf(request chat.Request) int {
 	return size
 }
 
+// expectedInput is how many tokens a model will probably read. A picture in a chat has millions of letters and few tokens, and
+// more than the model can read is never paid for. In a task the limit holds for each text, and not for all together.
+func expectedInput(request chat.Request, model *config.Model) int {
+	tokens := tokensOf(bytesOf(request))
+	if request.Task != "" {
+		return tokens
+	}
+	return min(tokens, model.Facts.ContextWindow)
+}
+
 // tokensOf rounds up: also one letter is a token.
 func tokensOf(bytes int) int {
 	return (bytes + bytesPerToken - 1) / bytesPerToken
@@ -43,6 +57,8 @@ func tokensOf(bytes int) int {
 
 func expectedAnswer(request chat.Request) int {
 	switch {
+	case request.Task != "":
+		return 0 // these models are only paid for what they read
 	case request.MaxCompletionTokens != nil:
 		return *request.MaxCompletionTokens
 	case request.MaxTokens != nil:

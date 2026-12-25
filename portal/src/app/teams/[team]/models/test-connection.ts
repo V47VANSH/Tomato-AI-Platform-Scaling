@@ -4,22 +4,34 @@ import { askGateway } from "@/gateway/ask";
 import { findTrace } from "@/gateway/find-trace";
 import { currentSession } from "@/session/current";
 import { duration } from "@/words/numbers";
+import type { ModelKind } from "@/words/providers";
 import { judgeAttempt } from "@/words/traces";
 
 export type Result = { isGood: boolean; text: string };
 
 const LONGEST_WAIT = 60_000;
 
+const SHORT_QUESTIONS = {
+  chat: {
+    address: "/v1/chat/completions",
+    question: { max_tokens: 16, messages: [{ role: "user" as const, content: "Say OK." }] },
+  },
+  embedding: { address: "/v1/embeddings", question: { input: "A test." } },
+  rerank: { address: "/v1/rerank", question: { query: "Is it a test?", documents: ["A test.", "Rice."] } },
+  moderation: { address: "/v1/moderations", question: { input: "A test." } },
+};
+
 /**
  * One short question to one model. The gateway asks another model if this one fails, so that no caller notices. Here
  * that would hide what somebody wants to know: did this model answer, and if not, why?
  */
-export async function testConnection(team: string, model: string): Promise<Result> {
+export async function testConnection(team: string, model: string, kind: ModelKind): Promise<Result> {
   const begin = performance.now();
-  const question = { model, max_tokens: 16, messages: [{ role: "user" as const, content: "Say OK." }] };
+  const { address, question } = SHORT_QUESTIONS[kind];
   let answer: Response;
+  const session = await currentSession();
   try {
-    answer = await askGateway(await currentSession(), team, question, AbortSignal.timeout(LONGEST_WAIT));
+    answer = await askGateway(session, team, { model, ...question }, AbortSignal.timeout(LONGEST_WAIT), {}, address);
   } catch {
     return { isGood: false, text: "The gateway did not answer." };
   }

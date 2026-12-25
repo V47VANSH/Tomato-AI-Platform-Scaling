@@ -11,6 +11,7 @@ import { controlPlane } from "@/control-plane/client";
 import { readFrame, Rights } from "@/control-plane/frame";
 import { settings } from "@/settings";
 import { oneOf, type Search } from "@/words/address";
+import type { ModelKind } from "@/words/providers";
 
 export const metadata: Metadata = { title: "Playground" };
 
@@ -44,7 +45,7 @@ export default async function PlaygroundPage({ params, searchParams }: TeamPage 
   );
 }
 
-/** What this person may use. Everything else would be refused. */
-function namesOfMine(all: { name: string; is_mine: boolean }[]): string[] {
-  return all.filter((one) => one.is_mine).map((one) => one.name);
+/** What this person may use for a chat. Everything else would be refused. */
+function namesOfMine(all: { name: string; is_mine: boolean; kind: ModelKind }[]): string[] {
+  return all.filter((one) => one.is_mine && one.kind === "chat").map((one) => one.name);
 }

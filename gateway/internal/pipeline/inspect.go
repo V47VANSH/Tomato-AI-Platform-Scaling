@@ -33,7 +33,8 @@ func inspect(request chat.Request, team *config.Team) (inspected, Findings, *cha
 		return inspected{}, Findings{}, chat.InvalidRequest("", "The body is not valid JSON.")
 	}
 	result, findings := inspected{request: clean, hidden: hidden}, Findings{PersonalData: hidden.Counts()}
-	// In the original text, because a topic could stand inside an email address.
+	// In the original text, because a topic could stand inside an email address. Only messages have a topic, so embeddings and
+	// the other tasks are never refused for one: those texts are documents, and not what somebody asks.
 	if topic := guardrails.FindBlockedTopic(request, team.BlockedTopics); topic != "" {
 		findings.BlockedTopic = topic
 		return result, findings, chat.BlockedTopic(topic)

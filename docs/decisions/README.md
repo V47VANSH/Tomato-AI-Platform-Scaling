@@ -71,5 +71,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0042](0042-provider-accounts-v2.md) | Provider accounts are added in the console, by any team | Accepted |
 | [0043](0043-anthropics-format-v2.md) | Anthropic's format in both directions, with the original beside our own shapes | Accepted |
 | [0044](0044-openais-responses-format-v1.md) | OpenAI's Responses format is translated, and nothing is stored | Accepted |
+| [0045](0045-models-that-do-not-chat-v1.md) | Embeddings, reranking and moderation pass through the same steps as chats | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

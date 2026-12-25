@@ -80,7 +80,7 @@ def test_the_test_catalog_uses_the_given_address() -> None:
 
     assert catalog.is_test
     assert {provider.base_url for provider in catalog.providers} == {"http://127.0.0.1:8900/v1"}
-    assert [route.name for route in catalog.routes] == ["test"]
+    assert [route.name for route in catalog.routes] == ["test", "test-vectors"]
 
 
 def test_the_console_knows_every_real_provider() -> None:

@@ -11,11 +11,11 @@ const mostTokens = 10_000_000
 // meter counts what one call to a provider uses. The provider's own count is the right one. It comes at the very end, so
 // for an answer that breaks off, or whose caller leaves, we have to count ourselves.
 type meter struct {
-	model         *config.Model
-	questionBytes int
-	answerBytes   int
-	told          *chat.Usage // by the provider
-	said          said        // for the trace
+	model          *config.Model
+	questionTokens int // as we estimate them
+	answerBytes    int
+	told           *chat.Usage // by the provider
+	said           said        // for the trace
 }
 
 // watch looks at a piece that goes by. If the provider ends without a count, ours takes its place, so that the caller sees
@@ -55,7 +55,7 @@ func (meter *meter) used() (usage chat.Usage, isEstimated bool) {
 	if meter.told != nil {
 		return *meter.told, false
 	}
-	usage.PromptTokens = min(tokensOf(meter.questionBytes), meter.model.Facts.ContextWindow)
+	usage.PromptTokens = meter.questionTokens
 	usage.CompletionTokens = tokensOf(meter.answerBytes)
 	usage.TotalTokens = usage.PromptTokens + usage.CompletionTokens
 	return usage, true

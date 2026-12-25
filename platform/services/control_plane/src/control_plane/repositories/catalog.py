@@ -15,8 +15,8 @@ RETURNING id
 
 ADD_MODEL = """
 INSERT INTO control.models (
-  provider_id, alias, upstream_name, supports_tools, supports_json_schema, context_window
-) VALUES (:provider_id, :name, :upstream_name, :supports_tools, :supports_json_schema, :context_window)
+  provider_id, alias, kind, upstream_name, supports_tools, supports_json_schema, context_window
+) VALUES (:provider_id, :name, :kind, :upstream_name, :supports_tools, :supports_json_schema, :context_window)
 ON CONFLICT (alias) DO NOTHING
 RETURNING id
 """

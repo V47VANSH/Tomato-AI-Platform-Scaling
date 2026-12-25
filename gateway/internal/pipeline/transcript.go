@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"tomato-ai-platform/gateway/internal/chat"
+	"tomato-ai-platform/gateway/internal/tasks"
 )
 
 // longestText is how much of a question, and of an answer, a trace keeps. More would make the traces of one team with long
@@ -15,7 +16,8 @@ const longestText = 16 << 10 // 16 KB
 
 // asked is the question as a trace shows it.
 type asked struct {
-	Messages       []chat.Message `json:"messages"` // the last ones, if there is no room for all
+	Task           chat.Task      `json:"task,omitzero"` // empty: a chat
+	Messages       []chat.Message `json:"messages"`      // the last ones, if there is no room for all
 	Tools          int            `json:"tools,omitzero"`
 	ResponseFormat string         `json:"response_format,omitzero"`
 	Temperature    *float64       `json:"temperature,omitzero"`
@@ -26,7 +28,10 @@ type asked struct {
 // describeQuestion expects a request without personal data. It begins with the last message, because that one says what
 // the caller wants now.
 func describeQuestion(request chat.Request) jsontext.Value {
-	shown := asked{Messages: []chat.Message{}, Tools: len(request.Tools), Temperature: request.Temperature, MaxTokens: request.MaxTokens}
+	shown := asked{Task: request.Task, Messages: []chat.Message{}, Tools: len(request.Tools), Temperature: request.Temperature, MaxTokens: request.MaxTokens}
+	if request.Task != "" {
+		request.Messages = tasks.Messages(request)
+	}
 	if request.MaxCompletionTokens != nil {
 		shown.MaxTokens = request.MaxCompletionTokens
 	}

@@ -28,11 +28,7 @@ func (provider *OpenAIFormat) Stream(ctx context.Context, request chat.Request) 
 	if err != nil {
 		return nil, &Failure{Kind: CallersMistake, Provider: provider.account.Name, Cause: err}
 	}
-	headers := map[string]string{}
-	if provider.account.Key != "" {
-		headers["Authorization"] = "Bearer " + provider.account.Key
-	}
-	answer, err := provider.open(ctx, "/chat/completions", body, headers)
+	answer, err := provider.open(ctx, "/chat/completions", body, provider.proof())
 	if err != nil {
 		return nil, err
 	}
@@ -44,6 +40,14 @@ func (provider *OpenAIFormat) Stream(ctx context.Context, request chat.Request) 
 	}
 	stream.hasBegun()
 	return stream, nil
+}
+
+// proof is the header that shows who we are.
+func (provider *OpenAIFormat) proof() map[string]string {
+	if provider.account.Key == "" {
+		return nil
+	}
+	return map[string]string{"Authorization": "Bearer " + provider.account.Key}
 }
 
 // askForUsage always asks for the token count, because the cost depends on it. Whether the caller sees it is decided later.

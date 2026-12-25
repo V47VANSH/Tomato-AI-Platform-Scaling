@@ -14,6 +14,7 @@ Each has habits that would break a caller's program. The [recorded answers](test
 | `openai_format.go` | The adapter for OpenAI's format |
 | `stream.go` | Reads an answer in OpenAI's format piece by piece |
 | `anthropic_format.go` | The adapter for Anthropic's format. The translation is in [anthropic](../anthropic/README.md) |
+| `task.go` | Embeddings, reranking and moderation: one question, one whole answer |
 | `differences.go` | Repairs what providers do differently |
 | `collect.go` | Puts the pieces together, for a caller who wants a whole answer |
 | `merge.go` | How `collect.go` joins fields that we do not know by name |

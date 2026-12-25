@@ -7,6 +7,7 @@ import { STRATEGIES, type Strategy } from "@/app/teams/[team]/routes/strategies"
 import { Button } from "@/components/button";
 import { Choice } from "@/components/field";
 import type { Model, Route } from "@/control-plane/schema";
+import { MODEL_KINDS } from "@/words/providers";
 
 const MOST_TARGETS = 10;
 
@@ -19,7 +20,11 @@ export function TargetFields({ models, route }: { models: Model[]; route?: Route
   const nextKey = useRef(lines.length);
   const hint = useId();
   const isWeighted = strategy === "weighted";
-  const rest = models.filter((model) => !lines.some((line) => line.model === model.id));
+  const isFree = (model: Model) => !lines.some((line) => line.model === model.id);
+  // All models of a route are of one kind. The first one decides, as long as it is alone.
+  const kind = models.find((model) => model.id === lines[0]?.model)?.kind;
+  const rest = models.filter((model) => isFree(model) && model.kind === kind);
+  const others = lines.length === 1 ? models.filter(isFree) : rest;
 
   const change = (key: number, values: Partial<Line>) =>
     setLines(lines.map((line) => (line.key === key ? { ...line, ...values } : line)));
@@ -58,10 +63,10 @@ export function TargetFields({ models, route }: { models: Model[]; route?: Route
                 className="border-line bg-surface h-9 min-w-0 flex-1 rounded-lg border px-3 pr-8 text-sm"
               >
                 {models
-                  .filter((model) => model.id === line.model || rest.includes(model))
+                  .filter((model) => model.id === line.model || others.includes(model))
                   .map((model) => (
                     <option key={model.id} value={model.id}>
-                      {model.name}
+                      {model.kind === "chat" ? model.name : `${model.name} (${MODEL_KINDS[model.kind].name})`}
                     </option>
                   ))}
               </select>

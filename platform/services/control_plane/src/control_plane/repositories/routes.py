@@ -19,6 +19,7 @@ class Model(BaseModel):
     name: str  # what callers send
     provider: str  # its account
     kind: ModelKind
+    upstream_name: str  # what the provider calls it
     is_custom: bool  # somebody added its account in the console
     is_approved: bool  # False: nobody can use it yet, except the Platform team if it is its own
     data_level: DataLevel  # the most sensitive data that may be sent there
@@ -45,6 +46,7 @@ class Target(BaseModel):
 class Route(BaseModel):
     id: UUID
     name: str
+    kind: ModelKind  # of all its models. A route without models counts as one for chats
     is_shared: bool
     owner: str | None  # the team that gave it to us. None: it is our own, or shared by all
     is_default: bool  # what this team gets when a request names no route
@@ -59,7 +61,7 @@ class Route(BaseModel):
 LIST_MODELS = """
 SELECT * FROM (
   SELECT DISTINCT ON (models.id)
-    models.id, models.alias AS name, providers.name AS provider, models.kind, providers.is_custom,
+    models.id, models.alias AS name, providers.name AS provider, models.kind, models.upstream_name, providers.is_custom,
     providers.is_approved AND models.is_approved AS is_approved, providers.data_level,
     opened.thing_id IS NOT NULL AS has_team, mine.thing_id IS NOT NULL AS is_mine,
     models.supports_tools, models.supports_json_schema, models.context_window, models.quality_score::float AS quality,
@@ -79,7 +81,7 @@ ORDER BY provider, name
 """
 
 ROUTES = """
-SELECT routes.id, routes.name, routes.team_id, routes.strategy,
+SELECT routes.id, routes.name, routes.team_id, routes.strategy, coalesce(min(models.kind), 'chat') AS kind,
   coalesce(jsonb_agg(
     jsonb_build_object(
       'model_id', models.id, 'model', models.alias, 'provider', providers.name, 'weight', targets.weight,
@@ -94,7 +96,7 @@ LEFT JOIN control.providers ON providers.id = models.provider_id
 
 # "IS NOT DISTINCT FROM": there may be no default route at all, and then the answer has to be "no" and not "unknown".
 LIST_ROUTES = f"""
-SELECT found.id, found.team_id IS NULL AS is_shared, found.strategy, found.targets,
+SELECT found.id, found.team_id IS NULL AS is_shared, found.kind, found.strategy, found.targets,
   CASE WHEN found.team_id = :team_id THEN found.name ELSE things.name_for_others END AS name,
   CASE WHEN found.team_id <> :team_id THEN control.name_of('team', found.team_id) END AS owner,
   opened.thing_id IS NOT NULL AS has_team, mine.thing_id IS NOT NULL AS is_mine,
@@ -110,7 +112,7 @@ ORDER BY found.team_id = :team_id DESC NULLS LAST, name
 """  # noqa: S608  both parts are written in this file
 
 LIST_SHARED_ROUTES = f"""
-SELECT found.id, found.name, true AS is_shared, NULL AS owner, found.strategy, found.targets,
+SELECT found.id, found.name, found.kind, true AS is_shared, NULL AS owner, found.strategy, found.targets,
   found.name = 'default' AS is_default, true AS has_team, true AS is_mine
 FROM ({ROUTES} WHERE routes.team_id IS NULL GROUP BY routes.id) AS found
 ORDER BY found.name

@@ -22,6 +22,7 @@ Module layout and interfaces: [architecture](../docs/architecture-v4.md#gateway-
 | [internal/chat](internal/chat/README.md) | The shapes of requests, answers and errors, which all other parts of the gateway use |
 | [internal/anthropic](internal/anthropic/README.md) | Translates between Anthropic's format and our shapes, in both directions |
 | [internal/responses](internal/responses/README.md) | Translates between OpenAI's newer format and our shapes, for callers |
+| [internal/tasks](internal/tasks/README.md) | Reads the questions and answers of models that do not chat |
 | [internal/providers](internal/providers/README.md) | Sends a request to a provider, and hides how providers differ |
 | [internal/resilience](internal/resilience/README.md) | What to do after a failure, and the circuit breaker |
 | [internal/routing](internal/routing/README.md) | Which models can answer a request, and in what order |

@@ -65,18 +65,21 @@ export function Models({ team, models, mayAsk }: { team: string; models: Model[]
               </Cell>
               {mayAsk && (
                 <Cell>
-                  {model.is_mine && model.kind === "chat" && (
+                  {model.is_mine && (
                     <ConnectionTest
                       team={team}
                       model={model.name}
+                      kind={model.kind}
                       beside={
-                        <ButtonLink
-                          href={`/teams/${team}/playground?model=${encodeURIComponent(model.name)}`}
-                          isSmall
-                          aria-label={`Try it: ${model.name}`}
-                        >
-                          Try it
-                        </ButtonLink>
+                        model.kind === "chat" && (
+                          <ButtonLink
+                            href={`/teams/${team}/playground?model=${encodeURIComponent(model.name)}`}
+                            isSmall
+                            aria-label={`Try it: ${model.name}`}
+                          >
+                            Try it
+                          </ButtonLink>
+                        )
                       }
                     />
                   )}

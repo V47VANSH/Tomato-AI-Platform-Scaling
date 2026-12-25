@@ -36,11 +36,9 @@ type bill struct {
 // openBill asks whether the request fits into all limits, and reserves what it will probably cost with this model.
 func (pipeline *Pipeline) openBill(ctx context.Context, question Question, model *config.Model, answer *Answer) *chat.Error {
 	key := question.Caller.Key
-	needs := estimateNeeds(question.Request)
 	expected := chat.Usage{
-		// A picture has millions of letters and few tokens. More than the model can read is never paid for.
-		PromptTokens:     min(needs.InputTokens, model.Facts.ContextWindow),
-		CompletionTokens: min(needs.OutputTokens, model.Facts.ContextWindow),
+		PromptTokens:     expectedInput(question.Request, model),
+		CompletionTokens: min(expectedAnswer(question.Request), model.Facts.ContextWindow),
 	}
 	if model.CacheWritePrice > model.Facts.InputPrice { // the provider may write down the whole question
 		expected = expected.WithCache(chat.CacheDetails{Written: expected.PromptTokens})
@@ -66,7 +64,7 @@ func (pipeline *Pipeline) openBill(ctx context.Context, question Question, model
 
 // begin starts to count one more call to a provider.
 func (bill *bill) begin(model *config.Model, request chat.Request) *meter {
-	call := &meter{model: model, questionBytes: bytesOf(request)}
+	call := &meter{model: model, questionTokens: expectedInput(request, model)}
 	bill.calls = append(bill.calls, call)
 	return call
 }
