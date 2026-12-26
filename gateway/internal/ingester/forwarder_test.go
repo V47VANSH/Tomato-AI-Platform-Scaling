@@ -1,12 +1,15 @@
 package ingester
 
 import (
+	"bytes"
 	"context"
 	"encoding/json/v2"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -95,9 +98,60 @@ func TestTheSettingsOfTheOtherSystem(t *testing.T) {
 	if forwarder, err := NewForwarder("", "X-Key=a"); forwarder != nil || err != nil {
 		t.Errorf("got %v and %v", forwarder, err)
 	}
-	for _, wrong := range [][2]string{{"collector:4318", ""}, {"ftp://collector", ""}, {"http://collector", "hunter2"}, {"http://collector", "a=%zz"}} {
+	for _, wrong := range [][2]string{{"collector:4318", ""}, {"http://a b", ""}, {"ftp://collector", ""}, {"http://collector", "hunter2"}, {"http://collector", "a=%zz"}} {
 		if _, err := NewForwarder(wrong[0], wrong[1]); err == nil || strings.Contains(err.Error(), "hunter2") {
 			t.Errorf("%v: %v", wrong, err)
 		}
+	}
+}
+
+func TestAnotherSystemThatIsAwayIsToldOnce(t *testing.T) {
+	var log bytes.Buffer
+	before := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&log, nil)))
+	defer slog.SetDefault(before)
+
+	// One for each package of traces. When the last one is taken, the one before is done.
+	answers := []int{200, 299, 300, 500, 204, 204, 503, 503}
+	asked := 0
+	other := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
+		response.WriteHeader(answers[asked])
+		asked++
+	}))
+	defer other.Close()
+	forwarder, err := NewForwarder(other.URL, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	forwarder.waiting = make(chan []string) // without a line, each one is taken only after the one before was sent
+	ctx, stop := context.WithCancel(t.Context())
+	ended := make(chan struct{})
+	go func() { forwarder.Run(ctx); close(ended) }()
+	for range answers {
+		forwarder.waiting <- []string{aTrace(t)}
+	}
+	stop()
+	<-ended
+
+	var told []string
+	for line := range strings.Lines(log.String()) {
+		told = append(told, strings.TrimSpace(line[strings.Index(line, "works="):]))
+	}
+	expected := []string{`works=false error="it answered with 300"`, "works=true error=<nil>", `works=false error="it answered with 503"`}
+	if !slices.Equal(told, expected) {
+		t.Errorf("the log says %q", told)
+	}
+}
+
+func TestATraceThatNoProviderAnswered(t *testing.T) {
+	body, err := asOTLP([]string{`{"request_id":"019b5a10-0000-7000-8000-0123456789ab","served_model":"a-model"}`})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if text := string(body); strings.Contains(text, "gen_ai.provider.name") || !strings.Contains(text, `"status":{"code":1}`) {
+		t.Errorf("got %s", text)
+	}
+	if _, err := asOTLP([]string{"the question"}); err == nil || strings.Contains(err.Error(), "the question") {
+		t.Errorf("got %v", err)
 	}
 }
