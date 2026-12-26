@@ -171,6 +171,12 @@ ACCEPTED = {
     "LIVED CONDITIONALS_BOUNDARY rules.go choice.request": "without settings, the same is written once more",
     "LIVED CONDITIONALS_BOUNDARY rules.go overwrite": "an empty text has no fields either",
     "LIVED CONDITIONALS_BOUNDARY outside.go limitedBody.Read": "one byte more or less of 8 MB",
+    "LIVED CONDITIONALS_BOUNDARY services.go exchange.sendReply": "writing an empty text to the caller does nothing",
+    "LIVED INVERT_LOGICAL levels.go Pipeline.namesOf": "startup/parts.go always gives both or none",
+    "LIVED INVERT_LOGICAL restored_answer.go Hidden.RestoreAnswer": "only work: nothing in it changes",
+    "LIVED CONDITIONALS_BOUNDARY restored_answer.go Hidden.RestoreAnswer": "the same",
+    "LIVED INVERT_LOGICAL watched_text.go Removal.FromJSON": "the same",
+    "LIVED INVERT_NEGATIVES outside.go Outside.connect": "once more would only listen again, never call a tool twice",
 }
 
 # The same in every file: such a word tells the next programmer something, and the program runs the same without it.

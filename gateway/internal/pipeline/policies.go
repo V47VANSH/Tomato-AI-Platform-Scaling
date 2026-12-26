@@ -224,7 +224,7 @@ func (guard *guard) watchAnswer(model string) guardrails.Judge {
 
 func (guard *guard) checkPiece(policy *config.Policy, check config.PolicyCheck, piece guardrails.Piece) *chat.Error {
 	switch {
-	case check.Kind == guardrails.Labels || !check.Suits(piece):
+	case !check.Suits(piece):
 		return nil
 	case check.Kind == guardrails.Length && !check.IsBroken:
 		if !check.IsTooLong(piece.Text, piece.Before) {

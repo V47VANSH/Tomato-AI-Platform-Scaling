@@ -43,6 +43,23 @@ func TestAnAnswerInTheFormatOfAnthropic(t *testing.T) {
 	}
 }
 
+// We wait for the first sign of life before the caller gets anything. What came until then is the name of the tool here, and must
+// not be lost.
+func TestAnAnswerOfAnthropicThatBeginsWithATool(t *testing.T) {
+	const (
+		called    = `{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"call_1","name":"find_order","input":{}}}`
+		arguments = `{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"id\": 7}"}}`
+	)
+	stream, err := connectAnthropic(saying(events(started, called, arguments, closed, counted, stopped)), "k").Stream(t.Context(), question(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	answer, _ := readAll(t, stream)
+	if len(answer.tools) != 1 || answer.tools[0].Name != "find_order" || answer.tools[0].Arguments != `{"id": 7}` {
+		t.Errorf("got %+v", answer.tools)
+	}
+}
+
 func TestHeadersForAnthropic(t *testing.T) {
 	request := question(t)
 	request.Original = &chat.Original{Headers: map[string]string{"Anthropic-Version": "of the caller", "Anthropic-Beta": "new"}}

@@ -2,6 +2,7 @@ package mockprovider
 
 import (
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -11,6 +12,9 @@ func TestTextsWithTheSameWordsAreSimilar(t *testing.T) {
 	same, half := similarity(refund, vectorOf("Pizza, cold: refund for!")), similarity(refund, vectorOf("refund for flowers"))
 	if same < 0.7 || half <= similarity(refund, other) || half >= 0.99 {
 		t.Errorf("got %f and %f", same, half)
+	}
+	if slices.Min(refund) < 0 {
+		t.Errorf("a word counts less than nothing: %v", refund)
 	}
 	if length := similarity(refund, refund); length < 0.999 || length > 1.001 {
 		t.Errorf("the length is %f", length)

@@ -1,6 +1,7 @@
 package mockprovider
 
 import (
+	"cmp"
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
@@ -78,15 +79,7 @@ func rerank(asked taskRequest) map[string]any {
 		results = append(results, result{position, similarity(question, vectorOf(text)), map[string]string{"text": text}})
 		tokens += len(strings.Fields(text))
 	}
-	slices.SortStableFunc(results, func(a, b result) int {
-		if a.Relevance > b.Relevance {
-			return -1
-		}
-		if a.Relevance < b.Relevance {
-			return 1
-		}
-		return 0
-	})
+	slices.SortStableFunc(results, func(a, b result) int { return cmp.Compare(b.Relevance, a.Relevance) }) // the best first
 	return map[string]any{"model": asked.Model, "results": results, "usage": map[string]int{"total_tokens": tokens}}
 }
 

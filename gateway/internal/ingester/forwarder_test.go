@@ -76,6 +76,10 @@ func TestNobodyWaitsForTheOtherSystem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Without a limit, one delivery that never ends would stop all later ones.
+	if longest := forwarder.client.Timeout; longest <= 0 || longest > time.Minute {
+		t.Errorf("a delivery may take %s", longest)
+	}
 	save := forwarder.After(func(_ context.Context, all []string) (int, error) { return len(all), nil })
 	for range mostWaiting + 10 { // nobody takes them out of the line
 		if _, err := save(t.Context(), []string{"{}"}); err != nil {

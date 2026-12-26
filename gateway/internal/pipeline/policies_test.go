@@ -285,11 +285,13 @@ func TestWhatOnlyUsersMayNotSay(t *testing.T) {
 
 // The values of a call are looked at one by one, and once more as a whole. Each check does only one of the two.
 func TestAFindingInACallCountsOnce(t *testing.T) {
-	for kind, text := range map[string]string{"words": "basil", "secrets": openAIKey} {
+	for _, test := range []struct{ kind, text, action string }{
+		{"words", "basil", "hide"}, {"words", "basil", "note"}, {"secrets", openAIKey, "hide"}, {"secrets", openAIKey, "note"},
+	} {
 		for _, isStream := range []bool{false, true} {
 			world := newWorld(t)
-			world.addPolicy(config.CheckDocument{Kind: kind, List: []string{"basil"}, WhenFound: "hide"}, config.PolicyDocument{Places: []string{"before_tool"}})
-			world.says("a", callsTool(`{"note": "`+text+`"}`))
+			world.addPolicy(config.CheckDocument{Kind: test.kind, List: []string{"basil"}, WhenFound: test.action}, config.PolicyDocument{Places: []string{"before_tool"}})
+			world.says("a", callsTool(`{"note": "`+test.text+`"}`))
 			question := world.question("team", "a")
 			question.Request.Stream = isStream
 			answer, problem := world.ask(question)
@@ -300,7 +302,7 @@ func TestAFindingInACallCountsOnce(t *testing.T) {
 				hearOut(t, answer.Stream)
 			}
 			if found := answer.Trace().Guardrails; len(found) != 1 || found[0].Count != 1 {
-				t.Errorf("%s, stream %v: the trace says %+v", kind, isStream, found)
+				t.Errorf("%s, %s, stream %v: the trace says %+v", test.kind, test.action, isStream, found)
 			}
 		}
 	}
