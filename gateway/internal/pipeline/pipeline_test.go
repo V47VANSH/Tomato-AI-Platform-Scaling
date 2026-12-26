@@ -378,3 +378,29 @@ func TestAnErrorOfAnotherKindIsABrokenAnswer(t *testing.T) {
 		t.Errorf("got %+v", failure)
 	}
 }
+
+// If only good answers counted, a model that never answers in time would look fast.
+func TestAModelThatWasTooSlowIsNoLongerTheFastest(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		world := newWorld(t)
+		world.says("a", behaviour{firstWord: 20 * time.Second, fails: providers.TooSlow})
+		if _, problem := world.ask(world.question("team", "auto")); problem != nil {
+			t.Fatal(problem)
+		}
+		if waited, isKnown := world.pipeline.speeds.FirstWord("a", time.Now()); !isKnown || waited < 20*time.Second {
+			t.Errorf("we believe that it needs %s", waited)
+		}
+		if _, isKnown := world.pipeline.speeds.FirstWord("c", time.Now()); isKnown {
+			t.Error("nobody has asked this one")
+		}
+
+		world = newWorld(t)
+		world.says("a", behaviour{firstWord: time.Second, fails: providers.ServerError})
+		if _, problem := world.ask(world.question("team", "auto")); problem != nil {
+			t.Fatal(problem)
+		}
+		if _, isKnown := world.pipeline.speeds.FirstWord("a", time.Now()); isKnown {
+			t.Error("an error says nothing about how fast a model is")
+		}
+	})
+}

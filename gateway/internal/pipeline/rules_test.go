@@ -205,3 +205,14 @@ func TestAConversationStaysWithItsModel(t *testing.T) {
 		}
 	})
 }
+
+// A gateway without Redis has no memory for it, and answers all the same.
+func TestAConversationThatNobodyCanRemember(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		world := newWorld(t)
+		world.document.Routes[0].KeepsModelSeconds = 600
+		if _, problem := world.ask(world.question("team", "auto")); problem != nil {
+			t.Error(problem)
+		}
+	})
+}

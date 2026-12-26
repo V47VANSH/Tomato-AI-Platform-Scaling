@@ -75,7 +75,11 @@ func TestEachItemOfAnInput(t *testing.T) {
 	for name, test := range map[string]struct{ items, expected string }{
 		"a call at the beginning": {call, called},
 		"a call after a question": {`{"role":"user","content":"Hi"},` + call, `{"role":"user","content":"Hi"},` + called},
-		"a refusal":               {`{"role":"assistant","content":[{"type":"refusal","refusal":"No."}]}`, `{"role":"assistant","content":"No."}`},
+		"an answer, and then its call": {
+			`{"role":"assistant","content":"I look."},` + call,
+			`{"role":"assistant","content":"I look.","tool_calls":[{"id":"a","type":"function","function":{"name":"f","arguments":"{}"}}]}`,
+		},
+		"a refusal": {`{"role":"assistant","content":[{"type":"refusal","refusal":"No."}]}`, `{"role":"assistant","content":"No."}`},
 		"something that OpenAI has kept": {
 			`{"role":"user","content":[{"type":"input_file","file_id":"f1"}]}`,
 			`{"role":"user","content":"[A part of this message was left out, because it is stored at OpenAI or this model cannot read it]"}`,

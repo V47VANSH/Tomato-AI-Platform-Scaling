@@ -2,6 +2,7 @@ package pipeline
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -157,6 +158,71 @@ func TestAKeptAnswerIsCheckedAgain(t *testing.T) {
 		world.document.Policies = []config.PolicyDocument{{ID: "policy", Name: "Others", GroupID: "words", IsForAll: true, Places: []string{"answer"}}}
 		if _, problem := world.ask(world.question("team", "default").says(usual)); problem == nil || problem.Code != chat.GuardrailRefused("", false).Code {
 			t.Errorf("got %v", problem)
+		}
+	})
+}
+
+func TestTheNumbersOfAKeptAnswer(t *testing.T) {
+	world := newWorld(t)
+	world.switchCacheOn()
+	world.cache.kept = &cache.Answer{Text: "kept", Model: "a", InputTokens: 7, OutputTokens: 2}
+	answer, problem := world.ask(world.question("team", "default").says(usual))
+	if problem != nil {
+		t.Fatal(problem)
+	}
+	if usage := answer.Whole.Usage; usage.PromptTokens != 7 || usage.CompletionTokens != 2 || usage.TotalTokens != 9 {
+		t.Errorf("got %+v", usage)
+	}
+}
+
+// Each route has its own answers. One can be for customers and have other settings.
+func TestEachRouteHasItsOwnAnswers(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		world := newWorld(t)
+		world.switchCacheOn()
+		var places []cache.Question
+		for _, name := range []string{"default", "backwards", "a"} {
+			answer, problem := world.ask(world.question("team", name).says(usual))
+			if problem != nil {
+				t.Fatal(problem)
+			}
+			if answer.story.forCache == nil {
+				t.Fatalf("%s: it cannot be kept", name)
+			}
+			place := *answer.story.forCache
+			if slices.Contains(places, place) {
+				t.Errorf("%s shares its answers with another one", name)
+			}
+			places = append(places, place)
+		}
+	})
+}
+
+// The caller leaves after the last word, and before we know that it was the last one.
+func TestACallerLeavesTooEarlyForTheCache(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		world := newWorld(t)
+		world.switchCacheOn()
+		world.says("a", saysText("Fine."))
+		question := world.question("team", "default").says(usual)
+		question.Request.Stream = true
+		answer, problem := world.ask(question)
+		if problem != nil {
+			t.Fatal(problem)
+		}
+		for {
+			chunk, err := answer.Stream.Next()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(chunk.Choices) > 0 && chunk.Choices[0].FinishReason != nil {
+				break
+			}
+		}
+		answer.Stream.Close()
+		answer.Finish(t.Context())
+		if world.cache.kept != nil {
+			t.Errorf("kept %+v", world.cache.kept)
 		}
 	})
 }

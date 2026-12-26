@@ -350,3 +350,17 @@ func TestUsageThatRedisDoesNotTakeIsInTheJournal(t *testing.T) {
 		}
 	})
 }
+
+// A provider may write down the whole question for later, and that can cost more than reading it. So that much is reserved.
+func TestTheDearestCaseIsReserved(t *testing.T) {
+	question := chat.Request{Messages: []chat.Message{say("user", strings.Repeat("word ", 100))}, MaxTokens: new(10)}
+	for writing, isDearer := range map[int64]bool{0: false, 900_000: false, 1_000_000: false, 1_250_000: true} {
+		model := &config.Model{CacheWritePrice: writing}
+		model.Facts.InputPrice, model.Facts.OutputPrice, model.Facts.ContextWindow = 1_000_000, 1_000_000, 100_000
+		expected := expectedUsage(Question{Request: question}, choice{model: model})
+		written := expected.FromCache().Written
+		if isDearer && written != expected.PromptTokens || !isDearer && written != 0 {
+			t.Errorf("writing for %d: %d of %d tokens are reserved for it", writing, written, expected.PromptTokens)
+		}
+	}
+}

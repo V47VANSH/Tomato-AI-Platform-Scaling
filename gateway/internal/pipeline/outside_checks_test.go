@@ -151,3 +151,42 @@ func TestACheckThatDoesNotWork(t *testing.T) {
 		}
 	}
 }
+
+// No result is no permission.
+func TestAModerationWithoutAResult(t *testing.T) {
+	for name, says := range map[string]string{"empty": `{"results": []}`, "nothing": `{}`, "no JSON": `<html>`, "another form": `{"results": "fine"}`} {
+		world, outsider := newWorld(t), moderator()
+		outsider.saysFine = says
+		world.addOutsider("harmful", outsider, config.PolicyDocument{Places: []string{"question"}})
+		if _, problem := world.ask(world.question("team", "a")); problem == nil || world.asked() != "" {
+			t.Errorf("%s: a question went on that nobody has judged", name)
+		}
+	}
+}
+
+func TestSomebodyElseIsOnlyAskedWhenThePolicyIsMeant(t *testing.T) {
+	outsider, world := service(), newWorld(t)
+	only := []config.ConditionDocument{{About: "label", Label: "region", Values: []string{"south"}}}
+	world.addOutsider("web", outsider, config.PolicyDocument{Places: []string{"question"}, OnlyFor: only})
+	for region, expected := range map[string]int{"north": 0, "south": 1} {
+		outsider.got = nil
+		question := world.question("team", "a")
+		question.Labels = map[string]string{"region": region}
+		if _, problem := world.ask(question); problem != nil || len(outsider.got) != expected {
+			t.Errorf("%s: %v, and somebody was asked %q", region, problem, outsider.got)
+		}
+	}
+}
+
+// Otherwise the dashboard would call the time of somebody else our own.
+func TestTheWaitForSomebodyElseIsNotOurs(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		world, outsider := newWorld(t), service()
+		check := world.addOutsider("web", outsider, config.PolicyDocument{Places: []string{"question"}})
+		check.IfItFails, outsider.isSlow = "pass", true
+		answer, problem := world.ask(world.question("team", "a"))
+		if problem != nil || answer.WaitedForProviders() != 5*time.Second {
+			t.Errorf("got %v after a wait of %s", problem, answer.WaitedForProviders())
+		}
+	})
+}

@@ -5,6 +5,7 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -23,9 +24,12 @@ type pretendLevels struct {
 
 var errAway = errors.New("the store is away")
 
-func (levels *pretendLevels) NoteLevel(_ context.Context, names []string, level string, _ time.Duration) error {
+func (levels *pretendLevels) NoteLevel(_ context.Context, names []string, level string, lasts time.Duration) error {
 	if levels.isAway {
 		return errAway
+	}
+	if lasts != 720*time.Hour { // a month
+		return fmt.Errorf("it is forgotten after %s", lasts)
 	}
 	for _, name := range names {
 		levels.noted[name] = append(levels.noted[name], level)

@@ -1,6 +1,7 @@
 package pipeline
 
 import (
+	"log/slog"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -111,5 +112,29 @@ func TestLimitsThatWeDoNotUnderstandStopNewSettings(t *testing.T) {
 		if _, err := config.Prepare(world.document, config.Credentials{}, world.providers.connect); err == nil || !strings.Contains(err.Error(), word) {
 			t.Errorf("%s: %v", word, err)
 		}
+	}
+}
+
+// Developers look into the log when something is wrong. A line for each good request would hide the one that matters.
+func TestTheLogStaysEmptyWhenAllGoesWell(t *testing.T) {
+	usual, log := slog.Default(), &strings.Builder{}
+	slog.SetDefault(slog.New(slog.NewTextHandler(log, nil)))
+	defer slog.SetDefault(usual)
+	synctest.Test(t, func(t *testing.T) {
+		world := newWorld(t)
+		world.addLimit(func(limit *config.LimitDocument) { limit.ForEach = "model" })
+		answer, problem := world.ask(world.question("team", "auto"))
+		if problem != nil {
+			t.Fatal(problem)
+		}
+		answer.Finish(t.Context())
+		box := newToolbox(world)
+		box.change(func(key *config.Key) { key.PerMinute = new(5) })
+		if _, _, problem := box.use(""); problem != nil {
+			t.Fatal(problem)
+		}
+	})
+	if log.String() != "" {
+		t.Errorf("it says %s", log)
 	}
 }
