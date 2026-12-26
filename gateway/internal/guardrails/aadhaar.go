@@ -12,8 +12,8 @@ var (
 	// 234567890124   could also be an order number
 	twelveDigits = regexp.MustCompile(`\d{12}`)
 
-	// aadhaarWords match "Aadhaar", "aadhar_no", "Adhar", "UIDAI", "UID: ", "आधार", and not "fluid" or "uuid".
-	aadhaarWords = regexp.MustCompile(`(?i)a?adhaa?r|uidai|(?:^|[^a-z])uid(?:[^a-z]|$)|आधार`)
+	// aadhaarWords match "Aadhaar", "aadhar_no", "Adhar", "UIDAI", "UID: ", "आधार", "यूआईडी", and not "fluid" or "uuid".
+	aadhaarWords = regexp.MustCompile(`(?i)a?adhaa?r|uidai|(?:^|[^a-z])uid(?:[^a-z]|$)|आधार|यूआईडी`)
 )
 
 // findAadhaars trusts the way a number is written, or a word beside it, or its check digit.

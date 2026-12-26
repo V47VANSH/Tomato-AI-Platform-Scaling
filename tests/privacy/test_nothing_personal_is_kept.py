@@ -19,6 +19,7 @@ import pytest
 REPOSITORY = Path(__file__).resolve().parents[2]
 PLATFORM = "http://127.0.0.1:8090"
 MOCK_PROVIDER = "http://127.0.0.1:8900"
+DIGITS_OF_HINDI = str.maketrans("0123456789", "०१२३४५६७८९")
 
 
 class Answer(NamedTuple):
@@ -40,21 +41,25 @@ class Sent:
 
 @pytest.fixture(scope="module")
 def sent() -> Sent:
-    """Personal data wherever a caller can write it, in three requests that get an answer and two that are refused."""
+    """Personal data wherever a caller can write it, in four requests that get an answer and two that are refused."""
     key = json.loads(send("/api/eval/team", b"{}").text)["api_key"]
     personal = invent_personal_data()
     mark = random_letters()
     text = f"{mark}: I am {', '.join(personal)}"
     question = {"model": "auto", "messages": [{"role": "user", "content": text}]}
+    in_hindi = [value.translate(DIGITS_OF_HINDI) for value in personal]
+    hindi = f"{mark}: मैं {', '.join(in_hindi)} हूँ"
     bodies = [
         json.dumps(question).encode(),
         json.dumps({**question, "stream": True}).encode(),
+        json.dumps({**question, "messages": [{"role": "user", "content": hindi}]}, ensure_ascii=False).encode(),
         json.dumps({**question, "model": text}).encode(),  # allowed: an unknown name means the team's own route
         json.dumps({**question, "messages": text}).encode(),  # a text where a list has to be
         text.encode(),  # not even JSON
     ]
     answers = [send("/v1/chat/completions", body, key) for body in bodies]
-    return Sent(mark, answers, [key, *personal, *(value.replace(" ", "") for value in personal)])
+    never = [key, *personal, *in_hindi]
+    return Sent(mark, answers, [*never, *(value.replace(" ", "") for value in never)])
 
 
 def invent_personal_data() -> list[str]:
@@ -113,7 +118,7 @@ def search_disks(texts: list[str]) -> dict[str, set[str]]:
 
 def test_who_gets_an_answer(sent: Sent) -> None:
     """The other tests rest on this: some requests went the whole way, and some were refused on it."""
-    assert [answer.status for answer in sent.answers] == [200, 200, 200, 400, 400]
+    assert [answer.status for answer in sent.answers] == [200, 200, 200, 200, 400, 400]
 
 
 def test_no_refusal_repeats_it(sent: Sent) -> None:
@@ -126,9 +131,11 @@ def test_no_refusal_repeats_it(sent: Sent) -> None:
 
 def test_the_provider_gets_placeholders(sent: Sent) -> None:
     with urllib.request.urlopen(f"{MOCK_PROVIDER}/mock/requests", timeout=30) as answer:
-        received = [json.dumps(one) for one in json.load(answer)["requests"] if sent.mark in one["body"]]
+        received = [
+            json.dumps(one, ensure_ascii=False) for one in json.load(answer)["requests"] if sent.mark in one["body"]
+        ]
 
-    assert len(received) == 3, "one for each request that got an answer"
+    assert len(received) == 4, "one for each request that got an answer"
     for request in received:
         assert all(f"[{kind}_1]" in request for kind in ("PHONE", "EMAIL", "PAN", "AADHAAR"))
         assert not [text for text in sent.never if text in request]

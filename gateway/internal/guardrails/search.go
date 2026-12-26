@@ -1,6 +1,9 @@
 package guardrails
 
-import "regexp"
+import (
+	"regexp"
+	"unicode/utf8"
+)
 
 // findAll returns every place that has this shape.
 func findAll(text string, shape *regexp.Regexp) []span {
@@ -72,12 +75,30 @@ func belongsToNumber(sign byte) bool {
 	return isDigit(sign)
 }
 
-// near is how many bytes before and after a number we read for a word that explains it: about eight words in English.
+// near is how many signs before and after a number we read for a word that explains it: about eight words. Signs and not bytes,
+// because a letter in Hindi has three bytes.
 const near = 48
 
 // hasWordNear says whether one of the words stands near the finding, before or after it.
 func hasWordNear(text string, found span, words *regexp.Regexp) bool {
-	before := text[max(0, found.start-near):found.start]
-	after := text[found.end:min(len(text), found.end+near)]
-	return words.MatchString(before) || words.MatchString(after)
+	return words.MatchString(endOf(text[:found.start])) || words.MatchString(beginningOf(text[found.end:]))
+}
+
+// endOf returns the last signs of a text, as many as we read.
+func endOf(text string) string {
+	start := len(text)
+	for range near {
+		_, size := utf8.DecodeLastRuneInString(text[:start])
+		start -= size // 0 at the beginning of the text
+	}
+	return text[start:]
+}
+
+func beginningOf(text string) string {
+	end := 0
+	for range near {
+		_, size := utf8.DecodeRuneInString(text[end:])
+		end += size
+	}
+	return text[:end]
 }

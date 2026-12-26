@@ -27,8 +27,12 @@ const digitsOfLandline = 11
 // tenDigits could be anything: an order, an amount, or an invented number such as 1234567890. A word decides.
 var tenDigits = regexp.MustCompile(`\d{10}|\d{5}[ -]\d{5}`)
 
-// phoneWords match "phone", "Mobile no.", "phone_number", "call me", "फोन", "मोबाइल", and not "tell" or "recall".
-var phoneWords = regexp.MustCompile(`(?i)(?:^|[^a-z])(?:phone|telephone|mobile|whatsapp|contact|(?:call|tel|cell|mob|ph|sms)(?:[^a-z]|$))|फोन|फ़ोन|मोबाइल`)
+// phoneWords match "phone", "Mobile no.", "phone_number", "call me", and not "tell" or "recall". Then the same in Hindi.
+var phoneWords = regexp.MustCompile(`(?i)(?:^|[^a-z])(?:phone|telephone|mobile|whatsapp|contact|(?:call|tel|cell|mob|ph|sms)(?:[^a-z]|$))|` + phoneWordsInHindi)
+
+// phoneWordsInHindi: phone, whose first letter can have a dot, in one sign or in two; mobile; the official word for phone;
+// contact; the many ways to write WhatsApp; SMS; and "call", which is also the end of "protocol".
+const phoneWordsInHindi = `फ\x{093C}?ोन|\x{095E}ोन|मोबा[इई]ल|दूरभाष|(?:सं|सम्)पर्क|(?:व्हा|व्हॉ|वॉ|वा)ट्स|एसएमएस|(?:^|[^\p{L}\p{M}])कॉल`
 
 func findPhones(text string, rows []span) []span {
 	var found []span

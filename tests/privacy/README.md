@@ -4,7 +4,7 @@ The brief begins with phone numbers of customers in logs. These tests send inven
 
 | File | Job |
 |---|---|
-| `test_nothing_personal_is_kept.py` | Sends five requests, two of which are refused, and searches |
+| `test_nothing_personal_is_kept.py` | Sends six requests, one in Hindi and two that are refused, and searches |
 | `requirements.txt` | The exact version of pytest |
 
 | Where we search | What must be true |
