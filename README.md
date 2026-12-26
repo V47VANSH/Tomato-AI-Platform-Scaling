@@ -27,11 +27,11 @@ phone numbers leak into logs. This platform puts one controlled door in front of
 
 | Streams at once | Delay we add, p95 | |
 |---|---|---|
-| **50, for a minute, through the proxy and two gateways** | **6.4 ms** | The goal is less than 50 ms |
-| 500, the same way | 6 to 12 ms in five runs | The gateways use a third of their CPU |
+| **50, for a minute, through the proxy and two gateways** | **5.7 ms** | The goal is less than 50 ms |
+| 500, the same way | 6 to 12 ms in six runs | The gateways use a third of their CPU |
 | 500 answers of 20 seconds, one gateway | 4 ms | As many as we expect on all gateways together at the launch, and half as many again |
-| 50, all with new questions that the cache has to compare | 36 ms | The dearest thing that we do before a request |
-| 2,000, through the proxy and two gateways | 48 to 295 ms in five runs | More than two gateways accept. Almost half are told at once to come back in a second, and no accepted answer broke |
+| 50, all with new questions that the cache has to compare | 37 ms | The dearest thing that we do before a request |
+| 2,000, through the proxy and two gateways | 34 to 46 ms in three runs | More than two gateways accept. Almost half are told at once to come back in a second, and no accepted answer broke |
 
 Every request was checked against limits and budgets, searched for personal data and recorded. Everything above the fixed time of the mock provider counts as our delay. All ran on one PC, with every part limited to the cores planned for the launch. Method, limits and trade-offs: [load tests](tests/load/README.md).
 All numbers, with commit and machine: [results](tests/load/results.md).
