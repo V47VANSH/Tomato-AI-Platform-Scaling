@@ -1,13 +1,13 @@
 Question: Does OpenAI's own library work through the proxy and both gateways?
 Command: uv run --no-project --python 3.13 --with-requirements tests/contract/requirements.txt pytest tests/contract --tool-model mock-a-tool-call --mock http://127.0.0.1:8900 --embedding-model mock-a-embedding --moderation-model mock-a-moderation -v -p no:cacheprovider
-Commit: 0b331cb
+Commit: 38e2cd1
 Computer: Linux 7.0.0-56-generic, 16 logical cores
-Took: 22 seconds
+Took: 19 seconds
 Exit code: 0
 Passed: 34
 
 ============================= test session starts ==============================
-platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- <home>/.cache/uv/builds-v0/.tmpWcjW0b/bin/python
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- <home>/.cache/uv/builds-v0/.tmpDuLzFb/bin/python
 rootdir: <repository>
 plugins: anyio-4.16.0
 collecting ... collected 34 items
@@ -47,4 +47,4 @@ tests/contract/test_tasks.py::test_similar_texts_have_similar_numbers PASSED [ 9
 tests/contract/test_tasks.py::test_a_chat_model_makes_no_embeddings PASSED [ 97%]
 tests/contract/test_tasks.py::test_a_harmful_text_is_recognised PASSED   [100%]
 
-============================= 34 passed in 19.43s ==============================
+============================= 34 passed in 18.09s ==============================
