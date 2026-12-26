@@ -65,6 +65,7 @@ def main():
         check("telemetry database has its schema", find_our_schemas("tomato_telemetry") == TELEMETRY_SCHEMAS),
         check("Postgres can store vectors", "vector" in query("tomato", LIST_EXTENSIONS)),
         check(f"Postgres has connections for all: {connections}, needed {needed}", connections >= needed),
+        check("Postgres does not compile queries (jit), which delays settings", query("tomato", "SHOW jit") == ["off"]),
         check("Redis never deletes data to save memory", "noeviction" in eviction_policy),
     ]
     return 0 if all(results) else 1

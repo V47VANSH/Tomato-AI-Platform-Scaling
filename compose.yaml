@@ -152,7 +152,8 @@ services:
   postgres:
     image: pgvector/pgvector:1.0.0-pg17-bookworm
     # Its own default is 100, and our services together may open 131: scripts/check_databases.py counts them.
-    command: ["postgres", "-c", "max_connections=200"]
+    # Without jit: it compiled the query for the gateways' settings, for up to seconds, to save milliseconds.
+    command: ["postgres", "-c", "max_connections=200", "-c", "jit=off"]
     mem_limit: 2g
     environment:
       POSTGRES_DB: tomato
