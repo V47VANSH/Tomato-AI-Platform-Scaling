@@ -45,8 +45,9 @@ func TestWhatIsLeftOfAQuestion(t *testing.T) {
 		"What is my balance?":                                "my balance",
 		"What does plan A cost?":                             "what plan A cost",
 		"What is vitamin a?":                                 "vitamin a",
-		"Is -5 more than 50% of “C++”?":                      "-5 more than 50% of c++",
-		"What's the status of the address?":                  "status of address",
+		"A refund?":                                          "refund", "Which plan, A or B?": "which plan A or b", "Can I?": "can", "What is gas?": "gas", "Is 1990s music free?": "1990s music free",
+		"Is -5 more than 50% of “C++”?":     "-5 more than 50% of c++",
+		"What's the status of the address?": "status of address",
 	} {
 		if got := strings.Join(meaningOf(question), " "); got != want {
 			t.Errorf("%s: got %q, expected %q", question, got, want)

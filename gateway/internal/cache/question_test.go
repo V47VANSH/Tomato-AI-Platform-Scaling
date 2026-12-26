@@ -80,7 +80,10 @@ func TestOnlyOrdinaryQuestionsAreForTheCache(t *testing.T) {
 		"unreadable other fields":  func(request *chat.Request) { request.Unknown = []byte("[]") },
 		"the result of a function": func(request *chat.Request) { request.Messages[0].Role = "function" },
 		"an empty text":            func(request *chat.Request) { request.Messages[0].Content = []byte(`""`) },
-		"no parts":                 func(request *chat.Request) { request.Messages[0].Content = []byte(`[]`) },
+		"a part that is none": func(request *chat.Request) {
+			request.Messages[0].Content = []byte(`[{"type":"text","text":"Open?"},5]`)
+		},
+		"no parts": func(request *chat.Request) { request.Messages[0].Content = []byte(`[]`) },
 		"a text and then a picture": func(request *chat.Request) {
 			request.Messages[0].Content = []byte(`[{"type":"text","text":"Open?"},{"type":"image_url"}]`)
 		},

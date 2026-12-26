@@ -21,6 +21,12 @@ func TestCallsOfAnOrdinaryWebService(t *testing.T) {
 		if request.URL.Path == "/v2/orders/elsewhere" {
 			http.Redirect(response, request, "/v2/orders/1", http.StatusFound)
 		}
+		if request.URL.Path == "/v2/orders/many" {
+			response.WriteHeader(http.StatusMultipleChoices)
+		}
+		if hasBody := request.ContentLength != 0; hasBody != (request.Header.Get("Content-Type") == "application/json") {
+			t.Errorf("%s has the type %q", request.URL, request.Header.Get("Content-Type"))
+		}
 		body, _ := io.ReadAll(request.Body)
 		_, _ = io.WriteString(response, request.Method+" "+request.RequestURI+" "+request.Header.Get("Authorization")+" "+string(body))
 	}))
@@ -41,6 +47,7 @@ func TestCallsOfAnOrdinaryWebService(t *testing.T) {
 		{"a value is missing", read, `{}`, `The argument "id" is missing, or cannot be a part of an address.`, true},
 		{"what is sent", write, `{"body": {"dish": "rice"}, "unknown": 1}`, `POST /v2/orders Bearer ours {"dish": "rice"}`, false},
 		{"it says no", read, `{"id": "gone"}`, "The service answered with status 404. GET /v2/orders/gone Bearer ours", true},
+		{"it leaves the choice to us", read, `{"id": "many"}`, "The service answered with status 300.", true},
 		{"it sends us elsewhere", read, `{"id": "elsewhere"}`, "The service answered with status 302.", true},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {

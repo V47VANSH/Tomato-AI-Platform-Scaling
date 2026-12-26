@@ -58,7 +58,7 @@ func TestWhatTheEmbedderIsAsked(t *testing.T) {
 }
 
 func TestNumbersForTheDatabase(t *testing.T) {
-	for expected, numbers := range map[string][]float32{"[]": nil, "[0.1]": {0.1}, "[0.1,-2,3e-10]": {0.1, -2, 3e-10}} {
+	for expected, numbers := range map[string][]float32{"[]": nil, "[0.1]": {0.1}, "[0.125,-2,3e-10]": {0.125, -2, 3e-10}} {
 		if got := writeVector(numbers); got != expected {
 			t.Errorf("got %s, expected %s", got, expected)
 		}

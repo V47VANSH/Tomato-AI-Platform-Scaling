@@ -132,3 +132,13 @@ func TestWhatIsRefused(t *testing.T) {
 		}
 	}
 }
+
+func TestTheLongestValueOfAVariable(t *testing.T) {
+	for length, isFine := range map[int]bool{longestValue: true, longestValue + 1: false} {
+		value := strings.Repeat("a", length)
+		_, _, problem := use(t, keyOf(t, nil), `{"model":"auto","tomato":{"prompt":{"name":"support-refund-reply","variables":{"customer":"`+value+`"}}}}`)
+		if (problem == nil) != isFine {
+			t.Errorf("%d letters: %+v", length, problem)
+		}
+	}
+}

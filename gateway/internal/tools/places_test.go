@@ -3,6 +3,7 @@ package tools
 import (
 	"encoding/json/v2"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -11,6 +12,8 @@ import (
 	"testing"
 
 	"golang.org/x/oauth2"
+
+	"tomato-ai-platform/gateway/internal/config"
 )
 
 // pretendPlace is a tool server and the place where people sign in for it. A test changes what it says.
@@ -19,12 +22,13 @@ type pretendPlace struct {
 	challenge string                    // what the tool server says to a call without a key
 	pages     map[string]map[string]any // by path
 	tokens    func(form url.Values) (status int, answer string)
-	asked     []string // paths, in their order
+	asked     []string          // paths, in their order
+	sent      map[string]string // what we sent to a page, with its type in front
 }
 
 func startPlace(t *testing.T) *pretendPlace {
 	t.Helper()
-	place := &pretendPlace{}
+	place := &pretendPlace{sent: map[string]string{}}
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		place.asked = append(place.asked, request.URL.Path)
 		switch page, isThere := place.pages[request.URL.Path]; {
@@ -38,6 +42,8 @@ func startPlace(t *testing.T) *pretendPlace {
 			response.WriteHeader(status)
 			_, _ = response.Write([]byte(answer))
 		case isThere:
+			body, _ := io.ReadAll(request.Body)
+			place.sent[request.URL.Path] = request.Header.Get("Content-Type") + " " + string(body)
 			sendJSON(response, http.StatusOK, page)
 		default:
 			response.WriteHeader(http.StatusNotFound)
@@ -197,6 +203,80 @@ func TestWhoWeAreAtAPlace(t *testing.T) {
 	delete(door, "registration_endpoint")
 	if _, _, err := place.begin(t, beginning{}); err != errNoClient {
 		t.Errorf("nobody can introduce themselves: %v", err)
+	}
+}
+
+func TestWhatWeTellAPlaceAboutUs(t *testing.T) {
+	place := startPlace(t)
+	if _, _, err := place.begin(t, beginning{}); err != nil {
+		t.Fatal(err)
+	}
+	about := place.sent["/register"]
+	if !strings.HasPrefix(about, "application/json {") || !strings.Contains(about, `"redirect_uris":["`+returnTo+`"]`) {
+		t.Errorf("we introduce ourselves with %s", about)
+	}
+	if page := place.sent["/.well-known/oauth-authorization-server"]; page != " " {
+		t.Errorf("we send %q, and only want to read", page)
+	}
+}
+
+// Some companies have one address for all their customers, and each of these has a path of its own there.
+func TestAPlaceWithAPath(t *testing.T) {
+	place := startPlace(t)
+	place.pages["/.well-known/oauth-protected-resource/mcp"]["authorization_servers"] = []string{place.address + "/tenant"}
+	page := place.pages["/.well-known/oauth-authorization-server"]
+	page["issuer"] = place.address + "/tenant"
+	delete(place.pages, "/.well-known/oauth-authorization-server")
+	if _, _, err := place.begin(t, beginning{}); err != errNoSignIn {
+		t.Errorf("nobody says how: %v", err)
+	}
+	for _, path := range []string{
+		"/.well-known/oauth-authorization-server/tenant", "/.well-known/openid-configuration/tenant", "/tenant/.well-known/openid-configuration",
+	} {
+		place.pages[path] = page
+		if _, _, err := place.begin(t, beginning{}); err != nil {
+			t.Errorf("%s: %v", path, err)
+		}
+		delete(place.pages, path)
+	}
+}
+
+func TestTheAddressesForSigningIn(t *testing.T) {
+	signIns, shop := newSignIns(t)
+	server := httptest.NewServer(NewServer(Parts{
+		Settings: config.NewStore(&world{}, nil), Token: "the-token", Client: signIns.client, AllowsPlain: true, Credentials: config.Credentials{Box: signIns.box},
+	}).Handler())
+	defer server.Close()
+	ask := func(path, token, question string) (int, signInAnswer) {
+		request, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+"/internal/"+path, strings.NewReader(question))
+		request.Header.Set("Authorization", "Bearer "+token)
+		response, err := http.DefaultClient.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer response.Body.Close()
+		var answer signInAnswer
+		_ = json.UnmarshalRead(response.Body, &answer)
+		return response.StatusCode, answer
+	}
+
+	for _, path := range []string{"sign-in/begin", "sign-in/finish", "sign-in/renew", "look"} {
+		if status, answer := ask(path, "wrong", `{"url": "`+shop+`"}`); status != http.StatusUnauthorized || answer != (signInAnswer{}) {
+			t.Errorf("%s with a wrong token: %d %+v", path, status, answer)
+		}
+		if status, _ := ask(path, "the-token", `{`); status != http.StatusBadRequest {
+			t.Errorf("%s with half a question: %d", path, status)
+		}
+	}
+	status, begun := ask("sign-in/begin", "the-token", `{"url": "`+shop+`", "return_to": "`+returnTo+`", "state": "s"}`)
+	if status != http.StatusOK || begun.Address == "" || begun.Sealed == "" || begun.Problem != "" {
+		t.Errorf("to begin: %d %+v", status, begun)
+	}
+	if _, over := ask("sign-in/renew", "the-token", `{"url": "`+shop+`", "sealed": "nonsense"}`); !over.IsOver || over.Problem != explainSignIn(errOver) {
+		t.Errorf("a sign-in that nobody can open: %+v", over)
+	}
+	if _, look := ask("look", "the-token", `{"url": "`+shop+`", "sign_in_sealed": "nonsense"}`); look.Problem != explainSignIn(errOver) {
+		t.Errorf("to look with it: %+v", look)
 	}
 }
 
