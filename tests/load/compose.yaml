@@ -34,6 +34,8 @@ services:
   mcp-gateway:
     cpus: 1
     mem_limit: 512m
+  embedder:
+    cpus: 2
   proxy:
     ports: !reset []
     cpus: 2

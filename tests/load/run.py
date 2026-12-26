@@ -42,9 +42,11 @@ COMPOSE = [
 CORES = {
     **{"gateway-alone": 2, "gateway-1": 2, "gateway-2": 2, "proxy": 2},
     **{"mock-provider": 4, "control-plane": 0.5, "postgres": 2, "redis": 1, "ingester": 1, "portal": 1},
+    **{"embedder": 2, "mcp-gateway": 1},
 }
 CHAT = "/v1/chat/completions"
 GATEWAY_TOKEN = "local-dev-only-gateway"  # the public one of .env.example
+TOOL_KEY = "tmt_" + "load-test".ljust(43, "-")  # of team 1001, from database/seed.sql
 BUSY_TEAM = "teams/00000000-0000-7000-8000-000000001001"  # one of the 40 with a month of data, from database/seed.sql
 
 
@@ -64,9 +66,12 @@ class LoadTest:
     is_console: bool = False  # the caller is somebody who has signed in to the console
     expected: str = ""  # what a good answer contains
     seconds: int = SECONDS
+    question_to_model: str = "Where is my order?"  # about one person, so it never comes from the cache
+    asks_once: bool = False  # each caller sends one request, for answers that take longer than a step
 
 
 MOCK_WAIT_MS = 360  # 200 ms before the first word, then 8 times 20 ms
+LONG_WAIT_MS = 63_180  # the same with 3,150 words
 
 TESTS = [
     LoadTest(
@@ -120,6 +125,43 @@ TESTS = [
         [50],
         known_wait_ms=MOCK_WAIT_MS,
         seconds=600,
+    ),
+    LoadTest(
+        "long-answers",
+        "Answers of a minute, 50 words a second. Is a gateway full because of the streams, or because of new requests?",
+        "gateway-alone",
+        "http://gateway-alone:8090" + CHAT,
+        [50, 500, 1000],
+        known_wait_ms=LONG_WAIT_MS,
+        model="mock-a-long",
+        seconds=LONG_WAIT_MS // 1000 + 1,
+        asks_once=True,
+    ),
+    LoadTest(
+        "cache-hits",
+        "One question that everybody asks. The gateway has its answer already, and asks no provider",
+        "gateway-alone",
+        "http://gateway-alone:8090" + CHAT,
+        [1, 50, 500],
+        question_to_model="How do I clean the blue kettle?",
+    ),
+    LoadTest(
+        "cache-new-questions",
+        "The dearest case of the cache: every question is new but like the others, so our small models read them all",
+        "embedder",
+        "http://gateway-alone:8090" + CHAT,
+        [1, 10, 50, 200],
+        known_wait_ms=MOCK_WAIT_MS,
+        question_to_model="How do I clean the kettle named NEW-WORD?",
+    ),
+    LoadTest(
+        "tools",
+        "Calls of a tool, through the proxy and the gateway for tools",
+        "mcp-gateway",
+        "http://proxy:8090/mcp/load-shop",
+        [1, 10, 50, 200],
+        key=TOOL_KEY,
+        expected="was delivered",
     ),
     LoadTest(
         "settings",
@@ -344,8 +386,12 @@ def send_requests(test: LoadTest, callers: int, team_key: str) -> Sent:
         "KEY": token or test.key or team_key,
         "COOKIE": cookie,
         "EXPECTED": "[DONE]" if is_stream else test.expected,  # the last word of a stream
-        "WARM_UP_SECONDS": WARM_UP_SECONDS,
+        "QUESTION": test.question_to_model,
+        "WARM_UP_SECONDS": 0 if test.asks_once else WARM_UP_SECONDS,
     }
+    how_long = (
+        ["--iterations", str(callers)] if test.asks_once else ["--duration", f"{WARM_UP_SECONDS + test.seconds}s"]
+    )
     environment = [text for name, value in choices.items() for text in ("-e", f"{name}={value}")]
     k6 = [
         K6_IMAGE,
@@ -353,8 +399,7 @@ def send_requests(test: LoadTest, callers: int, team_key: str) -> Sent:
         "--quiet",
         "--vus",
         str(callers),
-        "--duration",
-        f"{WARM_UP_SECONDS + test.seconds}s",
+        *how_long,
         "/load/request.js",
     ]
     found = json.loads(run(prepare_generator(*environment) + k6).splitlines()[-1])
@@ -437,7 +482,8 @@ def describe_run(commit: str) -> str:
     memory = int(run(["docker", "info", "--format", "{{.MemTotal}}"])) / 1024**3
     return (
         f"Commit `{commit}` on {platform.system()} {platform.release()}, {os.cpu_count()} logical cores, Docker with"
-        f" {memory:.1f} GB. Each step lasted {SECONDS} seconds, `one-minute` a minute and `ten-minutes` ten. Limits: "
+        f" {memory:.1f} GB. Each step lasted {SECONDS} seconds,"
+        " `one-minute` and `long-answers` a minute, `ten-minutes` ten. Limits: "
         + ", ".join(f"{service} {cores} cores" for service, cores in CORES.items())
         + "."
     )

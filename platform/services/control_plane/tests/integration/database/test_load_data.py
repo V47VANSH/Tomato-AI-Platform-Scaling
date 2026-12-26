@@ -36,7 +36,7 @@ def test_the_data_of_the_load_tests_fits_the_databases(server_port: int) -> None
 
     settings = read_settings(database)
     keys = settings["keys"]
-    assert len(keys) == 10_000
+    assert len(keys) == 10_001  # one of them is for tools
     lists = {row["id"]: json.dumps(row["things"], default=str) for row in settings["access"]}
     assert len({lists[key["access"]] for key in keys}) == 400  # no team can share its list with another one
 

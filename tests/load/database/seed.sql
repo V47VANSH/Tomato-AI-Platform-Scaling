@@ -33,6 +33,30 @@ SELECT routes.id, routes.team_id, 'use', 'application', applications.team_id, ap
 FROM control.applications JOIN control.routes ON routes.team_id = applications.team_id
 WHERE applications.is_limited AND routes.name LIKE 'team-1%-route';
 
+-- A server with one tool, at the mock provider, and a key for it. Everybody can read this key: it exists only in this copy.
+INSERT INTO control.users (id, email, display_name) VALUES
+  ('00000000-0000-7000-8000-000000009001', 'builder@tomato.example', 'Builder'),
+  ('00000000-0000-7000-8000-000000009002', 'approver@tomato.example', 'Approver');
+
+INSERT INTO control.tool_servers (id, team_id, name, kind, url, prepared_by, approved_by) VALUES (
+  '00000000-0000-7000-8000-000000009003', '00000000-0000-7000-8000-000000001001', 'load-shop', 'remote',
+  'http://mock-provider:8900/mcp', '00000000-0000-7000-8000-000000009001', '00000000-0000-7000-8000-000000009002'
+);
+
+INSERT INTO control.tools (server_id, name, input_schema, effect, needs_approval, enabled, prepared_by, approved_by) VALUES (
+  '00000000-0000-7000-8000-000000009003', 'find_order',
+  '{"type": "object", "properties": {"order_id": {"type": "string"}}, "required": ["order_id"]}', 'read', false, true,
+  '00000000-0000-7000-8000-000000009001', '00000000-0000-7000-8000-000000009002'
+);
+
+INSERT INTO control.api_keys (
+  team_id, role_id, owner_kind, name, prefix, key_hash, uses, application_id, application, environment
+)
+SELECT
+  team_id, (SELECT id FROM control.roles WHERE team_id IS NULL AND name = 'Developer'), 'application', 'For tools',
+  'tmt_load', encode(sha256(('tmt_' || rpad('load-test', 43, '-'))::bytea), 'hex'), ARRAY['tools'], id, name, 'production'
+FROM control.applications WHERE team_id = '00000000-0000-7000-8000-000000001001';
+
 -- What 40 of them used in a month: three models each, every hour. The console adds it up.
 INSERT INTO billing.usage_hour
 SELECT hour, team.id, model.id, 1200, 900000, 300000, 5000000
