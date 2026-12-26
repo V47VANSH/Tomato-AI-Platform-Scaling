@@ -50,7 +50,7 @@ All numbers, with commit and machine: [results](tests/load/results.md).
 | Document | Answers |
 |---|---|
 | [Product](docs/product-v2.md) | Who uses each part, how the demo runs, and what must be true at the end |
-| [Architecture](docs/architecture-v4.md) | The services, the files, one request step by step, and a glossary |
+| [Architecture](docs/architecture-v5.md) | The services, the files, one request step by step, and a glossary |
 | [Database](docs/database-v4.md) | Every table and why it exists |
 | [Operations](docs/operations-v2.md) | Targets, capacity, metrics, and what happens in each outage |
 | [Decisions](docs/decisions/README.md) | Every design choice, its alternatives and its cost |

@@ -104,7 +104,7 @@ CI runs the same checks, validates the contracts, starts everything with the one
 `docs/` holds the agreed design. Code may change every day; these documents should not. Treat a change to them as a change to the
 agreement.
 
-- **The file name carries the version.** Every document starts at `v1`, such as `docs/architecture-v4.md`. Only the current version is in
+- **The file name carries the version.** Every document starts at `v1`, such as `docs/architecture-v5.md`. Only the current version is in
   `docs/`.
 - **A document changes only when** the design has changed, a measurement has replaced an estimate, or something in it is wrong or
   misleading. "It could be nicer" is not a reason.

@@ -12,7 +12,7 @@ Four programs from one Go module:
 **May depend on:** Redis, the embedder, the `cache` schema, the control plane's settings snapshot.
 **Must not:** read the `control` schema, or make a caller wait for telemetry.
 
-Module layout and interfaces: [architecture](../docs/architecture-v4.md#gateway-modules).
+Module layout and interfaces: [architecture](../docs/architecture-v5.md#gateway-modules).
 
 **Built so far**, in reading order. Each folder has its own README:
 
