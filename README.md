@@ -7,9 +7,32 @@ Tomato has 40 product teams calling five LLM providers directly. The bill is unp
 outage took customer support down for three hours, nobody knows which prompt version is live, and customer
 phone numbers leak into logs. This platform puts one controlled door in front of every provider.
 
-> **Status: the gateway and its console work.** Teams get keys, budgets, guardrails and routes in the console, try models
+> **It is online.** [Console](https://tomato.vanshbansal.in) · [Support chat](https://tomato.vanshbansal.in/support) · API: `https://tomato-api.vanshbansal.in/v1`.
+> [How to try it](#try-the-live-platform).
+>
+> Teams get keys, budgets, guardrails and routes in the console, try models
 > in its playground, and see what every request did and cost. One command starts all of it, with a mock LLM provider.
-> A refund agent talks to customers in a support chat. [Every kind of test](tests/results/summary.md) passes, on one PC and with mock providers. The platform is not deployed yet: this section will carry the live links once they exist.
+> A refund agent talks to customers in a support chat. [Every kind of test](tests/results/summary.md) passes, on one PC and with mock providers.
+
+## Try the live platform
+
+The [support chat](https://tomato.vanshbansal.in/support) needs no account: choose an invented customer and say that something was missing.
+
+The gateway needs a key. This makes a test team with one, and asks a question. Every setting of the team can be left out:
+
+```
+curl -X POST https://tomato-api.vanshbansal.in/api/eval/team -H "Content-Type: application/json" \
+  -d '{"rpm": 20, "budget_inr": 5, "blocked_topics": ["politics"]}'
+
+curl https://tomato-api.vanshbansal.in/v1/chat/completions -H "Authorization: Bearer tmt_..." -H "Content-Type: application/json" \
+  -d '{"model": "auto", "messages": [{"role": "user", "content": "What is the capital of France?"}]}'
+```
+
+- `"stream": true` and `tools` work as with OpenAI. The official SDK works with `base_url="https://tomato-api.vanshbansal.in/v1"`.
+- `GET /api/eval/providers` names the providers. With the header `X-Tomato-Chaos: fail-provider=groq` that one fails for this request, and another one answers.
+- The answer's headers say what happened: `X-Tomato-Provider`, `X-Tomato-Cache`, `X-Tomato-Fallback-Count` and `Server-Timing`.
+
+It runs on one server with 8 cores, from [the same Compose file](compose.yaml) as on a PC, with [a few changes for a server](infra/server/compose.yaml).
 
 ## What is in it
 
