@@ -17,6 +17,8 @@ func TestWhatIsRefused(t *testing.T) {
 		{chat.Embedding, "", `[]`},
 		{chat.Embedding, "", `null`},
 		{chat.Embedding, "model", `{"input": "x"}`},
+		{chat.Embedding, "model", `{"model": 7, "input": "x"}`},
+		{chat.Embedding, "model", `{"model": "", "input": "x"}`},
 		{chat.Embedding, "input", `{"model": "m"}`},
 		{chat.Embedding, "input", `{"model": "m", "input": []}`},
 		{chat.Embedding, "input", `{"model": "m", "input": ""}`},
@@ -52,6 +54,8 @@ func TestAQuestionGoesOnWithAllItsFields(t *testing.T) {
 func TestAnswers(t *testing.T) {
 	two := chat.Request{Task: chat.Embedding, Unknown: jsontext.Value(`{"input":["a","b"]}`)}
 	best := chat.Request{Task: chat.Rerank, Unknown: jsontext.Value(`{"query":"q","documents":["a","b"],"top_n":1}`)}
+	all := chat.Request{Task: chat.Rerank, Unknown: jsontext.Value(`{"query":"q","documents":["a","b"],"top_n":2}`)}
+	noWish := chat.Request{Task: chat.Rerank, Unknown: jsontext.Value(`{"query":"q","documents":["a","b"],"top_n":null}`)}
 	harm := chat.Request{Task: chat.Moderation, Unknown: jsontext.Value(`{"input":"a"}`)}
 	for name, testCase := range map[string]struct {
 		request  chat.Request
@@ -63,6 +67,9 @@ func TestAnswers(t *testing.T) {
 		"no JSON":           {two, `<html>`, ``},
 		"the best":          {best, `{"results":[{"index":1},{"index":0}],"usage":{"total_tokens":9}}`, `{"model":"ours","results":[{"index":1}],"usage":{"prompt_tokens":9,"total_tokens":9}}`},
 		"Voyage's name":     {best, `{"data":[{"index":1},{"index":0}],"usage":{"total_tokens":9}}`, `{"model":"ours","results":[{"index":1}],"usage":{"prompt_tokens":9,"total_tokens":9}}`},
+		"both names":        {best, `{"data":[{"index":0}],"results":[{"index":1}]}`, `{"data":[{"index":0}],"model":"ours","results":[{"index":1}],"usage":{"prompt_tokens":0,"total_tokens":0}}`},
+		"all of them":       {all, `{"results":[{"index":1},{"index":0}]}`, `{"model":"ours","results":[{"index":1},{"index":0}],"usage":{"prompt_tokens":0,"total_tokens":0}}`},
+		"no wish":           {noWish, `{"results":[{"index":1},{"index":0}]}`, `{"model":"ours","results":[{"index":1},{"index":0}],"usage":{"prompt_tokens":0,"total_tokens":0}}`},
 		"nothing is sorted": {best, `{"results":[]}`, ``},
 		"harmful":           {harm, `{"model":"theirs","results":[{"flagged":true}]}`, `{"model":"ours","results":[{"flagged":true}]}`},
 		"no judgement":      {harm, `{"results":null}`, ``},
