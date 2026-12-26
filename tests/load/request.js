@@ -55,6 +55,7 @@ function send() {
 }
 
 export default function () {
+  sleep(Math.random() * Number(__ENV.START_WITHIN_SECONDS));
   const isCounted = Date.now() - exec.scenario.startTime >= warmUpMs;
   const answer = send();
   // A stream that was cut off also has the status 200, and so has a page that says "something went wrong".

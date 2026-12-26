@@ -71,7 +71,8 @@ class LoadTest:
 
 
 MOCK_WAIT_MS = 360  # 200 ms before the first word, then 8 times 20 ms
-LONG_WAIT_MS = 63_180  # the same with 3,150 words
+LONG_WAIT_MS = 19_980  # the same with 990 words
+START_WITHIN_SECONDS = 10  # callers who ask only once: half of the 20 seconds, so that later all their streams are open
 
 TESTS = [
     LoadTest(
@@ -128,13 +129,13 @@ TESTS = [
     ),
     LoadTest(
         "long-answers",
-        "Answers of a minute, 50 words a second. Is a gateway full because of the streams, or because of new requests?",
+        "Answers of 20 seconds, 50 words a second. Do open streams fill a gateway, or new requests?",
         "gateway-alone",
         "http://gateway-alone:8090" + CHAT,
         [50, 500, 1000],
         known_wait_ms=LONG_WAIT_MS,
-        model="mock-a-long",
-        seconds=LONG_WAIT_MS // 1000 + 1,
+        model="mock-a-20-seconds",
+        seconds=LONG_WAIT_MS // 1000 + START_WITHIN_SECONDS,
         asks_once=True,
     ),
     LoadTest(
@@ -388,6 +389,7 @@ def send_requests(test: LoadTest, callers: int, team_key: str) -> Sent:
         "EXPECTED": "[DONE]" if is_stream else test.expected,  # the last word of a stream
         "QUESTION": test.question_to_model,
         "WARM_UP_SECONDS": 0 if test.asks_once else WARM_UP_SECONDS,
+        "START_WITHIN_SECONDS": START_WITHIN_SECONDS if test.asks_once else 0,
     }
     how_long = (
         ["--iterations", str(callers)] if test.asks_once else ["--duration", f"{WARM_UP_SECONDS + test.seconds}s"]
@@ -483,7 +485,7 @@ def describe_run(commit: str) -> str:
     return (
         f"Commit `{commit}` on {platform.system()} {platform.release()}, {os.cpu_count()} logical cores, Docker with"
         f" {memory:.1f} GB. Each step lasted {SECONDS} seconds,"
-        " `one-minute` and `long-answers` a minute, `ten-minutes` ten. Limits: "
+        " `one-minute` a minute, `long-answers` 30, `ten-minutes` ten minutes. Limits: "
         + ", ".join(f"{service} {cores} cores" for service, cores in CORES.items())
         + "."
     )

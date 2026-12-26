@@ -37,6 +37,8 @@ func (provider *mockProvider) answerChat(response http.ResponseWriter, request *
 		provider.sendAnswer(response, request, chat, answerInWords(chat, answerText, receivedAt))
 	case "mock-long":
 		provider.sendAnswer(response, request, chat, answerInWords(chat, longText, receivedAt))
+	case "mock-20-seconds":
+		provider.sendAnswer(response, request, chat, answerInWords(chat, usualText, receivedAt))
 	case "mock-tool-call":
 		provider.answerWithTool(response, request, chat, receivedAt)
 	case "mock-support":

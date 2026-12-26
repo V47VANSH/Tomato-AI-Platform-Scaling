@@ -13,6 +13,9 @@ const answerText = "This is a fixed answer from the mock provider."
 // waits. So whoever interrupts it always finds it talking.
 var longText = answerText + strings.Repeat(" "+answerText, 349) // 3,150 words
 
+// usualText lasts 20 seconds, as long as the capacity plan expects of a real answer. For load tests.
+var usualText = answerText + strings.Repeat(" "+answerText, 109) // 990 words
+
 // answer is what the mock provider says. How it is sent is decided elsewhere.
 type answer struct {
 	id         string

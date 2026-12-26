@@ -136,6 +136,19 @@ func TestALongAnswerIsLongerThanAnyTestWaits(t *testing.T) {
 	})
 }
 
+// The load tests subtract this time, and count the rest as our own delay.
+func TestAnAnswerForTheLoadTestsTakesTwentySeconds(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		provider := NewServer(Settings{FirstWordDelay: 200 * time.Millisecond, WordDelay: 20 * time.Millisecond})
+		request := strings.Replace(streamedRequest, "mock-ok", "mock-20-seconds", 1)
+		start := time.Now()
+		provider.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("POST", chatAddress, strings.NewReader(request)))
+		if took := time.Since(start); took != 19_980*time.Millisecond {
+			t.Errorf("it took %s, and tests/load/run.py reckons with 19.98 s", took)
+		}
+	})
+}
+
 func TestAStreamStopsWhenTheCallerLeaves(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		provider := NewServer(Settings{WordDelay: time.Second})
