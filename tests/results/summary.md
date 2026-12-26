@@ -5,16 +5,16 @@ Load tests: [runs](../load/runs/README.md).
 
 | Question | Passed | Result | Seconds | Commit | Complete output |
 |---|---|---|---|---|---|
-| Do the gateway and the mock provider do what they should, also when many requests come at once? | 1453 | good | 114 | `26ad205` | [go.txt](go.txt) |
-| Do the control plane and its database do what they should? | 1361 | good | 246 | `26ad205` | [python.txt](python.txt) |
-| Do the parts of the console do what they should, each one alone? | 297 | good | 5 | `0b331cb` | [console.txt](console.txt) |
-| Can people do their work in the console, in a real browser and with the whole platform behind it? | 89 | good | 56 | `38e2cd1` | [browser.txt](browser.txt) |
-| Does OpenAI's own library work through the proxy and both gateways? | 34 | good | 19 | `38e2cd1` | [contract.txt](contract.txt) |
-| Do callers still get answers while one service after the other is stopped? | 16 | good | 763 | `38e2cd1` | [chaos.txt](chaos.txt) |
-| Is a customer's personal data anywhere in the platform after their request? | 5 | good | 7 | `38e2cd1` | [privacy.txt](privacy.txt) |
-| Do the tests notice small mistakes in the Go code? | 2653 | good | 1739 | `0b331cb` | [mutation-go.txt](mutation-go.txt) |
-| The same for the rules in Python | 1593 | good | 1555 | `0b331cb` | [mutation-python.txt](mutation-python.txt) |
-| The same for the rules inside the database | 117 | good | 1297 | `0b331cb` | [mutation-sql.txt](mutation-sql.txt) |
-| The same for the code behind the console: who gets in, and what is saved | 138 | good | 597 | `26ad205` | [mutation-console.txt](mutation-console.txt) |
-| The same for access lists, limits, tools, agents, prompts and refunds | 99 | good | 992 | `0b331cb` | [mutation-features.txt](mutation-features.txt) |
-| The same for the scripts in Redis that count requests and money | 43 | good | 372 | `0b331cb` | [mutation-lua.txt](mutation-lua.txt) |
+| Do the gateway and the mock provider do what they should, also when many requests come at once? | 1528 | good | 155 | `d6425dc` | [go.txt](go.txt) |
+| Do the control plane and its database do what they should? | 1388 | good | 259 | `d6425dc` | [python.txt](python.txt) |
+| Do the parts of the console do what they should, each one alone? | 297 | good | 3 | `2b6b840` | [console.txt](console.txt) |
+| Can people do their work in the console, in a real browser and with the whole platform behind it? | 91 | good | 80 | `2b6b840` | [browser.txt](browser.txt) |
+| Does OpenAI's own library work through the proxy and both gateways? | 34 | good | 19 | `2b6b840` | [contract.txt](contract.txt) |
+| Do callers still get answers while one service after the other is stopped? | 16 | good | 792 | `2b6b840` | [chaos.txt](chaos.txt) |
+| Is a customer's personal data anywhere in the platform after their request? | 5 | good | 62 | `2b6b840` | [privacy.txt](privacy.txt) |
+| Do the tests notice small mistakes in the Go code? | 2723 | good | 1606 | `d6425dc` | [mutation-go.txt](mutation-go.txt) |
+| The same for the rules in Python | 1646 | good | 1447 | `d6425dc` | [mutation-python.txt](mutation-python.txt) |
+| The same for the rules inside the database | 117 | good | 2402 | `2b6b840` | [mutation-sql.txt](mutation-sql.txt) |
+| The same for the code behind the console: who gets in, and what is saved | 138 | good | 841 | `2b6b840` | [mutation-console.txt](mutation-console.txt) |
+| The same for access lists, limits, tools, agents, prompts and refunds | 119 | good | 760 | `2b6b840` | [mutation-features.txt](mutation-features.txt) |
+| The same for the scripts in Redis that count requests and money | 45 | good | 271 | `2b6b840` | [mutation-lua.txt](mutation-lua.txt) |

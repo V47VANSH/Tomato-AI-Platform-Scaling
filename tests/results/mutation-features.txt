@@ -1,40 +1,40 @@
 Question: The same for access lists, limits, tools, agents, prompts and refunds
 Command: <home>/.local/bin/python tests/mutation/run.py features
-Commit: 0b331cb
+Commit: 2b6b840
 Computer: Linux 7.0.0-56-generic, 16 logical cores
-Took: 992 seconds
+Took: 760 seconds
 Exit code: 0
-Passed: 99
+Passed: 119
 
 noticed: access to a whole box is taken back at one of its things  <-  test_access_to_a_box_is_not_taken_back_at_one_of_its_things
-noticed: another team gets more than the use of a thing  <-  test_the_owner_of_a_thing_gives_no_more_than_its_use
 noticed: somebody who has left the team gets what they asked for  <-  test_a_request_of_somebody_who_has_left
+noticed: another team gets more than the use of a thing  <-  test_the_owner_of_a_thing_gives_no_more_than_its_use
 noticed: what waits for approval is shown to others  <-  test_what_waits_for_approval_is_for_nobody_else
 noticed: a team knows what was given to another one  <-  test_only_the_owner_gives_something_away
 noticed: somebody gives away what belongs to another team  <-  test_only_the_owner_gives_something_away
 noticed: whoever may manage a thing may also use it  <-  test_a_team_keeps_a_box_with_all_that_is_in_it
-noticed: a page of one team may ask about another  <-  test_the_database_itself_keeps_a_team_out
 noticed: a thing works for others before it is approved  <-  test_what_waits_for_approval_is_for_nobody_else
 noticed: access never ends  <-  test_access_ends_at_its_end
-noticed: a thing that is switched off still works  <-  test_what_is_switched_off_works_for_nobody
 noticed: what one person got works for their whole team  <-  test_access_is_only_for_people_of_that_team
+noticed: a thing that is switched off still works  <-  test_what_is_switched_off_works_for_nobody
+noticed: a page of one team may ask about another  <-  test_the_database_itself_keeps_a_team_out
 noticed: what a team keeps for chosen people works for all of it  <-  test_a_team_keeps_a_box_with_all_that_is_in_it
 noticed: a box that is kept leaves its content open  <-  test_a_team_keeps_a_box_with_all_that_is_in_it
 noticed: access can be given to a person who is not in that team  <-  test_access_is_only_for_people_of_that_team
-noticed: a limited application gets everything of its team  <-  test_an_application_that_is_limited_to_its_own_list
 noticed: a team sees the things of all others  <-  test_what_waits_for_approval_is_for_nobody_else
+noticed: a limited application gets everything of its team  <-  test_an_application_that_is_limited_to_its_own_list
 noticed: a team sees the accounts of all others  <-  test_a_team_reads_only_what_it_knows
 noticed: a team sees the models of all others  <-  test_a_team_reads_only_what_it_knows
-noticed: a team takes back what another has given  <-  test_the_database_itself_keeps_a_team_out
 noticed: a team sees the prices of all others  <-  test_a_team_reads_only_what_it_knows
 noticed: a team sees the routes of all others  <-  test_a_team_reads_only_what_it_knows
+noticed: a team takes back what another has given  <-  test_the_database_itself_keeps_a_team_out
 noticed: a team sees which models are behind a route of the platform that it does not know  <-  test_a_team_reads_only_what_it_knows
 noticed: a team changes the account of another  <-  test_no_team_changes_what_another_has_made
-noticed: a team makes its approved model free, and its budget never ends  <-  test_the_database_keeps_the_rules_too
 noticed: a policy for chosen teams names none  <-  test_a_rule_for_chosen_teams_says_which
-noticed: a policy uses the checks of a team that never gave them  <-  test_a_policy_uses_only_checks_that_the_team_has
 noticed: a limit for chosen teams names none  <-  test_a_rule_for_chosen_teams_says_which
+noticed: a team makes its approved model free, and its budget never ends  <-  test_the_database_keeps_the_rules_too
 noticed: a rule for tools of chosen teams names none  <-  test_a_rule_for_chosen_teams_says_which
+noticed: a policy uses the checks of a team that never gave them  <-  test_a_policy_uses_only_checks_that_the_team_has
 noticed: a team switches off the policy of another  <-  test_no_team_changes_what_another_has_made
 noticed: a request that is reported twice counts twice  <-  test_the_use_of_a_limit_adds_up_and_counts_nothing_twice
 noticed: a used limit forgets the money  <-  test_the_use_of_a_limit_adds_up_and_counts_nothing_twice
@@ -42,9 +42,9 @@ noticed: our own checks count as requests of the team  <-  test_what_was_used_of
 noticed: a new address gets the old key  <-  test_a_new_address_does_not_get_the_old_keys
 noticed: a new address gets the old headers  <-  test_a_new_address_does_not_get_the_old_keys
 noticed: a new address gets the old secret for signing in  <-  test_a_new_address_does_not_get_the_old_keys
-noticed: something else is approved than was asked for  <-  test_nothing_changes_while_somebody_decides_and_after
 noticed: an approved server becomes another one  <-  test_nothing_changes_while_somebody_decides_and_after
 noticed: a server changes while somebody decides about it  <-  test_nothing_changes_while_somebody_decides_and_after
+noticed: something else is approved than was asked for  <-  test_nothing_changes_while_somebody_decides_and_after
 noticed: a team approves its own tool  <-  test_no_team_approves_its_own_tool
 noticed: a team reads the keys of another team's server  <-  test_the_keys_of_a_server_are_for_its_team
 noticed: a virtual server holds tools that the team never got  <-  test_a_virtual_server_holds_only_tools_that_the_team_has
@@ -76,8 +76,8 @@ noticed: comparisons stay for ever  <-  test_searches_and_comparisons_are_delete
 noticed: a run of a crashed program never ends  <-  test_the_work_of_a_program_that_crashed_is_not_done_twice
 noticed: a run ends while somebody works on it  <-  test_the_work_of_a_program_that_crashed_is_not_done_twice
 noticed: helpers work on for an agent that has failed  <-  test_the_work_of_a_program_that_crashed_is_not_done_twice
-noticed: a call of a tool is made twice after a restart  <-  test_a_newer_copy_of_the_program_goes_on
 noticed: a key can live longer than it was allowed to  <-  test_nobody_makes_a_key_live_longer
+noticed: a call of a tool is made twice after a restart  <-  test_a_newer_copy_of_the_program_goes_on
 noticed: a stopped agent waits for its model  <-  test_a_stopped_agent_does_not_wait_for_its_model
 noticed: one team gets the answers of another  <-  test_no_team_gets_an_answer_of_another
 noticed: answers stay longer than the team keeps texts  <-  test_it_is_off_until_a_team_wants_it
@@ -89,8 +89,8 @@ noticed: a request is decided in the name of somebody else  <-  test_nobody_deci
 noticed: a comparison uses the prompt of another team  <-  test_a_comparison_uses_only_what_the_team_has
 noticed: a comparison asks the questions of another team  <-  test_a_comparison_uses_only_what_the_team_has
 noticed: a team sees the refunds of another  <-  test_a_refund_is_seen_and_decided_in_its_team
-noticed: a refund is decided in the name of somebody else  <-  test_a_refund_is_seen_and_decided_in_its_team
 noticed: the database pays a large refund without a person  <-  test_the_database_refuses_too
+noticed: a refund is decided in the name of somebody else  <-  test_a_refund_is_seen_and_decided_in_its_team
 noticed: the database pays more than anybody may approve  <-  test_the_database_refuses_too
 noticed: a key for other things opens the chat of customers  <-  test_which_key_opens_the_chat_of_customers
 noticed: a revoked key still opens the chat  <-  test_which_key_opens_the_chat_of_customers
@@ -104,5 +104,25 @@ noticed: phone numbers of customers are shown to the team  <-  test_the_team_rea
 noticed: one address visits for ever  <-  test_a_visitor_cannot_come_for_ever
 noticed: all addresses together visit for ever  <-  test_all_visitors_together_have_a_limit_too
 noticed: a customer asks for ever  <-  test_a_customer_cannot_ask_for_ever
+noticed: a revoked report key still shows numbers  <-  test_when_a_report_key_stops
+noticed: a report key shows numbers after its end  <-  test_when_a_report_key_stops
 noticed: the chat stays open when the team may not refund any more  <-  test_a_team_without_rules_serves_nobody
-features: 99 breaks, 0 not noticed
+noticed: any key of a person shows numbers  <-  test_no_other_key_and_no_other_service_reads_numbers
+noticed: a report key goes on when its owner lost the right to make one  <-  test_when_a_report_key_stops
+noticed: a report key goes on when its owner may not see the numbers any more  <-  test_when_a_report_key_stops
+noticed: every service may read reports  <-  test_no_other_key_and_no_other_service_reads_numbers
+noticed: a report about one team shows all  <-  test_which_team_spent_the_most_yesterday
+noticed: yesterday counts today too  <-  test_which_team_spent_the_most_yesterday
+noticed: copies count as traffic  <-  test_a_copy_is_beside_its_original_and_counts_nowhere_else
+noticed: copies count as findings of guardrails  <-  test_a_copy_is_beside_its_original_and_counts_nowhere_else
+noticed: somebody else gets the name of our own tool server  <-  test_nobody_else_gets_the_name_of_our_own_server
+noticed: copies count as use of a model  <-  test_a_copy_is_beside_its_original_and_counts_nowhere_else
+noticed: copies are in the list of requests  <-  test_a_copy_is_beside_its_original_and_counts_nowhere_else
+noticed: a route for all teams makes copies at their cost  <-  test_nobody_makes_copies_at_the_cost_of_all_teams
+noticed: a model gets copies of what it answers itself  <-  test_copies_that_would_not_work[rt-first-10-answers in this route already]
+noticed: the report shows copies of other teams  <-  test_nobody_sees_the_route_or_the_requests_of_others
+noticed: a model that the team has lost gets copies  <-  test_a_route_loses_a_model_that_its_team_loses
+noticed: the report shows requests of other teams  <-  test_nobody_sees_the_route_or_the_requests_of_others
+noticed: a model that failed is not in the report  <-  test_each_model_has_the_requests_that_went_to_it_first
+noticed: the report counts requests that name their model  <-  test_each_model_has_the_requests_that_went_to_it_first
+features: 119 breaks, 0 not noticed

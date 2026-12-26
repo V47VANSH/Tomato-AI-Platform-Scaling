@@ -1,10 +1,10 @@
 Question: The same for the rules in Python
 Command: <home>/.local/bin/python tests/mutation/run.py python
-Commit: 0b331cb
+Commit: d6425dc
 Computer: Linux 7.0.0-56-generic, 16 logical cores
-Took: 1555 seconds
+Took: 1447 seconds
 Exit code: 0
-Passed: 1593
+Passed: 1646
 
 packages/common/src/tomato_common/redaction.py: 78 breaks, 0 not noticed
 packages/common/src/tomato_common/logs.py: 35 breaks, 0 not noticed
@@ -23,9 +23,9 @@ services/control_plane/src/control_plane/domain/catalog.py: 41 breaks, 0 not not
 services/control_plane/src/control_plane/domain/eval_team.py: 52 breaks, 1 not noticed
 services/control_plane/src/control_plane/domain/usage_report.py: 45 breaks, 3 not noticed
 services/control_plane/src/control_plane/domain/access.py: 28 breaks, 0 not noticed
-services/control_plane/src/control_plane/domain/reports.py: 227 breaks, 1 not noticed
+services/control_plane/src/control_plane/domain/reports.py: 276 breaks, 1 not noticed
 services/control_plane/src/control_plane/domain/addresses.py: 98 breaks, 6 not noticed
-services/control_plane/src/control_plane/domain/keys.py: 30 breaks, 2 not noticed
+services/control_plane/src/control_plane/domain/keys.py: 34 breaks, 2 not noticed
 services/control_plane/src/control_plane/domain/passes.py: 54 breaks, 0 not noticed
 services/control_plane/src/control_plane/domain/sealing.py: 61 breaks, 0 not noticed
 services/control_plane/src/control_plane/domain/login_token.py: 8 breaks, 2 not noticed
