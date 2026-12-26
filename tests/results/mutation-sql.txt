@@ -1,14 +1,14 @@
 Question: The same for the rules inside the database
 Command: <home>/.local/bin/python tests/mutation/run.py sql
-Commit: e92f6fa
+Commit: 0b331cb
 Computer: Linux 7.0.0-56-generic, 16 logical cores
-Took: 1095 seconds
+Took: 1297 seconds
 Exit code: 0
-Passed: 123
+Passed: 117
 
+noticed: a table without row rules  <-  test_a_team_reads_only_what_it_knows
 noticed: a team may give a key another team's role  <-  test_a_team_cannot[key_with_another_teams_role]
 noticed: a team may give a member another team's role  <-  test_a_team_cannot[member_with_another_teams_role]
-noticed: a table without row rules  <-  test_every_table_has_row_rules
 noticed: shared roles are visible before a team is chosen  <-  test_without_a_team_nothing_is_visible
 noticed: a person's own teams stay visible after choosing one  <-  test_after_choosing_a_team_a_persons_other_teams_are_hidden
 noticed: a team can create a default role  <-  test_a_team_cannot[default_role]
@@ -17,14 +17,14 @@ noticed: functions stay open to everyone  <-  test_functions_are_not_open_to_eve
 noticed: a platform permission in a shared role  <-  test_platform_permissions_exist_only_in_the_platform_team[False]
 noticed: a disabled account still counts as an admin  <-  test_an_account_that_was_disabled_is_no_admin
 noticed: two admins can remove each other at the same moment  <-  test_two_admins_who_remove_each_other
-noticed: the shared admin role counts in the Platform team  <-  test_an_admin_role_of_their_own_does_not_count
 noticed: an undo that forgets something  <-  test_forwards_backwards_and_forwards_again[round_trip-layout0-history0]
+noticed: the shared admin role counts in the Platform team  <-  test_an_admin_role_of_their_own_does_not_count
 noticed: only leaving is watched  <-  test_the_last_admin_stays[become_something_else]
 noticed: only a new role is watched  <-  test_the_last_admin_stays[leave]
 noticed: a disabled team cannot let its admins go  <-  test_a_disabled_team_needs_no_admin
 noticed: a team without an admin cannot change at all  <-  test_a_team_that_never_had_an_admin_is_left_alone
-noticed: one more way to be allowed instead of a second lock  <-  test_a_team_cannot[key_with_another_teams_role]
 noticed: a revoked key can be made valid again  <-  test_a_revoked_key_never_works_again[control_app]
+noticed: one more way to be allowed instead of a second lock  <-  test_a_team_cannot[key_with_another_teams_role]
 noticed: the platform changes the default roles  <-  test_nobody_changes_the_default_roles
 noticed: the platform gives a default role more permissions  <-  test_nobody_changes_the_default_roles
 noticed: the platform slips a permission without a team into a team's role  <-  test_the_platform_user_does_not_change_a_teams_roles
@@ -32,16 +32,16 @@ noticed: an account that was disabled can be added to a team  <-  test_a_team_fi
 noticed: an address in capital letters is not found  <-  test_a_team_finds_a_person_by_the_address_and_learns_only_the_id
 noticed: no lock between two writers  <-  test_writers_at_the_same_time_keep_one_chain
 noticed: an entry that belongs to nobody  <-  test_a_service_records_only_for_the_current_team[control_app-key.created]
-noticed: any kind of action is accepted  <-  test_a_service_records_only_its_own_kinds_of_action[control_app-refund.approved]
+noticed: any kind of action is accepted  <-  test_a_service_records_only_its_own_kinds_of_action[control_app-price.added]
 noticed: a hash that depends on the time zone  <-  test_the_chain_is_whole_in_every_time_zone
 noticed: a team can read every audit entry  <-  test_a_team_reads_only_its_own_entries
 noticed: a hash without the outcome  <-  test_an_edited_entry_is_found[outcome]
 noticed: a team can raise its own cap  <-  test_a_team_cannot_raise_its_own_cap
-noticed: a list inside the list counts as a blocked topic  <-  test_a_topic_that_is_no_text_is_not_stored[[["politics"]]]
 noticed: a gateway sees the budgets of all teams as one team's  <-  test_every_budget_of_a_team_and_only_its_own
+noticed: a list inside the list counts as a blocked topic  <-  test_a_topic_that_is_no_text_is_not_stored[[["politics"]]]
 noticed: a team without a policy is not protected  <-  test_a_snapshot_follows_the_contract
-noticed: a limit in rupees can be removed under a cap  <-  test_a_budget_stays_within_the_cap[None-False]
 noticed: a table of settings that nobody watches  <-  test_every_table_of_settings_is_watched
+noticed: a limit in rupees can be removed under a cap  <-  test_a_budget_stays_within_the_cap[None-False]
 noticed: deleting is not noticed  <-  test_adding_changing_and_deleting_each_give_a_new_version
 noticed: only the first change ever is noticed  <-  test_adding_changing_and_deleting_each_give_a_new_version
 noticed: the service that reads the version can write it  <-  test_nobody_can_write_the_version
@@ -57,29 +57,30 @@ noticed: the oldest price counts  <-  test_models_and_shared_routes
 noticed: a switched-off model is sent  <-  test_what_is_switched_off_disappears_also_from_routes[UPDATE control.models SET enabled = false WHERE alias = 'large'-UPDATE control.models SET enabled = true WHERE alias = 'large'-1]
 noticed: a model of a switched-off provider is sent  <-  test_what_is_switched_off_disappears_also_from_routes[UPDATE control.providers SET enabled = false WHERE name = 'groq'-UPDATE control.providers SET enabled = true WHERE name = 'groq'-0]
 noticed: a switched-off provider is sent  <-  test_what_is_switched_off_disappears_also_from_routes[UPDATE control.providers SET enabled = false WHERE name = 'groq'-UPDATE control.providers SET enabled = true WHERE name = 'groq'-0]
+noticed: switched-off knowledge is sent  <-  test_knowledge_is_there_until_it_is_switched_off
 noticed: the order of a route is lost  <-  test_targets_keep_the_order_of_the_team
-noticed: a limit for a minute that lasts a day  <-  test_one_address_can_do_only_so_much
 noticed: the limit counts every address  <-  test_other_addresses_go_on_until_the_limit_for_all
+noticed: a limit for a minute that lasts a day  <-  test_one_address_can_do_only_so_much
 noticed: yesterday's teams still count  <-  test_one_address_can_do_only_so_much
 noticed: two callers can both be the last one allowed  <-  test_the_limit_holds_when_all_come_at_once
 noticed: real teams are disabled when they are old  <-  test_old_teams_are_disabled
+noticed: a record that comes twice stops the ingester  <-  test_the_use_of_a_limit_adds_up_and_counts_nothing_twice
 noticed: test teams stay for ever  <-  test_old_teams_are_disabled
-noticed: a record that comes twice stops the ingester  <-  test_a_record_counts_once_however_often_it_comes
 noticed: a new record replaces the sum  <-  test_a_record_counts_once_however_often_it_comes
 noticed: requests are not added up  <-  test_a_record_counts_once_however_often_it_comes
 noticed: input counts as output  <-  test_a_record_counts_once_however_often_it_comes
 noticed: the hours are those of London  <-  test_hours_and_months_are_those_of_india
 noticed: the months are those of London  <-  test_hours_and_months_are_those_of_india
-noticed: a part of the ledger without row rules  <-  test_every_table_has_row_rules
 noticed: only this month is ready  <-  test_the_next_months_are_ready
+noticed: a part of the ledger without row rules  <-  test_every_table_has_row_rules
 noticed: a record of a month without a part is lost  <-  test_hours_and_months_are_those_of_india
 noticed: the last hour before the day counts too  <-  test_what_a_team_has_spent
 noticed: the month begins too late  <-  test_what_a_team_has_spent
 noticed: only the input counts for a budget in tokens  <-  test_what_a_team_has_spent
 noticed: negative costs  <-  test_a_wrong_record_is_refused_with_its_whole_delivery[change0-CheckViolation]
 noticed: a team sees the ledger of all  <-  test_a_team_sees_only_its_own_spend
-noticed: a team sees the summary of all  <-  test_a_team_sees_only_its_own_spend
 noticed: every service can add usage  <-  test_functions_are_not_open_to_everyone
+noticed: a team sees the summary of all  <-  test_a_team_sees_only_its_own_spend
 noticed: a service can change the ledger  <-  test_nobody_can_change_what_is_written[UPDATE billing.usage_ledger SET cost_micro_inr = 0-control_app]
 noticed: a trace that comes twice stops the ingester  <-  test_a_trace_counts_once_however_often_it_comes
 noticed: a trace that comes twice in one delivery stops the ingester  <-  test_a_trace_counts_once_however_often_it_comes
@@ -87,12 +88,12 @@ noticed: a caller's mistake counts as our error  <-  test_what_is_counted_in_a_m
 noticed: a broken stream is no error  <-  test_what_is_counted_in_a_minute
 noticed: only exact answers from the cache count  <-  test_what_is_counted_in_a_minute
 noticed: two other models are two requests  <-  test_what_is_counted_in_a_minute
-noticed: every time is one range too low  <-  test_traces_from_before_are_in_the_summary_by_hour
-noticed: the ranges of an hour are not added up  <-  test_traces_from_before_are_in_the_summary_by_hour
+noticed: every time is one range too low  <-  test_each_waiting_time_falls_into_its_range
 noticed: the ranges are not added up  <-  test_the_hours_say_the_same_as_the_minutes
+noticed: the ranges of an hour are not added up  <-  test_the_hours_say_the_same_as_the_minutes
 noticed: errors are not added up  <-  test_what_is_counted_in_a_minute
-noticed: requests of an hour are not added up  <-  test_traces_from_before_are_in_the_summary_by_hour
-noticed: an hour begins at the full hour of UTC  <-  test_traces_from_before_are_in_the_summary_by_hour
+noticed: requests of an hour are not added up  <-  test_the_hours_say_the_same_as_the_minutes
+noticed: an hour begins at the full hour of UTC  <-  test_the_hours_say_the_same_as_the_minutes
 noticed: the traces from before are not in the hours  <-  test_traces_from_before_are_in_the_summary_by_hour
 noticed: minutes are forgotten after a day  <-  test_minutes_are_forgotten_after_a_week_and_hours_stay
 noticed: a team reads the numbers of all  <-  test_the_hours_say_the_same_as_the_minutes
@@ -117,16 +118,9 @@ noticed: a decision can be changed later  <-  test_the_platform_signs_with_its_o
 noticed: a request says nothing about what it is  <-  test_a_request_cannot_mean_something_else[{}]
 noticed: a request says one thing and means another  <-  test_a_request_cannot_mean_something_else[{"kind": "endpoint"}]
 noticed: a team reads the requests of others  <-  test_a_team_sees_only_its_own_requests
+noticed: somebody approves the model they prepared  <-  test_nobody_approves_what_they_have_prepared
+noticed: a custom model is open to all teams at once  <-  test_what_waits_for_approval_is_for_nobody_else
+noticed: nobody knows who prepared a custom model  <-  test_an_account_says_who_has_made_it[is_custom-true-custom_ones_have_an_author]
+noticed: a built-in provider has somebody who approved it  <-  test_an_account_says_who_has_made_it[is_custom, approved_by-false, %(person)s-only_custom_ones_are_approved]
 noticed: somebody asks in the name of a colleague  <-  test_a_team_can_only_ask_in_its_own_name
-noticed: nobody knows who prepared a custom model  <-  test_each_migration_can_be_taken_back_alone[one_by_one-layout0-history0]
-noticed: a custom model is open to all teams at once  <-  test_from_preparing_it_to_all_teams
-noticed: somebody approves the model they prepared  <-  test_the_database_wants_a_second_person_too
-noticed: a built-in provider has somebody who approved it  <-  test_each_migration_can_be_taken_back_alone[one_by_one-layout0-history0]
-noticed: a team sees the model that is being prepared  <-  test_the_database_hides_what_is_being_prepared
-noticed: a team asks for an endpoint  <-  test_nobody_asks_for_what_is_not_theirs_to_ask
-noticed: the platform asks for a cap  <-  test_nobody_asks_for_what_is_not_theirs_to_ask
-noticed: the platform asks in the name of a team  <-  test_nobody_asks_for_what_is_not_theirs_to_ask
-noticed: somebody of the platform asks in the name of a colleague  <-  test_nobody_asks_for_what_is_not_theirs_to_ask
-noticed: somebody of the platform withdraws a colleague's request  <-  test_nobody_asks_for_what_is_not_theirs_to_ask
-noticed: the platform withdraws the request of a team  <-  test_nobody_asks_for_what_is_not_theirs_to_ask
-SQL: 123 breaks, 0 not noticed
+SQL: 117 breaks, 0 not noticed

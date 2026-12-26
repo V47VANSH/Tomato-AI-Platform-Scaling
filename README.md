@@ -40,10 +40,10 @@ All numbers, with commit and machine: [results](tests/load/results.md).
 |---|---|
 | A budget holds, also for 50 requests at once through two gateways | [Contract tests](tests/contract/README.md) |
 | No phone number, email, Aadhaar or PAN number reaches a provider, a trace or a log | [Privacy tests](tests/privacy/README.md) search what the mock provider received, every file on every disk, and all logs |
-| Nobody sees or changes more than their role allows, and one team never sees another | Eight roles at every address of the console, [73 of them](platform/services/control_plane/tests/integration/database/who-may-do-what.md): what each may do is written by hand and compared with what the control plane answers |
+| Nobody sees or changes more than their role allows, and one team never sees another | Eight roles at every address of the console, [228 of them](platform/services/control_plane/tests/integration/database/who-may-do-what.md): what each may do is written by hand and compared with what the control plane answers |
 | Every change in the console names who made it | A [test](platform/services/control_plane/tests/integration/database/test_every_change_is_recorded.py) uses each address that changes something, and looks for its line in the audit log |
 | Every answer is billed exactly once, whichever service stops, and even if Redis forgets everything | [Chaos tests](tests/chaos/README.md): the count of the callers is compared with the ledger |
-| The tests would notice a mistake | [Mutation tests](tests/mutation/README.md) break the code in more than 2,500 small ways |
+| The tests would notice a mistake | [Mutation tests](tests/mutation/README.md) break the code in more than 4,500 small ways |
 
 ## Where to read
 

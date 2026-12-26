@@ -1,35 +1,50 @@
 Question: Does OpenAI's own library work through the proxy and both gateways?
-Command: uv run --no-project --python 3.13 --with-requirements tests/contract/requirements.txt pytest tests/contract --tool-model mock-a-tool-call --mock http://127.0.0.1:8900 -v -p no:cacheprovider
-Commit: f5b33fa
+Command: uv run --no-project --python 3.13 --with-requirements tests/contract/requirements.txt pytest tests/contract --tool-model mock-a-tool-call --mock http://127.0.0.1:8900 --embedding-model mock-a-embedding --moderation-model mock-a-moderation -v -p no:cacheprovider
+Commit: 0b331cb
 Computer: Linux 7.0.0-56-generic, 16 logical cores
-Took: 8 seconds
+Took: 22 seconds
 Exit code: 0
-Passed: 19
+Passed: 34
 
 ============================= test session starts ==============================
-platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- <home>/.cache/uv/builds-v0/.tmpSLzFd1/bin/python
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- <home>/.cache/uv/builds-v0/.tmpWcjW0b/bin/python
 rootdir: <repository>
 plugins: anyio-4.16.0
-collecting ... collected 19 items
+collecting ... collected 34 items
 
-tests/contract/test_chat_completions.py::test_plain_answer PASSED        [  5%]
-tests/contract/test_chat_completions.py::test_streamed_answer PASSED     [ 10%]
-tests/contract/test_chat_completions.py::test_plain_tool_call PASSED     [ 15%]
-tests/contract/test_chat_completions.py::test_streamed_tool_call PASSED  [ 21%]
-tests/contract/test_chat_completions.py::test_answer_after_a_tool_result PASSED [ 26%]
-tests/contract/test_gateway.py::test_an_unknown_model_is_chosen_by_our_policy[auto] PASSED [ 31%]
-tests/contract/test_gateway.py::test_an_unknown_model_is_chosen_by_our_policy[a-model-that-nobody-has] PASSED [ 36%]
-tests/contract/test_gateway.py::test_every_provider_may_fail[False] PASSED [ 42%]
-tests/contract/test_gateway.py::test_every_provider_may_fail[True] PASSED [ 47%]
-tests/contract/test_gateway.py::test_a_wrong_key_is_an_authentication_error PASSED [ 52%]
-tests/contract/test_gateway.py::test_a_mistake_in_the_request_is_named PASSED [ 57%]
-tests/contract/test_gateway.py::test_an_unknown_chaos_is_refused PASSED  [ 63%]
-tests/contract/test_limits_and_guardrails.py::test_exactly_as_many_requests_as_allowed PASSED [ 68%]
-tests/contract/test_limits_and_guardrails.py::test_a_budget_of_nothing_allows_nothing PASSED [ 73%]
-tests/contract/test_limits_and_guardrails.py::test_many_at_once_cannot_overspend PASSED [ 78%]
-tests/contract/test_limits_and_guardrails.py::test_a_blocked_topic PASSED [ 84%]
-tests/contract/test_limits_and_guardrails.py::test_personal_data_does_not_reach_the_provider[False] PASSED [ 89%]
-tests/contract/test_limits_and_guardrails.py::test_personal_data_does_not_reach_the_provider[True] PASSED [ 94%]
-tests/contract/test_limits_and_guardrails.py::test_an_answer_follows_the_schema_or_is_an_error PASSED [100%]
+tests/contract/test_cache.py::test_the_same_question_is_answered_at_once PASSED [  2%]
+tests/contract/test_cache.py::test_other_words_with_the_same_meaning PASSED [  5%]
+tests/contract/test_cache.py::test_near_misses_get_an_answer_of_their_own[Refund order 1042 for {}-Refund order 1043 for {}] PASSED [  8%]
+tests/contract/test_cache.py::test_near_misses_get_an_answer_of_their_own[How do I switch on {}?-How do I switch off {}?] PASSED [ 11%]
+tests/contract/test_cache.py::test_near_misses_get_an_answer_of_their_own[Is {} vegetarian?-Is {} not vegetarian?] PASSED [ 14%]
+tests/contract/test_cache.py::test_what_does_not_use_the_cache PASSED    [ 17%]
+tests/contract/test_chat_completions.py::test_plain_answer PASSED        [ 20%]
+tests/contract/test_chat_completions.py::test_streamed_answer PASSED     [ 23%]
+tests/contract/test_chat_completions.py::test_plain_tool_call PASSED     [ 26%]
+tests/contract/test_chat_completions.py::test_streamed_tool_call PASSED  [ 29%]
+tests/contract/test_chat_completions.py::test_answer_after_a_tool_result PASSED [ 32%]
+tests/contract/test_gateway.py::test_an_unknown_model_is_chosen_by_our_policy[auto] PASSED [ 35%]
+tests/contract/test_gateway.py::test_an_unknown_model_is_chosen_by_our_policy[a-model-that-nobody-has] PASSED [ 38%]
+tests/contract/test_gateway.py::test_every_provider_may_fail[False] PASSED [ 41%]
+tests/contract/test_gateway.py::test_every_provider_may_fail[True] PASSED [ 44%]
+tests/contract/test_gateway.py::test_a_wrong_key_is_an_authentication_error PASSED [ 47%]
+tests/contract/test_gateway.py::test_a_mistake_in_the_request_is_named PASSED [ 50%]
+tests/contract/test_gateway.py::test_an_unknown_chaos_is_refused PASSED  [ 52%]
+tests/contract/test_gateway.py::test_an_explanation_names_the_model_that_then_answers PASSED [ 55%]
+tests/contract/test_limits_and_guardrails.py::test_exactly_as_many_requests_as_allowed PASSED [ 58%]
+tests/contract/test_limits_and_guardrails.py::test_a_budget_of_nothing_allows_nothing PASSED [ 61%]
+tests/contract/test_limits_and_guardrails.py::test_many_at_once_cannot_overspend PASSED [ 64%]
+tests/contract/test_limits_and_guardrails.py::test_a_blocked_topic PASSED [ 67%]
+tests/contract/test_limits_and_guardrails.py::test_personal_data_does_not_reach_the_provider[False] PASSED [ 70%]
+tests/contract/test_limits_and_guardrails.py::test_personal_data_does_not_reach_the_provider[True] PASSED [ 73%]
+tests/contract/test_limits_and_guardrails.py::test_an_answer_follows_the_schema_or_is_an_error PASSED [ 76%]
+tests/contract/test_responses.py::test_a_whole_answer PASSED             [ 79%]
+tests/contract/test_responses.py::test_a_streamed_answer PASSED          [ 82%]
+tests/contract/test_responses.py::test_a_tool_is_called_and_its_result_answered[False] PASSED [ 85%]
+tests/contract/test_responses.py::test_a_tool_is_called_and_its_result_answered[True] PASSED [ 88%]
+tests/contract/test_responses.py::test_what_needs_a_stored_answer_is_refused PASSED [ 91%]
+tests/contract/test_tasks.py::test_similar_texts_have_similar_numbers PASSED [ 94%]
+tests/contract/test_tasks.py::test_a_chat_model_makes_no_embeddings PASSED [ 97%]
+tests/contract/test_tasks.py::test_a_harmful_text_is_recognised PASSED   [100%]
 
-============================== 19 passed in 6.96s ==============================
+============================= 34 passed in 19.43s ==============================

@@ -1,28 +1,35 @@
 Question: The same for the rules in Python
 Command: <home>/.local/bin/python tests/mutation/run.py python
-Commit: d7fb84e
+Commit: 0b331cb
 Computer: Linux 7.0.0-56-generic, 16 logical cores
-Took: 807 seconds
+Took: 1555 seconds
 Exit code: 0
-Passed: 1062
+Passed: 1593
 
 packages/common/src/tomato_common/redaction.py: 78 breaks, 0 not noticed
 packages/common/src/tomato_common/logs.py: 35 breaks, 0 not noticed
 packages/common/src/tomato_common/tracing.py: 45 breaks, 1 not noticed
 packages/common/src/tomato_common/metrics.py: 0 breaks, 0 not noticed
-packages/common/src/tomato_common/web.py: 32 breaks, 0 not noticed
-services/control_plane/src/control_plane/settings.py: 35 breaks, 3 not noticed
-services/control_plane/src/control_plane/domain/catalog.py: 39 breaks, 0 not noticed
+packages/common/src/tomato_common/web.py: 36 breaks, 2 not noticed
+packages/common/src/tomato_common/ask_gateway.py: 96 breaks, 7 not noticed
+packages/common/src/tomato_common/conversations.py: 28 breaks, 2 not noticed
+services/agent_runtime/src/agent_runtime/agents/networks.py: 31 breaks, 2 not noticed
+services/agent_runtime/src/agent_runtime/customers/refunds.py: 135 breaks, 4 not noticed
+services/agent_runtime/src/agent_runtime/customers/passes.py: 63 breaks, 1 not noticed
+services/eval_runner/src/eval_runner/scoring.py: 86 breaks, 2 not noticed
+services/control_plane/src/control_plane/clients/tool_gateway.py: 39 breaks, 2 not noticed
+services/control_plane/src/control_plane/settings.py: 42 breaks, 4 not noticed
+services/control_plane/src/control_plane/domain/catalog.py: 41 breaks, 0 not noticed
 services/control_plane/src/control_plane/domain/eval_team.py: 52 breaks, 1 not noticed
 services/control_plane/src/control_plane/domain/usage_report.py: 45 breaks, 3 not noticed
 services/control_plane/src/control_plane/domain/access.py: 28 breaks, 0 not noticed
 services/control_plane/src/control_plane/domain/reports.py: 227 breaks, 1 not noticed
-services/control_plane/src/control_plane/domain/addresses.py: 82 breaks, 5 not noticed
+services/control_plane/src/control_plane/domain/addresses.py: 98 breaks, 6 not noticed
 services/control_plane/src/control_plane/domain/keys.py: 30 breaks, 2 not noticed
-services/control_plane/src/control_plane/domain/passes.py: 19 breaks, 0 not noticed
-services/control_plane/src/control_plane/domain/sealing.py: 49 breaks, 0 not noticed
+services/control_plane/src/control_plane/domain/passes.py: 54 breaks, 0 not noticed
+services/control_plane/src/control_plane/domain/sealing.py: 61 breaks, 0 not noticed
 services/control_plane/src/control_plane/domain/login_token.py: 8 breaks, 2 not noticed
-services/control_plane/src/control_plane/domain/people.py: 32 breaks, 1 not noticed
+services/control_plane/src/control_plane/domain/people.py: 34 breaks, 2 not noticed
 services/control_plane/src/control_plane/clients/login_service.py: 101 breaks, 2 not noticed
 services/control_plane/src/control_plane/services/login.py: 79 breaks, 2 not noticed
 services/control_plane/src/control_plane/services/announcer.py: 43 breaks, 2 not noticed
