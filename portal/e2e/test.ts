@@ -26,6 +26,7 @@ export { expect };
 
 /** What a machine can find of what keeps people out: contrast, missing names, wrong order (WCAG 2.2, A and AA). */
 export async function expectEverybodyCanUse(page: Page): Promise<void> {
+  await expect(page).toHaveTitle(/\S/); // between two pages there is none for a few milliseconds
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
