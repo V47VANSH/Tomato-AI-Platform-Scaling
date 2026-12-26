@@ -84,13 +84,13 @@ ACCEPTED = {
     ),
     "eval_team.py:63 ReplaceComparisonOperator_Eq_LtE: "
     'return f"{address}/{32 if ip_address(address).version <= 4 else 64}"': "there is no IP version below 4",
-    "login_token.py:14 NumberReplacer: "
+    "login_token.py:15 NumberReplacer: "
     "SECONDS_OF_DIFFERENCE = 11  # our clock and theirs are never exactly the same": "one second more or less",
-    "login_token.py:14 NumberReplacer: "
+    "login_token.py:15 NumberReplacer: "
     "SECONDS_OF_DIFFERENCE = 9  # our clock and theirs are never exactly the same": "the same",
     "keys.py:11 NumberReplacer: PER_MINUTE_OF_A_PERSON = 59": "test_snapshot.py knows the number, and needs a database",
     "keys.py:11 NumberReplacer: PER_MINUTE_OF_A_PERSON = 61": "the same",
-    "people.py:11 ReplaceBinaryOperator_Sub_BitXor: "
+    "people.py:12 ReplaceBinaryOperator_Sub_BitXor: "
     'LETTERS = "".join(sorted(set(string.ascii_letters) ^ set("lIoO")))': "all four are letters, so they go out too",
     "login.py:57 ReplaceComparisonOperator_Lt_NotEq: if self._read_at != self._asked_at:": (
         "we never read without asking, so it is never later"
@@ -159,8 +159,7 @@ def copy_repository(target: Path) -> None:
 
 def use_copy(target: Path) -> dict[str, str]:
     """An environment in which Python takes our code from the copy and not from the repository."""
-    sources = [target / "platform/packages/common/src", target / "platform/services/control_plane/src"]
-    sources.append(target / "platform/services/mock_login/src")
+    sources = [target / "platform/packages/common/src", *sorted((target / "platform/services").glob("*/src"))]
     return {
         **os.environ,
         "PYTHONPATH": os.pathsep.join(str(source) for source in sources),
@@ -507,10 +506,35 @@ def check_lists(_: Path) -> list[str]:
     ]
     if lost_tests:
         raise SystemExit(f"there are no such tests any more: {', '.join(lost_tests)}")
+    without_effect = [
+        f"  {fault.name} ({fault.file}, see {later})"
+        for faults, folder in lists
+        for fault in faults
+        if (later := replaced_later(REPOSITORY / folder, fault))
+    ]
+    if without_effect:
+        raise SystemExit("\n".join(["a later step replaces the function that should be broken:", *without_effect]))
     if lost:
         raise SystemExit("\n".join(["the text that should be broken is no longer there, or there twice:", *lost]))
     print(f"all {sum(len(faults) for faults, _ in lists)} planned mistakes fit into the code")
     return []
+
+
+def replaced_later(folder: Path, fault: Fault) -> str | None:
+    """A mistake in a function of the database does nothing if a later step of the layout replaces the function."""
+    if "sql_" not in fault.file:
+        return None
+    file = folder / fault.file
+    before = file.read_text(encoding="utf-8").partition(fault.right)[0]
+    beginnings = list(re.finditer(r"CREATE (?:OR REPLACE )?FUNCTION ([\w.]+)", before))
+    if not beginnings or before[beginnings[-1].start() :].count("$$") != 1:
+        return None  # it is not inside a function
+    creates_it = re.compile(rf"CREATE (OR REPLACE )?FUNCTION {re.escape(beginnings[-1][1])}\s*\(")
+    for later in sorted(file.parents[1].glob("sql_*/*.sql")):
+        is_later = (later.parent.name, later.name) > (file.parent.name, file.name) and later.name != "undo.sql"
+        if is_later and creates_it.search(later.read_text(encoding="utf-8")):
+            return f"{later.parent.name}/{later.name}"
+    return None
 
 
 def run_go_tests(copy: Path) -> subprocess.CompletedProcess[str]:

@@ -12,6 +12,8 @@ SQL = "database/migrations/versions/"
 RUNTIME = "../../../agent_runtime/src/agent_runtime/"
 
 THE_RULE = SQL + "sql_0015/3_the_rule.sql"
+OPENED_THINGS = SQL + "sql_0016/1_accounts.sql"
+KNOWN_THINGS = SQL + "sql_0018/1_known_things.sql"
 ACCESS_ROWS = SQL + "sql_0015/4_row_rules.sql"
 ASKING = SQL + "sql_0035/2_row_rules.sql"
 ACCOUNTS = SQL + "sql_0016/2_who_may.sql"
@@ -48,55 +50,55 @@ FEATURES = [
         [
             Fault(
                 "a team knows what was given to another one",
-                THE_RULE,
+                KNOWN_THINGS,
                 "      AND (grants.to_kind = 'everyone' OR grants.to_team_id = p_team)\n",
                 "",
             ),
             Fault(
                 "what waits for approval is shown to others",
-                THE_RULE,
+                KNOWN_THINGS,
                 "AND is_listed AND is_approved AND NOT is_test",
                 "AND is_listed AND NOT is_test",
             ),
             Fault(
                 "a page of one team may ask about another",
-                THE_RULE,
+                OPENED_THINGS,
                 "IF session_user = 'control_app' AND p_team IS DISTINCT",
                 "IF false AND p_team IS DISTINCT",
             ),
             Fault(
                 "somebody gives away what belongs to another team",
-                THE_RULE,
+                OPENED_THINGS,
                 "      AND things.team_id = grants.given_in_team_id\n    WHERE things.is_approved AND grants.may",
                 "    WHERE things.is_approved AND grants.may",
             ),
             Fault(
                 "whoever may manage a thing may also use it",
-                THE_RULE,
+                OPENED_THINGS,
                 "WHERE things.is_approved AND grants.may = 'use' AND",
                 "WHERE things.is_approved AND",
             ),
             Fault(
                 "a thing works for others before it is approved",
-                THE_RULE,
+                OPENED_THINGS,
                 "WHERE things.is_approved AND grants.may = 'use' AND",
                 "WHERE grants.may = 'use' AND",
             ),
             Fault(
                 "access never ends",
-                THE_RULE,
+                OPENED_THINGS,
                 "grants.may = 'use' AND (grants.ends_at IS NULL OR grants.ends_at > now())\n      AND (grants.to_kind",
                 "grants.may = 'use'\n      AND (grants.to_kind",
             ),
             Fault(
                 "what one person got works for their whole team",
-                THE_RULE,
+                OPENED_THINGS,
                 "grants.to_kind = 'team' OR grants.to_id = CASE",
                 "true OR grants.to_id = CASE",
             ),
             Fault(
                 "a thing that is switched off still works",
-                THE_RULE,
+                OPENED_THINGS,
                 "WHERE found.is_on\n    AND",
                 "WHERE true\n    AND",
             ),
