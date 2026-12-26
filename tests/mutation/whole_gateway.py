@@ -1,7 +1,8 @@
 """A second look at the breaks that the tests beside the code did not notice: do the tests of the whole gateway?
 
 The Go tool runs only the tests in the folder of the code. How the steps of a request work together is tested in
-gateway/tests/gateway, with real requests. One round of them takes most of a minute, so only survivors get one.
+gateway/tests/gateway, with real requests, and those of a tool call at the door for tools. One round of them takes most
+of a minute, so only survivors get one.
 """
 
 import os
@@ -23,7 +24,7 @@ OTHERS = {
     "INCREMENT_DECREMENT": {"++": "--", "--": "++"},
 }
 PLACE = re.compile(r"^(?:LIVED|NOT COVERED) (\w+) at [^:]+:(\d+):(\d+) \[([^:]+):")
-TESTS = "./tests/gateway"
+TESTS = ("./internal/tools", "./internal/api", "./tests/gateway")
 TAKES_LONG = "TestRequestsLeaveNothingBehind"  # it measures memory, and nothing that a break of one sign changes
 FAILED = re.compile(r"^--- FAIL: (\w+)", re.MULTILINE)
 
@@ -78,7 +79,7 @@ def is_noticed(copy: Path, line: str) -> bool:
 
 
 def failed_tests(copy: Path, only: list[str]) -> list[str]:
-    command = ["go", "test", "-count=1", "-failfast", "-timeout=5m", f"-skip={TAKES_LONG}", TESTS]
+    command = ["go", "test", "-count=1", "-failfast", "-timeout=5m", f"-skip={TAKES_LONG}", *TESTS]
     if only:
         command.insert(2, f"-run=^({'|'.join(only)})$")
     environment = {**os.environ, "GOCACHE": str(copy / "build-cache")}

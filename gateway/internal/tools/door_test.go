@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json/v2"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -56,6 +57,7 @@ type world struct {
 	level    string // the most sensitive data that the shop may get
 	limiter  countingLimiter
 	runtime  string // the address of the agent runtime
+	personal string // what happens with personal data in our team
 }
 
 func (world *world) Add(trace records.Trace) {
@@ -77,7 +79,7 @@ func (world *world) FetchSettings(context.Context, string) (*config.Document, er
 		Routes: []config.RouteDocument{{ID: "route", Name: "default", Strategy: "cheapest"}},
 		Roles:  []config.RoleDocument{{ID: "role", Permissions: []string{"tools.use", "knowledge.use"}}},
 		Teams: []config.TeamDocument{
-			{ID: "ours", DefaultRouteID: "route", PIIMode: "redact"}, {ID: "strangers", DefaultRouteID: "route", PIIMode: "redact"},
+			{ID: "ours", DefaultRouteID: "route", PIIMode: world.personal}, {ID: "strangers", DefaultRouteID: "route", PIIMode: "redact"},
 		},
 		Keys: []config.KeyDocument{key("1", ourKey, "ours", "tools"), key("2", strangeKey, "strangers", "tools"), key("3", modelsKey, "ours", "models")},
 		Access: []config.AccessDocument{
@@ -115,14 +117,19 @@ func (world *world) FetchSettings(context.Context, string) (*config.Document, er
 
 // countingLimiter notes under which name a call is counted.
 type countingLimiter struct {
-	lock  sync.Mutex
-	names []string
+	lock    sync.Mutex
+	names   []string
+	refusal *limits.Refusal
+	problem error
 }
 
 func (limiter *countingLimiter) Admit(_ context.Context, ask limits.Ask) (*limits.Admission, *limits.Refusal, error) {
 	limiter.lock.Lock()
 	defer limiter.lock.Unlock()
 	limiter.names = append(limiter.names, ask.Key.CountsAs)
+	if limiter.problem != nil || limiter.refusal != nil {
+		return nil, limiter.refusal, limiter.problem
+	}
 	return &limits.Admission{}, nil, nil
 }
 
@@ -138,7 +145,7 @@ func start(t *testing.T, change func(*world)) *world {
 	t.Helper()
 	shop := httptest.NewServer(mockprovider.NewServer(mockprovider.Settings{}))
 	t.Cleanup(shop.Close)
-	world := &world{shop: shop.URL + "/mcp", level: "restricted"}
+	world := &world{shop: shop.URL + "/mcp", level: "restricted", personal: "redact"}
 	change(world)
 	store := config.NewStore(world, func(document config.Document) (*config.Settings, error) {
 		return config.Prepare(document, config.Credentials{}, func(config.ProviderDocument, config.Secrets) providers.Provider { return nil })
@@ -374,5 +381,76 @@ func TestPoliciesLookAtACallAndAtItsResult(t *testing.T) {
 	world = start(t, policy("after_tool", config.CheckDocument{Kind: "words", WhenFound: "hide", List: []string{"Verma"}}))
 	if text, isError := world.call(t, "shop", "find_order", map[string]any{"order_id": "TF-6"}); isError || strings.Contains(text, "Verma") || !strings.Contains(text, "delivered") {
 		t.Errorf("after the call: the caller got %q", text)
+	}
+	world = start(t, policy("after_tool", config.CheckDocument{Kind: "words", WhenFound: "refuse", List: []string{"Verma"}}))
+	if text, isError := world.call(t, "shop", "find_order", map[string]any{"order_id": "TF-6"}); !isError || strings.Contains(text, "delivered") {
+		t.Errorf("a refused result: the caller got %q", text)
+	}
+	if trace, _ := json.Marshal(world.traces); strings.Contains(string(trace), "Verma") {
+		t.Errorf("the trace has what was refused: %s", trace)
+	}
+}
+
+func TestATeamThatSendsNoPersonalData(t *testing.T) {
+	world := start(t, func(world *world) { world.personal = "block" })
+	if text, isError := world.call(t, "shop", "find_order", map[string]any{"order_id": "asha@example.com"}); !isError || strings.Contains(text, "delivered") || len(world.traces[0].Attempts) != 0 {
+		t.Errorf("the caller got %q", text)
+	}
+}
+
+// Nothing happens at the tool in either case. Without Redis nobody knows whether this call is one too many.
+func TestCallsOfToolsHaveALimit(t *testing.T) {
+	for name, change := range map[string]func(*countingLimiter){
+		"too many": func(limiter *countingLimiter) { limiter.refusal = &limits.Refusal{Reason: limits.TooManyRequests} },
+		"no Redis": func(limiter *countingLimiter) { limiter.problem = errors.New("nobody is there") },
+	} {
+		world := start(t, func(world *world) { change(&world.limiter) })
+		if text, isError := world.call(t, "shop", "find_order", map[string]any{"order_id": "TF-1"}); !isError || strings.Contains(text, "delivered") || len(world.traces[0].Attempts) != 0 {
+			t.Errorf("%s: the caller got %q", name, text)
+		}
+	}
+}
+
+// A policy sees everything that a model could read, and what it takes out is gone everywhere.
+func TestEveryKindOfTextInAResult(t *testing.T) {
+	result := &mcp.CallToolResult{
+		Content: []mcp.Content{
+			&mcp.TextContent{Text: "one"}, &mcp.ImageContent{Data: []byte("x"), MIMEType: "image/png"},
+			&mcp.EmbeddedResource{Resource: &mcp.ResourceContents{URI: "file:///a", Text: "two"}}, &mcp.TextContent{Text: "three"},
+		},
+		StructuredContent: map[string]any{"name": "four"},
+	}
+	texts := textsOf(result)
+	if want := []string{"one", "two", "three", `{"name":"four"}`}; !slices.Equal(texts, want) {
+		t.Fatalf("got %q", texts)
+	}
+	clean, _ := json.Marshal(withTexts(result, []string{"1", "2", "3", `{"name":"4"}`}))
+	for _, gone := range []string{"one", "two", "three", "four"} {
+		if strings.Contains(string(clean), gone) {
+			t.Errorf("%q is still in %s", gone, clean)
+		}
+	}
+	for _, there := range []string{`"text":"1"`, `"text":"2"`, `"text":"3"`, `{"name":"4"}`, "image/png", "file:///a"} {
+		if !strings.Contains(string(clean), there) {
+			t.Errorf("%q is missing in %s", there, clean)
+		}
+	}
+	if got := withTexts(result, []string{"1", "2", "3", `{"name": [REMOVED]}`}); got.StructuredContent != nil {
+		t.Errorf("something that is no JSON was passed on: %v", got.StructuredContent)
+	}
+	if original := result.Content[2].(*mcp.EmbeddedResource).Resource.Text; original != "two" {
+		t.Errorf("the original was changed: %q", original)
+	}
+}
+
+func TestAGatewayForToolsSaysWhetherItIsReady(t *testing.T) {
+	server := NewServer(Parts{Settings: config.NewStore(&world{}, nil)})
+	ask := func() int {
+		answer := httptest.NewRecorder()
+		server.sayReady(answer, nil)
+		return answer.Code
+	}
+	if ask() != http.StatusServiceUnavailable {
+		t.Error("it is ready without settings")
 	}
 }

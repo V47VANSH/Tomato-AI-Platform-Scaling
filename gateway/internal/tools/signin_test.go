@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -177,5 +178,35 @@ func TestEveryoneUsesTheirOwnToken(t *testing.T) {
 	}
 	if _, isKnown := tokens.recall(whose{"s1", "asha"}, time.Now().Add(trustToken)); isKnown {
 		t.Error("a token was trusted for too long")
+	}
+}
+
+// A person can take their permission back at the server at any time. We learn it from the next call.
+func TestATokenThatTheServerRefusesIsForgotten(t *testing.T) {
+	signIns, shop := newSignIns(t)
+	sealed, err := signIns.seal(signIn{Access: "a"}, forSignIn+shop)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keeper := pretendKeeper{"asha": {Sealed: sealed}}
+	server := &Server{tokens: &tokens{keeper: keeper, signIns: signIns, known: map[whose]knownToken{}}}
+	tool := &config.Tool{Server: &config.ToolServer{ID: "s1", Name: "shop", Address: shop, IsPersonal: true}}
+	asha := &config.Key{OwnerKind: config.OwnedByPerson, ActorID: "asha"}
+	var used []string
+	call := func(answer error) error {
+		return server.callAs(t.Context(), asha, tool, func(secrets config.Secrets) error {
+			used = append(used, secrets.Key)
+			return answer
+		})
+	}
+	if err := call(nil); err != nil {
+		t.Fatal(err)
+	}
+	delete(keeper, "asha") // only our memory still knows it
+	if err := call(errKeyRefused); err == nil || !strings.Contains(err.Error(), "not signed in") {
+		t.Errorf("they were told %v", err)
+	}
+	if err := call(nil); err == nil || !slices.Equal(used, []string{"a", "a"}) {
+		t.Errorf("a refused token was used again: %v after %q", err, used)
 	}
 }
