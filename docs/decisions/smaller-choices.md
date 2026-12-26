@@ -125,6 +125,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | If two people change the same thing at the same moment, the slower one hears so, for every change in one place | Our code asks whether a name is free, and a moment later it is not. The database refuses it rightly, and "internal error" would send somebody looking for a mistake | `api/problems.py` |
 | A field in the wrong form is refused in words, and without the pattern | `^[^@\s]+@…` does not help somebody who has mistyped an email address | `api/problems.py` |
 | A text with the letter number 0 is refused where the database's answer comes back, and not in every form | It is the only letter that Postgres cannot store. The next form would forget the check, and answer "internal error" | `api/problems.py` |
+| Postgres accepts 200 connections, twice its default | Our services together may open 131. The complete load test was turned away once at 100, and 74 were open with 50 people in the console and one gateway. Smaller pools would make people wait although the database still has time | `compose.yaml`, checked by `scripts/check_databases.py` |
 
 ## Rights
 

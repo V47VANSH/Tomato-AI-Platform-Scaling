@@ -1,7 +1,7 @@
 # Every complete load run
 
 One folder for each run, named after the commit that was measured. `results.md` has the numbers. The other files are the samples: CPU and memory of every container, once a second.
-[What we learned from them](../README.md) uses the newest run of each test. All runs before the last one were made under Windows.
+[What we learned from them](../README.md) uses the newest run of each test. The runs before `f37e1a3` were made under Windows.
 
 | Run, oldest first | What was different | Worth knowing |
 |---|---|---|
@@ -12,6 +12,7 @@ One folder for each run, named after the commit that was measured. `results.md` 
 | [2029dc5](2029dc5/results.md) | First run with limits, guardrails, usage and traces, and with the tests of their tables. The PC had little memory, so each test got a fresh copy of the platform, one after the other | One gateway with 500 streams was far slower: [a queue for connections to Redis](#what-went-wrong-with-500-streams). While the first five tests ran, containers of another program on the PC crashed and restarted all the time, so their numbers are a little too bad |
 | [ec6d862](ec6d862/results.md) | 100 connections to Redis instead of 20. Only the tests with the gateway in them, because nothing else changed, and without `ten-minutes`, because the number of connections does not change what stays in memory | Under Windows, the newest for the gateway |
 | [f37e1a3](f37e1a3/results.md) | First run on Ubuntu, and the first with the console. Only the tests of what had changed: the gateway, its settings, the traces, the console. In two parts, because the first began as a complete run and was stopped at `ten-minutes` | The same PC is much faster here near a limit, because Docker needs no virtual machine. So do not compare it with the runs above |
+| [82e24c6](82e24c6/results.md) | The first run with everything that was built since: cache, tools, long answers. **Stopped before its end** | Postgres had 100 connections, our services held a good part of them, and 80 callers of `team-page` were turned away. It has 200 now. The numbers before that are complete |
 
 The samples of the first three runs were not kept. Since then `run.py` keeps them by itself.
 

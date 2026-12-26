@@ -1,4 +1,4 @@
-"""Check that the running local databases have the layout described in docs/database-v4.md.
+"""Check that the running local databases have the layout described in docs/database-v4.md, and room for all services.
 
 Start them first:  docker compose up -d --wait
 Then run:          python scripts/check_databases.py
@@ -12,6 +12,17 @@ TELEMETRY_SCHEMAS = ["telemetry"]
 
 LIST_SCHEMAS = "SELECT schema_name FROM information_schema.schemata"
 LIST_EXTENSIONS = "SELECT extname FROM pg_extension"
+
+# The most connections that each service may open to Postgres. Whoever comes after the last one gets an error.
+MOST_CONNECTIONS = {
+    "control-plane": 5 * 15,  # five users of the databases, each with SQLAlchemy's default of 5, and 10 more when busy
+    "gateway-1": 10,
+    "gateway-2": 10,
+    "ingester": 2 * 3,
+    "agent-runtime": 15,
+    "eval-runner": 15,
+}
+KEPT_FOR_PEOPLE = 20  # for an administrator, a backup or a migration
 
 # Schemas that every Postgres database has. They say nothing about our layout.
 BUILT_IN_SCHEMAS = ["information_schema", "public"]
@@ -46,10 +57,14 @@ def check(description, is_correct):
 def main():
     eviction_policy = run_in_container("redis", ["redis-cli", "config", "get", "maxmemory-policy"])
 
+    connections = int(query("tomato", "SHOW max_connections")[0])
+    needed = sum(MOST_CONNECTIONS.values()) + KEPT_FOR_PEOPLE
+
     results = [
         check("main database has its schemas", find_our_schemas("tomato") == MAIN_SCHEMAS),
         check("telemetry database has its schema", find_our_schemas("tomato_telemetry") == TELEMETRY_SCHEMAS),
         check("Postgres can store vectors", "vector" in query("tomato", LIST_EXTENSIONS)),
+        check(f"Postgres has connections for all: {connections}, needed {needed}", connections >= needed),
         check("Redis never deletes data to save memory", "noeviction" in eviction_policy),
     ]
     return 0 if all(results) else 1
