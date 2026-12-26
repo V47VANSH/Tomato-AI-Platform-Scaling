@@ -16,13 +16,14 @@ export const readMe = cache(async (): Promise<Me> => {
 
 /**
  * Ask it once before the first page. The very first admin gets an account by this question, and whatever a page asks
- * before that is refused. What the answer says does not matter here: the page asks again, and shows it.
+ * before that is refused. Without an answer the page asks again, and shows what is wrong.
  */
-export async function openAccount(session: Session): Promise<void> {
+export async function openAccount(session: Session): Promise<Me | undefined> {
   try {
-    await controlPlaneFor(session).GET("/api/me");
+    return (await controlPlaneFor(session).GET("/api/me")).data;
   } catch {
     // The control plane does not answer. The page says so.
+    return undefined;
   }
 }
 

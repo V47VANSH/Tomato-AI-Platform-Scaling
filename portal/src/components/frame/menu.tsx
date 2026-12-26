@@ -1,12 +1,14 @@
 "use client";
 
-import { LoaderCircle, type LucideIcon } from "lucide-react";
+import { Headset, LoaderCircle, type LucideIcon } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 
 import { pageOf, PAGES } from "@/components/frame/pages";
 
-export function Menu({ team, isPlatform }: { team: string; isPlatform: boolean }) {
+type Props = { team: string; isPlatform: boolean; hasSupportChat: boolean };
+
+export function Menu({ team, isPlatform, hasSupportChat }: Props) {
   const current = pageOf(usePathname());
   const groups = PAGES.filter(({ isOfThePlatform }) => isPlatform || !isOfThePlatform);
   return (
@@ -35,6 +37,19 @@ export function Menu({ team, isPlatform }: { team: string; isPlatform: boolean }
           </ul>
         </div>
       ))}
+      {hasSupportChat && (
+        <div>
+          <h2 className="text-muted px-2.5 pb-1.5 text-xs font-medium">For customers</h2>
+          <a
+            href="/support"
+            target="_blank"
+            className="text-ink hover:bg-raised flex h-8 items-center gap-2.5 rounded-lg px-2.5"
+          >
+            <Headset className="text-muted size-4" aria-hidden="true" />
+            Support chat
+          </a>
+        </div>
+      )}
     </nav>
   );
 }

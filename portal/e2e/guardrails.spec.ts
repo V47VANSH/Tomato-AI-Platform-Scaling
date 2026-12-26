@@ -34,7 +34,7 @@ test("a team hides words in answers and refuses keys in questions", async ({ pag
   await dialog(page).getByLabel("The answer").check();
   await dialog(page).getByLabel("But not for these").fill("person = nobody@tomato.example");
   await dialog(page).getByRole("button", { name: "Save" }).click();
-  await expect(dialog(page).getByRole("alert")).toContainText("Nobody in this team has the email");
+  await expect(dialog(page).getByRole("alert")).toContainText("This team has nobody, or more than one person, called");
   await dialog(page).getByLabel("But not for these").fill(`person = ${owner.email}`);
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(row(page, "No keys")).toContainText(`not person = ${owner.email}`);

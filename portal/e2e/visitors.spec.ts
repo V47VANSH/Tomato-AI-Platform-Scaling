@@ -20,7 +20,9 @@ test("a visitor gets in with one click, sees no email of others, and cannot lock
   admin,
 }) => {
   const { team, owner } = await makeTeam(admin.api, "Visitors");
-  await join(admin, PLATFORM, await prepareVisitor(admin, LOOKS, "Visitor"), "Viewer");
+  const looks = await prepareVisitor(admin, LOOKS, "Visitor");
+  await join(admin, PLATFORM, looks, "Viewer");
+  await join(owner, team, looks, "Viewer"); // to see there what a change does
   await join(owner, team, await prepareVisitor(admin, WORKS, "Visitor of a team"), "Developer");
 
   await page.goto("/sign-in");
@@ -38,8 +40,8 @@ test("a visitor gets in with one click, sees no email of others, and cannot lock
   await page.goto("/");
   await page.getByRole("button", { name: "Sign out" }).click();
 
-  await page.getByRole("button", { name: "See the whole platform" }).click();
-  await expect(page).toHaveURL(`/teams/${PLATFORM.id}/overview`);
+  await page.getByRole("button", { name: "Run the whole platform" }).click();
+  await expect(page).toHaveURL(`/teams/${PLATFORM.id}/teams`);
   await page.goto(`/teams/${PLATFORM.id}/people`);
   await expect(page.getByRole("region", { name: "Table: Accounts" })).toContainText(owner.name);
   await expect(page.getByRole("main")).not.toContainText("@");

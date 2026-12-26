@@ -11,6 +11,7 @@ import { Logo } from "@/components/logo";
 import { Notice } from "@/components/notice";
 import { readTheme, THEME_COOKIE } from "@/components/theme";
 import { readFrame, readMe } from "@/control-plane/frame";
+import { settings } from "@/settings";
 
 export type TeamPage = { params: Promise<{ team: string }> };
 
@@ -38,7 +39,7 @@ export default async function TeamLayout({ params, children }: TeamPage & { chil
         </div>
         <TeamChoice current={frame.team} teams={me.teams} />
         <div className="min-h-0 flex-1 overflow-y-auto py-5">
-          <Menu team={id} isPlatform={frame.team.is_platform} />
+          <Menu team={id} isPlatform={frame.team.is_platform} hasSupportChat={settings.hasSupportChat} />
         </div>
         <Account me={me} theme={theme} />
       </Drawer>

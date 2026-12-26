@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { endSession, openAccount } from "@/control-plane/frame";
+import type { Me } from "@/control-plane/schema";
 import { SESSION_COOKIE, sessionCookie } from "@/session/cookie";
 import { findSession } from "@/session/current";
 import { readNext, SIGN_IN } from "@/session/doors";
@@ -32,14 +33,17 @@ export async function visitHere(_: string | null, form: FormData): Promise<strin
   const answer = await signInAsVisitor(form.get("visitor"));
   if (answer.kind === "refused") return "This is closed at the moment.";
   if (answer.kind !== "session") return WORDS[answer.kind];
-  await enter(answer.session);
-  redirect("/");
+  const me = await enter(answer.session);
+  // Who comes for the whole platform may be in some teams too, to see there what a change does.
+  const platform = form.get("visitor") === "platform" && me?.teams.find((team) => team.is_platform);
+  redirect(platform ? `/teams/${platform.id}/teams` : "/");
 }
 
-async function enter(session: Session): Promise<void> {
-  await openAccount(session);
+async function enter(session: Session): Promise<Me | undefined> {
+  const me = await openAccount(session);
   const isEncrypted = (await headers()).get("x-forwarded-proto") === "https";
   (await cookies()).set(sessionCookie(session, isEncrypted));
+  return me;
 }
 
 export async function signOutHere(): Promise<void> {

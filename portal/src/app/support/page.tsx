@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { enterAs, leave } from "@/app/support/actions";
@@ -107,7 +108,13 @@ function Entrance({ persons, problem }: { persons: Person[]; problem: string }) 
             </li>
           ))}
         </ul>
-        <p className="text-muted text-xs">Please do not write anything personal about yourself. An AI answers here.</p>
+        <p className="text-muted text-xs">
+          Please do not write anything personal about yourself. An AI answers here. Employees follow each request in the{" "}
+          <Link href="/" prefetch={false} className="underline">
+            console
+          </Link>
+          .
+        </p>
       </main>
     </Frame>
   );

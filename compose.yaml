@@ -418,6 +418,7 @@ services:
       # The two buttons for visitors on the sign-in page. Without both settings there are none.
       TOMATO_VISITOR_EMAILS: ${TOMATO_VISITOR_EMAILS:-}
       TOMATO_VISITOR_PASSWORD: ${TOMATO_VISITOR_PASSWORD:-}
+      TOMATO_VISITOR_NOTE: ${TOMATO_VISITOR_NOTE:-}
       # The chat for customers at /support. Without a key it is closed.
       TOMATO_SUPPORT_KEY: ${TOMATO_SUPPORT_KEY:-}
       TOMATO_SUPPORT_AGENT: ${TOMATO_SUPPORT_AGENT:-customer-support-refund-helper}

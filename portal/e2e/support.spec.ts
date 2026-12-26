@@ -31,7 +31,9 @@ function prepare(): void {
 test("a small refund is made at once, and a large one waits for a person", async ({ page, context, admin, enter }) => {
   test.setTimeout(90_000);
   prepare();
-  await page.goto("/support");
+  await page.goto("/sign-in");
+  await page.getByRole("link", { name: "Talk to the refund agent" }).click();
+  await expect(page).toHaveURL("/support");
   await expectEverybodyCanUse(page);
   await picture(page, "support-entrance");
   await page.getByRole("button", { name: "Go on as Asha" }).click();

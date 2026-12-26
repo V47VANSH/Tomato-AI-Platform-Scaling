@@ -137,7 +137,7 @@ async def end_session(connection: AsyncConnection, person: SignedIn) -> bool:
 
 class Account(BaseModel):
     id: UUID
-    email: str | None  # None: hidden from whoever only looks
+    email: str | None  # None: hidden from whoever does not manage people
     name: str
     is_disabled: bool
     must_change_password: bool

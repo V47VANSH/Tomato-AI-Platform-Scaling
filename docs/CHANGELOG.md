@@ -6,6 +6,7 @@ record explains itself, so it needs no row here; a new version of one does.
 
 | Date | Document | Version | What changed | Why |
 |---|---|---|---|---|
+| 27 December 2026 | `0071-visitors` | 2 | Visitors may change settings, also for all teams | Somebody who evaluates the platform wants to change something and see what it does in a team |
 | 26 December 2026 | `architecture` | 6 | The usual names in the texts, and the new groups and pages of the console | People who know other gateways looked for virtual models and MCP servers in the console and did not find them |
 | 26 December 2026 | `product` | 3 | The usual names: virtual model in place of route, virtual MCP server, Analytics | People who know other gateways looked for virtual models and MCP servers in the console and did not find them |
 | 26 December 2026 | `operations` | 3 | Sizes of the services after the complete load run, the connections to Postgres, and what happens without the embedder | The sizes were guesses. The run showed that the embedder needs more memory and that all services together need more connections than Postgres gives by default |

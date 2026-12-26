@@ -10,8 +10,6 @@ from control_plane.domain.problems import NotAllowed
 NEEDS_EMAILS = {
     Permission.MEMBERS_MANAGE,
     Permission.APPLICATION_KEYS_MANAGE,
-    Permission.GUARDRAILS_EDIT,
-    Permission.BUDGETS_EDIT,
     Permission.PLATFORM_PEOPLE_MANAGE,
 }
 
@@ -29,7 +27,7 @@ class Access:
 
     @property
     def sees_emails(self) -> bool:
-        """Whoever only looks sees names. An email address is needed to manage people, or to name one in a rule."""
+        """Everybody sees names. An email address is needed only to manage people and what they own."""
         return not NEEDS_EMAILS.isdisjoint(self.permissions)
 
     def check(self, permission: Permission) -> None:

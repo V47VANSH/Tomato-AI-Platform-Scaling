@@ -16,14 +16,15 @@ phone numbers leak into logs. This platform puts one controlled door in front of
 
 ## Try the live platform
 
-The [console](https://tomato.vanshbansal.in) opens without an account of your own, with two buttons on its sign-in page:
+The [console](https://tomato.vanshbansal.in) opens without an account of your own. Its first page has three ways in:
 
-- **See the whole platform**: every team, its spending and all settings, without the right to change them.
-- **Work in one team**: make keys, prompts, budgets and guardrails, and try them.
+- **Talk to the refund agent**: be a customer whose order went wrong.
+- **Run the whole platform**: caps, guardrails, routes and refund limits for all teams.
+- **Work in one team**: agents, prompts, keys, budgets and traces.
 
-Teams marked "example" have invented data. Why the buttons are safe is in [decision 71](docs/decisions/0071-visitors-v1.md).
+**See a change reach a customer:** as the platform, open "Teams and budget caps", then "Refunds" of Customer Support, and set the limit for one order to ₹100. Now a missing dessert for ₹180 is no longer refunded at once: it waits under "Tool approvals" of Customer Support, and the requests of that chat are under "Request traces".
 
-The [support chat](https://tomato.vanshbansal.in/support) needs no account: choose an invented customer and say that something was missing.
+Teams marked "example" are invented. Why the buttons are safe is in [decision 71](docs/decisions/0071-visitors-v2.md).
 
 The gateway needs a key. This makes a test team with one, and asks a question. Every setting of the team can be left out:
 

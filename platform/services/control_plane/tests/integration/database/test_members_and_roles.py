@@ -49,9 +49,9 @@ def test_only_who_needs_the_emails_sees_them(console: ConsoleForTests, team_a: T
     assert console.ask(admin, "POST", f"/api/teams/{team_a.id}/applications", application)[0] == 201
     viewer, manager = (console.add_person(role.lower(), team_a.id, role) for role in ("Viewer", "Manager"))
     from_the_platform = console.add_person("olga", PLATFORM, "Viewer")
-    assert [look(person) for person in (admin, manager, viewer, from_the_platform)] == [admin.email] * 2 + [None] * 2
+    assert [look(person) for person in (admin, manager, viewer, from_the_platform)] == [admin.email] + [None] * 3
     seen = [look_in_the_file(person) for person in (admin, manager, viewer, from_the_platform)]
-    assert seen == [True, True, False, False]
+    assert seen == [True, False, False, False]
 
 
 def test_adding_changing_and_removing_a_person(console: ConsoleForTests, team_a: Team, admin: Person) -> None:

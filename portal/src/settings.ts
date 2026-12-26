@@ -36,6 +36,10 @@ export const settings = {
     const password = process.env.TOMATO_VISITOR_PASSWORD;
     return platform && team && password ? { emails: { platform, team }, password } : null;
   },
+  /** What else visitors should know about this installation, such as what happens to their changes. */
+  get visitorNote() {
+    return process.env.TOMATO_VISITOR_NOTE ?? "";
+  },
   /** False where nobody has set up the chat for customers (docs/decisions/0067). */
   get hasSupportChat() {
     return !!process.env.TOMATO_SUPPORT_KEY;
