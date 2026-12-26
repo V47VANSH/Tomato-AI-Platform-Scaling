@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 
 import type { Page } from "@playwright/test";
 
@@ -101,4 +102,41 @@ test("the Platform team decides which team may refund, and how much", async ({ p
   await open.click();
   await expect(serves).toBeChecked();
   await expect(forOneOrder).toHaveValue("300");
+});
+
+test("the pass of a customer opens the chat, and no other door", async () => {
+  prepare();
+  const settings = readFileSync("../tests/pretend-support.env", "utf8");
+  const read = (name: string) => new RegExp(`^${name}=(.+)$`, "m").exec(settings)![1]!;
+  const call = (address: string, proof: string, body?: object) =>
+    fetch(address, {
+      method: body ? "POST" : "GET",
+      headers: { Authorization: `Bearer ${proof}`, "Content-Type": "application/json" },
+      body: body && JSON.stringify(body),
+    });
+  const gateway = "http://localhost:8090";
+  const key = read("TOMATO_SUPPORT_KEY");
+  const visit = await call(`${gateway}/v1/customers/visits`, key, { who: "asha", address: randomUUID() });
+  const { customer_id } = await visit.json();
+  const agent = read("TOMATO_SUPPORT_AGENT");
+  const given = await call(`${gateway}/v1/customers/passes`, key, { agent, customer_id });
+  const { secret } = await given.json();
+  expect((await call(`${gateway}/v1/customers/chat`, secret)).status).toBe(200);
+
+  const question = { model: "auto", messages: [{ role: "user", content: "Hi" }], input: "Hi", max_tokens: 5 };
+  const doors: [string, object?][] = [
+    ...["chat/completions", "responses", "messages", "embeddings"].map((name): [string, object] => [
+      `${gateway}/v1/${name}`,
+      question,
+    ]),
+    [`${gateway}/v1/models`],
+    [`${gateway}/mcp/shop`, { jsonrpc: "2.0", id: 1, method: "tools/list" }],
+    [`${gateway}/v1/agents/${agent}/runs`, { message: "Hi" }],
+    [`${gateway}/v1/customers/passes`, { agent, customer_id }], // it cannot make itself last longer
+    ["http://localhost:8000/api/me"],
+    [`http://localhost:8000/api/teams/${PLATFORM.id}/requests`],
+  ];
+  for (const [address, body] of doors) {
+    expect([address, (await call(address, secret, body)).status]).toEqual([address, 401]);
+  }
 });
