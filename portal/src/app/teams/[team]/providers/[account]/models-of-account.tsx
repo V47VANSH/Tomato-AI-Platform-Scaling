@@ -83,7 +83,7 @@ export function ModelsOfAccount({ account, vendor, rate, may }: Parts) {
                 <span className="text-muted block text-xs">{model.upstream_name}</span>
               </Cell>
               <Cell>
-                <ModelState model={model} />
+                <ModelState model={model} /> {model.is_slow && <Badge tone="warning">slow</Badge>}
               </Cell>
               <Cell>{MODEL_KINDS[model.kind].name}</Cell>
               <Cell isNumber>{isService ? "–" : count(model.context_window)}</Cell>
@@ -185,6 +185,12 @@ function SwitchDialog({ model, change }: { model: ModelInAccount; change: Change
         inputMode="decimal"
         defaultValue={model.quality ?? ""}
         hint="Virtual models with “Best first” look at it. Empty: not measured yet."
+      />
+      <CheckBox
+        label="Slow"
+        name="is_slow"
+        defaultChecked={model.is_slow}
+        hint="Only a note for whoever chooses a model. Virtual models with “Fastest first” measure by themselves."
       />
     </FormDialog>
   );

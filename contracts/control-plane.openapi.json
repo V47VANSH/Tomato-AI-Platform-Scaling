@@ -17506,6 +17506,10 @@
             ],
             "title": "Quality"
           },
+          "is_slow": {
+            "type": "boolean",
+            "title": "Is Slow"
+          },
           "input_micro_inr_per_mtok": {
             "type": "integer",
             "title": "Input Micro Inr Per Mtok"
@@ -17544,6 +17548,7 @@
           "supports_json_schema",
           "context_window",
           "quality",
+          "is_slow",
           "input_micro_inr_per_mtok",
           "output_micro_inr_per_mtok",
           "call_micro_inr",
@@ -17707,6 +17712,10 @@
             ],
             "title": "Quality"
           },
+          "is_slow": {
+            "type": "boolean",
+            "title": "Is Slow"
+          },
           "enabled": {
             "type": "boolean",
             "title": "Enabled"
@@ -17733,6 +17742,7 @@
           "supports_json_schema",
           "context_window",
           "quality",
+          "is_slow",
           "enabled",
           "is_approved",
           "prices"
@@ -17849,6 +17859,11 @@
               }
             ],
             "title": "Quality"
+          },
+          "is_slow": {
+            "type": "boolean",
+            "title": "Is Slow",
+            "default": false
           }
         },
         "type": "object",

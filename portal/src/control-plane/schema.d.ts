@@ -5396,6 +5396,8 @@ export interface components {
             context_window: number;
             /** Quality */
             quality: number | null;
+            /** Is Slow */
+            is_slow: boolean;
             /** Input Micro Inr Per Mtok */
             input_micro_inr_per_mtok: number;
             /** Output Micro Inr Per Mtok */
@@ -5475,6 +5477,8 @@ export interface components {
             context_window: number;
             /** Quality */
             quality: number | null;
+            /** Is Slow */
+            is_slow: boolean;
             /** Enabled */
             enabled: boolean;
             /** Is Approved */
@@ -5529,6 +5533,11 @@ export interface components {
             enabled: boolean;
             /** Quality */
             quality?: number | null;
+            /**
+             * Is Slow
+             * @default false
+             */
+            is_slow: boolean;
         };
         /**
          * MoreAccess

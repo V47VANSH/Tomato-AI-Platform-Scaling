@@ -72,7 +72,7 @@ def test_the_real_catalog_has_a_default_route_over_several_providers() -> None:
 
     [default] = [route for route in catalog.routes if route.name == "default"]
     behind = {p.name for p in catalog.providers for model in p.models if model.name in default.models}
-    assert len(behind) >= 3  # otherwise one provider's outage could stop everything
+    assert len(behind) >= 2  # otherwise one provider's outage could stop everything
     assert not catalog.is_test
     assert all(provider.credential_env for provider in catalog.providers)
 
@@ -99,3 +99,10 @@ def test_the_console_knows_every_real_provider() -> None:
         vendor = known.find(provider.vendor or "")
         assert vendor is not None, provider.name
         assert (vendor.id, vendor.base_url) == (provider.name, provider.base_url)
+
+
+def test_no_shared_route_has_a_slow_model() -> None:
+    catalog = read_real_catalog()
+    slow = {model.name for provider in catalog.providers for model in provider.models if model.is_slow}
+    assert slow == {"nemotron-3.5-lightning"}
+    assert not slow & {model for route in catalog.routes for model in route.models}

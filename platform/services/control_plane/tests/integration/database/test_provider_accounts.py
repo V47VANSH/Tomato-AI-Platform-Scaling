@@ -258,9 +258,12 @@ def test_the_admin_looks_after_it(console: ConsoleForTests, admin: Person, appro
     assert told is not None
     assert open_sealed(told["credential_sealed"], told["base_url"]) == "new"
     assert json.loads(open_sealed(told["headers_sealed"], told["base_url"])) == {"X-Workspace": "secret-too"}
-    judged = {"enabled": True, "quality": 0.7}
+    judged = {"enabled": True, "quality": 0.7, "is_slow": True}
     assert console.ask(admin, "PUT", f"{here}/models/{model['id']}/switch", judged)[0] == 204
-    assert find(console, admin, team_a, account["id"])["models"][0]["quality"] == 0.7
+    seen = find(console, admin, team_a, account["id"])["models"][0]
+    assert (seen["quality"], seen["is_slow"]) == (0.7, True)
+    listed = console.ask(admin, "GET", f"/api/teams/{team_a.id}/models")[1]
+    assert [one["is_slow"] for one in listed if one["id"] == model["id"]] == [True]
     assert console.ask(admin, "PUT", f"{here}/switch", off)[0] == 204
     assert find_for_gateways(console, account["name"]) is None
 

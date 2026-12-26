@@ -156,12 +156,17 @@ async def switch(visit: Visit, account_id: UUID, *, enabled: bool) -> None:
     await visit.record("provider.changed", "providers", account_id, before=before, after=after)
 
 
-async def switch_model(visit: Visit, account_id: UUID, model_id: UUID, *, enabled: bool, quality: float | None) -> None:
-    """quality: between 0 and 1, for routes that choose the best. None: nobody has judged it yet."""
+async def switch_model(
+    visit: Visit, account_id: UUID, model_id: UUID, *, enabled: bool, quality: float | None, is_slow: bool
+) -> None:
+    """quality: between 0 and 1, for routes that choose the best. None: nobody has judged it yet.
+
+    is_slow: only a note for people who choose a model.
+    """
     _, old = await find_model(visit, account_id, model_id)
-    await rows.switch_model(visit.connection, model_id, enabled=enabled, quality=quality)
-    before = {"name": old.name, "enabled": old.enabled, "quality": old.quality}
-    after = {"name": old.name, "enabled": enabled, "quality": quality}
+    await rows.switch_model(visit.connection, model_id, enabled=enabled, quality=quality, is_slow=is_slow)
+    before = {"name": old.name, "enabled": old.enabled, "quality": old.quality, "is_slow": old.is_slow}
+    after = {"name": old.name, "enabled": enabled, "quality": quality, "is_slow": is_slow}
     await visit.record("model.changed", "models", model_id, before=before, after=after)
 
 

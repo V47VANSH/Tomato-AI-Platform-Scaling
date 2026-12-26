@@ -51,22 +51,24 @@ vendor = "openrouter"
 base_url = "https://openrouter.ai/api/v1"
 credential_env = "OPENROUTER_API_KEY"
 
-# The free variant, with the price of the paid one.
+# The free variant, with the price of the paid one. It often answers only after many seconds, so no shared route has it.
+# Whoever wants it asks for it by its name.
 [[providers.models]]
 name = "nemotron-3.5-lightning"
 upstream_name = "nvidia/nemotron-3.5-lightning:free"
 supports_tools = true
 supports_json_schema = false # only the paid variant offers it
 context_window = 1000000
+is_slow = true
 price = { input_usd = 0.025, output_usd = 0.10, source = "https://openrouter.ai/nvidia/nemotron-3.5-lightning" }
 
 # For every team that has not chosen a route of its own. The order of the models breaks ties.
 [[routes]]
 name = "default"
 strategy = "fastest"
-models = ["gpt-oss-120b", "gemini-3.5-flash-lite", "nemotron-3.5-lightning", "gemma-4-31b"]
+models = ["gpt-oss-120b", "gemini-3.5-flash-lite", "gemma-4-31b"]
 
 [[routes]]
 name = "cheapest"
 strategy = "cheapest"
-models = ["nemotron-3.5-lightning", "gemma-4-31b", "gpt-oss-120b", "gemini-3.5-flash-lite"]
+models = ["gemma-4-31b", "gpt-oss-120b", "gemini-3.5-flash-lite"]

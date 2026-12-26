@@ -104,7 +104,7 @@ export async function switchModel(path: Account, model_id: string, _: Outcome, f
   const quality = optional(text(form, "quality"), readPart);
   if (quality === "wrong") return refused("The quality is a number from 0 to 1, like 0.82.", "quality");
   const address = "/api/teams/{team_id}/provider-accounts/{account_id}/models/{model_id}/switch";
-  const body = { enabled: form.has("enabled"), quality };
+  const body = { enabled: form.has("enabled"), quality, is_slow: form.has("is_slow") };
   return change((await controlPlane()).PUT(address, { params: { path: { ...path, model_id } }, body }));
 }
 

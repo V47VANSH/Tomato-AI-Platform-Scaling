@@ -47,7 +47,8 @@ export function Models({ team, models, mayAsk }: { team: string; models: Model[]
                   {model.name}
                 </Link>{" "}
                 {!model.is_approved && <Badge tone="info">not approved yet, only for this team</Badge>}{" "}
-                {!model.is_mine && <Badge tone="warning">not for you yet</Badge>}
+                {!model.is_mine && <Badge tone="warning">not for you yet</Badge>}{" "}
+                {model.is_slow && <Badge tone="warning">slow</Badge>}
                 <span className="text-muted block text-xs">{model.provider}</span>
               </Cell>
               <Cell>

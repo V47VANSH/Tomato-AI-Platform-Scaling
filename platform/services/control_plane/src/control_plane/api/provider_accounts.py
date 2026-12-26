@@ -96,6 +96,7 @@ class Switch(BaseModel):
 
 class ModelSwitch(Switch):
     quality: Annotated[float, Field(ge=0, le=1)] | None = None
+    is_slow: bool = False
 
 
 class Note(BaseModel):
@@ -172,7 +173,9 @@ def create_router(rules: TeamRules, access: PersonAccess, service: ProviderAccou
     async def switch_model(
         visit: Annotated[Visit, may_manage], account_id: UUID, model_id: UUID, form: ModelSwitch
     ) -> None:
-        await accounts.switch_model(visit, account_id, model_id, enabled=form.enabled, quality=form.quality)
+        await accounts.switch_model(
+            visit, account_id, model_id, enabled=form.enabled, quality=form.quality, is_slow=form.is_slow
+        )
 
     # The Platform team, for the accounts of all teams.
 

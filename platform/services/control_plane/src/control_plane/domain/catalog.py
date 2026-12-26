@@ -30,6 +30,7 @@ class Model(Part):
     supports_tools: bool = False
     supports_json_schema: bool = False
     context_window: int
+    is_slow: bool = False  # only a note for people
     price: Price
 
 

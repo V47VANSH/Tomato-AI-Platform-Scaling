@@ -31,6 +31,7 @@ class ModelInAccount(BaseModel):
     supports_json_schema: bool
     context_window: int
     quality: float | None  # between 0 and 1. None: nobody has judged it yet
+    is_slow: bool  # a note from an admin
     enabled: bool
     is_approved: bool
     prices: list[Price]  # the newest first
@@ -82,6 +83,7 @@ class ModelState:
     kind: ModelKind
     enabled: bool
     quality: float | None
+    is_slow: bool
     is_approved: bool
 
 
@@ -94,8 +96,8 @@ SELECT providers.id, providers.team_id, control.name_of('team', providers.team_i
     SELECT jsonb_agg(jsonb_build_object(
       'id', models.id, 'name', models.alias, 'kind', models.kind, 'upstream_name', models.upstream_name,
       'supports_tools', models.supports_tools, 'supports_json_schema', models.supports_json_schema,
-      'context_window', models.context_window, 'quality', models.quality_score, 'enabled', models.enabled,
-      'is_approved', models.is_approved,
+      'context_window', models.context_window, 'quality', models.quality_score, 'is_slow', models.is_slow,
+      'enabled', models.enabled, 'is_approved', models.is_approved,
       'prices', coalesce((
         SELECT jsonb_agg(jsonb_build_object(
           'input_micro_inr_per_mtok', input_micro_inr_per_mtok,
@@ -127,7 +129,7 @@ SELECT name, base_url, has_credential, header_names, is_custom, enabled, is_appr
 FROM control.providers WHERE id = :account_id AND team_id = :team_id FOR UPDATE
 """
 LOCK_MODEL = """
-SELECT provider_id AS account_id, alias AS name, kind, enabled, quality_score::float AS quality, is_approved
+SELECT provider_id AS account_id, alias AS name, kind, enabled, quality_score::float AS quality, is_slow, is_approved
 FROM control.models WHERE id = :model_id FOR UPDATE
 """
 # What a second person has to look at, with the newest price of each model.
@@ -182,7 +184,9 @@ UPDATE control.models SET kind = :kind, upstream_name = :upstream_name, supports
   enabled = true
 WHERE id = :model_id
 """
-SWITCH_MODEL = "UPDATE control.models SET enabled = :enabled, quality_score = :quality WHERE id = :model_id"
+SWITCH_MODEL = """
+UPDATE control.models SET enabled = :enabled, quality_score = :quality, is_slow = :is_slow WHERE id = :model_id
+"""
 ADD_PRICE = """
 INSERT INTO control.model_prices (
   model_id, input_micro_inr_per_mtok, output_micro_inr_per_mtok, cache_read_micro_inr_per_mtok,
@@ -300,8 +304,11 @@ async def change_model(connection: AsyncConnection, model_id: UUID, wish: NewMod
     await add_price(connection, model_id, wish)
 
 
-async def switch_model(connection: AsyncConnection, model_id: UUID, *, enabled: bool, quality: float | None) -> None:
-    await connection.execute(text(SWITCH_MODEL), {"model_id": model_id, "enabled": enabled, "quality": quality})
+async def switch_model(
+    connection: AsyncConnection, model_id: UUID, *, enabled: bool, quality: float | None, is_slow: bool
+) -> None:
+    values = {"model_id": model_id, "enabled": enabled, "quality": quality, "is_slow": is_slow}
+    await connection.execute(text(SWITCH_MODEL), values)
 
 
 async def add_price(connection: AsyncConnection, model_id: UUID, price: NewPrice) -> None:
