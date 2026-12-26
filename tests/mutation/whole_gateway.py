@@ -50,9 +50,8 @@ def read_place(line: str) -> tuple[str, int, int, str]:
 
 def still_unnoticed(copies: list[Path], lines: list[str]) -> list[str]:
     """Return the lines whose break the whole gateway does not notice either. Each copy tries every nth of them."""
-    for copy in copies:
-        if failed_tests(copy, []):
-            raise SystemExit("the tests of the whole gateway fail without any break")
+    if failed_tests(copies[0]):  # the others are the same
+        raise SystemExit("the tests of the whole gateway fail without any break")
 
     def try_share(number: int) -> list[str]:
         return [line for line in lines[number :: len(copies)] if not is_noticed(copies[number], line)]
@@ -65,21 +64,24 @@ def still_unnoticed(copies: list[Path], lines: list[str]) -> list[str]:
 
 
 def is_noticed(copy: Path, line: str) -> bool:
-    file = copy / "gateway" / read_place(line)[3]
+    place = read_place(line)[3]
+    file = copy / "gateway" / place
+    beside_it = f"./{Path(place).parent.as_posix()}"  # for a report that is older than those tests
     code = file.read_text(encoding="utf-8")
     file.write_text(break_line(code, line), encoding="utf-8")
     try:
-        failed = failed_tests(copy, [])
+        failed = failed_tests(copy, beside_it)
         # On a busy computer a test can fail for another reason. So it must fail again, alone.
-        noticed = failed == ["it does not compile"] or bool(failed and failed_tests(copy, failed))
+        noticed = failed == ["it does not compile"] or bool(failed and failed_tests(copy, beside_it, failed))
     finally:
         file.write_text(code, encoding="utf-8")
     print(f"  the whole gateway {'notices' if noticed else 'DOES NOT NOTICE'} {line}", flush=True)
     return noticed
 
 
-def failed_tests(copy: Path, only: list[str]) -> list[str]:
-    command = ["go", "test", "-count=1", "-failfast", "-timeout=5m", f"-skip={TAKES_LONG}", *TESTS]
+def failed_tests(copy: Path, beside_it: str = TESTS[0], only: list[str] | None = None) -> list[str]:
+    folders = dict.fromkeys([beside_it, *TESTS])
+    command = ["go", "test", "-count=1", "-failfast", "-timeout=5m", f"-skip={TAKES_LONG}", *folders]
     if only:
         command.insert(2, f"-run=^({'|'.join(only)})$")
     environment = {**os.environ, "GOCACHE": str(copy / "build-cache")}

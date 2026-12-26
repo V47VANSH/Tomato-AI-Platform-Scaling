@@ -245,3 +245,24 @@ func TestAnotherDefaultRouteHasOtherAnswers(t *testing.T) {
 		t.Error("both routes share their answers")
 	}
 }
+
+// The last sentence is judged after the model has finished. What was refused then must not wait for the next one who asks.
+func TestARefusedAnswerIsNotKept(t *testing.T) {
+	for says, isKept := range map[string]bool{"It is basil.": false, "It is mint.": true} {
+		world := newWorld(t)
+		world.switchCacheOn()
+		world.addPolicy(config.CheckDocument{Kind: "words", List: []string{"basil"}}, config.PolicyDocument{Places: []string{"answer"}})
+		world.says("a", saysText(says))
+		question := world.question("team", "default").says(usual)
+		question.Request.Stream = true
+		answer, problem := world.ask(question)
+		if problem != nil {
+			t.Fatal(problem)
+		}
+		_, problem = hearOut(t, answer.Stream)
+		answer.Finish(t.Context())
+		if (problem == nil) != isKept || (world.cache.kept != nil) != isKept {
+			t.Errorf("%s: got %v, and the cache has %v", says, problem, world.cache.kept)
+		}
+	}
+}

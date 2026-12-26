@@ -165,7 +165,7 @@ func TestPersonalDataAndTools(t *testing.T) {
 	}{
 		"nothing personal":                   {"block", without, config.Internal, ""},
 		"the team refuses such data":         {"block", withData, config.Confidential, "personal data"},
-		"the server may not get it":          {"redact", withData, config.Internal, "Personal data makes a call confidential."},
+		"the server may not get it":          {"redact", withData, config.Internal, `has said in this conversation. Personal data makes a call confidential.`},
 		"the server may get it":              {"redact", withData, config.Confidential, ""},
 		"nothing personal for such a server": {"redact", without, config.Confidential, ""},
 	} {

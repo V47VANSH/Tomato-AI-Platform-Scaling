@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"tomato-ai-platform/gateway/internal/chat"
 )
@@ -113,4 +115,30 @@ func TestCountingTokensAtAnthropic(t *testing.T) {
 	expectFailure(t, err, CallersMistake)
 	_, err = connectAnthropic(connection, "k").Stream(t.Context(), request)
 	expectFailure(t, err, CallersMistake)
+}
+
+// These models may think for a long time, as long as signs of life arrive.
+func TestHowLongAnthropicMayTake(t *testing.T) {
+	word, sign := part{text: events(started, opened, spoken)}, part{wait: 50 * time.Second, text: events(`{"type":"ping"}`)}
+	for name, test := range map[string]struct {
+		parts []part
+		takes time.Duration
+		kind  FailureKind
+	}{
+		"no first word":            {[]part{{wait: time.Hour}}, 20 * time.Second, TooSlow},
+		"silence in the middle":    {[]part{word, {wait: time.Hour}}, time.Minute, TimedOut},
+		"it lives, but never ends": {[]part{word, sign, sign, sign, sign, sign, sign}, 4 * time.Minute, TimedOut},
+	} {
+		synctest.Test(t, func(t *testing.T) {
+			begin := time.Now()
+			stream, err := connectAnthropic(&pretendConnection{parts: test.parts}, "k").Stream(t.Context(), question(t))
+			if err == nil {
+				_, err = readAll(t, stream)
+			}
+			if took := time.Since(begin); took != test.takes {
+				t.Errorf("%s: it took %s", name, took)
+			}
+			expectFailure(t, err, test.kind)
+		})
+	}
 }
