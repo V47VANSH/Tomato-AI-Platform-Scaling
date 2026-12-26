@@ -250,8 +250,8 @@ def test_switching_and_judging_a_model(
     assert (provider["enabled"], provider["credential_env"], provider["is_custom"]) == (False, "X_KEY", False)
     (found,) = provider["models"]
     assert (found["name"], found["enabled"], found["quality"], found["prices"]) == (name, False, 0.75, [])
-    before = {"name": name, "enabled": True, "quality": None}
-    after = {"name": name, "enabled": False, "quality": 0.75}
+    before = {"name": name, "enabled": True, "is_slow": False, "quality": None}
+    after = {"name": name, "enabled": False, "is_slow": False, "quality": 0.75}
     assert ("model.changed", before, after) in console.read_changes(PLATFORM, "model")
     # A key from the console takes the place of the one from the variable.
     assert console.ask(boss, "PUT", f"{here}/secrets", {"credential": "new"})[0] == 204
