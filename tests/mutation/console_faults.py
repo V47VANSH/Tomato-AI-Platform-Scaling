@@ -479,7 +479,7 @@ FAULTS = [
         "",
     ),
     Fault(
-        "a real team chooses the route of the mock provider",
+        "a test team chooses a route that costs money",
         ROUTE_ROWS,
         "WHERE found.team_id = :team_id OR things.is_test = teams.is_eval OR found.id = teams.default_route_id\n",
         "",

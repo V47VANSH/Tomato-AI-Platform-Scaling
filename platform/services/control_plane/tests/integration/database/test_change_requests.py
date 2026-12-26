@@ -156,6 +156,17 @@ def test_who_may_decide(console: ConsoleForTests, capped: Team, asker: Person) -
     assert console.ask(person, "PUT", f"{DECIDE}/{uuid.uuid4()}", yes)[0] == 404
 
 
+def test_a_wish_for_money_is_only_decided_at_its_own_address(
+    console: ConsoleForTests, capped: Team, asker: Person, approver: Person
+) -> None:
+    """Each kind of request needs another right."""
+    request = ask_for(console, asker, capped)[1]["id"]
+    for kind in ("endpoints", "tools"):
+        address = f"/api/platform/change-requests/{kind}/{request}"
+        assert console.ask(approver, "PUT", address, {"is_approved": True})[0] == 404, kind
+    assert list_requests(console, asker, capped)[0]["status"] == "waiting"
+
+
 def test_a_refusal_says_why_and_changes_nothing(
     console: ConsoleForTests, capped: Team, asker: Person, approver: Person
 ) -> None:

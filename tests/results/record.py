@@ -41,6 +41,7 @@ CHECKS = {
             *("-e", "GOFLAGS"),  # as it is set outside: "-p=2" tests two packages at once, for a PC with little memory
             *("-v", f"{REPOSITORY.as_posix()}/gateway:/src/gateway:ro"),
             *("-v", f"{REPOSITORY.as_posix()}/contracts:/src/contracts:ro"),
+            *("-v", f"{REPOSITORY.as_posix()}/tests/datasets:/src/tests/datasets:ro"),
             *("-v", "tomato-go-cache:/root/.cache", "-v", "tomato-go-modules:/go/pkg/mod"),
             *("golang:1.27.5-bookworm", "go", "test", "-race", "-v", "-count=1", "./internal/...", "./tests/..."),
         ],

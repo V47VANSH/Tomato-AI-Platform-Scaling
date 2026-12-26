@@ -191,6 +191,8 @@ def test_a_refused_one_can_be_repaired(console: ConsoleForTests, admin: Person, 
     here = f"{of(team_a)}/{account['id']}"
     quicker = describe_model(upstream_name="quicker", input_micro_inr_per_mtok=9)
     assert console.ask(admin, "PUT", f"{here}/models/{account['models'][0]['id']}", quicker)[0] == 204
+    [(_, before, after)] = [one for one in console.read_changes(team_a.id, "model") if one[0] == "model.changed"]
+    assert (before["upstream_name"], after["upstream_name"]) == ("llama-of-our-own", "quicker")
     changed = {"base_url": "https://models.example/v2", "credential": SECRET, "headers": {}}
     assert console.ask(admin, "PUT", here, changed)[0] == 204
     repaired = find(console, admin, team_a, account["id"])
@@ -199,6 +201,21 @@ def test_a_refused_one_can_be_repaired(console: ConsoleForTests, admin: Person, 
     assert (model["enabled"], model["upstream_name"]) == (True, "quicker")
     assert [one["input_micro_inr_per_mtok"] for one in model["prices"]] == [9, 5_000_000]
     assert console.ask(approver, "PUT", ask_for_it(console, admin, team_a, account["id"]), YES)[0] == 204
+
+
+def test_nothing_changes_while_somebody_decides(
+    console: ConsoleForTests, admin: Person, approver: Person, team_a: Team
+) -> None:
+    """Otherwise they would approve something else than what they have read."""
+    account = add(console, admin, team_a)
+    here, [model] = f"{of(team_a)}/{account['id']}", account["models"]
+    decision = ask_for_it(console, admin, team_a, account["id"])
+    same: dict[str, object] = {"base_url": "https://models.example/v1"}
+    for path, form in (("", same), (f"/models/{model['id']}", describe_model())):
+        status, refusal = console.ask(admin, "PUT", here + path, form)
+        assert (status, "Withdraw that request first" in refusal["detail"]) == (409, True), path
+    assert console.ask(approver, "PUT", decision, {"is_approved": False, "reason": "Too slow"})[0] == 204
+    assert console.ask(admin, "PUT", here, same)[0] == 204
 
 
 # What is approved stays
@@ -249,14 +266,19 @@ def test_the_admin_looks_after_it(console: ConsoleForTests, admin: Person, appro
 
 
 def test_the_platform_takes_the_approval_back(
-    console: ConsoleForTests, admin: Person, approver: Person, boss: Person, team_a: Team
+    console: ConsoleForTests, admin: Person, approver: Person, boss: Person, team_a: Team, team_b: Team
 ) -> None:
     account = add_approved(console, admin, team_a, approver)
     there = f"/api/platform/teams/{team_a.id}/provider-accounts/{account['id']}"
     assert console.ask(approver, "DELETE", f"{there}/approval")[0] == 403
+    elsewhere = there.replace(str(team_a.id), str(team_b.id))
+    assert console.ask(boss, "DELETE", f"{elsewhere}/approval")[0] == 404
+    assert console.ask(boss, "PUT", f"{elsewhere}/data-level", {"data_level": "restricted"})[0] == 404
     assert console.ask(boss, "PUT", f"{there}/data-level", {"data_level": "confidential"})[0] == 204
     assert find(console, admin, team_a, account["id"])["data_level"] == "confidential"
     assert console.ask(boss, "DELETE", f"{there}/approval")[0] == 204
+    did = [action for person, action in console.read_log(team_a.id) if person == str(boss.id)]
+    assert did == ["provider.changed", "provider.approval_taken_back"]  # in the log of the team that it concerns
     assert find_for_gateways(console, account["name"]) is None
     assert console.ask(admin, "PUT", f"{of(team_a)}/{account['id']}/switch", {"enabled": True})[0] == 204
     assert list_models(console, admin, team_a)[account["models"][0]["name"]] is False
@@ -286,9 +308,12 @@ def test_the_key_opens_only_for_its_address_and_is_never_shown(
         assert (answer.status_code, SECRET in answer.text, "secret-too" in answer.text) == (200, False, False), address
 
 
-def test_the_key_does_not_move_to_another_address(console: ConsoleForTests, admin: Person, team_a: Team) -> None:
+def test_the_key_does_not_move_to_another_address(
+    console: ConsoleForTests, admin: Person, approver: Person, team_a: Team
+) -> None:
     """Otherwise somebody could change the address to a server of their own, and read our key there."""
-    here = f"{of(team_a)}/{add(console, admin, team_a)['id']}"
+    account = add(console, admin, team_a)
+    here = f"{of(team_a)}/{account['id']}"
     same: dict[str, object] = {"base_url": "https://models.example/v1"}
     moved: dict[str, object] = {"base_url": "https://other.example/v1"}
     assert console.ask(admin, "PUT", here, same)[0] == 204
@@ -296,6 +321,14 @@ def test_the_key_does_not_move_to_another_address(console: ConsoleForTests, admi
         status, refusal = console.ask(admin, "PUT", here, incomplete)
         assert (status, "again" in refusal["detail"]) == (422, True)
     assert console.ask(admin, "PUT", here, moved | {"credential": "", "headers": {}})[0] == 204
+
+    # A new key is sealed for the address that came with it.
+    third: dict[str, object] = {"base_url": "https://models.example/v3", "credential": "new"}
+    assert console.ask(admin, "PUT", here, third)[0] == 204
+    assert console.ask(approver, "PUT", ask_for_it(console, admin, team_a, account["id"]), YES)[0] == 204
+    told = find_for_gateways(console, account["name"])
+    assert told is not None
+    assert open_sealed(told["credential_sealed"], "https://models.example/v3") == "new"
 
 
 @pytest.mark.parametrize("key", ["with space", "line\nbreak", "ümlaut", "x" * 4001])
@@ -398,6 +431,45 @@ def test_nobody_approves_what_they_prepared_or_asked_for(
             assert (status, refusal["code"]) == (409, "needs_a_second_person")
     assert find(console, boss, PLATFORM, account["id"])["is_approved"] is False
     assert console.ask(console.add_person("third", PLATFORM, "Manager"), "PUT", decision, YES)[0] == 204
+
+
+def test_whoever_changes_it_has_prepared_it_too(
+    console: ConsoleForTests, admin: Person, approver: Person, team_a: Team
+) -> None:
+    """Otherwise one writes something harmless, and the other one changes it and approves it alone."""
+    account = add(console, admin, team_a)
+    console.add_member(team_a.id, approver, "Admin")
+    changed = {"base_url": "https://models.example/v1", "data_level": "public"}
+    assert console.ask(approver, "PUT", f"{of(team_a)}/{account['id']}", changed)[0] == 204
+    status, refusal = console.ask(approver, "PUT", ask_for_it(console, admin, team_a, account["id"]), YES)
+    assert (status, refusal["code"]) == (409, "needs_a_second_person")
+
+
+def test_each_right_opens_only_its_own_door(console: ConsoleForTests, admin: Person, team_a: Team) -> None:
+    viewer = console.add_person("viv", team_a.id, "Viewer")
+    assert console.ask(viewer, "GET", of(team_a))[0] == 200
+    assert console.ask(viewer, "POST", of(team_a), describe())[0] == 403
+
+    decision = ask_for_it(console, admin, team_a, add(console, admin, team_a)["id"])
+    caps, accounts = (
+        console.add_person("p", PLATFORM, console.make_role(PLATFORM, f"platform.{right}.approve"))
+        for right in ("budget_caps", "endpoints")
+    )
+    assert console.ask(caps, "PUT", decision, YES)[0] == 403
+    # And not at the door for another kind of request.
+    assert console.ask(caps, "PUT", decision.replace("/endpoints/", "/bigger-caps/"), YES)[0] == 404
+    assert console.ask(accounts, "PUT", decision, YES)[0] == 204
+
+
+def test_a_route_of_all_teams_has_only_what_is_approved(
+    console: ConsoleForTests, approver: Person, boss: Person
+) -> None:
+    account = add(console, boss, PLATFORM)
+    targets = [{"model_id": account["models"][0]["id"]}]
+    route = {"name": f"r-{uuid.uuid4().hex[:8]}", "strategy": "fastest", "targets": targets}
+    assert console.ask(boss, "POST", "/api/platform/routes", route)[0] == 422
+    assert console.ask(approver, "PUT", ask_for_it(console, boss, PLATFORM, account["id"]), YES)[0] == 204
+    assert console.ask(boss, "POST", "/api/platform/routes", route)[0] == 201
 
 
 def test_the_database_keeps_the_rules_too(

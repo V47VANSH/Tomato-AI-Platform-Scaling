@@ -41,6 +41,9 @@ def test_the_models_that_a_team_can_use(
         administrator.execute("UPDATE control.teams SET is_eval = true WHERE id = %s", [team_a.id])
     found = console.ask(manager, "GET", f"/api/teams/{team_a.id}/models")[1]
     assert [model["name"] for model in found if model["name"] in MODELS] == ["rt-pretend"]
+    # A test must never reach a provider that costs money, also not through a route.
+    routes = names_of_routes(console, manager, team_a.id)
+    assert ("rt-test" in routes, "spare" in routes) == (True, False)
 
 
 def test_making_changing_and_removing_a_route(
