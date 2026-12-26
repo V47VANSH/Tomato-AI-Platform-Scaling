@@ -474,6 +474,8 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Two people at the same moment are one open transaction and one person who waits for it | Eight at once met only by luck, and on a busy computer they came one after the other. The test then proved nothing and passed | `test_platform_teams.py`, `test_console_routes.py` |
 | Before anything is broken, the tests must pass on the whole code | A test that always failed once "noticed" every break, and the result looked perfect | `tests/mutation/run.py` |
 | A test that lost its connection is repeated, and does not count as a noticed break | Two breaks in the database rules once counted as noticed, only because Windows had no free port left | `tests/mutation/run.py` |
+| A planted mistake in a rule of the database is only noticed by a test that uses the rule | Tests that compare the text of all rules also fail for a text that a later migration has replaced. Eight mistakes in such texts looked noticed and broke nothing | `tests/mutation/run.py`, `sql_faults.py` |
+| A quick test loads the data of the load tests into real databases | When a table changes, this data has to change with it. Otherwise only a load test of half an hour would show that | `test_load_data.py` |
 | Mutation tests keep no compiled Python and read output as UTF-8 | On Windows some breaks were wrongly called "not noticed" | `tests/mutation/run.py` |
 | Load tests do not count the first two seconds | All callers connect at the same instant there, as real ones never do | `tests/load/request.js` |
 | The mock provider gets 4 cores in load tests | With 2 it is full before the gateway, and we would measure the mock | `tests/load/compose.yaml` |

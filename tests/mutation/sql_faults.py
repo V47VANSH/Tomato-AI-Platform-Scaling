@@ -31,6 +31,8 @@ LOCKS = "sql_0007/2_second_locks.sql"
 CAPS = "sql_0009/1_removing_a_budget.sql"
 REQUESTS = "sql_0010/1_change_requests.sql"
 ONE_KIND = "sql_0012/1_one_kind.sql"
+DECIDING = "sql_0015/5_asking.sql"
+ASKING = "sql_0035/2_row_rules.sql"
 DAYS = "../telemetry/sql_0001/2_days.sql"
 TRACES = "../telemetry/sql_0001/3_adding.sql"
 HOURS = "../telemetry/sql_0002/1_traffic_by_hour.sql"
@@ -39,6 +41,7 @@ TRACE_RULES = "../telemetry/sql_0001/4_row_rules.sql"
 SNAPSHOT = "../../../repositories/snapshot.py"
 HOOK = "../../../repositories/eval_teams.py"
 
+# Break a rule where it was written last. An older text of it does nothing any more.
 FAULTS = [
     # Keeping teams apart
     Fault(
@@ -582,13 +585,13 @@ FAULTS = [
     ),
     Fault(
         "a team reads the requests of others",
-        REQUESTS,
-        "FOR SELECT TO control_app\n  USING (team_id = (SELECT control.current_team()));",
-        "FOR SELECT TO control_app\n  USING (true);",
+        DECIDING,
+        "team_id = (SELECT control.current_team()) OR decided_in_team_id = (SELECT control.current_team())\n);",
+        "true\n);",
     ),
     Fault(
         "somebody asks in the name of a colleague",
-        CUSTOM_MODELS,
+        ASKING,
         "team_id = (SELECT control.current_team())\n  AND requested_by = (SELECT control.current_person())\n);",
         "team_id = (SELECT control.current_team())\n);",
     ),
@@ -616,47 +619,5 @@ FAULTS = [
         CUSTOM_MODELS,
         "CHECK (is_custom OR approved_by IS NULL)",
         "CHECK (true)",
-    ),
-    Fault(
-        "a team sees the model that is being prepared",
-        CUSTOM_MODELS,
-        "ELSE (SELECT control.current_team()) = control.platform_team() END",
-        "ELSE (SELECT control.current_team()) IS NOT NULL END",
-    ),
-    Fault(
-        "a team asks for an endpoint",
-        CUSTOM_MODELS,
-        "kind = 'budget_cap' AND team_id = (SELECT control.current_team())",
-        "team_id = (SELECT control.current_team())",
-    ),
-    Fault(
-        "the platform asks for a cap",
-        CUSTOM_MODELS,
-        "kind = 'endpoint' AND team_id = control.platform_team()",
-        "team_id = control.platform_team()",
-    ),
-    Fault(
-        "the platform asks in the name of a team",
-        CUSTOM_MODELS,
-        "kind = 'endpoint' AND team_id = control.platform_team()",
-        "kind = 'endpoint'",
-    ),
-    Fault(
-        "somebody of the platform asks in the name of a colleague",
-        CUSTOM_MODELS,
-        "team_id = control.platform_team() AND requested_by = (SELECT control.current_person())",
-        "team_id = control.platform_team()",
-    ),
-    Fault(
-        "somebody of the platform withdraws a colleague's request",
-        CUSTOM_MODELS,
-        "kind = 'endpoint' AND requested_by = (SELECT control.current_person()) AND status = 'withdrawn'",
-        "kind = 'endpoint' AND status = 'withdrawn'",
-    ),
-    Fault(
-        "the platform withdraws the request of a team",
-        CUSTOM_MODELS,
-        "kind = 'endpoint' AND requested_by = (SELECT control.current_person()) AND status = 'withdrawn'",
-        "requested_by = (SELECT control.current_person()) AND status = 'withdrawn'",
     ),
 ]

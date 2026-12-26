@@ -16,6 +16,23 @@ FROM generate_series(1, 10000) AS number
 JOIN control.applications
   ON applications.team_id = ('00000000-0000-7000-8000-' || lpad((1001 + number % 400)::text, 12, '0'))::uuid;
 
+-- Each team has a route of its own, and half of the applications may use only what they were given by name. So no two teams
+-- have the same access, and the settings are as large and as much work as they can be.
+INSERT INTO control.routes (team_id, name, strategy) SELECT id, slug || '-route', 'fastest' FROM control.teams WHERE slug LIKE 'team-1%';
+
+INSERT INTO control.route_targets (route_id, team_id, model_id, position)
+SELECT routes.id, routes.team_id, models.id, row_number() OVER (PARTITION BY routes.id ORDER BY models.alias)
+FROM control.routes
+JOIN control.teams ON teams.id = routes.team_id AND teams.slug LIKE 'team-1%'
+CROSS JOIN (SELECT id, alias FROM control.models ORDER BY alias LIMIT 2) AS models;
+
+UPDATE control.applications SET is_limited = true WHERE team_id IN (SELECT id FROM control.teams WHERE slug ~ '^team-1.*[02468]$');
+
+INSERT INTO control.grants (thing_id, given_in_team_id, may, to_kind, to_team_id, to_id)
+SELECT routes.id, routes.team_id, 'use', 'application', applications.team_id, applications.id
+FROM control.applications JOIN control.routes ON routes.team_id = applications.team_id
+WHERE applications.is_limited AND routes.name LIKE 'team-1%-route';
+
 -- What 40 of them used in a month: three models each, every hour. The console adds it up.
 INSERT INTO billing.usage_hour
 SELECT hour, team.id, model.id, 1200, 900000, 300000, 5000000

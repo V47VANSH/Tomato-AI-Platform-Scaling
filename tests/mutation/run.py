@@ -50,6 +50,7 @@ GO_LEFT_OUT = ["gateway.go", "others.go", "run.go", "database.go"]
 
 COMMON = "packages/common/src/tomato_common"
 CONTROL_PLANE = "services/control_plane/src/control_plane"
+AGENT_RUNTIME = "services/agent_runtime/src/agent_runtime"
 
 # File  ->  the tests that must protect it. Starting and connecting code is left out: only slow tests with a real
 # database reach it, and those run as they are.
@@ -59,6 +60,13 @@ PYTHON_TARGETS = {
     f"{COMMON}/tracing.py": "packages/common/tests/unit/test_tracing.py",
     f"{COMMON}/metrics.py": "packages/common/tests/unit/test_metrics.py",
     f"{COMMON}/web.py": "packages/common/tests",
+    f"{COMMON}/ask_gateway.py": "packages/common/tests/unit/test_ask_gateway.py",
+    f"{COMMON}/conversations.py": "packages/common/tests/unit/test_conversations.py",
+    f"{AGENT_RUNTIME}/agents/networks.py": "services/agent_runtime/tests/unit/test_outside_addresses.py",
+    f"{AGENT_RUNTIME}/customers/refunds.py": "services/agent_runtime/tests/unit/test_refunds.py",
+    f"{AGENT_RUNTIME}/customers/passes.py": "services/agent_runtime/tests/unit/test_refunds.py",
+    "services/eval_runner/src/eval_runner/scoring.py": "services/eval_runner/tests/unit/test_scoring.py",
+    f"{CONTROL_PLANE}/clients/tool_gateway.py": "services/control_plane/tests/unit/test_tool_gateway.py",
     f"{CONTROL_PLANE}/settings.py": "services/control_plane/tests/unit",
     f"{CONTROL_PLANE}/domain/catalog.py": "services/control_plane/tests/unit/test_catalog.py",
     f"{CONTROL_PLANE}/domain/eval_team.py": "services/control_plane/tests/unit/test_eval_team.py",
@@ -116,6 +124,27 @@ ACCEPTED = {
     "usage_report.py:74 ReplaceTrueWithFalse: "
     '"  ".join([team.ljust(widest_team), '
     "*(cell.rjust(width) for cell, width in zip(numbers, widths, strict=False))])": ("the same"),
+    "ask_gateway.py:32 ReplaceComparisonOperator_Eq_GtE: if attempt >= most_tries:": "no try has a higher number",
+    "ask_gateway.py:32 ReplaceComparisonOperator_Eq_Is: if attempt is most_tries:": "the same for such small numbers",
+    "ask_gateway.py:39 ReplaceComparisonOperator_Eq_GtE: if wait is None or attempt >= most_tries:": "the same",
+    "ask_gateway.py:39 ReplaceComparisonOperator_Eq_Is: if wait is None or attempt is most_tries:": "the same",
+    "ask_gateway.py:27 NumberReplacer: for attempt in range(1, most_tries + 2):": "the last try returns or raises",
+    "ask_gateway.py:27 ReplaceBinaryOperator_Add_LShift: for attempt in range(1, most_tries << 1):": "the same",
+    "web.py:22 NumberReplacer: IDLE_CONNECTION_SECONDS = 151": "one second more or less",
+    "web.py:22 NumberReplacer: IDLE_CONNECTION_SECONDS = 149": "the same",
+    "tool_gateway.py:12 NumberReplacer: "
+    "LONGEST_WAIT_SECONDS = 26  # the gateway itself gives up earlier, and says why": "the same",
+    "tool_gateway.py:12 NumberReplacer: "
+    "LONGEST_WAIT_SECONDS = 24  # the gateway itself gives up earlier, and says why": "the same",
+    "conversations.py:14 NumberReplacer: NONCE_BYTES = 13  # what the method expects": "whoever seals also opens",
+    "conversations.py:14 NumberReplacer: NONCE_BYTES = 11  # what the method expects": "the same",
+    "networks.py:28 ReplaceComparisonOperator_Eq_GtE: if caller.version >= 6 and caller.ipv4_mapped:": (
+        "there is no IP version above 6"
+    ),
+    "refunds.py:64 ReplaceComparisonOperator_Eq_LtE: "
+    'return f"₹{whole:,}" if rest <= 0 else f"₹{micro / MICRO:,.2f}"': "the rest of a division is never below 0",
+    "scoring.py:48 ReplaceComparisonOperator_Eq_Is: "
+    "return isinstance(one, bool) is isinstance(other, bool) and one == other": "there is only one True and one False",
     "LIVED CONDITIONALS_BOUNDARY stream.go openAIStream.brokenOff": "one byte more or less of 4 MB for an error",
     "LIVED CONDITIONALS_BOUNDARY sealed.go key.open": "without its 16 last bytes it is refused anyway",
     "LIVED INCREMENT_DECREMENT breaker.go Breaker.changeTo": "a round only has to differ from the one before",
@@ -128,12 +157,26 @@ ACCEPTED = {
     "LIVED CONDITIONALS_BOUNDARY mover.go Mover.next": "a billionth of a second earlier or later",
     "LIVED CONDITIONALS_BOUNDARY handover.go Journal.handOverAll": "the same, for a file of five minutes",
     "LIVED CONDITIONALS_BOUNDARY transcript.go beginningOf": "a text cut at its very end is the same text",
+    "LIVED INVERT_LOGICAL conversations.go Redis.ModelOf": "only a line in the log for developers",
+    "LIVED CONDITIONALS_NEGATION conversations.go Redis.ModelOf": "the same",
+    "LIVED CONDITIONALS_NEGATION conversations.go Redis.Remember": "the same",
+    "LIVED CONDITIONALS_BOUNDARY speeds.go Speeds.AddAtLeast": "no two times are the same to a billionth of a second",
+    "LIVED ARITHMETIC_BASE cache.go UsualLongestSearch": "the tests use the constant itself, whatever it is",
+    "LIVED CONDITIONALS_BOUNDARY data_levels.go DataLevel.AtLeast": "of two equal levels either one is right",
+    "LIVED CONDITIONALS_BOUNDARY answer.go writeUsage": "nothing can be read from an empty text either",
+    "LIVED CONDITIONALS_BOUNDARY stream.go Answer.beginItem": "without an item before it, the number is the same",
+    "LIVED CONDITIONALS_BOUNDARY answer.go ReadAnswer": "an empty list or count has nothing in it to take over",
+    "LIVED CONDITIONALS_BOUNDARY whole.go growingBlock.finish": "an empty text is no valid JSON either",
+    "LIVED CONDITIONALS_BOUNDARY levels.go toolCall.noteLevel": "one text joined with nothing is the same text",
+    "LIVED CONDITIONALS_BOUNDARY rules.go choice.request": "without settings, the same is written once more",
+    "LIVED CONDITIONALS_BOUNDARY rules.go overwrite": "an empty text has no fields either",
+    "LIVED CONDITIONALS_BOUNDARY outside.go limitedBody.Read": "one byte more or less of 8 MB",
 }
 
 # The same in every file: such a word tells the next programmer something, and the program runs the same without it.
 ONLY_FOR_READERS = re.compile(
     r"ReplaceTrueWithFalse: @dataclass\(frozen=False\)"  # nobody changes such a value
-    r"|ReplaceBinaryOperator_Mul_Div: (async )?def "  # the names of the last arguments must be written out, and we do
+    r"|ReplaceBinaryOperator_Mul_Div: ((async )?def |/,$)"  # the last arguments must have their names, and do
     r"|RemoveDecorator: without @classmethod$"  # pydantic makes a class method of a validator by itself
 )
 
@@ -314,7 +357,7 @@ def test_python(work: Path) -> list[str]:
 
 def find_breaks(python: str, work: Path, file: str, tests: str) -> tuple[Path, list[list[str]]]:
     """Return a copy of the repository, and the ids of all breaks of this file in parts."""
-    copy = work / Path(file).stem
+    copy = work / "-".join(Path(file).with_suffix("").parts[-3:])  # two files have the name passes.py
     copy_repository(copy)
     settings = f"""
 [cosmic-ray]
@@ -385,6 +428,10 @@ SQL_TESTS = (
     "provider_accounts",
     *RECORDS,
 )
+# These compare the text of all rules before and after a migration. They see every change, also in a rule that a later
+# migration has replaced. So they say nothing about whether anybody would notice the mistake.
+WITHOUT_COMPARING_TEXT = "not forwards_backwards_and_forwards_again and not each_migration_can_be_taken_back_alone"
+
 # Which tests must protect a file of the console. The files that are not here are used by every address.
 EVERY_ADDRESS = ("person_access", "accounts")
 CONSOLE_TESTS: dict[str, tuple[str, ...]] = {
@@ -481,8 +528,9 @@ def test_fault(python: str, copy: Path, folder: str, fault: Fault, tests: list[s
         raise SystemExit(f"{fault.name}: {fault.file} no longer contains the text that should be broken")
     file.write_text(text.replace(fault.right, fault.wrong), encoding="utf-8")
 
+    chosen = tests if Path(fault.file).name == "undo.sql" else ["-k", WITHOUT_COMPARING_TEXT, *tests]
     for _ in range(ATTEMPTS):
-        result = run_tests(python, copy, tests)
+        result = run_tests(python, copy, chosen)
         if result.returncode == 0:
             return fault.name
         failed = [line for line in result.stdout.splitlines() if line.startswith("FAILED")]

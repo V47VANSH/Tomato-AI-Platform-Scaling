@@ -30,6 +30,9 @@ The newest results: [summary](../results/summary.md).
 breaks that were noticed. So the Go tool gets few workers, and `run.py` does not count a test that had no connection: it waits two minutes and repeats it.
 When you work on the same PC meanwhile, set `MUTATION_COPIES` and `MUTATION_WORKERS` to 1.
 
+**A rule of the database is broken where it was written last.** Migrations stay as they are, so an older file can still hold a text that a later one has replaced. Breaking that changes nothing. Tests that compare the text of all
+rules would still fail, so for these mistakes they do not count: only a test that sees somebody read or change too much does.
+
 **Go keeps every broken version it has compiled**, 13 GB for all folders. So each folder has a build cache of its own, which is deleted with it, and your normal one stays small.
 
 **An example of why this matters.** The file that measures how long a request took had 100% coverage. Still, a plus instead of a minus was not noticed, so every latency on
