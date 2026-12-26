@@ -7,7 +7,7 @@ settle.lua). If this stops, alerts wait there.
 import asyncio
 import json
 import logging
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Protocol
 from uuid import UUID
 
@@ -55,8 +55,8 @@ class Line(Protocol):
 class AlertChannels:
     """Where a team wants to hear about alerts."""
 
-    def __init__(self, sealing_key: bytes, sender: Sender) -> None:
-        self._sealing_key = sealing_key
+    def __init__(self, sealing_keys: Sequence[bytes], sender: Sender) -> None:
+        self._sealing_keys = sealing_keys  # two while one is replaced. The first one seals
         self._sender = sender
 
     async def add(self, visit: Visit, name: str, kind: ChannelKind, address: str) -> UUID:
@@ -64,7 +64,7 @@ class AlertChannels:
             if channel.name == name:
                 raise Conflict(f'There is a channel with the name "{name}" already.')
         host = await self._sender.check(address)
-        sealed = seal_credential(self._sealing_key, address, SEALED_FOR)
+        sealed = seal_credential(self._sealing_keys[0], address, SEALED_FOR)
         channel_id = await rows.add_channel(visit.connection, visit.team_id, name, kind, sealed, host)
         after = {"name": name, "kind": kind, "host": host}  # never the address
         await visit.record("budget.channel_added", "alert_channels", channel_id, after=after)
@@ -94,7 +94,7 @@ class AlertChannels:
         # A chat room takes only the field "text". A program can use the numbers as well.
         message = {"text": words} if target.kind == "slack" else {"text": words, **details}
         try:
-            address = open_credential(self._sealing_key, target.address_sealed, SEALED_FOR)
+            address = open_credential(self._sealing_keys, target.address_sealed, SEALED_FOR)
             return await self._sender.send(address, message)
         except Invalid as problem:  # its name leads somewhere else now
             return str(problem)

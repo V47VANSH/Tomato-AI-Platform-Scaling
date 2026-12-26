@@ -277,7 +277,7 @@ def run_console(database: Database, settings: Settings, *, sign_up_open: bool = 
         allows_private=settings.allow_private_urls,
     )
     sealing_key = read_key(settings.encryption_key.get_secret_value())
-    channels = AlertChannels(sealing_key, rooms)
+    channels = AlertChannels([sealing_key], rooms)
     outside = Outside(sealing_key, look_up, allows_private=settings.allow_private_urls)
     tool_gateway = PretendToolGateway()
     sign_ins = ToolSignIns(tool_gateway, "https://console.example", connections.platform)

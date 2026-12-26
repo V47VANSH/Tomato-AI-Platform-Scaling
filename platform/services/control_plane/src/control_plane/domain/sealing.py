@@ -7,6 +7,7 @@ import base64
 import binascii
 import hashlib
 import os
+from collections.abc import Sequence
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -17,12 +18,13 @@ NONCE_BYTES = 12  # what the method expects
 
 
 def read_key(text: str) -> bytes:
-    """Return the key that seals: 32 bytes, written as base64. To make one:  openssl rand -base64 32
+    """Return the key that seals: 32 bytes, written as base64. To make one:  openssl rand -base64 32"""
+    return read_keys(text)[0]
 
-    While a key is replaced there are two, with a comma between them. The first one seals, and gateways open with both.
-    """
-    keys = [read_one_key(part) for part in text.split(",")]  # all of them, so that a wrong one stops the start
-    return keys[0]
+
+def read_keys(text: str) -> list[bytes]:
+    """While a key is replaced there are two, with a comma between them. The first one seals, and both open."""
+    return [read_one_key(part) for part in text.split(",")]  # all of them, so that a wrong one stops the start
 
 
 def read_one_key(text: str) -> bytes:
@@ -52,10 +54,11 @@ def seal_credential(key: bytes, credential: str, address: str) -> str:
     return f"{name_key(key)}.{base64.b64encode(sealed).decode()}"
 
 
-def open_credential(key: bytes, sealed: str, address: str) -> str:
+def open_credential(keys: Sequence[bytes], sealed: str, address: str) -> str:
     """The opposite of seal_credential. ValueError: it was sealed with another key, or for something else."""
     name, _, content = sealed.partition(".")
-    if name != name_key(key):
+    key = next((key for key in keys if name_key(key) == name), None)
+    if key is None:
         raise ValueError("it was sealed with another key")
     try:
         whole = base64.b64decode(content, validate=True)

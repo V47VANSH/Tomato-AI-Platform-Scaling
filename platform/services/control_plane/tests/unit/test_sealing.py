@@ -1,7 +1,7 @@
 import base64
 
 import pytest
-from control_plane.domain.sealing import read_key, seal, seal_credential
+from control_plane.domain.sealing import open_credential, read_key, read_keys, seal, seal_credential
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
@@ -45,9 +45,33 @@ def test_the_same_key_looks_different_every_time() -> None:
     assert first != second
 
 
-def test_while_a_key_is_replaced_the_first_one_seals() -> None:
+def test_we_open_what_we_have_sealed() -> None:
+    sealed = seal_credential(KEY, "https://rooms.example/secret", "alerts")
+
+    assert open_credential([KEY], sealed, "alerts") == "https://rooms.example/secret"
+    with pytest.raises(ValueError, match="something else"):
+        open_credential([KEY], sealed, "a provider")
+
+
+def test_another_key_does_not_open_it() -> None:
+    other = b"n" * 32
+    for mine, theirs in ((KEY, other), (other, KEY)):
+        with pytest.raises(ValueError, match="another key"):
+            open_credential([theirs], seal_credential(mine, "invented", "alerts"), "alerts")
+
+
+@pytest.mark.parametrize("extra", ["!", "A"])  # no sign of base64, and one too many
+def test_what_was_changed_does_not_open(extra: str) -> None:
+    sealed = seal_credential(KEY, "https://rooms.example/secret", "alerts")
+
+    with pytest.raises(ValueError, match="changed"):
+        open_credential([KEY], sealed + extra, "alerts")
+
+
+def test_while_a_key_is_replaced_the_first_one_seals_and_both_open() -> None:
     new, old = base64.b64encode(b"n" * 32).decode(), base64.b64encode(KEY).decode()
     assert read_key(f"{new}, {old}") == b"n" * 32
+    assert open_credential(read_keys(f"{new}, {old}"), seal_credential(KEY, "older", "alerts"), "alerts") == "older"
     with pytest.raises(ValueError, match="32 bytes"):
         read_key(f"{new},{base64.b64encode(b'short').decode()}")
 

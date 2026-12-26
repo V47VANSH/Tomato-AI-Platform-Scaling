@@ -48,6 +48,15 @@ def test_a_price_is_read_exactly() -> None:
     assert str(provider.models[0].price.input_usd) == "0.33"
 
 
+def test_a_model_can_only_do_what_the_file_says() -> None:
+    [provider] = parse_catalog(
+        SMALL.replace("supports_tools = true\n", "").replace("supports_json_schema = true\n", "")
+    ).providers
+
+    assert not provider.models[0].supports_tools
+    assert not provider.models[0].supports_json_schema
+
+
 def test_a_route_with_an_unknown_model_is_refused() -> None:
     with pytest.raises(ValidationError, match=r"route default names unknown models: \['x', 'y'\]"):
         parse_catalog(SMALL.replace('models = ["m"]', 'models = ["y", "m", "x"]'))

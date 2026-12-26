@@ -42,7 +42,7 @@ def internal(database: Database) -> TestClient:
 @pytest.fixture
 def public(database: Database) -> TestClient:
     """As it is without the address of a login service."""
-    alert_channels = AlertChannels(b"k" * 32, connect_channels(look_up, allows_private=False))
+    alert_channels = AlertChannels([b"k" * 32], connect_channels(look_up, allows_private=False))
     tool_gateway = ToolGateway(connect_tool_gateway("http://127.0.0.1:1"), "only-for-tests")
     login = connect_login_service("")
     redis = connect_redis("redis://127.0.0.1:1")

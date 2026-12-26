@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from control_plane.clients.names import look_up
-from control_plane.domain.addresses import check_found, may_connect, read_endpoint
+from control_plane.domain.addresses import check_found, may_connect, read_endpoint, read_whole_address
 from control_plane.domain.problems import Invalid
 
 CONTRACTS = Path(__file__).resolve().parents[5] / "contracts"
@@ -71,6 +71,27 @@ def test_what_is_refused(typed: str, reason: str) -> None:
     with pytest.raises(Invalid, match=reason) as refusal:
         read_endpoint(typed, allows_private=False)
     assert "secret" not in str(refusal.value)
+
+
+def test_the_address_of_a_chat_room_stays_as_it_is() -> None:
+    """Often the secret stands behind the question mark."""
+    typed = "https://Rooms.example/hook/chat/completions/?key=secret&thread=7"
+    endpoint = read_whole_address(typed, allows_private=False)
+    assert (endpoint.address, endpoint.host, endpoint.port) == (typed, "rooms.example", 443)
+
+
+@pytest.mark.parametrize(
+    "typed",
+    [
+        "https://rooms.example/hook?key=a b",
+        "https://rooms.example/hook?key=1#here",
+        "http://rooms.example/hook?key=1",
+        "?",
+    ],
+)
+def test_wrong_addresses_of_chat_rooms(typed: str) -> None:
+    with pytest.raises(Invalid):
+        read_whole_address(typed, allows_private=False)
 
 
 def test_a_model_on_this_computer_needs_no_https() -> None:

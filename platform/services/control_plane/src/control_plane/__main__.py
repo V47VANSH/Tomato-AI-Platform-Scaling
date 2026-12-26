@@ -17,7 +17,7 @@ from control_plane.clients.tool_gateway import ToolGateway, connect_tool_gateway
 from control_plane.database.connection import Database, connect
 from control_plane.domain.eval_team import EvalLimits
 from control_plane.domain.passes import PassKeys
-from control_plane.domain.sealing import read_key
+from control_plane.domain.sealing import read_key, read_keys
 from control_plane.repositories.alerts_in_redis import AlertsInRedis
 from control_plane.repositories.settings_in_redis import SettingsInRedis, connect_redis
 from control_plane.services.accounts import Accounts
@@ -63,7 +63,7 @@ async def serve(settings: Settings) -> None:
     access = ServiceAccess(tokens)
     login_connection = connect_login_service(settings.login_address)
     channels = connect_channels(look_up, allows_private=settings.allow_private_urls)
-    alert_channels = AlertChannels(read_key(settings.encryption_key.get_secret_value()), channels)
+    alert_channels = AlertChannels(read_keys(settings.encryption_key.get_secret_value()), channels)
     tool_gateway = connect_tool_gateway(settings.tool_gateway_address)
     tools = ToolGateway(tool_gateway, settings.gateway_token.get_secret_value())
     parts_connection = httpx2.AsyncClient(trust_env=False)

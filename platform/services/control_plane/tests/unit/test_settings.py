@@ -137,3 +137,10 @@ def test_the_other_parts_of_the_platform() -> None:
     assert read_parts("") == {}
     with pytest.raises(ValueError, match="TOMATO_PARTS"):
         read_parts("gateway-1")
+
+
+def test_it_does_not_start_with_wrong_parts(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("TOMATO_PARTS", "gateway-1")
+
+    with pytest.raises(ValidationError, match="TOMATO_PARTS"):
+        Settings()
