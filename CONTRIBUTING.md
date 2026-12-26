@@ -79,6 +79,7 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | `docker compose --env-file .env --env-file tests/pretend-login.env up -d --wait` | Everything with a [pretend login service](platform/services/mock_login/README.md), so that the console can be tried without an account at Supabase |
 | `docker compose logs -f control-plane` | Follows the log of one service |
 | `python scripts/check_databases.py` | Checks that they have the designed layout |
+| `python scripts/check_server.py` | Checks that [on a server](infra/server/compose.yaml) every service starts again after a crash, and that logs have a limit |
 | `uv run --env-file ../.env python -m control_plane.database` in `platform/` | Creates the tables and database users, or brings them up to date. The first command does this as well |
 | `python scripts/check_docs.py` | Checks links, versions, the change log and the decision index. Run it before every commit |
 | `python scripts/new_doc_version.py` | Starts a new version of a design document |

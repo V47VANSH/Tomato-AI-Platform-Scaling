@@ -32,6 +32,8 @@ jobs:
         run: uvx --from check-jsonschema==0.40.0 check-jsonschema --schemafile contracts/settings.v1.schema.json contracts/settings.v1.example.json
       - name: The Compose file is valid
         run: docker compose --env-file .env.example config --quiet
+      - name: On a server, services start again and logs have a limit
+        run: python3 scripts/check_server.py
 
   go:
     name: Go services

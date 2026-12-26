@@ -1,0 +1,33 @@
+# Changes to the main compose.yaml for a server, where nobody watches. Write this into the .env there, and every
+# "docker compose" command uses both files:
+#
+#   COMPOSE_FILE=compose.yaml:infra/server/compose.yaml
+#
+# scripts/check_server.py checks that no service is forgotten here.
+
+x-keeps-running: &keeps-running
+  # Starts again after a crash and after a restart of the server, but not after "docker compose stop". On a developer's
+  # computer that would be a nuisance: there a crash should be seen.
+  restart: unless-stopped
+  logging: &short-logs
+    driver: json-file
+    options: # 50 MB for each service. Docker itself has no limit, and a full disk stops the database
+      max-size: 10m
+      max-file: "5"
+
+services:
+  prepare-database: # ends when its work is done, so it must not start again
+    logging: *short-logs
+  proxy: *keeps-running
+  gateway-1: *keeps-running
+  gateway-2: *keeps-running
+  mcp-gateway: *keeps-running
+  ingester: *keeps-running
+  postgres: *keeps-running
+  redis: *keeps-running
+  control-plane: *keeps-running
+  agent-runtime: *keeps-running
+  eval-runner: *keeps-running
+  embedder: *keeps-running
+  mock-provider: *keeps-running
+  portal: *keeps-running
