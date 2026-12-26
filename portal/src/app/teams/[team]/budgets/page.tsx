@@ -16,7 +16,7 @@ import { readFrame, readPlatformRights, Rights } from "@/control-plane/frame";
 import type { BiggerCap, BudgetInUse } from "@/control-plane/schema";
 import { count, rupees, share, typedRupees } from "@/words/numbers";
 
-export const metadata: Metadata = { title: "Budgets and limits" };
+export const metadata: Metadata = { title: "Budgets and rate limits" };
 
 const PERIODS = [
   { period: "day", name: "Each day", begins: "It begins again at midnight, India's time." },
@@ -49,7 +49,7 @@ export default async function BudgetsPage({ params }: TeamPage) {
   return (
     <>
       <PageHead
-        title="Budgets and limits"
+        title="Budgets and rate limits"
         about="When a budget is used up, the gateway refuses this team's requests until it begins again or somebody raises it."
       />
       <div className="grid gap-4 xl:grid-cols-3">

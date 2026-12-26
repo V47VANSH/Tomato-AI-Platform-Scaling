@@ -7,7 +7,7 @@ import { describeConditions, writeConditions } from "@/words/conditions";
 export type Aim = Pick<Policy, "covers" | "chosen_teams" | "only_for" | "exceptions">;
 
 const HINT =
-  "One in each line. application, environment, person (by email), model and route are known. Every other name is a label of the request.";
+  "One in each line. application, environment, person (by email), model and route (a virtual model) are known. Every other name is a label of the request.";
 
 type Parts = {
   aim?: Aim; // of what there is already

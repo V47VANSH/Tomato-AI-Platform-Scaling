@@ -97,7 +97,7 @@ export default async function KnowledgeBasePage({ params }: Address) {
       )}
       <CodeCard
         title="Use it in a program"
-        about={`It is a tool server with the one tool “search”. With a key of this team that is made for tools, in TOMATO_API_KEY.${adviceFor(base.data_level)}`}
+        about={`It is an MCP server with the one tool “search”. With a key of this team that is made for tools, in TOMATO_API_KEY.${adviceFor(base.data_level)}`}
         choiceOf="Program"
         versions={writeSetup(base.name, address)}
       />

@@ -54,7 +54,7 @@ export default async function WritePage({ params, searchParams }: PromptAddress 
           about="Only if the program says nothing about it. All of it can stay empty."
         >
           <div className="grid gap-4 sm:grid-cols-3">
-            <Choice label="Route or model" name="model" defaultValue={before?.model ?? ""}>
+            <Choice label="Model or virtual model" name="model" defaultValue={before?.model ?? ""}>
               <option value="">what the program asks for</option>
               {names.map((name) => (
                 <option key={name}>{name}</option>

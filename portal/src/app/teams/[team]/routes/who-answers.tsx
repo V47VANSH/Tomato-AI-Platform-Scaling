@@ -32,7 +32,7 @@ export function WhoAnswers({ team, routes, models }: { team: string; routes: str
       >
         <Choice label="It asks for" name="model">
           <option value="auto">auto</option>
-          <optgroup label="Routes">
+          <optgroup label="Virtual models">
             {routes.map((name) => (
               <option key={name}>{name}</option>
             ))}
@@ -82,8 +82,8 @@ function Way({ would_answer, route, strategy, models, not_shown, refusal }: Expl
           <code className="font-medium">{would_answer}</code> would answer.{" "}
           <span className="text-muted">
             {strategy === "direct"
-              ? "The request names a model. If it fails, the default route takes over."
-              : `Route ${route}: ${STRATEGIES[strategy as Strategy].name.toLowerCase()}.`}
+              ? "The request names a model. If it fails, the default virtual model takes over."
+              : `Virtual model ${route}: ${STRATEGIES[strategy as Strategy].name.toLowerCase()}.`}
           </span>
         </p>
       )}

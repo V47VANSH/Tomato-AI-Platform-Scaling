@@ -4,11 +4,15 @@ import { Ask } from "@/app/teams/[team]/access/ask";
 import { type Choosable, WhoMayUseIt } from "@/app/teams/[team]/things/[thing]/who-may-use-it";
 import { Badge } from "@/components/badge";
 import { ButtonLink } from "@/components/button";
+import { CodeCard } from "@/components/code-card";
 import { PageHead } from "@/components/page-head";
+import { Usage } from "@/components/usage";
 import { look } from "@/control-plane/answers";
 import { controlPlane } from "@/control-plane/client";
-import { readFrame, Rights } from "@/control-plane/frame";
+import { readFrame, readPlatformRights, Rights } from "@/control-plane/frame";
 import type { Thing } from "@/control-plane/schema";
+import { settings } from "@/settings";
+import { LANGUAGES, writeCode } from "@/words/snippets";
 import { THINGS, until, whyMine } from "@/words/things";
 
 export const metadata: Metadata = { title: "Access" };
@@ -19,13 +23,17 @@ type Address = { params: Promise<{ team: string; thing: string }> };
 export default async function ThingPage({ params }: Address) {
   const { team, thing: thing_id } = await params;
   const api = await controlPlane();
-  const [{ permissions }, list, applications] = await Promise.all([
+  const [{ permissions }, platform, list, applications] = await Promise.all([
     readFrame(team),
+    readPlatformRights(),
     look(api.GET("/api/teams/{team_id}/things/{thing_id}/access", { params: { path: { team_id: team, thing_id } } })),
     look(api.GET("/api/teams/{team_id}/applications", { params: { path: { team_id: team } } })),
   ]);
   const { thing } = list;
-  const mayGive = new Rights(permissions).has("access.manage");
+  const rights = new Rights(permissions);
+  const mayGive = rights.has("access.manage");
+  const isModel = thing.kind === "model" || thing.kind === "route";
+  const seesUsage = rights.has("usage.read") || platform.has("platform.usage.read");
   return (
     <>
       <PageHead
@@ -43,12 +51,26 @@ export default async function ThingPage({ params }: Address) {
             {(thing.kind === "tool" || thing.kind === "tool_server") && (
               <ButtonLink href={`/teams/${team}/tools`}>All tools</ButtonLink>
             )}
-            {thing.is_mine && (thing.kind === "model" || thing.kind === "route") && (
+            {isModel && (
+              <ButtonLink href={`/teams/${team}/${thing.kind}s`}>
+                All {THINGS[thing.kind].many.toLowerCase()}
+              </ButtonLink>
+            )}
+            {thing.is_mine && isModel && (
               <ButtonLink href={`/teams/${team}/playground?model=${encodeURIComponent(thing.name)}`}>Try it</ButtonLink>
             )}
           </>
         }
       />
+      {isModel && seesUsage && <Usage team={team} by={thing.kind === "route" ? "route" : "model"} name={thing.name} />}
+      {isModel && thing.is_mine && (await answersChats(team, thing)) && (
+        <CodeCard
+          title="Use it in a program"
+          about="It speaks the format of OpenAI. The program needs an API key of this team in TOMATO_API_KEY."
+          choiceOf="Language"
+          versions={codeFor(thing.name)}
+        />
+      )}
       <WhoMayUseIt
         team={team}
         list={list}
@@ -57,6 +79,22 @@ export default async function ThingPage({ params }: Address) {
       />
     </>
   );
+}
+
+/** Models that only turn texts into numbers, or sort them, are asked in another way. */
+async function answersChats(team: string, { id, kind }: Thing): Promise<boolean> {
+  const api = await controlPlane();
+  const path = { params: { path: { team_id: team } } };
+  const all: { id: string; kind: string }[] =
+    kind === "route"
+      ? await look(api.GET("/api/teams/{team_id}/routes", path))
+      : await look(api.GET("/api/teams/{team_id}/models", path));
+  return all.find((one) => one.id === id)?.kind === "chat";
+}
+
+function codeFor(model: string): Record<string, string> {
+  const question = { model, messages: [{ role: "user" as const, content: "Hello!" }] };
+  return Object.fromEntries(LANGUAGES.map((name) => [name, writeCode(name, settings.publicGateway, question)]));
 }
 
 function State({ of: thing }: { of: Thing }) {

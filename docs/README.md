@@ -4,8 +4,8 @@ The design of the Tomato AI Platform, for anyone who wants to understand, judge 
 
 | Document | Answers |
 |---|---|
-| [Product](product-v2.md) | Who uses each part, how the demo runs, and what must be true at the end |
-| [Architecture](architecture-v5.md) | The services, where the files are, one request step by step, security, and a glossary |
+| [Product](product-v3.md) | Who uses each part, how the demo runs, and what must be true at the end |
+| [Architecture](architecture-v6.md) | The services, where the files are, one request step by step, security, and a glossary |
 | [Database](database-v4.md) | Every table, who owns it and why it exists |
 | [Operations](operations-v3.md) | Targets, capacity, metrics, alerts, and what happens in each outage |
 | [Decisions](decisions/README.md) | Each choice, what else was considered and what it costs |

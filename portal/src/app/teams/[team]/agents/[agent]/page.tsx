@@ -111,11 +111,11 @@ function Elsewhere({ team, agent }: { team: string; agent: Agent }) {
     <Card
       title="It runs elsewhere"
       about="It is a program of yours that comes to our gateway with a key of its own."
-      actions={<ButtonLink href={`/teams/${team}/keys`}>Applications and keys</ButtonLink>}
+      actions={<ButtonLink href={`/teams/${team}/keys`}>Applications and API keys</ButtonLink>}
     >
       <ul className="grid list-disc gap-1.5 pl-5">
         <li>
-          Its key: on the page “Applications and keys”, for the application <code>{agent.name}</code>.
+          Its key: on the page “Applications and API keys”, for the application <code>{agent.name}</code>.
         </li>
         <li>What it may use: the same as every application, or only what you choose there.</li>
         <li>“Switch off” above stops all its keys within a second, wherever it runs.</li>

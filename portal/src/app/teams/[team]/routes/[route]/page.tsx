@@ -16,7 +16,7 @@ import { oneOf, type Search } from "@/words/address";
 import { count, duration, rupees, share } from "@/words/numbers";
 import { ago } from "@/words/times";
 
-export const metadata: Metadata = { title: "Models of a route" };
+export const metadata: Metadata = { title: "Report of a virtual model" };
 
 const SPANS = { day: "24 hours", week: "7 days", month: "30 days" };
 const FEW = 100; // with fewer requests, two equal models can look different by chance
@@ -46,7 +46,7 @@ export default async function RoutePage({ params, searchParams }: Parts) {
           <>
             {STRATEGIES[report.route.strategy].name}. Only requests of this team.{" "}
             <Link href={`/teams/${team_id}/routes`} prefetch={false} className="underline underline-offset-4">
-              All routes
+              All virtual models
             </Link>
           </>
         }
@@ -98,7 +98,9 @@ function Shares({ report: { shares, route, opinions } }: { report: RouteReport }
       isFlush
     >
       {shares.length === 0 ? (
-        <NothingHere title="No request in this time">Requests that name a model do not go by a route.</NothingHere>
+        <NothingHere title="No request in this time">
+          Requests that name a model do not go through a virtual model.
+        </NothingHere>
       ) : (
         <Table
           label="Requests by the model that was asked first"

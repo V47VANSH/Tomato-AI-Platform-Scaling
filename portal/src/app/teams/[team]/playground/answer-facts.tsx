@@ -21,7 +21,8 @@ export function AnswerFacts({ team, request }: { team: string; request: string }
   }, [team, request]);
 
   if (trace === undefined) return <p className="text-muted text-xs">Looking up time and cost …</p>;
-  if (trace === null) return <p className="text-muted text-xs">Its trace has not arrived yet. Look under Traces.</p>;
+  if (trace === null)
+    return <p className="text-muted text-xs">Its trace has not arrived yet. Look under Request traces.</p>;
   const { served_model, served_provider, first_token_ms, total_ms, input_tokens, output_tokens } = trace;
   return (
     <div className="text-muted flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">

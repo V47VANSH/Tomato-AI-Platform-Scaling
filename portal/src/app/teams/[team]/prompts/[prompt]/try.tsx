@@ -52,7 +52,7 @@ export function Try({ team, prompt, version, models }: Parts) {
           hint="It comes after the prompt. Can stay empty if the prompt has everything."
         />
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <Choice label="Route or model" value={model} onChange={(event) => setModel(event.target.value)}>
+          <Choice label="Model or virtual model" value={model} onChange={(event) => setModel(event.target.value)}>
             <option value="auto">{version.model ? `auto: ${version.model}, as the prompt says` : "auto"}</option>
             {models.map((name) => (
               <option key={name}>{name}</option>

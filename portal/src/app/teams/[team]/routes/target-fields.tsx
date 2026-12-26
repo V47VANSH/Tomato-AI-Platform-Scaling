@@ -157,7 +157,7 @@ function CopyFields({ models, route }: { models: Model[]; route?: Route }) {
         label="Try another model with copies"
         name="shadow_model"
         defaultValue={route?.shadow?.model_id ?? ""}
-        hint="It gets a request after its caller has the answer. Its answers are only for the report of this route, and your team pays for them."
+        hint="It gets a request after its caller has the answer. Its answers are only for the report of this virtual model, and your team pays for them."
       >
         <option value="">No copies</option>
         {models.map((model) => (

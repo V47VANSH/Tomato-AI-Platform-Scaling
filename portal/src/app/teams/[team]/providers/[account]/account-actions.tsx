@@ -87,7 +87,7 @@ export function AccountActions({ account, vendor, may }: { account: ProviderAcco
           open="Take back approval"
           look="danger"
           title={`Take back the approval of ${name}?`}
-          about="Within a second nobody can use it. Routes go on with their other models. Somebody can ask for the approval again."
+          about="Within a second nobody can use it. Virtual models go on with their other models. Somebody can ask for the approval again."
           change={takeBackApproval.bind(null, path)}
           submit="Take it back"
           isDanger
@@ -100,7 +100,7 @@ export function AccountActions({ account, vendor, may }: { account: ProviderAcco
           title={`Switch ${name} ${enabled ? "off" : "on"}?`}
           about={
             enabled
-              ? "Within a second nobody can ask its models. Routes go on with their other models."
+              ? "Within a second nobody can ask its models. Virtual models go on with their other models."
               : "Within a second its models can be asked again."
           }
           change={switchAccount.bind(null, path, !enabled)}

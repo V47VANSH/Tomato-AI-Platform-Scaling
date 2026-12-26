@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { addServer } from "@/app/teams/[team]/tools/actions";
 import { DescriptionField, DocumentField, NameField, ServerFields } from "@/app/teams/[team]/tools/fields";
 import type { TeamPage } from "@/app/teams/[team]/layout";
+import { ChoiceOfServer } from "@/app/teams/[team]/tools/choice-of-server";
 import { ButtonLink } from "@/components/button";
 import { Card } from "@/components/card";
 import { Form } from "@/components/form";
@@ -14,7 +14,7 @@ import { controlPlane } from "@/control-plane/client";
 import { readFrame, Rights } from "@/control-plane/frame";
 import type { KnownServer, Team } from "@/control-plane/schema";
 
-export const metadata: Metadata = { title: "New tool server" };
+export const metadata: Metadata = { title: "Add MCP server" };
 
 type Address = TeamPage & { searchParams: Promise<{ kind?: string }> };
 
@@ -31,7 +31,7 @@ export default async function NewToolServerPage({ params, searchParams }: Addres
     look(api.GET("/api/teams/{team_id}/known-tool-servers", { params: { path: { team_id: id } } })),
   ]);
   if (!new Rights(permissions).has("tools.prepare"))
-    return <NoRight needed="Add tool servers, choose and describe their tools, and ask for their approval" />;
+    return <NoRight needed="Add MCP servers, choose and describe their tools, and ask for their approval" />;
   const server = known.find((one) => one.id === kind);
   if (!server && kind !== ANOTHER && kind !== WEB_SERVICE) return <ChooseServer team={id} known={known} />;
   return <ServerForm team={team} known={server} isService={kind === WEB_SERVICE} />;
@@ -45,21 +45,8 @@ function ChooseServer({ team, known }: { team: string; known: KnownServer[] }) {
   ];
   return (
     <>
-      <PageHead title="New tool server" about="What should models be able to use?" />
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3">
-        {choices.map(({ id, name, about }) => (
-          <li key={id}>
-            <Link
-              href={`/teams/${team}/tools/new?kind=${id}`}
-              prefetch={false}
-              className="border-line bg-surface hover:border-accent block h-full rounded-xl border px-4 py-3"
-            >
-              <span className="font-medium">{name}</span>
-              <span className="text-muted block text-xs">{about}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <PageHead title="Add MCP server" about="What should models be able to use?" />
+      <ChoiceOfServer team={team} choices={choices} />
     </>
   );
 }
@@ -68,7 +55,7 @@ function ServerForm({ team, known, isService }: { team: Team; known?: KnownServe
   return (
     <>
       <PageHead
-        title={known ? `New tool server: ${known.name}` : isService ? "A web service as tools" : "New tool server"}
+        title={known ? `Add MCP server: ${known.name}` : isService ? "A web service as tools" : "Add MCP server"}
         about={
           isService
             ? "Each address in its document becomes a tool. Then you choose which ones are on, and somebody of the Platform team approves them."

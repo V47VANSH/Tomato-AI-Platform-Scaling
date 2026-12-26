@@ -44,7 +44,7 @@ flowchart LR
   MCP --> CP
 ```
 
-Customers see only the support chat; employees see only the console. [Who uses what](../product-v2.md) lists every user and the demo.
+Customers see only the support chat; employees see only the console. [Who uses what](../product-v3.md) lists every user and the demo.
 
 Telemetry is its own database. The other Postgres boxes are separate schemas in the main one.
 

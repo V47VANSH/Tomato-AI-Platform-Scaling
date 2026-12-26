@@ -10,7 +10,7 @@ import { judge } from "@/words/traces";
 const NUMBERS = ["Tokens", "Cost", "Took"].map((name) => ({ name, isNumber: true }));
 
 export function Lines({ lines, withTeam }: { lines: TraceLine[]; withTeam: boolean }) {
-  const columns = ["When", ...(withTeam ? ["Team"] : []), "Asked by", "Route", "Model", "Result", ...NUMBERS];
+  const columns = ["When", ...(withTeam ? ["Team"] : []), "Asked by", "Virtual model", "Model", "Result", ...NUMBERS];
   return (
     <Table label="Requests" columns={columns}>
       {lines.map((line) => (

@@ -23,9 +23,9 @@ import { moment } from "@/words/times";
 import { adviceFor, writeSetup } from "@/words/tool-setup";
 import { stateOfServer, stateOfTool } from "@/words/tools";
 
-export const metadata: Metadata = { title: "Tool server" };
+export const metadata: Metadata = { title: "MCP server" };
 
-const KINDS = { remote: "Tool server", openapi: "Web service with tools", virtual: "Virtual server" };
+const KINDS = { remote: "MCP server", openapi: "Web service with tools", virtual: "Virtual MCP server" };
 
 type Address = { params: Promise<{ team: string; server: string }> };
 

@@ -96,5 +96,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0067](0067-refunds-for-customers-v1.md) | The refund agent asks, and rules in code decide what is paid | Accepted |
 | [0068](0068-numbers-for-assistants-v1.md) | Our own tool server answers questions about spending and delay, with a report key | Accepted |
 | [0069](0069-shadows-and-shares-v1.md) | Copies of requests try a model after the caller has the answer, and one report compares the models of a route | Accepted |
+| [0070](0070-usual-names-v1.md) | The console uses the names that other gateways use, and explains each page and the way of a request | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

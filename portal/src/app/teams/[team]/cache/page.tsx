@@ -51,7 +51,7 @@ export default async function CachePage({ params }: TeamPage) {
         <Notice kind="warning">
           Your team keeps no texts, so there is nothing to answer from. You can change this on{" "}
           <Link href={`/teams/${id}/kept`} prefetch={false} className="underline">
-            What is kept
+            Data retention
           </Link>
           .
         </Notice>
@@ -113,7 +113,7 @@ export default async function CachePage({ params }: TeamPage) {
           <li>Questions with personal data or secrets, and those about the caller, such as “Where is my order?”.</li>
           <li>Requests with tools, knowledge or pictures, and everything that agents ask.</li>
           <li>Requests with a temperature above 0.3: they want another answer each time.</li>
-          <li>Routes whose answers are personal, and applications that keep no texts.</li>
+          <li>Virtual models whose answers are personal, and applications that keep no texts.</li>
           <li>
             Requests with the header <code>X-Tomato-Cache: bypass</code>.
           </li>

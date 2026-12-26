@@ -53,8 +53,8 @@ export function Routes({
       actions={
         mayEdit && (
           <RouteDialog
-            open="New route"
-            title="New route"
+            open="New virtual model"
+            title="New virtual model"
             change={actions.save.bind(null, null)}
             models={models}
             mayCopy={!isOfThePlatform}
@@ -63,7 +63,7 @@ export function Routes({
       }
     >
       {routes.length === 0 ? (
-        <NothingHere title="No route yet" />
+        <NothingHere title="No virtual model yet" />
       ) : (
         <Table label={title} columns={["Name", "Models", ...(mayEdit ? [{ name: "Actions", isHidden: true }] : [])]}>
           {routes.map((route) => (
@@ -178,7 +178,7 @@ function Changes({
             of={route.name}
             isSmall
             look="danger"
-            title={`Remove the route ${route.name}?`}
+            title={`Remove the virtual model ${route.name}?`}
             about="Requests that ask for it are refused from then on."
             change={remove.bind(null, route.id)}
             submit="Remove"

@@ -16,13 +16,13 @@ import { oneOf, type Search, withSearch } from "@/words/address";
 import { count, duration, rupees, share } from "@/words/numbers";
 import { ago } from "@/words/times";
 
-export const metadata: Metadata = { title: "Numbers" };
+export const metadata: Metadata = { title: "Analytics" };
 
 const SPANS = { day: "24 hours", week: "7 days", month: "30 days" };
 const WAYS = {
   model: { name: "Models", empty: "no model answered" },
-  route: { name: "Routes", empty: "none" },
-  tool: { name: "Tools", empty: "none" },
+  route: { name: "Virtual models", empty: "none" },
+  tool: { name: "MCP tools", empty: "none" },
   application: { name: "Applications", empty: "none" },
   agent: { name: "Agents", empty: "none" },
   person: { name: "People", empty: "somebody who left" },
@@ -58,7 +58,7 @@ export default async function NumbersPage({ params, searchParams }: TeamPage & {
   return (
     <>
       <PageHead
-        title="Numbers"
+        title="Analytics"
         about={
           isForAll ? "All teams together, without any text." : `Who and what ${team.name} uses, and what it costs.`
         }

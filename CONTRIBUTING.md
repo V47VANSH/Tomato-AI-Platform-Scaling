@@ -104,7 +104,7 @@ CI runs the same checks, validates the contracts, starts everything with the one
 `docs/` holds the agreed design. Code may change every day; these documents should not. Treat a change to them as a change to the
 agreement.
 
-- **The file name carries the version.** Every document starts at `v1`, such as `docs/architecture-v5.md`. Only the current version is in
+- **The file name carries the version.** Every document starts at `v1`, such as `docs/architecture-v6.md`. Only the current version is in
   `docs/`.
 - **A document changes only when** the design has changed, a measurement has replaced an estimate, or something in it is wrong or
   misleading. "It could be nicer" is not a reason.
@@ -125,7 +125,7 @@ python scripts/new_doc_version.py docs/database-v4.md --what "Added the invoices
 ## Done means
 
 1. The behaviour has a test that fails without the change, and its values are in the [data flows](tests/data-flow.md).
-2. The matching row in the [requirements](docs/product-v2.md#requirements) points to that test.
+2. The matching row in the [requirements](docs/product-v3.md#requirements) points to that test.
 3. A new design choice has a [decision record](docs/decisions/README.md), and a changed design has a new document version. Every smaller choice has a
    row, with its reason, in [smaller choices](docs/decisions/smaller-choices.md).
 4. A change to an API or event format changes [contracts](contracts/README.md) first.

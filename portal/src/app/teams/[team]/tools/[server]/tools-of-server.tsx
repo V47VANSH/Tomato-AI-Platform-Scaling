@@ -20,7 +20,7 @@ export function ToolsOfServer({ server, team, may }: Parts) {
       title="Tools"
       about={
         isVirtual
-          ? "Whoever may use this virtual server gets all of them."
+          ? "Whoever may use this virtual MCP server gets all of them."
           : "Who may use a tool is decided for each one, or for the whole server at once."
       }
       isFlush

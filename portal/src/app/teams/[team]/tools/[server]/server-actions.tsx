@@ -62,7 +62,7 @@ export function ServerActions({ server, choosable, may }: Parts) {
             title={`Switch ${server.name} ${server.enabled ? "off" : "on"}?`}
             about={
               server.enabled
-                ? "Within a second nobody can use its tools, also not through a virtual server."
+                ? "Within a second nobody can use its tools, also not through a virtual MCP server."
                 : "Within a second its tools can be used again."
             }
             change={switchServer.bind(null, path, !server.enabled)}

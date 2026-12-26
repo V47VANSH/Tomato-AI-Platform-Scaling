@@ -13,7 +13,7 @@ const random = () => Math.random().toString(36).slice(2, 10);
 test("a new employee, from the first click of a platform admin to their own team", async ({ page, admin, enter }) => {
   const [email, team, slug] = [`noor-${random()}@${TEST_DOMAIN}`, `Menus ${random()}`, TEST_SLUG + random()];
   await enter(admin, "/");
-  await page.getByRole("link", { name: "People and roles" }).click();
+  await page.getByRole("link", { name: "Users and roles" }).click();
   await page.getByRole("button", { name: "New account" }).click();
   await dialog(page).getByLabel("Name").fill("Noor");
   await dialog(page).getByLabel("Work email").fill(email);
@@ -22,7 +22,7 @@ test("a new employee, from the first click of a platform admin to their own team
   await dialog(page).getByRole("button", { name: "Close" }).click();
   await expect(row(page, email)).toContainText("temporary password");
 
-  await page.getByRole("link", { name: "Teams", exact: true }).click();
+  await page.getByRole("link", { name: "Teams and budget caps" }).click();
   await page.getByRole("button", { name: "New team" }).click();
   await dialog(page).getByLabel("Name", { exact: true }).fill(team);
   await dialog(page).getByLabel("Short name").fill(slug);

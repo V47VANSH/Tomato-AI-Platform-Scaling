@@ -15,7 +15,7 @@ import type { Health } from "@/control-plane/schema";
 import { duration, size } from "@/words/numbers";
 import { moment } from "@/words/times";
 
-export const metadata: Metadata = { title: "Health" };
+export const metadata: Metadata = { title: "System health" };
 
 /** The parts of the platform, and what does not work while one is away. */
 const PARTS: Record<string, { name: string; without: string }> = {
@@ -36,7 +36,10 @@ export default async function HealthPage({ params }: TeamPage) {
   const refused = health.redis.records_refused ?? 0;
   return (
     <>
-      <PageHead title="Health" about="How the parts of the platform are at this moment, and how full they are." />
+      <PageHead
+        title="System health"
+        about="How the parts of the platform are at this moment, and how full they are."
+      />
       {refused > 0 && (
         <Notice kind="bad">
           {refused} records of use were put aside, because the database does not accept them. Their cost is missing. The

@@ -10,9 +10,9 @@ export type MoreAccess = Extract<ChangeRequest["proposal"], { kind: "access" }>;
 export const THINGS: Record<Kind, { one: string; many: string }> = {
   provider: { one: "Provider account", many: "Provider accounts" },
   model: { one: "Model", many: "Models" },
-  route: { one: "Route", many: "Routes" },
+  route: { one: "Virtual model", many: "Virtual models" },
   guardrail: { one: "Guardrail group", many: "Guardrail groups" },
-  tool_server: { one: "Tool server", many: "Tool servers" },
+  tool_server: { one: "MCP server", many: "MCP servers" },
   tool: { one: "Tool", many: "Tools" },
   knowledge_base: { one: "Knowledge base", many: "Knowledge bases" },
   agent: { one: "Agent", many: "Agents" },

@@ -19,8 +19,8 @@ test("tools: added by a team, approved by somebody else, tried, and used by a pr
 }) => {
   const { team, owner } = await makeTeam(admin.api, "Orders");
   await enter(owner, `/teams/${team.id}/tools`);
-  await expect(page.getByRole("main")).toContainText("This team has no tool server of its own");
-  await page.getByRole("link", { name: "New tool server" }).click();
+  await expect(page.getByRole("main")).toContainText("This team has no MCP server of its own");
+  await page.getByRole("link", { name: "Add MCP server" }).click();
   await expect(page.getByRole("link", { name: "GitHub" }).first()).toBeVisible(); // a known one
   await expectEverybodyCanUse(page);
   await page.getByRole("link", { name: "Another server" }).click();
@@ -57,7 +57,7 @@ test("tools: added by a team, approved by somebody else, tried, and used by a pr
 
   await enter(admin, `/teams/${PLATFORM.id}/change-requests`);
   const wish = page
-    .getByRole("listitem", { name: /The tool server e2e-.*-shop/ })
+    .getByRole("listitem", { name: /The MCP server e2e-.*-shop/ })
     .filter({ hasText: "For the support chat." });
   await expect(wish.first()).toContainText("Use it for every question about an order.");
   await expect(wish.first()).not.toContainText("cancel_order");
@@ -89,8 +89,8 @@ test("tools: added by a team, approved by somebody else, tried, and used by a pr
 test("a virtual server has the chosen tools, under names of its own", async ({ page, admin, enter }) => {
   const { team, owner } = await makeTeam(admin.api, "Orders");
   const server = await makeToolServer(admin.api, owner, team, ["find_order", "write_note"]);
-  await enter(owner, `/teams/${team.id}/tools`);
-  await page.getByRole("button", { name: "New virtual server" }).click();
+  await enter(owner, `/teams/${team.id}/virtual-servers`);
+  await page.getByRole("button", { name: "New virtual MCP server" }).click();
   await dialog(page).getByLabel("Name", { exact: true }).fill("support");
   await dialog(page)
     .getByRole("checkbox", { name: `${server}/find_order` })
@@ -111,7 +111,7 @@ test("a Viewer sees the tools and changes nothing", async ({ page, admin, enter 
   const viewer = await makePerson(admin.api, "Kabir");
   await join(owner, team, viewer, "Viewer");
   await enter(viewer, `/teams/${team.id}/tools`);
-  await expect(page.getByRole("link", { name: "New tool server" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Add MCP server" })).toHaveCount(0);
   await page.getByRole("link", { name: server }).click();
   await expect(row(page, "find_order")).toBeVisible();
   await expect(page.getByRole("button", { name: /Change|Switch|Remove|Ask/ })).toHaveCount(0);
@@ -139,7 +139,7 @@ test("an ordinary web service becomes tools", async ({ page, admin, enter }) => 
   await save(page, "Ask");
   const name = await page.getByRole("heading", { level: 1 }).innerText();
   await enter(admin, `/teams/${PLATFORM.id}/change-requests`);
-  await page.getByRole("button", { name: `Approve: The tool server ${name}` }).click();
+  await page.getByRole("button", { name: `Approve: The MCP server ${name}` }).click();
   await save(page, "Approve");
   await expect(dialog(page)).toBeHidden();
   const body = { model: "any", query: "rice", documents: ["a bus", "rice"] };
@@ -169,7 +169,7 @@ test("at some servers everybody signs in, and works under their own name", async
   await save(page, "Ask");
   const name = await page.getByRole("heading", { level: 1 }).innerText();
   await enter(admin, `/teams/${PLATFORM.id}/change-requests`);
-  await page.getByRole("button", { name: `Approve: The tool server ${name}` }).click();
+  await page.getByRole("button", { name: `Approve: The MCP server ${name}` }).click();
   await save(page, "Approve");
   await expect(dialog(page)).toBeHidden();
 

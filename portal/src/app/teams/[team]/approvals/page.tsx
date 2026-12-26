@@ -13,7 +13,7 @@ import { controlPlane } from "@/control-plane/client";
 import { readFrame, readPlatformRights, Rights } from "@/control-plane/frame";
 import type { WaitingCall } from "@/control-plane/schema";
 
-export const metadata: Metadata = { title: "Approvals" };
+export const metadata: Metadata = { title: "Tool approvals" };
 
 export default async function ApprovalsPage({ params }: TeamPage) {
   const { team: id } = await params;
@@ -34,7 +34,7 @@ export default async function ApprovalsPage({ params }: TeamPage) {
   const allTeams = mayCoverOthers ? await look(api.GET("/api/platform/teams")) : undefined;
   return (
     <>
-      <PageHead title="Approvals" about="What agents and programs may do only after a person has looked at it." />
+      <PageHead title="Tool approvals" about="What agents and programs may do only after a person has looked at it." />
       {refunds && (refunds.rules || refunds.refunds.length > 0) && <Refunds team={id} {...refunds} />}
       {calls && <Calls team={id} calls={calls} mayDecide={mayDecide} />}
       {rules.companys.length > 0 && <CompanyRules rules={rules.companys} />}

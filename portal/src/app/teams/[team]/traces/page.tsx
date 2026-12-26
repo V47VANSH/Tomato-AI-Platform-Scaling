@@ -17,7 +17,7 @@ import { readFrame, readPlatformRights, Rights } from "@/control-plane/frame";
 import type { TracePage } from "@/control-plane/schema";
 import { oneOf, readText, type Search, withSearch } from "@/words/address";
 
-export const metadata: Metadata = { title: "Traces" };
+export const metadata: Metadata = { title: "Request traces" };
 
 const SPANS = [
   { span: "hour", name: "1 hour" },
@@ -43,7 +43,7 @@ export default async function TracesPage({ params, searchParams }: TeamPage & { 
   return (
     <>
       <PageHead
-        title="Traces"
+        title="Request traces"
         about="Every request, with what happened to it. Kept for 90 days, and the text of its messages for 7."
         actions={
           <>

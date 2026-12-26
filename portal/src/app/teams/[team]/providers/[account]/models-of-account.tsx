@@ -177,14 +177,14 @@ function SwitchDialog({ model, change }: { model: ModelInAccount; change: Change
         label="Switched on"
         name="enabled"
         defaultChecked={model.enabled}
-        hint="Off: nobody can ask it, and routes go on without it."
+        hint="Off: nobody can ask it, and virtual models go on without it."
       />
       <Field
         label="Quality, from 0 to 1"
         name="quality"
         inputMode="decimal"
         defaultValue={model.quality ?? ""}
-        hint="Routes with “Best first” look at it. Empty: not measured yet."
+        hint="Virtual models with “Best first” look at it. Empty: not measured yet."
       />
     </FormDialog>
   );

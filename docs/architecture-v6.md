@@ -1,6 +1,6 @@
 # Architecture
 
-**Version:** 5
+**Version:** 6
 
 ## The short version
 
@@ -41,12 +41,12 @@ flowchart LR
 
   Clients[Programs that use tools] -->|/mcp/server| PX --> MCP[MCP gateway]
   Agent --> MCP
-  MCP --> Tools[Tool servers and<br/>web services]
+  MCP --> Tools[MCP servers and<br/>web services]
   MCP -->|search in documents| Agent
   MCP --> CP
 ```
 
-Customers see only the support chat; employees see only the console. [Who uses what](product-v2.md) lists every user and the demo.
+Customers see only the support chat; employees see only the console. [Who uses what](product-v3.md) lists every user and the demo.
 
 Telemetry is its own database. The other Postgres boxes are separate schemas in the main one.
 
@@ -60,10 +60,10 @@ Telemetry is its own database. The other Postgres boxes are separate schemas in 
 | `control-plane` | Python | 8000 | Own all settings and the console's API | Requests continue on the last settings; nothing can be edited |
 | `eval-runner` | Python | 8400, inside the network | Ask the questions of a data set through the gateway, and score the answers ([ADR 0066](decisions/0066-evaluations-v1.md)) | Comparisons wait, and go on where they stopped |
 | `embedder` | Python | 8300, inside the network | Two small models on our own CPU: one turns a text into a vector, one judges whether two questions ask the same | Only questions in the same words are found in the cache. Searches in documents fail, and new documents wait. Requests to models continue |
-| `mcp-gateway` | Go | 8100, inside the network | One door for all tools: tool servers, web services as tools, and search in documents ([ADR 0053](decisions/0053-tool-servers-v1.md)) | Tool calls fail; requests to models continue |
+| `mcp-gateway` | Go | 8100, inside the network | One door for all tools: MCP servers, web services as tools, and search in documents ([ADR 0053](decisions/0053-tool-servers-v1.md)) | Tool calls fail; requests to models continue |
 | `agent-runtime` | Python | 8200, inside the network | Run agents, serve the support chat, read documents and search in them | Agents, the chat and searches stop; requests to models continue |
 | `portal` | TypeScript | 3000 | The console for employees; separately, the support chat for customers | No screens; the APIs continue |
-| `mock-provider` | Go | 8900 | Predictable fake provider for tests and load tests | Test use only, never in a real team's route |
+| `mock-provider` | Go | 8900 | Predictable fake provider for tests and load tests | Test use only, never in a real team's virtual model |
 | `mock-login` | Python | 8901 | Pretend login service with the addresses of Supabase Auth that we use | Test use only |
 
 Local Postgres is on 5433 and Redis on 6380, so they do not clash with a Postgres already using 5432.
@@ -164,7 +164,7 @@ gateway/
     guardrails/   personal data, the checks of policies, topics, JSON-schema validation and repair
     cache/        which questions may share an answer, the search, the two small models
     prompts/      puts a saved prompt in front of a request
-    tools/        the gateway for tools: servers, virtual servers, web services, documents, sign-in per person
+    tools/        the gateway for tools: MCP servers, virtual ones, web services, documents, sign-in per person
     overload/     concurrency limits
     startup/      reads the environment, connects the parts, stops them in order
     mockprovider/ the pretend provider for tests
@@ -208,7 +208,7 @@ document, so a changed field breaks the build and not the user.
 
 ### Routing and resilience
 
-A route holds an ordered list of candidate models and one strategy.
+A virtual model holds an ordered list of candidate models and one strategy.
 
 | Strategy | Order |
 |---|---|
@@ -218,13 +218,13 @@ A route holds an ordered list of candidate models and one strategy.
 | Weighted | Random by weight, stable per session; used for A/B tests |
 | Fixed order | As the team has written them down |
 
-A request can name a route, a model, or neither. A model that is named is asked first, and the team's default route follows if it fails
-([ADR 0032](decisions/0032-named-model-has-a-fallback-v1.md)). A name that nobody has, such as `auto`, means the default route.
+A request can name a virtual model, a model, or neither. A model that is named is asked first, and the team's default virtual model follows if it fails
+([ADR 0032](decisions/0032-named-model-has-a-fallback-v1.md)). A name that nobody has, such as `auto`, means the default virtual model.
 
 Candidates that cannot serve the request are removed first: no tool support when `tools` is present, too small a
 context window, an open breaker, a used-up limit about this model, or a [data level](decisions/0047-data-levels-v1.md) that the model may not get. If the level leaves none, the request is refused.
 
-A route can say more about each of its models: how often it is tried, how long the first word may take, settings, headers, and for which callers it is ([ADR 0046](decisions/0046-rules-of-routes-v1.md)).
+A virtual model can say more about each of its models: how often it is tried, how long the first word may take, settings, headers, and for which callers it is ([ADR 0046](decisions/0046-rules-of-routes-v1.md)).
 `/v1/explain` tells where a request would go and why, without asking a model ([ADR 0048](decisions/0048-explain-v1.md)).
 
 **Other formats and other questions take the same steps.** The gateway also understands [Anthropic's format](decisions/0043-anthropics-format-v2.md) and OpenAI's [Responses](decisions/0044-openais-responses-format-v1.md). Embeddings, reranking and moderation have
@@ -277,10 +277,10 @@ The cache is off until a team turns it on; only teams made by the test hook star
 1. **The same words**, apart from politeness, get the same answer. That needs no model.
 2. **Other words** get it only if a second small model, the judge, is at least 90% sure that each question follows from the other. Being alike is not enough: "Is it vegetarian?" and "Is it not vegetarian?" are 0.99 alike.
 
-Before that, all of these must be exactly the same: the team, the route or model, how sensitive the request is, the team's policies, everything before the last question, the settings of the request, and every word with a digit in it.
+Before that, all of these must be exactly the same: the team, the virtual model or model, how sensitive the request is, the team's policies, everything before the last question, the settings of the request, and every word with a digit in it.
 So order 1042 and order 1043 never meet.
 
-Never kept or served: requests of agents, requests with tools, a temperature above 0.3, routes that are marked as personal, anything in which personal data was found, chaos requests, comparisons, and answers that were cut off or failed.
+Never kept or served: requests of agents, requests with tools, a temperature above 0.3, virtual models that are marked as personal, anything in which personal data was found, chaos requests, comparisons, and answers that were cut off or failed.
 See [ADR 0009](decisions/0009-semantic-cache-safety-v1.md) and [ADR 0064](decisions/0064-a-judge-for-the-cache-v1.md).
 
 ### Guardrails and policies
@@ -316,7 +316,7 @@ For a start while the control plane is down, there is a copy in Redis and one on
 ### One way to manage everything
 
 Everything a team can use is a **thing** with one owner and one access list. Models sit in a provider account, tools in an MCP server, documents in a knowledge base: access to the box gives what is in it.
-A route, a virtual server or a combined knowledge base is a team's own mix under one name.
+A virtual model, a virtual MCP server or a combined knowledge base is a team's own mix under one name.
 
 ```mermaid
 flowchart LR
@@ -336,14 +336,14 @@ See [ADR 0041](decisions/0041-one-way-to-give-access-v2.md).
 A team adds an account at a provider, or a server of its own, in the console. A second person approves the address. Its models then take the same way as all others ([ADR 0042](decisions/0042-provider-accounts-v2.md)).
 Tools have a gateway of their own, so that a slow tool never takes the place of a question to a model ([ADR 0011](decisions/0011-custom-models-and-mcp-v2.md)). It is the same program code, so access, data levels, policies, limits and traces are the same.
 
-- **A tool server** is registered by a team, or made from the OpenAPI document of an ordinary web service ([ADR 0054](decisions/0054-web-services-as-tools-v1.md)). Every tool begins switched off. A second person approves the server together with exactly the tools that are switched on, and the approval ends when the server describes one of them differently.
-- **A virtual server** is a team's own choice of tools under one address.
+- **An MCP server** is registered by a team, or made from the OpenAPI document of an ordinary web service ([ADR 0054](decisions/0054-web-services-as-tools-v1.md)). Every tool begins switched off. A second person approves the server together with exactly the tools that are switched on, and the approval ends when the server describes one of them differently.
+- **A virtual MCP server** is a team's own choice of tools under one address.
 - **Some servers know persons.** There, everybody signs in once with their own account, and a call goes out with the token of whoever asks ([ADR 0055](decisions/0055-sign-in-per-person-v1.md)).
 - **Some calls need a person**, because the tool is marked so or a rule says so, such as "`amount` over 500". The approval is for exactly these values, once, within a day. Nobody approves their own ([ADR 0056](decisions/0056-approval-of-calls-v1.md)).
 
 ### Agents and knowledge
 
-**A document** gets versions, and each counts only after a second person has approved it. A search looks for meaning and for words. For programs, a knowledge base is a tool server with the one tool `search`, so everything that is said about tools counts
+**A document** gets versions, and each counts only after a second person has approved it. A search looks for meaning and for words. For programs, a knowledge base is an MCP server with the one tool `search`, so everything that is said about tools counts
 for it too ([ADR 0057](decisions/0057-knowledge-for-the-company-v1.md)).
 
 **An agent** is an application that thinks: instructions, a model, and a list of tools, documents and other agents, saved as a version. It has no key. For each run it gets a pass that lasts five minutes and names the agent and the person it works for. It may do
@@ -378,26 +378,32 @@ page for one thing, with the same tab for access. The refund limits of a team ar
 
 | Group | Page | Purpose |
 |---|---|---|
+| All teams | Teams and budget caps, System health | Only in the Platform team, which is the team of the administrators |
 | Home | Overview | Requests, errors, spend and speed of the team |
-| | My access | What I may use, why and until when. Ask for more |
+| | Gateway docs | The hot path with the state of each step and where to manage it; code, addresses, headers, refusals |
 | | Change requests | What waits for a second person |
-| Use | Playground | Send a request, and get the same one as code |
-| | Models, Routes | Models and prices; strategy, order and rules of a route |
-| Build | Provider accounts | Accounts of the team, with their models and a connection test |
-| | Tools | Tool servers and web services, virtual servers, try a tool |
-| | Knowledge | Documents, their versions, try a search |
+| Models | Playground | Send a request, and get the same one as code |
+| | Models, Virtual models | Models and prices; strategy, order and rules of a virtual model. Each has its usage, and code to copy |
+| | Provider accounts | Accounts of the team, with their models and a connection test |
+| MCP and tools | MCP servers | Servers and web services, known servers to choose from, try a tool |
+| | Virtual MCP servers | A choice of tools under one address |
+| | Tool approvals | Calls of tools and refunds that wait for a person, and the rules for them |
+| Knowledge (RAG) | Knowledge bases | Documents, their versions, try a search |
+| Agents and prompts | Agents, Skills | Versions, talk to one, its runs step by step; instructions that several agents share |
 | | Prompts, Evaluations | Versions, differences, releases; data sets and comparisons |
-| | Agents, Skills | Versions, talk to one, its runs step by step; instructions that several agents share |
-| Rules | Guardrails | Groups of checks, and the policies that say where they run |
-| | Approvals | Calls of tools and refunds that wait for a person, and the rules for them |
-| | Budgets and limits | Budgets, limits, alerts, and where they are sent |
-| | Cache, What is kept | On or off, and how long; how many days texts are kept |
-| | Settings as a file | Take everything out, change it, check it, apply it |
-| Watch | Numbers, Traces, Audit log | What it cost and who used it; every request with its steps; who changed what |
-| People | People and roles | Add a person, pick a role, make custom roles |
-| | Applications and keys | Applications with their owner; a key is shown once |
+| Controls | Guardrails | Groups of checks, and the policies that say where they run |
+| | Budgets and rate limits | Budgets, limits, alerts, and where they are sent |
+| | Cache | On or off, and how long |
+| Observability | Analytics, Request traces, Audit log | What it cost and who used it; every request with its steps; who changed what |
+| Access | Applications and API keys | Applications with their owner; a key is shown once |
+| | Users and roles | Add a person, pick a role, make custom roles |
+| | My access | What I may use, why and until when. Ask for more |
 | | Unused access | What was given by name more than a month ago, and nobody has used for a month |
-| Platform | Teams, Health | Only for the Platform team |
+| Settings | Data retention | How many days texts are kept |
+| | Settings as code | Take everything out, change it, check it, apply it |
+
+The names are those that other gateways use ([ADR 0070](decisions/0070-usual-names-v1.md)). Each page explains itself in a few steps under "How it works". In the Platform team, a page also says what can be set
+there for all teams.
 
 ## Who may do what
 
@@ -483,7 +489,7 @@ thread", with one difference: the gateway serves many requests at once, and each
 a rule about waiting, not about threads. If a step is not needed to produce the answer, it does not belong there.
 
 **Data plane and control plane.** The data plane carries live traffic: that is the gateway. The control plane holds
-the settings: teams, keys, budgets, routes, prompts. The console talks to the control plane, and the control plane
+the settings: teams, keys, budgets, virtual models, prompts. The console talks to the control plane, and the control plane
 tells the gateway what changed. If the control plane goes down, live traffic keeps flowing.
 
 **Trace.** The record of one request: who called, which providers were tried, which one answered, tokens, rupees,
@@ -498,7 +504,7 @@ exists so that the gateway never waits for a database write.
 **Provider, model, custom model.** A provider is a company or server that answers requests, such as Groq. A model is
 one thing it offers. A custom model is any OpenAI-compatible endpoint an admin adds, such as a self-hosted one.
 
-**Route (virtual model).** A name such as `auto` or `support-chat` that stands for an ordered list of real models and a
+**Virtual model.** Called `route` in the API and in the code. A name such as `auto` or `support-chat` that stands for an ordered list of real models and a
 rule for picking between them. TrueFoundry calls these virtual models.
 
 **Fallback.** Trying the next model when one fails.

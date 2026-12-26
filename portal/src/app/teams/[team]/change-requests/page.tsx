@@ -53,7 +53,7 @@ export default async function ChangeRequestsPage({ params }: TeamPage) {
             </Link>
             , a bigger cap under{" "}
             <Link href={`/teams/${id}/budgets`} prefetch={false} className="text-ink underline underline-offset-4">
-              Budgets and limits
+              Budgets and rate limits
             </Link>
             {isForAll && ", a provider account under Provider accounts, and tools under Tools"}.
           </NothingHere>

@@ -16,7 +16,7 @@ import { controlPlane } from "@/control-plane/client";
 import { readFrame, Rights } from "@/control-plane/frame";
 import type { ApplicationTexts } from "@/control-plane/schema";
 
-export const metadata: Metadata = { title: "What is kept" };
+export const metadata: Metadata = { title: "Data retention" };
 
 const READERS: Record<ApplicationTexts["text_readers"], string> = {
   role: "Everybody whose role can read messages",
@@ -34,7 +34,7 @@ export default async function KeptPage({ params }: TeamPage) {
   return (
     <>
       <PageHead
-        title="What is kept"
+        title="Data retention"
         about="How long the platform remembers what your team asked, and who may read it."
       />
       <Card
@@ -57,8 +57,8 @@ export default async function KeptPage({ params }: TeamPage) {
         <Facts
           facts={[
             ["Requests, without their text", "90 days"],
-            ["Numbers by minute", "7 days"],
-            ["Numbers by hour, and every cost", "for good"],
+            ["Usage by minute", "7 days"],
+            ["Usage by hour, and every cost", "for good"],
             ["Audit log", "for good"],
             ["Conversations with agents", "90 days after the last question, encrypted"],
           ]}

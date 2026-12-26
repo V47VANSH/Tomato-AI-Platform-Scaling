@@ -8,7 +8,7 @@ import { look } from "@/control-plane/answers";
 import { controlPlane } from "@/control-plane/client";
 import { readFrame, readPlatformRights } from "@/control-plane/frame";
 
-export const metadata: Metadata = { title: "Teams" };
+export const metadata: Metadata = { title: "Teams and budget caps" };
 
 export default async function TeamsPage({ params }: TeamPage) {
   const { team: id } = await params;
@@ -22,7 +22,7 @@ export default async function TeamsPage({ params }: TeamPage) {
   return (
     <>
       <PageHead
-        title="Teams"
+        title="Teams and budget caps"
         about="Every team has its own people, keys, budget and access, and sees nothing of the others."
       />
       <Teams teams={teams} people={accounts.filter((one) => !one.is_disabled)} rights={rights} />

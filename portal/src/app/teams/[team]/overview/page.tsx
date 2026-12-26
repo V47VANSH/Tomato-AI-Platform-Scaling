@@ -6,6 +6,7 @@ import { FirstSteps } from "@/app/teams/[team]/overview/first-steps";
 import { nameSteps } from "@/app/teams/[team]/overview/steps";
 import type { TeamPage } from "@/app/teams/[team]/layout";
 import { AdminsFromThePlatform } from "@/components/admins-from-the-platform";
+import { ButtonLink } from "@/components/button";
 import { Card } from "@/components/card";
 import { TimeChart } from "@/components/charts/time-chart";
 import { Choices } from "@/components/choices";
@@ -48,6 +49,7 @@ export default async function OverviewPage({ params, searchParams }: TeamPage & 
         about={isForAll ? "All teams together." : `What ${team.name} asked, what it cost, and how it went.`}
         actions={
           <>
+            <ButtonLink href={`/teams/${id}/start`}>The hot path</ButtonLink>
             {isForAll && (
               <Choices
                 label="Which teams"

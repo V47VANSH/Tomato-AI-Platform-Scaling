@@ -17,7 +17,7 @@ export function Models({ team, models, mayAsk }: { team: string; models: Model[]
   return (
     <Card
       title="Models"
-      about="A caller writes the name of a model, or better of a route. Prices are for a million tokens. The name leads to who may use it."
+      about="A caller writes the name of a model, or better of a virtual model. Prices are for a million tokens. The name leads to who may use it."
       isFlush
     >
       {models.length === 0 ? (

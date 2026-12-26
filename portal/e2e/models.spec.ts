@@ -37,7 +37,7 @@ test("a route: made, put in another order, used, chosen for auto and removed", a
   useThePretendProvider(team);
   const key = await makeKey(owner, team);
   await enter(owner, `/teams/${team.id}/routes`);
-  await page.getByRole("button", { name: "New route" }).click();
+  await page.getByRole("button", { name: "New virtual model" }).click();
   await dialog(page).getByLabel("Name").fill("support-chat");
   await dialog(page).getByLabel("Model 1", { exact: true }).selectOption("mock-a-ok");
   await dialog(page).getByRole("button", { name: "Add a model" }).click();
@@ -86,7 +86,7 @@ test("a route with rules: only some requests get the first model, and with other
   useThePretendProvider(team);
   const key = await makeKey(owner, team);
   await enter(owner, `/teams/${team.id}/routes`);
-  await page.getByRole("button", { name: "New route" }).click();
+  await page.getByRole("button", { name: "New virtual model" }).click();
   await dialog(page).getByLabel("Name").fill("by-region");
   await dialog(page).getByLabel("Who is asked first").selectOption("In this order");
   await dialog(page).getByLabel("Model 1", { exact: true }).selectOption("mock-b-ok");
@@ -123,7 +123,7 @@ test("two models share the requests of a route, a third gets copies, and the rep
   useThePretendProvider(team);
   const key = await makeKey(owner, team);
   await enter(owner, `/teams/${team.id}/routes`);
-  await page.getByRole("button", { name: "New route" }).click();
+  await page.getByRole("button", { name: "New virtual model" }).click();
   await dialog(page).getByLabel("Name").fill("shared");
   await dialog(page).getByLabel("Who is asked first").selectOption("Shared by weight");
   await dialog(page).getByLabel("Model 1", { exact: true }).selectOption("mock-b-ok");
@@ -172,8 +172,8 @@ test("two models share the requests of a route, a third gets copies, and the rep
 test("a route for all teams", async ({ page, admin, enter }) => {
   const name = newName();
   await enter(admin, `/teams/${PLATFORM.id}/routes`);
-  const shared = page.getByRole("region", { name: "Routes for all teams", exact: true });
-  await shared.getByRole("button", { name: "New route" }).click();
+  const shared = page.getByRole("region", { name: "Virtual models for all teams", exact: true });
+  await shared.getByRole("button", { name: "New virtual model" }).click();
   await dialog(page).getByLabel("Name").fill(name);
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(shared.getByRole("row", { name })).toBeVisible();

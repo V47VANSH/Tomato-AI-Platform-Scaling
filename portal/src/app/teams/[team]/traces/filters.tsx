@@ -27,7 +27,7 @@ export function Filters({ team, search }: { team: string; search: Search }) {
         <option value="cache_hits">From the cache</option>
       </Choice>
       <Field label="Model that answered" name="model" defaultValue={readText(search.model)} />
-      <Field label="Route" name="route" defaultValue={readText(search.route)} />
+      <Field label="Virtual model" name="route" defaultValue={readText(search.route)} />
       <Field label="Application" name="application" defaultValue={readText(search.application)} />
       <Field
         label="Slower than, in ms"

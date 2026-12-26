@@ -52,7 +52,10 @@ export default async function TracePage({ params, searchParams }: Parts) {
               ["When", moment(trace.started_at)],
               ["Result", <Result key="result" line={trace} />],
               ["Status", trace.error_code ? `${trace.status_code}, ${trace.error_code}` : trace.status_code],
-              ["Asked for", `${trace.requested_model} (route ${trace.route}, ${trace.strategy.replaceAll("_", " ")})`],
+              [
+                "Asked for",
+                `${trace.requested_model} (virtual model ${trace.route}, ${trace.strategy.replaceAll("_", " ")})`,
+              ],
               ["Answered by", trace.served_model ? `${trace.served_model} of ${trace.served_provider}` : "nobody"],
               ["Cache", CACHE[trace.cache_result] ?? trace.cache_result],
               ["Guardrails", describeGuards(trace)],

@@ -11,7 +11,7 @@ import { look } from "@/control-plane/answers";
 import { controlPlane } from "@/control-plane/client";
 import { readFrame, readMe, readPlatformRights, Rights } from "@/control-plane/frame";
 
-export const metadata: Metadata = { title: "People and roles" };
+export const metadata: Metadata = { title: "Users and roles" };
 
 export default async function PeoplePage({ params }: TeamPage) {
   const { team: id } = await params;
@@ -36,7 +36,7 @@ export default async function PeoplePage({ params }: TeamPage) {
     <>
       <AdminsFromThePlatform frame={frame} />
       <PageHead
-        title="People and roles"
+        title="Users and roles"
         about="Everybody has one role in a team, and the role says what they may do. A change counts at their next click."
       />
       <People team={id} me={me.id} people={members} roles={roles} mayManage={rights.has("members.manage")} />

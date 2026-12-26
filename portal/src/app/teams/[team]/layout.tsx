@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 
+import { ForAllTeams } from "@/components/for-all-teams";
 import { Account } from "@/components/frame/account";
 import { Drawer } from "@/components/frame/drawer";
 import { Menu } from "@/components/frame/menu";
@@ -48,6 +49,7 @@ export default async function TeamLayout({ params, children }: TeamPage & { chil
             team, so you cannot change its settings or read the text of its messages.
           </Notice>
         )}
+        {frame.team.is_platform && <ForAllTeams />}
         {children}
       </main>
     </div>

@@ -3,7 +3,7 @@
 Two separate things in one project: the internal **console** for employees, and the public **support chat** for customers at `/support`
 ([ADR 0027](../docs/decisions/0027-customers-and-employees-v2.md)).
 
-The console is modelled on the TrueFoundry AI Gateway console and adapted for Tomato. Its pages: [architecture](../docs/architecture-v5.md#console-pages).
+The console is modelled on the TrueFoundry AI Gateway console and adapted for Tomato. Its pages: [architecture](../docs/architecture-v6.md#console-pages).
 
 **Try it:** `docker compose --env-file .env --env-file tests/pretend-login.env up -d --wait` in the main folder, then open <http://localhost:3000>. The email and the password of
 the first admin are in [tests/pretend-login.env](../tests/pretend-login.env). With an account at Supabase, leave the second file out.

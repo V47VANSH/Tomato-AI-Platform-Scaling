@@ -17,7 +17,7 @@ import { readFrame, readPlatformRights, Rights } from "@/control-plane/frame";
 import type { Model } from "@/control-plane/schema";
 import type { ModelKind } from "@/words/providers";
 
-export const metadata: Metadata = { title: "Routes" };
+export const metadata: Metadata = { title: "Virtual models" };
 
 export default async function RoutesPage({ params }: TeamPage) {
   const { team: id } = await params;
@@ -37,13 +37,13 @@ export default async function RoutesPage({ params }: TeamPage) {
   return (
     <>
       <PageHead
-        title="Routes"
-        about="A caller asks for a route and not for a model. So a model can fail, or be replaced, and no program has to change."
+        title="Virtual models"
+        about="One name with several models behind it. A model can fail, or be replaced, and no program has to change."
       />
       <Routes
         team={id}
-        title="Routes"
-        about="A caller who names no route writes “auto”."
+        title="Virtual models"
+        about="A program that names none of them writes “auto”."
         routes={routes}
         models={models.filter((model) => model.has_team)}
         mayEdit={rights.has("routes.edit")}
@@ -55,7 +55,7 @@ export default async function RoutesPage({ params }: TeamPage) {
       {seesPlatform && (
         <Routes
           team={id}
-          title="Routes for all teams"
+          title="Virtual models for all teams"
           about="Every team can use them. “default” serves every team that has chosen no other."
           routes={shared}
           models={models.filter((model) => model.is_approved)}

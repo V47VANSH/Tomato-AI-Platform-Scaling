@@ -55,7 +55,7 @@ export function RuleFields({ model, texts, onChange }: Parts) {
           label="Headers"
           rows={2}
           placeholder="X-Region: south"
-          hint="Sent along to the provider. Whoever sees this route sees them, so no keys: those belong to the provider account."
+          hint="Sent along to the provider. Whoever sees this virtual model sees them, so no keys: those belong to the provider account."
           {...bind("headers")}
         />
       </div>

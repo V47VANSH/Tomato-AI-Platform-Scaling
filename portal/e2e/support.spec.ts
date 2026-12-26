@@ -15,6 +15,9 @@ async function picture(page: Page, name: string): Promise<void> {
 
 const MODEL = "mock-a-support";
 
+// One after the other: in an empty database, two tests at once would both make the team of the chat, and one would fail.
+test.describe.configure({ mode: "default" });
+
 /** The platform has to run with tests/pretend-support.env, in which the chat has the key of this team. */
 function prepare(): void {
   const command = "compose exec -T control-plane python -m control_plane.operate prepare-support";
@@ -114,7 +117,8 @@ test("the pass of a customer opens the chat, and no other door", async () => {
       headers: { Authorization: `Bearer ${proof}`, "Content-Type": "application/json" },
       body: body && JSON.stringify(body),
     });
-  const gateway = "http://localhost:8090";
+  const gateway = process.env.GATEWAY_URL ?? "http://localhost:8090";
+  const controlPlane = process.env.CONTROL_PLANE_URL ?? "http://localhost:8000";
   const key = read("TOMATO_SUPPORT_KEY");
   const visit = await call(`${gateway}/v1/customers/visits`, key, { who: "asha", address: randomUUID() });
   const { customer_id } = await visit.json();
@@ -133,8 +137,8 @@ test("the pass of a customer opens the chat, and no other door", async () => {
     [`${gateway}/mcp/shop`, { jsonrpc: "2.0", id: 1, method: "tools/list" }],
     [`${gateway}/v1/agents/${agent}/runs`, { message: "Hi" }],
     [`${gateway}/v1/customers/passes`, { agent, customer_id }], // it cannot make itself last longer
-    ["http://localhost:8000/api/me"],
-    [`http://localhost:8000/api/teams/${PLATFORM.id}/requests`],
+    [`${controlPlane}/api/me`],
+    [`${controlPlane}/api/teams/${PLATFORM.id}/requests`],
   ];
   for (const [address, body] of doors) {
     expect([address, (await call(address, secret, body)).status]).toEqual([address, 401]);

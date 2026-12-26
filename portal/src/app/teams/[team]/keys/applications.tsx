@@ -116,7 +116,7 @@ export function Applications({ team, applications, people, mayManage }: Parts) {
                         label="Only what was chosen for it"
                         name="is_limited"
                         defaultChecked={one.is_limited}
-                        hint="It may use nothing except the models and routes that were given to it by name."
+                        hint="It may use nothing except the models and virtual models that were given to it by name."
                       />
                       <CheckBox
                         label="Switched off"

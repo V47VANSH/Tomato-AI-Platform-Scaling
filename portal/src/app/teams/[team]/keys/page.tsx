@@ -12,7 +12,7 @@ import { readFrame, readMe, readPlatformRights, Rights } from "@/control-plane/f
 import { settings } from "@/settings";
 import { writeSetup } from "@/words/tool-setup";
 
-export const metadata: Metadata = { title: "Applications and keys" };
+export const metadata: Metadata = { title: "Applications and API keys" };
 
 export default async function KeysPage({ params }: TeamPage) {
   const { team: id } = await params;
@@ -34,7 +34,7 @@ export default async function KeysPage({ params }: TeamPage) {
   return (
     <>
       <PageHead
-        title="Applications and keys"
+        title="Applications and API keys"
         about="An application is a program that asks through the gateway. It has a key for each environment. A key is shown once, and a new or a stopped one counts within a second."
       />
       <Applications team={id} applications={applications} people={people} mayManage={mayManage} />

@@ -32,7 +32,7 @@ test("an agent is made in the console, tried, made live, and waits for a person"
   await dialog(page).getByRole("button", { name: "Go on" }).click();
 
   await page.getByLabel("Instructions").fill("Look at the order, and say how it is.");
-  await page.getByLabel("Model or route").selectOption("mock-a-tool-call");
+  await page.getByLabel("Model or virtual model").selectOption("mock-a-tool-call");
   await page.getByLabel(`${server}/find_order`).check();
   await page.getByLabel(/say-sorry$/).check();
   await expectEverybodyCanUse(page);

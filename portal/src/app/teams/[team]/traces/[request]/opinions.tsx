@@ -15,7 +15,7 @@ export async function Opinions({ path, mayJudge }: Parts) {
   );
   const said = mine && (mine.is_good ? "You said that it was good." : `You said: ${REASONS[mine.reason ?? "other"]}.`);
   return (
-    <Card title="Was the answer good?" about="It is counted for the model on the page “Numbers”.">
+    <Card title="Was the answer good?" about="It is counted for the model on the page “Analytics”.">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p>
           {good} good, {bad} not good. {said}

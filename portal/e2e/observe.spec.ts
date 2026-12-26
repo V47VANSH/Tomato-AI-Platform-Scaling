@@ -30,7 +30,7 @@ test("a team sees its requests, from the sum down to one attempt", async ({ page
   await expect(page.getByRole("region", { name: "Table: By model" })).toContainText("mock-a-ok");
   await expectEverybodyCanUse(page);
 
-  await page.getByRole("link", { name: "Traces" }).click();
+  await page.getByRole("link", { name: "Request traces" }).click();
   await expect(page.getByRole("row")).toHaveCount(5);
   await page.getByLabel("Show").selectOption({ label: "Needed a second model" });
   await page.getByRole("button", { name: "Search" }).click();

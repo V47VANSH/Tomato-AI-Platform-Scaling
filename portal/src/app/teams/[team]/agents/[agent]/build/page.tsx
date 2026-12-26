@@ -124,10 +124,10 @@ function ModelChoice({ names, chosen }: { names: string[]; chosen?: string }) {
   const all = [...new Set(chosen ? [...names, chosen] : names)];
   return (
     <Choice
-      label="Model or route"
+      label="Model or virtual model"
       name="model"
       defaultValue={chosen ?? "auto"}
-      hint="It has to be one that can use tools. A route chooses for you, and has a second one if the first does not answer."
+      hint="It has to be one that can use tools. A virtual model chooses for you, and has a second one if the first does not answer."
     >
       {all.map((name) => (
         <option key={name} value={name}>

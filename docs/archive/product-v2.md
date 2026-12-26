@@ -28,7 +28,7 @@ means choosing one of them. In real use, Tomato's app signs the customer in and 
 | Team Developer | Engineer in the support team | Build and test the refund agent, its prompts and documents |
 | Team Viewer | Analyst | See usage and cost |
 
-A Platform role gives no right to decide a team's refunds. Full list: [ADR 0015](decisions/0015-roles-and-permissions-v2.md).
+A Platform role gives no right to decide a team's refunds. Full list: [ADR 0015](../decisions/0015-roles-and-permissions-v2.md).
 
 ## Two kinds of approval
 
@@ -76,7 +76,7 @@ These are used by the evaluators' automated tests and must not change.
 | Create a team | `POST /api/eval/team` with optional `rpm`, `budget_inr`, `blocked_topics` returns `{"api_key"}` |
 | List providers | `GET /api/eval/providers` returns `{"providers": ["<name>", ...]}`, the names the chaos header accepts |
 | Unknown model name | Any model name the gateway does not know, such as `auto`, routes by the team's policy |
-| Test hooks | Enabled by an environment flag on the deployment (`TOMATO_EVAL_HOOKS`), off by default. [How they are protected](decisions/0028-test-hooks-v1.md) |
+| Test hooks | Enabled by an environment flag on the deployment (`TOMATO_EVAL_HOOKS`), off by default. [How they are protected](../decisions/0028-test-hooks-v1.md) |
 
 ### Mandatory
 
@@ -115,7 +115,7 @@ The aim is a product a real client could run, not a demo. These apply to everyth
 | ID | Requirement | Done when |
 |---|---|---|
 | P1 | Limits stay correct with several gateways | The rate-limit and budget tests pass against two copies at once |
-| P2 | No single internal failure stops LLM traffic | Every row of the [failure table](operations-v3.md#when-something-fails) passes under load |
+| P2 | No single internal failure stops LLM traffic | Every row of the [failure table](../operations-v3.md#when-something-fails) passes under load |
 | P3 | Teams are isolated | For every team-owned record, another team's key and login get nothing, also with the application filter removed |
 | P4 | Overload is refused quickly and fairly | At twice the allowed load, other teams keep their speed and refusals take under 50 ms |
 | P5 | Releases do not drop requests | Replacing gateways one at a time under load gives zero failed requests |
@@ -129,7 +129,7 @@ The aim is a product a real client could run, not a demo. These apply to everyth
 ### Beyond the brief: console features modelled on TrueFoundry
 
 **One idea holds them together.** Everything a team can use has an owner and an access list, is switched on or off one by one, and can be put into an own mix under one name
-([0041](decisions/0041-one-way-to-give-access-v2.md)). Whoever has learned it for models knows it for tools, knowledge, guardrails, prompts and agents.
+([0041](../decisions/0041-one-way-to-give-access-v2.md)). Whoever has learned it for models knows it for tools, knowledge, guardrails, prompts and agents.
 
 | | The box, with its access list | In it, each one on or off | Your own mix under one name |
 |---|---|---|---|

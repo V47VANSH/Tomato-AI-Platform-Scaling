@@ -29,7 +29,7 @@ test("a question is answered, with its cost and a way to its trace", async ({ pa
   useThePretendProvider(team);
   await enter(owner, `/teams/${team.id}/models`);
   await page.getByRole("link", { name: "Try it: mock-b-ok" }).click();
-  await expect(page.getByLabel("Route or model")).toHaveValue("mock-b-ok");
+  await expect(page.getByLabel("Model or virtual model")).toHaveValue("mock-b-ok");
   await page.getByLabel("Instructions").fill("Be short.");
   await sendFirst(page, "Where is my order?");
 
@@ -45,7 +45,7 @@ test("an answer appears word by word, and Stop ends it, also at the provider", a
   const { team, owner } = await makeTeam(admin.api, "Refunds");
   useThePretendProvider(team);
   await enter(owner, `/teams/${team.id}/playground`);
-  await page.getByLabel("Route or model").selectOption("mock-a-long"); // it talks for a minute, longer than a test may take
+  await page.getByLabel("Model or virtual model").selectOption("mock-a-long"); // it talks for a minute, longer than a test may take
   await sendFirst(page, "Tell me a story.");
   const length = async () => (await firstAnswer(page).innerText()).length;
   const early = await length();
@@ -71,12 +71,12 @@ test("what goes wrong is said in the words of the gateway", async ({ page, admin
   }).toPass({ timeout: 15_000 });
 
   await page.getByRole("button", { name: "Begin a new one" }).click();
-  await page.getByLabel("Route or model").selectOption("mock-a-breaks-midway");
+  await page.getByLabel("Model or virtual model").selectOption("mock-a-breaks-midway");
   await send(page, "Hello");
   await expect(conversation(page).getByRole("alert")).toContainText("broke off");
 
   await page.getByRole("button", { name: "Begin a new one" }).click();
-  await page.getByLabel("Route or model").selectOption("auto");
+  await page.getByLabel("Model or virtual model").selectOption("auto");
   await send(page, "Call me: 98765 43210");
   await expect(conversation(page)).toContainText("found 1 × phone number");
 });

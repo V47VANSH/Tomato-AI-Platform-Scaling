@@ -89,13 +89,13 @@ export function Playground({ team, conversation, routes, models, first, gateway 
       <Card title="Settings">
         <div className="grid gap-4">
           <Choice
-            label="Route or model"
+            label="Model or virtual model"
             value={settings.model}
             onChange={(event) => change({ model: event.target.value })}
-            hint="“auto” is the route this team has chosen for callers that name none."
+            hint="“auto” is the virtual model that this team has chosen for callers that name none."
           >
             <option value="auto">auto</option>
-            <optgroup label="Routes">
+            <optgroup label="Virtual models">
               {routes.map((name) => (
                 <option key={name}>{name}</option>
               ))}

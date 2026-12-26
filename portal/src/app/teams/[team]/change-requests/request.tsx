@@ -77,7 +77,7 @@ export function Request({ request, me, mayDecide, team: here }: Parts) {
 function nameOf({ proposal }: ChangeRequest): string {
   if (proposal.kind === "endpoint") return `The provider account ${proposal.name}`;
   if (proposal.kind === "access") return wishOf(proposal);
-  if (proposal.kind === "tool") return `${proposal.is_new ? "The tool server" : "More tools of"} ${proposal.name}`;
+  if (proposal.kind === "tool") return `${proposal.is_new ? "The MCP server" : "More tools of"} ${proposal.name}`;
   if (proposal.kind === "release") return releaseOf(proposal);
   const { period, from_micro_inr, to_micro_inr } = proposal;
   return `A cap of ${rupees(to_micro_inr)} ${PERIODS[period]}, instead of ${rupees(from_micro_inr)}`;

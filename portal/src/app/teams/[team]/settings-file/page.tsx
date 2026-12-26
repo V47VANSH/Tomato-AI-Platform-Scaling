@@ -7,7 +7,7 @@ import { PageHead } from "@/components/page-head";
 import { look } from "@/control-plane/answers";
 import { controlPlane } from "@/control-plane/client";
 
-export const metadata: Metadata = { title: "Settings as a file" };
+export const metadata: Metadata = { title: "Settings as code" };
 
 export default async function SettingsFilePage({ params }: TeamPage) {
   const { team: id } = await params;
@@ -16,7 +16,7 @@ export default async function SettingsFilePage({ params }: TeamPage) {
   return (
     <>
       <PageHead
-        title="Settings as a file"
+        title="Settings as code"
         about="Keep the settings of your team beside your code, look at a change before it happens, or give another team the same settings."
       />
       <Card
