@@ -262,6 +262,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Claude Code's name for a session counts as ours, if the caller sends none of our own | A conversation then stays with one model without any setting | `internal/api/chat.go` |
 | A provider that cannot count tokens answers 404 and not with a guess | The program then makes its own estimate, and knows that it is one | `internal/pipeline/count.go` |
 | Counting costs nothing and leaves no trace. Guardrails and access lists hold all the same | The text leaves the house too | `internal/pipeline/count.go` |
+| If a policy asks a model or service outside about each question, nothing is counted (404) | That check has a price, and counting has no bill. Sending the text without the check would go around the policy | `internal/pipeline/count.go` |
 | Without a limit from the caller, an answer may have 16,000 tokens | The format demands a number, and thinking counts too | `internal/anthropic/question_out.go` |
 | `temperature` and `top_p` are left out without an error | Nearly every program for OpenAI's format sends them, the newest models refuse them, and one route can have models of both kinds | `internal/anthropic/question_out.go` |
 | All instructions of the system come first, also those from the middle of a conversation | Older models refuse them in the middle | `internal/anthropic/question_out.go` |

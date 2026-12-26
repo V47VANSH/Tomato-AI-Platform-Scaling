@@ -187,6 +187,14 @@ func readVerdict(model *config.Model, check outsideCheck, answer *chat.Completio
 	return isBad
 }
 
+// asksOutsideAboutQuestion says whether somebody has to look at this question before it may leave.
+func (guard *guard) asksOutsideAboutQuestion() bool {
+	return slices.ContainsFunc(guard.policies, func(policy *config.Policy) bool {
+		looksAtIt := policy.LooksAt(guardrails.InQuestion) || policy.LooksAt(guardrails.AfterTool)
+		return looksAtIt && policy.AsksOutside() && policy.AppliesTo(guard.situation)
+	})
+}
+
 // checkQuestionOutside comes after the limits: a request that is over its budget must not cost anything more.
 func (pipeline *Pipeline) checkQuestionOutside(ctx context.Context, question Question, guard *guard) *chat.Error {
 	if !slices.ContainsFunc(guard.policies, (*config.Policy).AsksOutside) {
