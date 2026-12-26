@@ -75,6 +75,10 @@ WHERE team_id = :team_id AND prefix = :prefix AND revoked_at IS NULL
 RETURNING id
 """
 
+FIND_REPORT_KEY = """
+SELECT id, team_id, owner_user_id AS owner_id FROM control.api_keys
+WHERE key_hash = :hash AND 'reports' = ANY (uses) AND revoked_at IS NULL AND expires_at > now()
+"""
 
 # FOR UPDATE: when two people renew it at the same moment, the second one finds a key that already has its end.
 FIND_KEY_TO_RENEW = """
@@ -117,6 +121,12 @@ class WorkingKey(BaseModel):
     owner_id: UUID | None
 
 
+class ReportKey(BaseModel):
+    id: UUID
+    team_id: UUID
+    owner_id: UUID
+
+
 async def list_keys(connection: AsyncConnection, team_id: UUID) -> list[Key]:
     return [Key(**row) for row in (await connection.execute(text(LIST_KEYS), {"team_id": team_id})).mappings()]
 
@@ -130,6 +140,12 @@ async def find_working_key(connection: AsyncConnection, team_id: UUID, key_id: U
     rows = await connection.execute(text(FIND_WORKING_KEY), {"team_id": team_id, "key_id": key_id})
     row = rows.mappings().one_or_none()
     return None if row is None else WorkingKey(**row)
+
+
+async def find_report_key(connection: AsyncConnection, hash: str) -> ReportKey | None:
+    """As control_snapshot, because nobody knows yet whose it is."""
+    row = (await connection.execute(text(FIND_REPORT_KEY), {"hash": hash})).mappings().one_or_none()
+    return None if row is None else ReportKey(**row)
 
 
 async def change_key(

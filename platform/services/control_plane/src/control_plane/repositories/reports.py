@@ -32,7 +32,7 @@ FROM (
   SELECT date_bin(:step, {{time}}, :begin) AS at, team_id, served_model AS model, requests, errors, cache_hits,
     fallbacks, latency_counts
   FROM {{table}}
-  WHERE {{time}} >= :begin AND team_id = ANY(:teams)
+  WHERE {{time}} >= :begin AND {{time}} < :end AND team_id = ANY(:teams)
 ) AS rows
 {IN_FOUR_WAYS}
 HAVING count(*) > 0
@@ -47,7 +47,7 @@ FROM (
   SELECT date_bin(:step, {{time}}, :begin) AS at, usage.team_id, coalesce(models.alias, usage.model_id::text) AS model,
     input_tokens, output_tokens, cost_micro_inr
   FROM {{table}} AS usage LEFT JOIN control.models ON models.id = usage.model_id
-  WHERE {{time}} >= :begin AND usage.team_id = ANY(:teams)
+  WHERE {{time}} >= :begin AND {{time}} < :end AND usage.team_id = ANY(:teams)
 ) AS rows
 {IN_FOUR_WAYS}
 HAVING count(*) > 0
@@ -94,7 +94,7 @@ def is_short(window: Window) -> bool:
 
 
 async def read(connection: AsyncConnection, query: str, window: Window, teams: Iterable[UUID]) -> list[RowMapping]:
-    values = {"begin": window.begin, "step": window.step, "teams": list(teams)}
+    values = {"begin": window.begin, "end": window.end, "step": window.step, "teams": list(teams)}
     return list((await connection.execute(text(query), values)).mappings())
 
 

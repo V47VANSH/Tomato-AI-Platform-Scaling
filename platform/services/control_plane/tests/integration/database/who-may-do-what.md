@@ -102,6 +102,7 @@ request of somebody else, or give a right that they do not have. Other tests che
 | PUT | `/api/teams/{team_id}/keys/{key_id}` | | | | x | | | | |
 | DELETE | `/api/teams/{team_id}/keys/{key_id}` | | | | x | | | | |
 | POST | `/api/teams/{team_id}/own-keys` | | x | x | x | | | | |
+| POST | `/api/teams/{team_id}/report-keys` | x | x | x | x | | | | |
 | DELETE | `/api/teams/{team_id}/own-keys/{key_id}` | x | x | x | x | | | | |
 | POST | `/api/teams/{team_id}/passes` | | x | x | x | | | | |
 | PUT | `/api/teams/{team_id}/cache` | | | x | x | | | | |

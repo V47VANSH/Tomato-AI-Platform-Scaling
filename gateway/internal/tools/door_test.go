@@ -31,6 +31,7 @@ const (
 	ourKey     = "tmt_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 	strangeKey = "tmt_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB" // of another team, without access
 	modelsKey  = "tmt_CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC" // of our team, but only for models
+	reportKey  = "tmt_DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD" // the same, but only for our own server
 )
 
 // passKey signs passes, as the control plane does.
@@ -57,6 +58,8 @@ type world struct {
 	level    string // the most sensitive data that the shop may get
 	limiter  countingLimiter
 	runtime  string // the address of the agent runtime
+	reports  string // the address of the control plane
+	rights   []string
 	personal string // what happens with personal data in our team
 }
 
@@ -77,11 +80,11 @@ func (world *world) FetchSettings(context.Context, string) (*config.Document, er
 	return &config.Document{
 		Format: 1, Version: "1",
 		Routes: []config.RouteDocument{{ID: "route", Name: "default", Strategy: "cheapest"}},
-		Roles:  []config.RoleDocument{{ID: "role", Permissions: []string{"tools.use", "knowledge.use"}}},
+		Roles:  []config.RoleDocument{{ID: "role", Permissions: world.rights}},
 		Teams: []config.TeamDocument{
 			{ID: "ours", DefaultRouteID: "route", PIIMode: world.personal}, {ID: "strangers", DefaultRouteID: "route", PIIMode: "redact"},
 		},
-		Keys: []config.KeyDocument{key("1", ourKey, "ours", "tools"), key("2", strangeKey, "strangers", "tools"), key("3", modelsKey, "ours", "models")},
+		Keys: []config.KeyDocument{key("1", ourKey, "ours", "tools"), key("2", strangeKey, "strangers", "tools"), key("3", modelsKey, "ours", "models"), key("4", reportKey, "ours", "reports")},
 		Access: []config.AccessDocument{
 			{ID: 1, Things: []config.ThingDocument{
 				{NameDocument: config.NameDocument{Kind: "tool", ID: "find", Name: "shop/find_order"}, IsAllowed: true},
@@ -145,7 +148,7 @@ func start(t *testing.T, change func(*world)) *world {
 	t.Helper()
 	shop := httptest.NewServer(mockprovider.NewServer(mockprovider.Settings{}))
 	t.Cleanup(shop.Close)
-	world := &world{shop: shop.URL + "/mcp", level: "restricted", personal: "redact"}
+	world := &world{shop: shop.URL + "/mcp", level: "restricted", personal: "redact", rights: []string{"tools.use", "knowledge.use", "report_keys.create"}}
 	change(world)
 	store := config.NewStore(world, func(document config.Document) (*config.Settings, error) {
 		return config.Prepare(document, config.Credentials{}, func(config.ProviderDocument, config.Secrets) providers.Provider { return nil })
@@ -155,6 +158,7 @@ func start(t *testing.T, change func(*world)) *world {
 		Pipeline: pipeline.New(pipeline.Parts{PlacesPerModel: 1, Limiter: &world.limiter, Book: noBook{}, Approvals: world.people}),
 		Token:    "the-token", Client: providers.NewClientForCustomModels(true), Requests: 10, PerTeam: 10,
 		Knowledge: &Knowledge{Client: http.DefaultClient, Address: world.runtime, Token: "the-token"},
+		Reports:   &Reports{Client: http.DefaultClient, Address: world.reports, Token: "the-token"},
 	})
 	front := httptest.NewServer(server.Handler())
 	t.Cleanup(front.Close)
@@ -246,6 +250,9 @@ func TestWhoMayNotEnter(t *testing.T) {
 		{"a server of another team looks the same", "shop", strangeKey, http.StatusNotFound},
 		{"a wrong key", "shop", "tmt_wrong", http.StatusUnauthorized},
 		{"a key that is only for models", "shop", modelsKey, http.StatusForbidden},
+		{"a report key at another server", "shop", reportKey, http.StatusForbidden},
+		{"a key for tools at our own server", "tomato", ourKey, http.StatusForbidden},
+		{"a wrong key at our own server", "tomato", "tmt_wrong", http.StatusUnauthorized},
 	} {
 		request, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, world.address+"/mcp/"+testCase.server, strings.NewReader("{}"))
 		request.Header.Set("Authorization", "Bearer "+testCase.key)

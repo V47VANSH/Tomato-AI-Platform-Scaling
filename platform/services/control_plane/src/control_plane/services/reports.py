@@ -4,7 +4,6 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -13,7 +12,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from control_plane.domain.problems import NotAllowed, NotFound, Unavailable
-from control_plane.domain.reports import Overview, Span, choose_window, put_together
+from control_plane.domain.reports import Overview, Window, put_together
 from control_plane.repositories import reports, traces
 from control_plane.repositories.findings import read_marks
 from control_plane.repositories.people import set_identity
@@ -33,9 +32,8 @@ class TracePage(BaseModel):
     next: Place | None  # where the next page begins. None: this is the last one
 
 
-async def show_overview(visit: Visit, span: Span, names: dict[UUID, str] | None = None) -> Overview:
+async def show_overview(visit: Visit, window: Window, names: dict[UUID, str] | None = None) -> Overview:
     """names: the teams to add up, on a page about several. Without it, only the team of this visit."""
-    window = choose_window(span, datetime.now(UTC))
     teams = [visit.team_id] if names is None else list(names)
     use = await reports.read_use(visit.connection, window, teams)
     try:

@@ -34,6 +34,7 @@ from control_plane.api import (
     numbers,
     opinions,
     passes,
+    platform_reports,
     platform_shared,
     platform_teams,
     policies,
@@ -164,6 +165,7 @@ def create_internal_app(
     app.add_api_route("/ready", say_ready, methods=["GET"])
     app.include_router(settings_for_gateways.create_router(settings, access))
     app.include_router(tool_rules.create_internal_router(WaitingCalls(database.platform), access))
+    app.include_router(platform_reports.create_internal_router(database, access))
     if sign_ins is not None:
         app.include_router(tool_sign_ins.create_internal_router(sign_ins, access))
     if pass_keys is not None:

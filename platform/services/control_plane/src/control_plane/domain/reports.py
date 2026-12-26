@@ -2,7 +2,7 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Literal
 from uuid import UUID
 
@@ -29,6 +29,11 @@ class Window:
     step: timedelta
     steps: int
 
+    @property
+    def end(self) -> datetime:
+        """Not in it any more. For a report about now, this is still to come."""
+        return self.begin + self.steps * self.step
+
     def times(self) -> list[datetime]:
         return [self.begin + number * self.step for number in range(self.steps)]
 
@@ -39,6 +44,11 @@ def choose_window(span: Span, now: datetime) -> Window:
     midnight = datetime.combine(now.astimezone(INDIA).date(), time(), INDIA)
     running = midnight + (now - midnight) // step * step
     return Window(running - (steps - 1) * step, step, steps)
+
+
+def whole_days(first: date, last: date) -> Window:
+    """Both days count. They are days of India, like those of the budgets."""
+    return Window(datetime.combine(first, time(), INDIA), timedelta(days=1), (last - first).days + 1)
 
 
 class Traffic(BaseModel):

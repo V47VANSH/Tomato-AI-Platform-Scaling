@@ -14,6 +14,7 @@ caller  ->  who are you?  ->  which tools may you use?  ->  the steps of a call 
 | `outside.go` | Connects to a server, with the company's key |
 | `service.go` | The same for a tool that is an address of an ordinary web service ([decision](../../../docs/decisions/0054-web-services-as-tools-v1.md)) |
 | `knowledge.go` | The same for our own documents, which the agent runtime searches ([decision](../../../docs/decisions/0057-knowledge-for-the-company-v1.md)) |
+| `reports.go` | Our own server with tools, `tomato`: numbers of the platform for assistants, from the control plane ([decision](../../../docs/decisions/0068-numbers-for-assistants-v1.md)) |
 | `signin.go` | A person signs in at a tool server with their own account, in three steps ([decision](../../../docs/decisions/0055-sign-in-per-person-v1.md)) |
 | `signin_pages.go` | What such a place says about itself |
 | `signin_for_console.go` | The addresses with which the control plane asks for these steps |
@@ -23,6 +24,7 @@ caller  ->  who are you?  ->  which tools may you use?  ->  the steps of a call 
 | Address | Does |
 |---|---|
 | `/mcp/{server}` | The tools of a server, or of a virtual one |
+| `/mcp/tomato` | Our own one. It opens only with a report key, which opens nothing else |
 | `POST /internal/look` | See `look.go`. The proxy does not lead here |
 | `GET /health`, `GET /ready` | As at the gateway for models |
 

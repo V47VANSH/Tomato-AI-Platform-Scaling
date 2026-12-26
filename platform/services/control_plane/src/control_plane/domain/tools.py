@@ -14,6 +14,8 @@ SignInKind = Literal["key", "person"]  # everybody uses the company's key, or si
 Effect = Literal["read", "write", "destroy", "unknown"]  # what a call does to the world, the mildest first
 EFFECTS: list[Effect] = ["read", "write", "destroy", "unknown"]
 
+OUR_OWN_SERVER = "tomato"  # its address at the tool gateway answers questions about the platform (docs/decisions/0068)
+
 MOST_TOOLS = 200  # of one server. A model gets worse at choosing long before that
 LONGEST_DESCRIPTION = 4000
 LONGEST_SCHEMA = 30_000  # letters, as JSON. All gateways keep it in memory

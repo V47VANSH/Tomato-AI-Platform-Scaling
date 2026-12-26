@@ -33,6 +33,7 @@ type Parts struct {
 	Token         string             // that the control plane proves itself with
 	Client        *http.Client       // connects to tool servers
 	Knowledge     *Knowledge         // searches in our documents
+	Reports       *Reports           // answers questions about the platform
 	Keeper        SignInKeeper       // knows how people have signed in there
 	IsBehindProxy bool               // see auth.FindAddress
 	AllowsPlain   bool               // people may sign in without https. Only for development
@@ -130,6 +131,7 @@ func (server *Server) serveTools(response http.ResponseWriter, request *http.Req
 // visit is one call from outside.
 type visit struct {
 	caller    auth.Caller
+	reportKey string // as it was sent, and only at our own server. Never log it
 	door      *config.ToolDoor
 	tools     []config.OfferedTool // that this caller may use now
 	session   string
@@ -138,14 +140,23 @@ type visit struct {
 }
 
 func (server *Server) enter(request *http.Request) (visit, *chat.Error) {
-	now := time.Now()
-	caller, problem := auth.CheckForTools(request.Context(), server.parts.Settings, auth.ReadProof(request, server.parts.IsBehindProxy), now)
+	now, proof := time.Now(), auth.ReadProof(request, server.parts.IsBehindProxy)
+	isOurs, check := request.PathValue("server") == ourOwnServer, auth.CheckForTools
+	if isOurs {
+		check = auth.CheckForReports
+	}
+	caller, problem := check(request.Context(), server.parts.Settings, proof, now)
 	if problem != nil {
 		return visit{}, problem
 	}
 	about, problem := api.ReadAbout(request.Header, caller.Key)
 	if problem != nil {
 		return visit{}, problem
+	}
+	entered := visit{caller: caller, session: about.Session, labels: about.Labels, dataLevel: about.DataLevel}
+	if isOurs {
+		entered.reportKey, entered.door, entered.tools = auth.ReadBearer(proof.Authorization), ourDoor, ourDoor.Tools
+		return entered, nil
 	}
 	door, tools, isKnown := caller.Settings.FindDoor(caller.Key, request.PathValue("server"), now)
 	if !isKnown {
@@ -154,7 +165,8 @@ func (server *Server) enter(request *http.Request) (visit, *chat.Error) {
 	if len(tools) == 0 {
 		return visit{}, chat.PermissionDenied("You may not use any of these tools. In the console you can see who gives access to them.")
 	}
-	return visit{caller: caller, door: door, tools: tools, session: about.Session, labels: about.Labels, dataLevel: about.DataLevel}, nil
+	entered.door, entered.tools = door, tools
+	return entered, nil
 }
 
 func refuse(response http.ResponseWriter, problem *chat.Error) {

@@ -153,6 +153,42 @@ test("a developer has a personal key and cannot touch those of applications", as
   await expect(row(page, "My laptop")).toContainText("revoked");
 });
 
+test("somebody who only looks can ask their assistant about the numbers", async ({ page, admin, enter }) => {
+  const { team, owner } = await makeTeam(admin.api, "Refunds");
+  const vera = await makePerson(admin.api, "Vera");
+  await join(owner, team, vera, "Viewer");
+  await enter(vera, `/teams/${team.id}/keys`);
+  await expect(page.getByRole("button", { name: "New personal key" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "New report key" }).click();
+  await dialog(page).getByLabel("Name").fill("My assistant");
+  await dialog(page).getByRole("button", { name: "Create" }).click();
+  const secret = await dialog(page).getByTestId("secret").textContent();
+  await dialog(page).getByRole("button", { name: "Close" }).click();
+  await expect(row(page, "My assistant")).toContainText("only reports");
+  await expect(page.getByRole("region", { name: "Ask your assistant" })).toContainText("/mcp/tomato");
+
+  // The answer comes the whole way: from the proxy, the tool gateway and the control plane.
+  const gateway = process.env.GATEWAY_URL ?? "http://localhost:8090";
+  const ask = async (address: string) => {
+    const headers = {
+      Authorization: `Bearer ${secret}`,
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+    };
+    const params = { name: "spend_and_usage", arguments: { from: "today", by: "model" } };
+    const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params });
+    const answer = await fetch(`${gateway}${address}`, { method: "POST", headers, body });
+    return { status: answer.status, text: await answer.text() };
+  };
+  await expect.poll(async () => (await ask("/mcp/tomato")).text, { timeout: 5_000 }).toContain("spent_inr");
+  expect((await ask("/v1/chat/completions")).status).toBe(403);
+
+  await page.getByRole("button", { name: "Revoke: My assistant" }).click();
+  await dialog(page).getByRole("button", { name: "Revoke" }).click();
+  await expect.poll(async () => (await ask("/mcp/tomato")).status, { timeout: 5_000 }).toBe(401);
+});
+
 test("a team sets its budget up to the cap", async ({ page, admin, enter }) => {
   const { team, owner } = await makeTeam(admin.api, "Refunds");
   const path = { team_id: team.id, period: "month" as const };
@@ -200,7 +236,12 @@ test("a Viewer can look at everything and has nothing to press", async ({ page, 
   for (const name of ["people", "keys", "budgets", "guardrails"]) {
     await enter(viewer, `/teams/${team.id}/${name}`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
+    // Only a key for their own assistant, which reads what they can see here. The other buttons choose a text to copy.
+    const buttons = page.getByRole("main").getByRole("button");
+    await expect(
+      buttons.filter({ hasNotText: /^(New report key|Copy|Claude Code|Cursor|VS Code|Python)$/ }),
+    ).toHaveCount(0);
+    await expect(buttons.filter({ hasText: "New report key" })).toHaveCount(name === "keys" ? 1 : 0);
   }
 });
 

@@ -48,6 +48,7 @@ func RunTools(ctx context.Context, settings Settings, getenv func(string) string
 		Settings: shared.store, Pipeline: shared.requests, Traces: shared.traces, Credentials: shared.credentials, Token: settings.Token,
 		Client: shared.careful, Keeper: shared.controlPlane,
 		Knowledge:     &tools.Knowledge{Client: &http.Client{}, Address: settings.AgentRuntime, Token: settings.Token},
+		Reports:       &tools.Reports{Client: &http.Client{}, Address: settings.ControlPlane, Token: settings.Token},
 		IsBehindProxy: settings.IsBehindProxy, AllowsPlain: settings.AllowsPrivateURLs, Requests: settings.Limits.Requests, PerTeam: settings.Limits.RequestsPerTeam,
 	}))
 }

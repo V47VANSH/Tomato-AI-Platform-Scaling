@@ -1,4 +1,11 @@
-import { changeKey, createKey, createOwnKey, renewKey, revokeKey } from "@/app/teams/[team]/keys/actions";
+import {
+  changeKey,
+  createKey,
+  createOwnKey,
+  createReportKey,
+  renewKey,
+  revokeKey,
+} from "@/app/teams/[team]/keys/actions";
 import { RoleChoice } from "@/app/teams/[team]/people/people";
 import { Badge } from "@/components/badge";
 import { Card } from "@/components/card";
@@ -19,7 +26,11 @@ type Parts = {
   rules: KeyRules; // of the company
   mayManage: boolean;
   mayHaveOwn: boolean;
+  mayHaveReports: boolean; // read by their own assistant
+  isPlatform: boolean;
 };
+
+const LONGEST_REPORT_KEY = 30; // days, as the control plane has it
 
 const USES = [
   { use: "models", label: "Ask models" },
@@ -28,7 +39,18 @@ const USES = [
   { use: "customer_passes", label: "Make passes for customers" },
 ];
 
-export function Keys({ team, me, keys, applications, roles, rules, mayManage, mayHaveOwn }: Parts) {
+export function Keys({
+  team,
+  me,
+  keys,
+  applications,
+  roles,
+  rules,
+  mayManage,
+  mayHaveOwn,
+  mayHaveReports,
+  isPlatform,
+}: Parts) {
   return (
     <Card
       title="Keys"
@@ -36,6 +58,27 @@ export function Keys({ team, me, keys, applications, roles, rules, mayManage, ma
       isFlush
       actions={
         <>
+          {mayHaveReports && (
+            <FormDialog
+              open="New report key"
+              title="New report key"
+              about={`For your own assistant, such as Claude Code. With it you can ask what ${isPlatform ? "every team" : "this team"} spends and how long answers take. It only reads numbers, and never what somebody wrote.`}
+              change={createReportKey.bind(null, team)}
+              submit="Create"
+              secretName="Your report key"
+            >
+              <Field label="Name" name="name" placeholder="My assistant" maxLength={100} required />
+              <Field
+                label="Days until it ends"
+                name="days"
+                type="number"
+                min={1}
+                max={Math.min(LONGEST_REPORT_KEY, rules.own_days)}
+                defaultValue={Math.min(LONGEST_REPORT_KEY, rules.own_days)}
+                required
+              />
+            </FormDialog>
+          )}
           {mayHaveOwn && (
             <FormDialog
               open="New personal key"
@@ -86,7 +129,11 @@ export function Keys({ team, me, keys, applications, roles, rules, mayManage, ma
               <Cell>
                 {key.owner_kind === "person" ? (key.owner ?? "somebody who left") : key.application}
                 <span className="text-muted block text-xs">
-                  {key.owner_kind === "person" ? "personal" : key.environment}
+                  {key.owner_kind !== "person"
+                    ? key.environment
+                    : key.uses.includes("reports")
+                      ? "only reports"
+                      : "personal"}
                 </span>
               </Cell>
               <Cell>{key.role ?? <span className="text-muted">that of the person</span>}</Cell>

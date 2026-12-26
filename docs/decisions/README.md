@@ -94,5 +94,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0065](0065-saved-prompts-v1.md) | Prompts have versions and labels, and a second person approves what goes into production | Accepted |
 | [0066](0066-evaluations-v1.md) | The same questions for several versions and models, asked through the gateway behind live requests | Accepted |
 | [0067](0067-refunds-for-customers-v1.md) | The refund agent asks, and rules in code decide what is paid | Accepted |
+| [0068](0068-numbers-for-assistants-v1.md) | Our own tool server answers questions about spending and delay, with a report key | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

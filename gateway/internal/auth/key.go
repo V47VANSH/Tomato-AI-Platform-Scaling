@@ -16,8 +16,9 @@ import (
 )
 
 const (
-	useForModels = "models"
-	useForTools  = "tools"
+	useForModels  = "models"
+	useForTools   = "tools"
+	useForReports = "reports"
 
 	// What a role needs, for people and for applications. Which of the two, depends on the tool (config.FindDoor).
 	useTools     = "tools.use"
@@ -26,6 +27,8 @@ const (
 	// callWithOwnKey is what a role needs so that a person's own key works, or their pass from the console. It is the same
 	// permission as for making such a key, so a key stops when its owner could no longer make one.
 	callWithOwnKey = "development_keys.create"
+
+	readWithReportKey = "report_keys.create" // the same for a report key (docs/decisions/0025)
 
 	tryAgainSoon = time.Second
 )
@@ -60,8 +63,13 @@ func CheckForTools(ctx context.Context, known Known, proof Proof, now time.Time)
 	return checkFor(ctx, known, proof, now, mayUseTools)
 }
 
+// CheckForReports is for our own server with tools. Only a report key opens it. Which numbers it shows, the control plane decides.
+func CheckForReports(ctx context.Context, known Known, proof Proof, now time.Time) (Caller, *chat.Error) {
+	return checkFor(ctx, known, proof, now, mayReadReports)
+}
+
 func checkFor(ctx context.Context, known Known, proof Proof, now time.Time, may func(*config.Key) *chat.Error) (Caller, *chat.Error) {
-	caller, problem := findCaller(ctx, known, readBearer(proof.Authorization), now)
+	caller, problem := findCaller(ctx, known, ReadBearer(proof.Authorization), now)
 	if problem == nil {
 		problem = checkNetwork(caller.Key, proof.From)
 	}
@@ -101,8 +109,8 @@ func cannotCheck(err error) *chat.Error {
 	return chat.Unavailable("The API key could not be checked right now. It may be correct. Please try again.", tryAgainSoon)
 }
 
-// readBearer returns what follows the word "Bearer", which may be written in any case, as HTTP says.
-func readBearer(authorization string) string {
+// ReadBearer returns what follows the word "Bearer", which may be written in any case, as HTTP says.
+func ReadBearer(authorization string) string {
 	scheme, text, _ := strings.Cut(authorization, " ")
 	if !strings.EqualFold(scheme, "Bearer") {
 		return ""
@@ -128,6 +136,16 @@ func mayUseTools(key *config.Key) *chat.Error {
 	}
 	if !key.Allows(useTools) && !key.Allows(useKnowledge) {
 		return chat.PermissionDenied("The role of this caller does not allow tools.")
+	}
+	return nil
+}
+
+func mayReadReports(key *config.Key) *chat.Error {
+	if !key.MayBeUsedFor(useForReports) {
+		return chat.PermissionDenied("Only a report key opens this address. You can make one in the console, on the page of your keys.")
+	}
+	if !key.Allows(readWithReportKey) {
+		return chat.PermissionDenied("Your role in this team does not allow report keys any more.")
 	}
 	return nil
 }

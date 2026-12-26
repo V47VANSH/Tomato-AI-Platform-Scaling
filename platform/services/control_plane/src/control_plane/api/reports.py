@@ -10,7 +10,7 @@ from control_plane.api.person_access import PersonAccess
 from control_plane.api.team_access import TeamRules
 from control_plane.domain.permissions import Permission
 from control_plane.domain.problems import Invalid
-from control_plane.domain.reports import Overview, Span, choose_window
+from control_plane.domain.reports import Overview, Span, Window, choose_window
 from control_plane.repositories.reports import read_names
 from control_plane.repositories.traces import Only, Place, Search, Trace, TraceText
 from control_plane.services import findings, reports
@@ -20,6 +20,10 @@ from control_plane.services.visit import Visit
 
 # Every letter but the one with the number 0, which Postgres refuses: "llama-3.3-70b" fits, and "a\0b" does not.
 Word = Annotated[str | None, Query(max_length=200, pattern=r"^[^\x00]*$")]
+
+
+def until_now(span: Span) -> Window:
+    return choose_window(span, datetime.now(UTC))
 
 
 def read_search(
@@ -36,7 +40,7 @@ def read_search(
     if (older_time is None) != (older_id is None):
         raise Invalid("older_time and older_id belong together.")
     return Search(
-        begin=choose_window(span, datetime.now(UTC)).begin,
+        begin=until_now(span).begin,
         older_than=Place(started_at=older_time, request_id=older_id) if older_time and older_id else None,
         only=only,
         model=model,
@@ -55,7 +59,7 @@ def create_router(rules: TeamRules, access: PersonAccess) -> APIRouter:
 
     @router.get("/teams/{team_id}/overview")
     async def show_overview(visit: Annotated[Visit, rules.may_see_usage], span: Span = "day") -> Overview:
-        return await reports.show_overview(visit, span)
+        return await reports.show_overview(visit, until_now(span))
 
     @router.get("/teams/{team_id}/requests")
     async def list_requests(visit: Annotated[Visit, rules.may_see_usage], search: Filters) -> TracePage:
@@ -77,7 +81,7 @@ def create_router(rules: TeamRules, access: PersonAccess) -> APIRouter:
         visit: Annotated[Visit, may_see_usage_of_all], span: Span = "day", are_test_teams: bool = False
     ) -> Overview:
         names = await read_names(visit.connection, are_test_teams=are_test_teams)
-        return await reports.show_overview(visit, span, names)
+        return await reports.show_overview(visit, until_now(span), names)
 
     @router.get("/platform/requests")
     async def list_requests_of_all(

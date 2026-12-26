@@ -149,6 +149,7 @@ def keys(story: Story, asha: Person, team: str) -> None:
     story.do(asha, of_chat, here, "application.networks_changed", team=team, application=chat)
     own = story.do(asha, f"POST {TEAM}/own-keys", {"name": "My laptop"}, "key.created", team=team)["id"]
     story.do(asha, f"DELETE {TEAM}/own-keys/{{key}}", None, "key.revoked", team=team, key=own)
+    story.do(asha, f"POST {TEAM}/report-keys", {"name": "My assistant"}, "key.created", team=team)
     # One pass for each question in the playground. The question itself has a trace that names the person.
     story.do(asha, f"POST {TEAM}/passes", None, team=team)
 

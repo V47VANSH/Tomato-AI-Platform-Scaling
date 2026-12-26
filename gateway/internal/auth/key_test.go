@@ -177,6 +177,32 @@ func TestWhoMayAskModels(t *testing.T) {
 	}
 }
 
+func TestWhoMayReadReports(t *testing.T) {
+	for _, test := range []struct {
+		name        string
+		uses        []string
+		permissions []string
+		reason      string // empty: may
+	}{
+		{"a report key", []string{"reports"}, []string{readWithReportKey}, ""},
+		{"its owner lost the right", []string{"reports"}, []string{callWithOwnKey, useTools}, "does not allow report keys"},
+		{"a key for everything else", []string{"models", "tools"}, []string{readWithReportKey}, "Only a report key"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			keys := withKey(t, func(key *config.KeyDocument, roles []config.RoleDocument) {
+				key.OwnerKind, key.Uses, roles[0].Permissions = "person", test.uses, test.permissions
+			})
+			_, problem := CheckForReports(t.Context(), keys, Proof{Authorization: "Bearer " + goodKey}, noon)
+			if test.reason == "" && problem != nil {
+				t.Errorf("refused: %v", problem)
+			}
+			if test.reason != "" && (problem == nil || problem.Status != http.StatusForbidden || !strings.Contains(problem.Message, test.reason)) {
+				t.Errorf("got %v", problem)
+			}
+		})
+	}
+}
+
 func TestWhoMayUseTools(t *testing.T) {
 	for _, test := range []struct {
 		name        string

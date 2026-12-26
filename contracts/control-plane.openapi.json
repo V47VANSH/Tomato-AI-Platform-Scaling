@@ -1646,6 +1646,60 @@
         }
       }
     },
+    "/api/teams/{team_id}/report-keys": {
+      "post": {
+        "tags": [
+          "keys"
+        ],
+        "summary": "Create Report Key",
+        "description": "For one's own assistant. It only reads numbers: those of this team, or in the Platform team those of all.",
+        "operationId": "create_report_key_api_teams__team_id__report_keys_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewReportKey"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewKey"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/teams/{team_id}/own-keys/{key_id}": {
       "delete": {
         "tags": [
@@ -18985,6 +19039,28 @@
           "name"
         ],
         "title": "NewPrompt"
+      },
+      "NewReportKey": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "default": 30
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "NewReportKey"
       },
       "NewSavedQuestion": {
         "properties": {

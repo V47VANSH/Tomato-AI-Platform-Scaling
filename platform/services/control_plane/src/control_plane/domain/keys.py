@@ -10,6 +10,10 @@ START = "tmt_"  # lets people, our logs and secret scanners recognise a key
 # gets a key with the limit it needs.
 PER_MINUTE_OF_A_PERSON = 60
 
+# A key for an assistant that reads the numbers of the platform (docs/decisions/0025). The database refuses longer ones.
+LONGEST_REPORT_KEY = 30  # days
+PER_MINUTE_OF_REPORTS = 30
+
 
 @dataclass
 class NewKey:

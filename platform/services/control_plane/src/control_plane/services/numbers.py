@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from control_plane.domain.numbers import By, NumberLine, NumbersPage, write_csv
-from control_plane.domain.reports import Span, choose_window
+from control_plane.domain.reports import Window
 from control_plane.domain.things import Kind, Receiver
 from control_plane.repositories import audit_log, traces
 from control_plane.repositories import numbers as rows
@@ -42,21 +42,20 @@ class UnusedAccess(BaseModel):
     last_used_at: datetime | None  # None: never, as far back as we look
 
 
-async def show_numbers(visit: Visit, by: By, span: Span, teams: dict[UUID, str] | None = None) -> NumbersPage:
+async def show_numbers(visit: Visit, by: By, window: Window, teams: dict[UUID, str] | None = None) -> NumbersPage:
     """teams: on a page about several. Without it, only the team of this visit."""
-    begin = choose_window(span, datetime.now(UTC)).begin
     async with open_traces(visit) as connection:
-        lines = await rows.read_numbers(connection, by, begin, [visit.team_id] if teams is None else teams)
+        lines = await rows.read_numbers(connection, by, window, [visit.team_id] if teams is None else teams)
     if by in ARE_IDS:
         ids = [UUID(line.name) for line in lines if line.name]
         names = (teams or {}) if by == "team" else await read_callers(visit.connection, ids)
         for line in lines:
             line.name = names.get(UUID(line.name)) if line.name else None
-    return NumbersPage(begin=begin, lines=lines)
+    return NumbersPage(begin=window.begin, lines=lines)
 
 
-async def download_numbers(visit: Visit, by: By, span: Span, teams: dict[UUID, str] | None = None) -> str:
-    page = await show_numbers(visit, by, span, teams)
+async def download_numbers(visit: Visit, by: By, window: Window, teams: dict[UUID, str] | None = None) -> str:
+    page = await show_numbers(visit, by, window, teams)
     columns = list(NumberLine.model_fields)
     return write_csv(columns, ([getattr(line, name) for name in columns] for line in page.lines))
 

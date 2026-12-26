@@ -654,14 +654,14 @@ FAULTS = [
     Fault(
         "the platform sees the requests of all teams added up as one team's",
         SUMS,
-        "WHERE {{time}} >= :begin AND team_id = ANY(:teams)",
-        "WHERE {{time}} >= :begin AND (team_id = ANY(:teams) OR true)",
+        "AND {{time}} < :end AND team_id = ANY(:teams)",
+        "AND {{time}} < :end AND (team_id = ANY(:teams) OR true)",
     ),
     Fault(
         "the platform sees the money of all teams added up as one team's",
         SUMS,
-        "WHERE {{time}} >= :begin AND usage.team_id = ANY(:teams)",
-        "WHERE {{time}} >= :begin AND (usage.team_id = ANY(:teams) OR true)",
+        "AND {{time}} < :end AND usage.team_id = ANY(:teams)",
+        "AND {{time}} < :end AND (usage.team_id = ANY(:teams) OR true)",
     ),
     Fault(
         "money for a model that is gone is left out",
@@ -672,8 +672,8 @@ FAULTS = [
     Fault(
         "a week shows what is older too",
         SUMS,
-        "WHERE {{time}} >= :begin AND team_id",
-        "WHERE {{time}} >= :begin - interval '20 days' AND team_id",
+        "WHERE {{time}} >= :begin AND {{time}} < :end AND team_id",
+        "WHERE {{time}} >= :begin - interval '20 days' AND {{time}} < :end AND team_id",
     ),
     Fault(
         "p95 is p50",

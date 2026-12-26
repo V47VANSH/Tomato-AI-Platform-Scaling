@@ -61,6 +61,14 @@ export async function createOwnKey(team_id: string, _: Outcome, form: FormData):
   return change(api.POST("/api/teams/{team_id}/own-keys", { params, body }), (made) => made.secret);
 }
 
+/** For somebody's own assistant. It reads numbers and nothing else. */
+export async function createReportKey(team_id: string, _: Outcome, form: FormData): Promise<Outcome> {
+  const body = { name: text(form, "name"), days: Number(text(form, "days")) };
+  const api = await controlPlane();
+  const params = { path: { team_id } };
+  return change(api.POST("/api/teams/{team_id}/report-keys", { params, body }), (made) => made.secret);
+}
+
 export async function changeKey(team_id: string, key_id: string, _: Outcome, form: FormData): Promise<Outcome> {
   const rpm_limit = optional(text(form, "rpm_limit"), readWhole);
   if (rpm_limit === "wrong") return refused(NOT_A_NUMBER, "rpm_limit");

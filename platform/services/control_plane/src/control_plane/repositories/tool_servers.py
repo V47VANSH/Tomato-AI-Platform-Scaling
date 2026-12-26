@@ -12,7 +12,17 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from control_plane.domain.provider_accounts import DataLevel
-from control_plane.domain.tools import Effect, FoundTool, Marks, NewServer, ServerKind, ServiceCall, SignInKind, Tool
+from control_plane.domain.tools import (
+    OUR_OWN_SERVER,
+    Effect,
+    FoundTool,
+    Marks,
+    NewServer,
+    ServerKind,
+    ServiceCall,
+    SignInKind,
+    Tool,
+)
 from control_plane.repositories.access import Viewer
 
 
@@ -270,6 +280,8 @@ async def list_of_all_teams(connection: AsyncConnection, viewer: Viewer) -> list
 
 
 async def is_name_taken(connection: AsyncConnection, name: str) -> bool:
+    if name == OUR_OWN_SERVER:
+        return True
     return bool((await connection.execute(text(IS_NAME_TAKEN), {"name": name})).scalar_one())
 
 

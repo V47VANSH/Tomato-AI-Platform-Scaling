@@ -37,6 +37,9 @@ PASSES = RUNTIME + "customers/passes.py"
 ENGINE = RUNTIME + "agents/engine.py"
 WORKER = RUNTIME + "agents/worker.py"
 RUNS = RUNTIME + "agents/storage.py"
+REPORTS_WITH_KEY = "api/platform_reports.py"
+REPORTS_OF = "services/platform_reports.py"
+KEY_ROWS = "repositories/keys.py"
 SEARCHES = RUNTIME + "knowledge/storage.py"
 COMPARISONS = "../../../eval_runner/src/eval_runner/storage.py"
 SHARING = "services/access.py"
@@ -714,5 +717,65 @@ FEATURES = [
             ),
         ],
         unit_tests=("services/agent_runtime/tests/unit",),
+    ),
+    Feature(
+        name="numbers for assistants",
+        tests=("platform_reports",),
+        faults=[
+            Fault(
+                "a revoked report key still shows numbers",
+                KEY_ROWS,
+                "'reports' = ANY (uses) AND revoked_at IS NULL AND expires_at > now()",
+                "'reports' = ANY (uses) AND expires_at > now()",
+            ),
+            Fault(
+                "a report key shows numbers after its end",
+                KEY_ROWS,
+                "'reports' = ANY (uses) AND revoked_at IS NULL AND expires_at > now()",
+                "'reports' = ANY (uses) AND revoked_at IS NULL",
+            ),
+            Fault(
+                "any key of a person shows numbers",
+                KEY_ROWS,
+                "WHERE key_hash = :hash AND 'reports' = ANY (uses)",
+                "WHERE key_hash = :hash AND owner_user_id IS NOT NULL",
+            ),
+            Fault(
+                "a report key goes on when its owner lost the right to make one",
+                REPORTS_WITH_KEY,
+                "        access.check(Permission.REPORT_KEYS_CREATE)\n",
+                "",
+            ),
+            Fault(
+                "a report key goes on when its owner may not see the numbers any more",
+                REPORTS_WITH_KEY,
+                "        access.check(Permission.PLATFORM_USAGE_READ if is_platform else Permission.USAGE_READ)\n",
+                "",
+            ),
+            Fault(
+                "every service may read reports",
+                REPORTS_WITH_KEY,
+                'access.only("gateway")',
+                'access.only("gateway", "agent_runtime")',
+            ),
+            Fault(
+                "a report about one team shows all",
+                REPORTS_OF,
+                "    if not name:\n",
+                "    if name or not name:\n",
+            ),
+            Fault(
+                "yesterday counts today too",
+                "repositories/reports.py",
+                "{{time}} < :end AND usage.team_id",
+                "{{time}} < :end + interval '1 day' AND usage.team_id",
+            ),
+            Fault(
+                "somebody else gets the name of our own tool server",
+                "repositories/tool_servers.py",
+                "if name == OUR_OWN_SERVER:",
+                "if False:",
+            ),
+        ],
     ),
 ]

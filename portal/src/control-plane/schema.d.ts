@@ -492,6 +492,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/report-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Report Key
+         * @description For one's own assistant. It only reads numbers: those of this team, or in the Platform team those of all.
+         */
+        post: operations["create_report_key_api_teams__team_id__report_keys_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/own-keys/{key_id}": {
         parameters: {
             query?: never;
@@ -5961,6 +5981,16 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** NewReportKey */
+        NewReportKey: {
+            /** Name */
+            name: string;
+            /**
+             * Days
+             * @default 30
+             */
+            days: number;
+        };
         /** NewSavedQuestion */
         NewSavedQuestion: {
             /** Question */
@@ -8333,6 +8363,7 @@ export type NewPass = components['schemas']['NewPass'];
 export type NewPassword = components['schemas']['NewPassword'];
 export type NewPriceForm = components['schemas']['NewPriceForm'];
 export type NewPrompt = components['schemas']['NewPrompt'];
+export type NewReportKey = components['schemas']['NewReportKey'];
 export type NewSavedQuestion = components['schemas']['NewSavedQuestion'];
 export type NewSettings = components['schemas']['NewSettings'];
 export type NewSkill = components['schemas']['NewSkill'];
@@ -9529,6 +9560,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["NewOwnKey"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewKey"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_report_key_api_teams__team_id__report_keys_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewReportKey"];
             };
         };
         responses: {

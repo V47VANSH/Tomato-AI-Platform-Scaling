@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from control_plane.api.forms import Name, PerMinute
 from control_plane.api.team_access import TeamRules
-from control_plane.domain.keys import PER_MINUTE_OF_A_PERSON
+from control_plane.domain.keys import LONGEST_REPORT_KEY, PER_MINUTE_OF_A_PERSON, PER_MINUTE_OF_REPORTS
 from control_plane.domain.permissions import Permission
 from control_plane.repositories import keys as rows
 from control_plane.services import key_rules, keys
@@ -32,6 +32,11 @@ class NewApplicationKey(BaseModel):
 class NewOwnKey(BaseModel):
     name: Name
     days: Annotated[int, Field(ge=1, le=90)] = 30
+
+
+class NewReportKey(BaseModel):
+    name: Name
+    days: Annotated[int, Field(ge=1, le=LONGEST_REPORT_KEY)] = LONGEST_REPORT_KEY
 
 
 class Renewal(BaseModel):
@@ -111,11 +116,33 @@ def create_router(rules: TeamRules) -> APIRouter:
         )
         return await make(visit, wish)
 
+    @router.post("/report-keys", status_code=201)
+    async def create_report_key(
+        visit: Annotated[Visit, rules.may(Permission.REPORT_KEYS_CREATE)], form: NewReportKey
+    ) -> NewKey:
+        """For one's own assistant. It only reads numbers: those of this team, or in the Platform team those of all."""
+        await key_rules.check_own_key(visit, form.days)
+        wish = KeyWish(
+            application="reports",
+            environment="production",
+            role_id=None,
+            owner_id=visit.person.id,
+            name=form.name,
+            uses=("reports",),
+            rpm_limit=PER_MINUTE_OF_REPORTS,
+            expires_at=in_days(form.days) - CLOCK_DIFFERENCE,
+        )
+        return await make(visit, wish)
+
     @router.delete("/own-keys/{key_id}", status_code=204)
     async def revoke_own_key(visit: Annotated[Visit, rules.may_belong], key_id: UUID) -> None:
         await keys.revoke_key(visit, key_id, only_own=True)
 
     return router
+
+
+# The database counts the 30 days of a report key from its own clock, and from when it began with the request.
+CLOCK_DIFFERENCE = timedelta(minutes=1)
 
 
 def in_days(days: int) -> datetime:

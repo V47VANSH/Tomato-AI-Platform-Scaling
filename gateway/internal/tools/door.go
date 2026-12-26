@@ -42,7 +42,7 @@ func (server *Server) useTool(ctx context.Context, visit visit, tool config.Offe
 	}
 	var original *mcp.CallToolResult
 	result, trace, problem := server.parts.Pipeline.UseTool(ctx, question, func(ctx context.Context, clean jsontext.Value) (pipeline.ToolResult, error) {
-		answer, err := server.call(ctx, visit.caller.Key, tool.Tool, question.Arguments, clean)
+		answer, err := server.call(ctx, visit, tool.Tool, question.Arguments, clean)
 		if err != nil {
 			return pipeline.ToolResult{}, err
 		}
@@ -74,9 +74,13 @@ func aboutCall(question pipeline.ToolQuestion, problem *chat.Error) mcp.Meta {
 	return about
 }
 
-// call asks our own documents, or the server of the tool.
-func (server *Server) call(ctx context.Context, key *config.Key, tool *config.Tool, arguments, clean jsontext.Value) (answer *mcp.CallToolResult, err error) {
-	if tool.Server.IsKnowledge {
+// call asks the control plane, our own documents, or the server of the tool.
+func (server *Server) call(ctx context.Context, visit visit, tool *config.Tool, arguments, clean jsontext.Value) (answer *mcp.CallToolResult, err error) {
+	key := visit.caller.Key
+	switch {
+	case visit.door == ourDoor:
+		return server.parts.Reports.Read(ctx, visit.reportKey, tool.Name, arguments)
+	case tool.Server.IsKnowledge:
 		return server.parts.Knowledge.Search(ctx, tool.Server, key, arguments, clean)
 	}
 	err = server.callAs(ctx, key, tool, func(secrets config.Secrets) (err error) {

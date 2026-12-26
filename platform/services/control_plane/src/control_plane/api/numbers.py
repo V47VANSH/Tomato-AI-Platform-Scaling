@@ -6,7 +6,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Response
 
 from control_plane.api.person_access import PersonAccess
-from control_plane.api.reports import Filters
+from control_plane.api.reports import Filters, until_now
 from control_plane.api.team_access import TeamRules
 from control_plane.domain.numbers import By, NumbersPage
 from control_plane.domain.permissions import Permission
@@ -34,11 +34,11 @@ def create_router(rules: TeamRules, access: PersonAccess) -> APIRouter:
     async def show_numbers(visit: Annotated[Visit, rules.may_see_usage], by: By, span: Span = "month") -> NumbersPage:
         if by == "team":
             raise Invalid("The numbers of one team cannot be sorted by teams.")
-        return await numbers.show_numbers(visit, by, span)
+        return await numbers.show_numbers(visit, by, until_now(span))
 
     @router.get("/teams/{team_id}/downloads/numbers", responses=A_TABLE, response_class=Response)
     async def download_numbers(visit: Annotated[Visit, rules.may_see_usage], by: By, span: Span = "month") -> Response:
-        return as_file(await numbers.download_numbers(visit, by, span), f"numbers-by-{by}")
+        return as_file(await numbers.download_numbers(visit, by, until_now(span)), f"numbers-by-{by}")
 
     @router.get("/teams/{team_id}/downloads/requests", responses=A_TABLE, response_class=Response)
     async def download_requests(visit: Annotated[Visit, rules.may_see_usage], search: Filters) -> Response:
@@ -56,13 +56,13 @@ def create_router(rules: TeamRules, access: PersonAccess) -> APIRouter:
         visit: Annotated[Visit, may_see_usage_of_all], by: By, span: Span = "month", are_test_teams: bool = False
     ) -> NumbersPage:
         names = await read_names(visit.connection, are_test_teams=are_test_teams)
-        return await numbers.show_numbers(visit, by, span, names)
+        return await numbers.show_numbers(visit, by, until_now(span), names)
 
     @router.get("/platform/downloads/numbers", responses=A_TABLE, response_class=Response)
     async def download_numbers_of_all(
         visit: Annotated[Visit, may_see_usage_of_all], by: By, span: Span = "month"
     ) -> Response:
         names = await read_names(visit.connection, are_test_teams=False)
-        return as_file(await numbers.download_numbers(visit, by, span, names), f"numbers-by-{by}")
+        return as_file(await numbers.download_numbers(visit, by, until_now(span), names), f"numbers-by-{by}")
 
     return router

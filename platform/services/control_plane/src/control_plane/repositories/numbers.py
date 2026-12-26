@@ -9,6 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from control_plane.domain.numbers import By, NumberLine
+from control_plane.domain.reports import Window
 
 # What a line is about, and which rows count for it.
 WAYS: Mapping[By, tuple[str, str]] = {
@@ -29,7 +30,7 @@ SELECT {name} AS name, sum(requests) FILTER (WHERE {is_question})::bigint AS req
   sum(failed)::bigint AS failed, sum(input_tokens)::bigint AS input_tokens, sum(output_tokens)::bigint AS output_tokens,
   sum(cost_micro_inr)::bigint AS cost_micro_inr, sum(together_ms) / sum(requests) AS average_ms, max(last_at) AS last_at
 FROM telemetry.use_hour
-WHERE hour >= :begin AND team_id = ANY(:teams) AND {counts}
+WHERE hour >= :begin AND hour < :end AND team_id = ANY(:teams) AND {counts}
 GROUP BY 1 ORDER BY cost_micro_inr DESC, sum(requests) DESC, name LIMIT {most}
 """
 
@@ -77,13 +78,13 @@ class Given:
     given_at: datetime
 
 
-async def read_numbers(traces: AsyncConnection, by: By, begin: datetime, teams: Iterable[UUID]) -> list[NumberLine]:
+async def read_numbers(traces: AsyncConnection, by: By, window: Window, teams: Iterable[UUID]) -> list[NumberLine]:
     """Of persons and teams, the name is still their id."""
     name, counts = WAYS[by]
     query = NUMBERS.format(
         name=name, counts=counts, is_question="true" if by == "tool" else "NOT is_tool", most=MOST_LINES
     )
-    rows = await traces.execute(text(query), {"begin": begin, "teams": list(teams)})
+    rows = await traces.execute(text(query), {"begin": window.begin, "end": window.end, "teams": list(teams)})
     return [
         NumberLine(
             **{
