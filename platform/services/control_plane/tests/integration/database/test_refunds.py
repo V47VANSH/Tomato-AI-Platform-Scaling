@@ -183,6 +183,29 @@ def test_many_small_ones_do_not_avoid_the_limit(chat: SupportChat) -> None:
     assert [one.status for one in after.refunds] == ["paid", "paid", "waiting"]  # 320 + 180 is exactly the limit
 
 
+def test_what_waits_counts_for_all_orders_of_a_customer(chat: SupportChat) -> None:
+    asha = chat.enter()
+    cold = refund(chat.order_of(asha, "Pizza Corner"), "Margherita", "Garlic Bread", problem="cold")
+    wrong = refund(chat.order_of(asha, "Biryani House"), "Chicken Biryani")
+    after = chat.write(asha, "All of it was bad", cold, wrong, say("Our team looks at it."))
+    # ₹740 waits, and with the next ₹320 it would be more than ₹1,000 for one customer.
+    assert sorted((one.amount_micro_inr // MICRO, one.status) for one in after.refunds) == [
+        (320, "waiting"),
+        (740, "waiting"),
+    ]
+
+
+def test_the_team_reads_no_phone_number_of_a_customer(chat: SupportChat) -> None:
+    asha = chat.enter()
+    asked = refund(chat.order_of(asha, "Biryani House"), "Raita")
+    arguments = json.loads(asked["tool_calls"][0]["function"]["arguments"])
+    asked["tool_calls"][0]["function"]["arguments"] = json.dumps(arguments | {"words": "Call me: 98765 43210"})
+    chat.write(asha, "It was cold", asked, say("Done."))
+    [seen] = chat.list_refunds()
+    assert "Call me" in json.dumps(seen)
+    assert "98765" not in json.dumps(seen)
+
+
 @pytest.mark.parametrize(
     ("arguments", "problem"),
     [
@@ -286,6 +309,22 @@ def test_a_visitor_cannot_come_for_ever(chat: SupportChat) -> None:
     with pytest.raises(RefusedCall, match="Too many visits"):
         chat.enter(address="9.9.9.9")
     chat.enter(address="8.8.8.8")
+
+
+def test_all_visitors_together_have_a_limit_too(chat: SupportChat, monkeypatch: pytest.MonkeyPatch) -> None:
+    chat.enter(address="7.7.7.7")
+    monkeypatch.setattr("agent_runtime.customers.api.MOST_VISITS_OF_ALL", 1)
+    with pytest.raises(RefusedCall, match="Too many visits"):
+        chat.enter(address="6.6.6.6")
+
+
+def test_a_customer_cannot_ask_for_ever(chat: SupportChat, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("agent_runtime.customers.api.MOST_QUESTIONS", 2)
+    asha = chat.enter()
+    for _ in range(2):
+        chat.write(asha, "Hello", say("Hello."))
+    with pytest.raises(RefusedCall, match="many questions"):
+        chat.write(asha, "Hello")
 
 
 def test_two_refunds_at_once_see_each_other(chat: SupportChat) -> None:

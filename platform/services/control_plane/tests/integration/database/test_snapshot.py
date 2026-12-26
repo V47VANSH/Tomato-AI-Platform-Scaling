@@ -127,8 +127,8 @@ def share_a_tool(database: Database, team: Team) -> None:
         app.execute("INSERT INTO control.virtual_tools VALUES (%s, %s, 'order')", [virtual, tool])
 
 
-def share_knowledge(database: Database, team: Team) -> None:
-    """A confidential base, and a public one with a document out of it."""
+def share_knowledge(database: Database, team: Team) -> uuid.UUID:
+    """A confidential base, and a public one with a document out of it. Returns the second."""
     add = """INSERT INTO knowledge.bases (team_id, name, is_combined, data_level, created_by)
              VALUES (%s, %s, %s, %s, %s) RETURNING id"""
     with database.transaction("control_app", team.id, team.person) as app:
@@ -140,6 +140,7 @@ def share_knowledge(database: Database, team: Team) -> None:
             *(home, team.id),
         )
         app.execute("INSERT INTO knowledge.chosen_documents VALUES (%s, %s)", [combined, document])
+    return combined
 
 
 def add_an_agent(database: Database, team: Team, **changes: object) -> uuid.UUID:
@@ -177,6 +178,14 @@ def add_a_prompt(database: Database, team: Team) -> None:
                VALUES (%s, %s, 'test', %s, %s)""",
             [prompt, team.id, version, team.person],
         )
+
+
+def test_knowledge_is_there_until_it_is_switched_off(client: TestClient, database: Database, team_a: Team) -> None:
+    base = share_knowledge(database, team_a)
+    assert find(read(client)["tool_servers"], base) is not None
+    with database.transaction("control_app", team_a.id, team_a.person) as app:
+        app.execute("UPDATE knowledge.bases SET enabled = false WHERE id = %s", [base])
+    assert find(read(client)["tool_servers"], base) is None
 
 
 def test_an_agent_is_there_until_it_is_switched_off(client: TestClient, database: Database, team_a: Team) -> None:
@@ -224,7 +233,7 @@ def test_a_snapshot_follows_the_contract(client: TestClient, database: Database,
                 json.dumps(to_store([condition])),
             ],
         )
-    share_knowledge(database, team_a)
+    base = share_knowledge(database, team_a)
     add_an_agent(database, team_a)
     add_a_prompt(database, team_a)
     rules = {
@@ -251,8 +260,9 @@ def test_a_snapshot_follows_the_contract(client: TestClient, database: Database,
     assert list(checker.iter_errors(snapshot)) == []
     assert [policy["team_ids"] for policy in snapshot["policies"]] == [[str(team_a.id)]]
     assert [rule["team_ids"] for rule in snapshot["tool_rules"]] == [[str(team_a.id)]]
-    bases = [server for server in snapshot["tool_servers"] if server["is_knowledge"] and server["name"][:2] == "kc"]
-    assert [base["result_level"] for base in bases] == ["confidential"]  # as sensitive as what is in it
+    combined = find(snapshot["tool_servers"], base)
+    assert combined is not None
+    assert combined["result_level"] == "confidential"  # as sensitive as what is in it
     assert all(snapshot.values())  # no list is empty, or the line above would prove little
 
 

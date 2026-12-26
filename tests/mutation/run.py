@@ -28,6 +28,7 @@ from pathlib import Path
 import console_faults
 import feature_faults
 import lua_faults
+import whole_gateway
 from sql_faults import FAULTS, Fault
 
 REPOSITORY = Path(__file__).resolve().parents[2]
@@ -39,6 +40,7 @@ GO_FOLDERS = [
     *("mockprovider", "chat", "providers", "resilience", "routing"),
     *("config", "auth", "overload", "pipeline", "api", "startup", "sealed", "shared"),
     *("guardrails", "limits", "journal", "telemetry", "records", "ingester"),
+    *("anthropic", "responses", "tasks", "tools", "cache", "prompts"),
 ]
 
 # Files that only connect parts and start them, or talk to a real database. The tests of the whole platform cover them,
@@ -152,7 +154,7 @@ ATTEMPTS = 3
 def copy_repository(target: Path) -> None:
     """Copy what the tests need, without installed libraries and private files."""
     ignored = shutil.ignore_patterns(".venv", "__pycache__", ".*_cache", ".env")
-    for folder in ("gateway", "platform", "contracts"):
+    for folder in ("gateway", "platform", "contracts", "tests/datasets"):
         shutil.copytree(REPOSITORY / folder, target / folder, ignore=ignored)
     shutil.copy(REPOSITORY / "compose.yaml", target)
 
@@ -213,8 +215,16 @@ def test_go(work: Path) -> list[str]:
     subprocess.run(["go", "install", GREMLINS], env={**os.environ, "GOBIN": str(work)}, check=True)
     tool = work / ("gremlins.exe" if os.name == "nt" else "gremlins")
     with ThreadPoolExecutor(COPIES_AT_ONCE) as pool:
-        results = pool.map(lambda folder: test_go_folder(work, tool, folder), folders)
-        return [survivor for survivors in results for survivor in survivors]
+        found = [
+            line for lines in pool.map(lambda folder: test_go_folder(work, tool, folder), folders) for line in lines
+        ]
+    unexplained = [line for line in found if describe_go(line) not in ACCEPTED]
+    if not unexplained:
+        return []
+    copies = [work / f"whole-{number}" for number in range(min(COPIES_AT_ONCE, len(unexplained)))]
+    for copy in copies:
+        copy_repository(copy)
+    return [describe_go(line) for line in whole_gateway.still_unnoticed(copies, unexplained)]
 
 
 def test_go_folder(work: Path, tool: Path, folder: str) -> list[str]:
@@ -240,8 +250,7 @@ def test_go_folder(work: Path, tool: Path, folder: str) -> list[str]:
     found = [line for line in lines if line.startswith(("LIVED", "NOT COVERED"))]
     for line in found:
         print(f"  {line}", flush=True)  # at once and with its place: a later folder can still stop the whole run
-    survivors = [describe_go(line) for line in found]
-    return [survivor for survivor in survivors if not any(f" {file} " in survivor for file in GO_LEFT_OUT)]
+    return [line for line in found if not any(f" {file} " in describe_go(line) for file in GO_LEFT_OUT)]
 
 
 def describe_go(line: str) -> str:
@@ -337,6 +346,7 @@ def describe(file: str, operator: str, line: int, outcome: str, diff: str | None
 
 DATABASE_TESTS = "services/control_plane/tests/integration/database"
 SQL_TESTS = (
+    "row_rules",
     "team_isolation",
     "rights",
     "audit_log",
@@ -401,7 +411,7 @@ def test_console(work: Path) -> list[str]:
 
 def test_features(work: Path) -> list[str]:
     pairs = [
-        (fault, [f"{DATABASE_TESTS}/test_{name}.py" for name in feature.tests])
+        (fault, [*feature.unit_tests, *(f"{DATABASE_TESTS}/test_{name}.py" for name in ("row_rules", *feature.tests))])
         for feature in feature_faults.FEATURES
         for fault in feature.faults
     ]

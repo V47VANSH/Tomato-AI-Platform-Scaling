@@ -39,8 +39,9 @@ PASSES = RUNTIME + "customers/passes.py"
 @dataclass
 class Feature:
     name: str
-    tests: tuple[str, ...]
+    tests: tuple[str, ...]  # in the folder of the database tests. test_row_rules.py always runs too
     faults: list[Fault]
+    unit_tests: tuple[str, ...] = ()  # folders, from "platform"
 
 
 FEATURES = [
@@ -74,9 +75,9 @@ FEATURES = [
             ),
             Fault(
                 "whoever may manage a thing may also use it",
-                OPENED_THINGS,
-                "WHERE things.is_approved AND grants.may = 'use' AND",
-                "WHERE things.is_approved AND",
+                THE_RULE,
+                "grants.to_team_id = p_team AND grants.may = 'use'\n",
+                "grants.to_team_id = p_team\n",
             ),
             Fault(
                 "a thing works for others before it is approved",
@@ -497,5 +498,6 @@ FEATURES = [
                 "if customer is None:",
             ),
         ],
+        unit_tests=("services/agent_runtime/tests/unit",),
     ),
 ]

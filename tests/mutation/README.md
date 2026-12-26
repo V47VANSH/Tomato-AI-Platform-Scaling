@@ -17,6 +17,7 @@ Everything happens in a temporary copy. On a PC with 16 cores and 16 GB all of t
 | File | Job |
 |---|---|
 | `run.py` | Breaks, tests and reports. `ACCEPTED` lists the breaks that change nothing anybody could notice, each with its reason |
+| `whole_gateway.py` | A second look at what the Go tool calls unnoticed: do the tests of the whole gateway notice it? |
 | `sql_faults.py` | Mistakes in the row rules and the audit log, written by hand, because no tool knows SQL rules |
 | `console_faults.py` | The same for the code behind the console: who gets in, with which rights, and what is saved |
 | `feature_faults.py` | The same for each later feature, in SQL and in Python, together with the tests that must notice it |
