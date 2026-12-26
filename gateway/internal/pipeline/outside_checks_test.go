@@ -17,6 +17,7 @@ type outsider struct {
 	pretendProvider
 	saysFine, saysBad string
 	isSlow            bool
+	fails             error
 	got               []string
 }
 
@@ -24,6 +25,9 @@ func (outsider *outsider) Work(ctx context.Context, request chat.Request) (chat.
 	if outsider.isSlow {
 		<-ctx.Done()
 		return chat.Completion{}, &providers.Failure{Kind: providers.TimedOut}
+	}
+	if outsider.fails != nil {
+		return chat.Completion{}, outsider.fails
 	}
 	body := string(request.Unknown)
 	if request.Call != nil {
@@ -182,11 +186,38 @@ func TestSomebodyElseIsOnlyAskedWhenThePolicyIsMeant(t *testing.T) {
 func TestTheWaitForSomebodyElseIsNotOurs(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		world, outsider := newWorld(t), service()
-		check := world.addOutsider("web", outsider, config.PolicyDocument{Places: []string{"question"}})
+		check := world.addOutsider("web", outsider, config.PolicyDocument{Places: []string{"question", "answer"}})
 		check.IfItFails, outsider.isSlow = "pass", true
 		answer, problem := world.ask(world.question("team", "a"))
-		if problem != nil || answer.WaitedForProviders() != 5*time.Second {
+		if problem != nil || answer.WaitedForProviders() != 10*time.Second { // twice five
 			t.Errorf("got %v after a wait of %s", problem, answer.WaitedForProviders())
 		}
 	})
+}
+
+// Only somebody outside needs the whole answer. For our own checks the words go on as they come.
+func TestWhoNeedsTheWholeAnswer(t *testing.T) {
+	for name, test := range map[string]struct {
+		place     string
+		isOutside bool
+		expected  bool
+	}{
+		"our own words, in the answer": {"answer", false, false}, "somebody else, in the answer": {"answer", true, true},
+		"somebody else, before a tool": {"before_tool", true, true}, "somebody else, in the question": {"question", true, false},
+	} {
+		world := newWorld(t)
+		if test.isOutside {
+			world.addOutsider("web", service(), config.PolicyDocument{Places: []string{test.place}})
+		} else {
+			world.addPolicy(config.CheckDocument{Kind: "words", List: []string{"basil"}}, config.PolicyDocument{Places: []string{test.place}})
+		}
+		question := world.question("team", "a")
+		choices, problem := world.pipeline.choose(t.Context(), question, &story{})
+		if problem != nil {
+			t.Fatal(problem)
+		}
+		if needs := newGuard(question, "", choices).asksOutside(); needs != test.expected {
+			t.Errorf("%s: got %v", name, needs)
+		}
+	}
 }

@@ -13,6 +13,7 @@ func TestChecks(t *testing.T) {
 		expected string // after hiding. The same as text: nothing was found
 	}{
 		{"a key of OpenAI", Rule{Kind: Secrets}, "use sk-proj-abcdefghij0123456789 now", "use [SECRET] now"},
+		{"two keys of one kind", Rule{Kind: Secrets}, "sk-proj-abcdefghij0123456789 or sk-proj-0123456789abcdefghij", "[SECRET] or [SECRET]"},
 		{"a key of Amazon", Rule{Kind: Secrets}, "AKIAIOSFODNN7EXAMPLE", "[SECRET]"},
 		{"a password", Rule{Kind: Secrets}, `password: "hunter2x", please`, `password: "[SECRET]", please`},
 		{"a password in an address", Rule{Kind: Secrets}, "postgres://tomato:s3cret@db/x", "postgres://tomato:[SECRET]@db/x"},

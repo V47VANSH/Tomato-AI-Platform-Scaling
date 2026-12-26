@@ -121,3 +121,24 @@ func TestWhatARefusalSaysInItsHeaders(t *testing.T) {
 		}
 	}
 }
+
+// Some programs only read the first page of a list. So everything is on it.
+func TestAllToolsAreOnOnePage(t *testing.T) {
+	var tools []config.OfferedTool
+	for _, name := range []string{"find", "cancel", "refund"} {
+		tools = append(tools, config.OfferedTool{Name: name, Tool: &config.Tool{InputSchema: []byte(`{"type": "object"}`)}})
+	}
+	door := (&Server{}).openDoor(visit{door: &config.ToolDoor{Name: "orders"}, tools: tools})
+	ours, theirs := mcp.NewInMemoryTransports()
+	if _, err := door.Connect(t.Context(), ours, nil); err != nil {
+		t.Fatal(err)
+	}
+	session, err := mcp.NewClient(ourselves, nil).Connect(t.Context(), theirs, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.Close()
+	if list, err := session.ListTools(t.Context(), nil); err != nil || len(list.Tools) != len(tools) || list.NextCursor != "" {
+		t.Errorf("got %+v, %v", list, err)
+	}
+}

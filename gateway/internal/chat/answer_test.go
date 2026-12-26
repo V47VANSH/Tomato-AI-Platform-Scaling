@@ -114,3 +114,31 @@ func TestNothingOfARealStreamIsLost(t *testing.T) {
 		})
 	}
 }
+
+// Both parts have prices of their own, so a wrong number here is a wrong bill.
+func TestHowMuchTheProviderHadInItsCache(t *testing.T) {
+	for details, expected := range map[string]CacheDetails{
+		``: {}, `{"prompt_tokens_details": "many"}`: {}, `{"queue_time": 0.1}`: {},
+		`{"prompt_tokens_details": {"cached_tokens": 30, "cache_write_tokens": 70}}`: {Read: 30, Written: 70},
+		`{"prompt_tokens_details": {"cached_tokens": 100}}`:                          {Read: 100},
+		`{"prompt_tokens_details": {"cache_write_tokens": 100}}`:                     {Written: 100},
+		// A part of a question cannot be more than the question.
+		`{"prompt_tokens_details": {"cached_tokens": 101}}`:                           {},
+		`{"prompt_tokens_details": {"cached_tokens": 30, "cache_write_tokens": 71}}`:  {},
+		`{"prompt_tokens_details": {"cached_tokens": -1, "cache_write_tokens": 5}}`:   {},
+		`{"prompt_tokens_details": {"cached_tokens": 5, "cache_write_tokens": -1}}`:   {},
+		`{"prompt_tokens_details": {"cached_tokens": 101, "cache_write_tokens": -5}}`: {},
+	} {
+		usage := Usage{PromptTokens: 100, Unknown: []byte(details)}
+		if got := usage.FromCache(); got != expected {
+			t.Errorf("%s: got %+v", details, got)
+		}
+	}
+	usage := Usage{PromptTokens: 100, Unknown: []byte(`{"queue_time": 0.1}`)}
+	if with := usage.WithCache(CacheDetails{Read: 30}); with.FromCache() != (CacheDetails{Read: 30}) {
+		t.Errorf("got %s", with.Unknown)
+	}
+	if without := usage.WithCache(CacheDetails{}); without.Unknown != nil {
+		t.Errorf("got %s", without.Unknown)
+	}
+}

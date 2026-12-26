@@ -125,3 +125,60 @@ func TestOnlyACallThatWorkedCosts(t *testing.T) {
 }
 
 var _ providers.Worker = (*outsider)(nil)
+
+// A service gets a call as it is, so what we find in it makes the whole call more sensitive.
+func TestWhatMakesACallConfidential(t *testing.T) {
+	for body, isRefused := range map[string]bool{`{"note": "mint"}`: false, `{"note": "Call 98765 43210"}`: true, "\xff\xfe": true} {
+		for _, mayGet := range []string{"internal", "confidential"} {
+			world := newWorld(t)
+			world.addWorker("service", "POST /check", service())
+			world.document.Providers[len(world.document.Providers)-1].DataLevel = mayGet
+			_, problem := world.ask(world.calling(body))
+			if (problem != nil) != (isRefused && mayGet == "internal") {
+				t.Errorf("%q to a service for %s data: got %v", body, mayGet, problem)
+			}
+			if problem != nil && (!strings.Contains(problem.Message, `"desk"`) || !strings.Contains(problem.Message, "Personal data makes it confidential")) {
+				t.Errorf("they read %q", problem.Message)
+			}
+			if got := world.providers.outsider.got; problem == nil && (len(got) != 1 || got[0] != body) {
+				t.Errorf("the service got %q", got)
+			}
+		}
+	}
+}
+
+func TestATeamThatSendsNoPersonalDataToServices(t *testing.T) {
+	world := newWorld(t)
+	world.addWorker("service", "POST /check", service())
+	world.document.Providers[len(world.document.Providers)-1].DataLevel = "confidential"
+	world.document.Teams[0].PIIMode = "block"
+	if _, problem := world.ask(world.calling(`{"note": "Call 98765 43210"}`)); problem == nil || len(world.providers.outsider.got) != 0 {
+		t.Errorf("got %v", problem)
+	}
+	if _, problem := world.ask(world.calling("\xff\xfe")); problem != nil { // nobody knows what it is, but nothing was found
+		t.Error(problem)
+	}
+}
+
+func TestOnlyAServiceIsCalled(t *testing.T) {
+	world := newWorld(t)
+	for _, name := range []string{"a", "default"} { // a model for chats, and a route
+		question := world.question("team", name)
+		question.Request = chat.Request{Task: chat.Service, Model: name, Call: &chat.Call{Method: http.MethodPost}}
+		if _, problem := world.ask(question); problem == nil || !strings.Contains(problem.Message, "There is no web service") {
+			t.Errorf("%s: got %v", name, problem)
+		}
+	}
+}
+
+// A provider that has failed gets no money. If the caller has left, it has worked all the same.
+func TestWhoPaysForACallThatBrokeOff(t *testing.T) {
+	for kind, isPaid := range map[providers.FailureKind]bool{providers.CallerLeft: true, providers.ServerError: false} {
+		world := newWorld(t)
+		world.addWorker("service", "POST /check", &outsider{fails: &providers.Failure{Kind: kind}})
+		_, problem := world.ask(world.calling(`{}`))
+		if problem == nil || len(world.limiter.settled) != 1 || (world.limiter.settled[0].MicroRupees > 0) != isPaid {
+			t.Errorf("%v: got %v, and they pay %+v", kind, problem, world.limiter.settled)
+		}
+	}
+}

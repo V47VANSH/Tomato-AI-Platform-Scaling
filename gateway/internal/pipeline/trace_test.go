@@ -365,3 +365,32 @@ func TestWithoutLastNumber(t *testing.T) {
 		}
 	}
 }
+
+func TestForWhomAnAgentWorks(t *testing.T) {
+	for _, person := range []string{"", "person-7"} {
+		world := newWorld(t)
+		question := world.question("team", "a")
+		key := *question.Caller.Key
+		key.OwnerKind, key.ActorID = config.OwnedByAgent, "agent-1"
+		if person != "" {
+			key.OnBehalfOf = &config.Key{OwnerKind: config.OwnedByPerson, ActorID: person}
+		}
+		question.Caller.Key = &key
+		answer, problem := world.ask(question)
+		if problem != nil {
+			t.Fatal(problem)
+		}
+		trace := answer.Trace()
+		if trace.AgentID == nil || *trace.AgentID != "agent-1" || (trace.OnBehalfOf != nil) != (person != "") {
+			t.Errorf("person %q: got %v and %v", person, trace.AgentID, trace.OnBehalfOf)
+		}
+	}
+}
+
+func TestARefusedQuestionCostsNothing(t *testing.T) {
+	world := newWorld(t)
+	answer, problem := world.ask(world.question("team", "empty"))
+	if problem == nil || answer.Cost() != 0 {
+		t.Errorf("got %v, for %d", problem, answer.Cost())
+	}
+}

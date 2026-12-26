@@ -227,3 +227,21 @@ func TestACallerLeavesTooEarlyForTheCache(t *testing.T) {
 		}
 	})
 }
+
+// "auto" is the default route of the team. After the team has chosen another one, the old answers do not count any more.
+func TestAnotherDefaultRouteHasOtherAnswers(t *testing.T) {
+	world := newWorld(t)
+	world.switchCacheOn()
+	var places []string
+	for _, route := range []string{"default", "backwards"} {
+		world.document.Teams[0].DefaultRouteID = route
+		answer, problem := world.ask(world.question("team", "auto").says(usual))
+		if problem != nil || answer.story.forCache == nil {
+			t.Fatal(problem)
+		}
+		places = append(places, fmt.Sprintf("%+v", *answer.story.forCache))
+	}
+	if places[0] == places[1] {
+		t.Error("both routes share their answers")
+	}
+}

@@ -28,8 +28,8 @@ func (*onePerson) Fingerprint(text string) string { return text }
 
 func (person *onePerson) AskAboutCall(ctx context.Context, call config.WaitingCall) (config.Decision, error) {
 	person.asked = append(person.asked, call)
-	if deadline, isSet := ctx.Deadline(); !isSet || time.Until(deadline) > 5*time.Second {
-		return config.Decision{}, errors.New("a call must not wait for ever")
+	if deadline, isSet := ctx.Deadline(); !isSet || time.Until(deadline) > 5*time.Second || time.Until(deadline) < 4*time.Second {
+		return config.Decision{}, errors.New("a call must wait for some seconds, and not for ever")
 	}
 	if person.isAway {
 		return config.Decision{}, errAway
@@ -307,4 +307,21 @@ func TestWhatATraceSaysAboutATool(t *testing.T) {
 	if problem != callerLeft || trace.Attempts[0].Outcome != outcomes["caller_left"] {
 		t.Errorf("got %v and %+v", problem, trace.Attempts)
 	}
+}
+
+// The time that somebody else needs to check a call is not our own.
+func TestAToolWaitsForSomebodyElsesCheck(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		world, outsider := newWorld(t), service()
+		check := world.addOutsider("web", outsider, config.PolicyDocument{Places: []string{"before_tool"}})
+		check.IfItFails, outsider.isSlow = "pass", true
+		box := newToolbox(world)
+		box.says = func(context.Context) (ToolResult, error) {
+			time.Sleep(2 * time.Second)
+			return ToolResult{}, nil
+		}
+		if _, trace, problem := box.use(""); problem != nil || trace.TotalMs != 7000 || trace.OverheadMs != 0 {
+			t.Errorf("got %v after %v ms, of which %v were ours", problem, trace.TotalMs, trace.OverheadMs)
+		}
+	})
 }

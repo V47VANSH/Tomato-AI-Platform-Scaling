@@ -84,6 +84,9 @@ func TestOnlyOrdinaryQuestionsAreForTheCache(t *testing.T) {
 			request.Messages[0].Content = []byte(`[{"type":"text","text":"Open?"},5]`)
 		},
 		"no parts": func(request *chat.Request) { request.Messages[0].Content = []byte(`[]`) },
+		"a text and then a number": func(request *chat.Request) {
+			request.Messages[0].Content = []byte(`[{"type":"text","text":"Open?"}, 5]`)
+		},
 		"a text and then a picture": func(request *chat.Request) {
 			request.Messages[0].Content = []byte(`[{"type":"text","text":"Open?"},{"type":"image_url"}]`)
 		},
