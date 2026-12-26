@@ -18,7 +18,12 @@ x-keeps-running: &keeps-running
 services:
   prepare-database: # ends when its work is done, so it must not start again
     logging: *short-logs
-  proxy: *keeps-running
+  proxy:
+    <<: *keeps-running
+    environment:
+      # The server's own web server brings HTTPS and passes every call on to this proxy, from an address inside the server.
+      # Without this line, all callers would look like one.
+      PROXY_TRUSTS: private_ranges
   gateway-1: *keeps-running
   gateway-2: *keeps-running
   mcp-gateway: *keeps-running

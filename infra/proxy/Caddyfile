@@ -6,6 +6,17 @@
 	log {
 		level WARN # each gateway logs its requests already
 	}
+	servers {
+		# Who may tell us for whom it is calling: only this container itself. On a server another proxy stands before this one,
+		# and infra/server/compose.yaml names it here.
+		trusted_proxies static {$PROXY_TRUSTS:127.0.0.1/32}
+		trusted_proxies_strict # reads the addresses from the last to the first, because a caller can invent the first ones
+	}
+}
+
+# The services count and check callers by this address. It is the caller's own, also when another proxy stands before us.
+(name-the-caller) {
+	header_up X-Forwarded-For {client_ip}
 }
 
 :8090 {
@@ -16,21 +27,28 @@
 	# Tools have a gateway of their own. Models are answered also while it is down.
 	handle /mcp/* {
 		reverse_proxy mcp-gateway:8100 {
+			import name-the-caller
 			flush_interval -1
 		}
 	}
 
 	# Agents too: a program asks one, and looks later whether it has finished.
 	handle /v1/agents/* {
-		reverse_proxy agent-runtime:8200
+		reverse_proxy agent-runtime:8200 {
+			import name-the-caller
+		}
 	}
 
 	# The support chat for customers, where such an agent answers.
 	handle /v1/customers/* {
-		reverse_proxy agent-runtime:8200
+		reverse_proxy agent-runtime:8200 {
+			import name-the-caller
+		}
 	}
 
 	reverse_proxy gateway-1:8090 gateway-2:8090 {
+		import name-the-caller
+
 		# Answers take from one second to a minute. Taking turns would pile the long ones up on one gateway.
 		lb_policy least_conn
 
