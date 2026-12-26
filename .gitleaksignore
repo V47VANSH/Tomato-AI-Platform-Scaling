@@ -11,3 +11,5 @@
 01ebd1c75962daa01d7dcaf40832119e3f7d4d8f:gateway/internal/guardrails/check_test.go:private-key:19
 01ebd1c75962daa01d7dcaf40832119e3f7d4d8f:gateway/internal/pipeline/policies_test.go:generic-api-key:39
 01ebd1c75962daa01d7dcaf40832119e3f7d4d8f:portal/e2e/guardrails.spec.ts:generic-api-key:11
+# The beginning of an invented private key again: the guardrails wait for the rest of one while an answer still arrives.
+77cafe422327c5095e54ab07062ac8b41f4b5cd8:gateway/internal/guardrails/watched_text_test.go:private-key:16
