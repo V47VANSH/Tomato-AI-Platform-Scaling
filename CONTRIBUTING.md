@@ -80,6 +80,9 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | `docker compose logs -f control-plane` | Follows the log of one service |
 | `python scripts/check_databases.py` | Checks that they have the designed layout |
 | `python scripts/check_server.py` | Checks that [on a server](infra/server/compose.yaml) every service starts again after a crash, and that logs have a limit |
+| `python scripts/scan_images.py` | Looks for known security holes in the images, after `docker compose build` |
+| `python scripts/check_live.py <gateway> <console>` | Asks a running installation from outside, up to one answer of a real model |
+| `uvx pytest==9.2.0 tests/deploy` | Tests [how a new version gets to the server](infra/server/README.md) |
 | `uv run --env-file ../.env python -m control_plane.database` in `platform/` | Creates the tables and database users, or brings them up to date. The first command does this as well |
 | `python scripts/check_docs.py` | Checks links, versions, the change log and the decision index. Run it before every commit |
 | `python scripts/new_doc_version.py` | Starts a new version of a design document |
@@ -98,7 +101,8 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 
 `infra/postgres/init.sql` runs only when the database is first created. After changing it, delete the local data and start again.
 
-CI runs the same checks, validates the contracts, starts everything with the one command, and searches for secrets.
+CI runs the same checks, validates the contracts, starts everything with the one command, and searches for secrets and for known holes in the images. If all of it passes on `main`,
+it [brings the commit to the live server](infra/server/README.md).
 
 ## The documents are nearly frozen
 

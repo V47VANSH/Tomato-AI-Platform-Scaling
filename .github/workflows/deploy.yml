@@ -1,0 +1,49 @@
+# Brings a commit of main to the live server. ci.yml calls it when every check has passed.
+# To go back to an earlier commit, start it by hand:  gh workflow run deploy.yml --field commit=<all 40 letters and digits>
+name: Deploy
+
+on:
+  workflow_call:
+    secrets:
+      DEPLOY_KEY:
+        required: false # a copy of this repository has no server
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: A commit of main, with all its 40 letters and digits. Empty for the newest one
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy # one after the other, and none is stopped in the middle
+  cancel-in-progress: false
+
+jobs:
+  live:
+    name: Live server
+    if: vars.DEPLOY_TO != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get ready to talk to the server, and to no other one
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          HOST_KEY: ${{ vars.DEPLOY_HOST_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ed25519)
+          printf '%s\n' "$HOST_KEY" > ~/.ssh/known_hosts
+      - name: Build it there, start it, and go back if it does not start
+        env:
+          COMMIT: ${{ inputs.commit || github.sha }}
+          SERVER: ${{ vars.DEPLOY_TO }} # user@address
+        # The key can start one program there, scripts/deploy.py, and it gets the commit.
+        run: ssh -o BatchMode=yes -o ServerAliveInterval=30 "$SERVER" "$COMMIT"
+      - name: It works from outside
+        env:
+          GATEWAY: ${{ vars.LIVE_GATEWAY }}
+          CONSOLE: ${{ vars.LIVE_CONSOLE }}
+        run: python3 scripts/check_live.py "$GATEWAY" "$CONSOLE"

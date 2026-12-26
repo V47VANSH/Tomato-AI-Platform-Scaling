@@ -12,6 +12,8 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 
 # Stage 2 is what runs. Alpine is small, and has the certificates for HTTPS and "wget" for the health check.
 FROM alpine:3.22
+# The base image is rebuilt only now and then, and its packages get their repairs earlier.
+RUN apk --no-cache upgrade
 COPY --from=build /program /usr/local/bin/program
 # The only folder a program may write to. A volume that is mounted here gets the same owner.
 RUN install -d -o 10001 -g 10001 -m 700 /state

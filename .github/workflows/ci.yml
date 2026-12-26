@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }} # on main it could stop a deployment in the middle
 
 jobs:
   repository:
@@ -34,6 +34,8 @@ jobs:
         run: docker compose --env-file .env.example config --quiet
       - name: On a server, services start again and logs have a limit
         run: python3 scripts/check_server.py
+      - name: A deployment goes back if the new version does not start
+        run: uvx pytest==9.2.0 tests/deploy
 
   go:
     name: Go services
@@ -158,6 +160,17 @@ jobs:
         if: failure()
         run: docker compose logs --no-color
 
+  images:
+    name: No known holes in the images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build what a server runs
+        run: docker compose --env-file .env.example build --quiet
+      - name: Nothing serious that an update would close
+        run: python3 scripts/scan_images.py
+
   secrets:
     name: No secrets in the history
     runs-on: ubuntu-latest
@@ -168,3 +181,11 @@ jobs:
           fetch-depth: 0
       - name: Search every commit
         run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --no-banner --redact
+
+  deploy:
+    name: Deploy
+    needs: [repository, go, python, console, everything, images, secrets]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy.yml
+    secrets:
+      DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
