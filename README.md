@@ -9,7 +9,7 @@ phone numbers leak into logs. This platform puts one controlled door in front of
 
 > **Status: the gateway and its console work.** Teams get keys, budgets, guardrails and routes in the console, try models
 > in its playground, and see what every request did and cost. One command starts all of it, with a mock LLM provider.
-> A refund agent talks to customers in a support chat. The newest parts still wait for their complete tests. This section will carry the live links once they exist.
+> A refund agent talks to customers in a support chat. [Every kind of test](tests/results/summary.md) passes, on one PC and with mock providers. The platform is not deployed yet: this section will carry the live links once they exist.
 
 ## What is in it
 
