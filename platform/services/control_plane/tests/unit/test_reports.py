@@ -1,7 +1,7 @@
 """When a report begins, and how its two halves come together."""
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from control_plane.domain.reports import (
@@ -13,6 +13,7 @@ from control_plane.domain.reports import (
     Window,
     choose_window,
     put_together,
+    whole_days,
 )
 from control_plane.domain.usage_report import INDIA
 
@@ -39,6 +40,13 @@ def test_a_moment_that_begins_a_step_belongs_to_it() -> None:
     for span in STEPS:
         assert choose_window(span, noon).times()[-1] == noon if span != "month" else True
     assert choose_window("month", noon).times()[-1] == datetime(2026, 12, 25, tzinfo=INDIA)
+
+
+@pytest.mark.parametrize(("last", "steps"), [(date(2026, 12, 24), 1), (date(2027, 1, 2), 10)])
+def test_days_that_somebody_names_both_count(last: date, steps: int) -> None:
+    window = whole_days(date(2026, 12, 24), last)
+    assert window == Window(datetime(2026, 12, 24, tzinfo=INDIA), timedelta(days=1), steps)
+    assert window.end == datetime(last.year, last.month, last.day, tzinfo=INDIA) + timedelta(days=1)
 
 
 def test_both_halves_come_together() -> None:

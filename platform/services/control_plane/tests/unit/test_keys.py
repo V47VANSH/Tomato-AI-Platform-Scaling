@@ -1,7 +1,7 @@
 import hashlib
 import re
 
-from control_plane.domain.keys import make_key
+from control_plane.domain.keys import LONGEST_REPORT_KEY, PER_MINUTE_OF_REPORTS, make_key
 
 
 def test_a_key_has_the_form_that_the_gateway_expects() -> None:
@@ -21,3 +21,7 @@ def test_a_key_is_not_printed_by_mistake() -> None:
 
     assert key.secret not in repr(key)
     assert key.prefix in repr(key)
+
+
+def test_a_report_key_is_as_small_as_we_promise() -> None:
+    assert (LONGEST_REPORT_KEY, PER_MINUTE_OF_REPORTS) == (30, 30)  # days, and requests a minute: decision 0025
