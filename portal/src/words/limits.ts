@@ -50,7 +50,7 @@ export function nearest(limit: Amounts, used: Used): { used: number; limit: numb
   };
 }
 
-/** "Asha, limit “Each person”" or "the budget of Refunds" */
+/** "Asha: limit “Each person”" or "The budget of Refunds" */
 export function describeAlert({ name, subject, team }: Alert): string {
   if (!name) return `The budget of ${team}`;
   return `${subject || "Everybody together"}: limit “${name}”`;
