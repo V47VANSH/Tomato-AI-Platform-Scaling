@@ -61,6 +61,9 @@ func TestACopyGoesToTheShadow(t *testing.T) {
 				trace.RequestedModel != "b" || *trace.ServedModel != "b" || trace.StatusCode != 200 || trace.ErrorCode != nil || trace.TotalMs < 3000 {
 				t.Errorf("stream %v: the trace is %+v", isStream, trace)
 			}
+			if trace.OverheadMs != 0 { // these three seconds are the model's, and not ours
+				t.Errorf("stream %v: %v ms were ours", isStream, trace.OverheadMs)
+			}
 			if (trace.FirstTokenMs != nil) != isStream {
 				t.Errorf("stream %v: the first word came after %v", isStream, trace.FirstTokenMs)
 			}
@@ -204,19 +207,38 @@ func TestNobodyHearsTheShadow(t *testing.T) {
 }
 
 func TestAPartOfTheRequests(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		world := withShadow(t, 30)
-		question := world.question("team", "tried")
-		live, _ := world.ask(question)
-		live.Finish(t.Context())
-		copies := 0
-		for range 10_000 {
-			if live.ShadowFor(question) != nil {
-				copies++
+	for _, test := range []struct{ percent, atLeast, atMost int }{
+		{0, 0, 0},
+		{30, 2700, 3300}, // more than six times the normal spread
+		{100, 10_000, 10_000},
+	} {
+		synctest.Test(t, func(t *testing.T) {
+			world := withShadow(t, test.percent)
+			question := world.question("team", "tried")
+			live, _ := world.ask(question)
+			live.Finish(t.Context())
+			copies := 0
+			for range 10_000 {
+				if live.ShadowFor(question) != nil {
+					copies++
+				}
 			}
-		}
-		if copies < 2700 || copies > 3300 { // more than six times the normal spread
-			t.Errorf("%d of 10,000 were copied", copies)
+			if copies < test.atLeast || copies > test.atMost {
+				t.Errorf("%d of 10,000 were copied, and it should be %d%%", copies, test.percent)
+			}
+		})
+	}
+}
+
+func TestACopyThatJustFits(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		for _, missing := range []int{0, 1} {
+			world := withShadow(t, 100)
+			needs := estimateNeeds(world.question("team", "tried").Request)
+			world.document.Models[1].ContextWindow = needs.InputTokens + needs.OutputTokens - missing
+			if _, _, isCopied := world.askWithCopy(world.question("team", "tried")); isCopied != (missing == 0) {
+				t.Errorf("with %d tokens too few there is a copy: %v", missing, isCopied)
+			}
 		}
 	})
 }
