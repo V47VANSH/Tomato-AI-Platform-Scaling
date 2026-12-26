@@ -85,6 +85,7 @@ test("an agent is made in the console, tried, made live, and waits for a person"
   await enter(owner, here);
   await page.getByRole("button", { name: "Switch off" }).click();
   await dialog(page).getByRole("button", { name: "Switch off" }).click();
+  await expect(dialog(page)).toBeHidden(); // while it closes, its own button is called "Switch on" too
   await expect(page.getByRole("button", { name: "Switch on" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Ask it" })).toHaveCount(0);
 });
