@@ -29,6 +29,8 @@ type Question struct {
 
 	words      string // that carry the meaning
 	isOnlySame bool   // it is no short question. Only the very same text will do
+
+	meaning []float32 // from the embedder, once a search has needed it. Then the answer is kept without asking again
 }
 
 // Setting is what is not in the request itself, and yet decides about its answer.

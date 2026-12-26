@@ -13,7 +13,7 @@ import (
 
 // Cache has answers to questions that somebody in the same team has asked before. *cache.Cache does.
 type Cache interface {
-	Find(ctx context.Context, question cache.Question, policy cache.Policy, models []string) (cache.Answer, cache.Result)
+	Find(ctx context.Context, question *cache.Question, policy cache.Policy, models []string) (cache.Answer, cache.Result)
 	Keep(question cache.Question, answer cache.Answer)
 }
 
@@ -59,7 +59,7 @@ func (pipeline *Pipeline) findCached(ctx context.Context, question Question, req
 	for _, choice := range choices {
 		models = append(models, choice.model.Name)
 	}
-	found, result := pipeline.cache.Find(ctx, asked, *question.Caller.Key.Team.Cache, models)
+	found, result := pipeline.cache.Find(ctx, &asked, *question.Caller.Key.Team.Cache, models)
 	answer.CacheResult = result
 	position := slices.Index(models, found.Model)
 	if result == cache.Missed || position == -1 {

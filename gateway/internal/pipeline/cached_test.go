@@ -2,6 +2,7 @@ package pipeline
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -19,7 +20,7 @@ type pretendCache struct {
 	models  []string
 }
 
-func (pretend *pretendCache) Find(_ context.Context, _ cache.Question, _ cache.Policy, models []string) (cache.Answer, cache.Result) {
+func (pretend *pretendCache) Find(_ context.Context, _ *cache.Question, _ cache.Policy, models []string) (cache.Answer, cache.Result) {
 	pretend.searchs++
 	pretend.models = models
 	if pretend.kept == nil {
@@ -180,7 +181,7 @@ func TestEachRouteHasItsOwnAnswers(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		world := newWorld(t)
 		world.switchCacheOn()
-		var places []cache.Question
+		var places []string
 		for _, name := range []string{"default", "backwards", "a"} {
 			answer, problem := world.ask(world.question("team", name).says(usual))
 			if problem != nil {
@@ -189,7 +190,7 @@ func TestEachRouteHasItsOwnAnswers(t *testing.T) {
 			if answer.story.forCache == nil {
 				t.Fatalf("%s: it cannot be kept", name)
 			}
-			place := *answer.story.forCache
+			place := fmt.Sprintf("%+v", *answer.story.forCache)
 			if slices.Contains(places, place) {
 				t.Errorf("%s shares its answers with another one", name)
 			}

@@ -14,7 +14,9 @@ The cache may give somebody the answer to another question only if both ask the 
 
 25 of the right pairs and 40 of the near misses were written after the choice was made: 19 of 25 and 0 of 40.
 
-**How long:** one pair takes 19 ms in the middle, and 24 ms at the 95th percentile, with two threads of a laptop's processor. Turning a question into numbers takes 5 ms.
+**How long:** one pair takes 19 ms in the middle, and 24 ms at the 95th percentile, with two threads of a laptop's processor. Turning a question into numbers takes 5 ms. A near miss is usually clear after the first direction, and then takes half as long.
+
+**How many are compared:** only the most similar one. We put 215 of these questions into one place and asked for the 65 others in other words. The right one was in the first place 63 times, and comparing the first two or three found 45, as many as comparing only the first.
 
 **What it does not say:** 95 pairs without a mistake do not mean that there is never one. That is why numbers, names of routes and everything before the question must be the same as well.
 

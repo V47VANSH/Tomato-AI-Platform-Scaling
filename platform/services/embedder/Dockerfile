@@ -23,6 +23,7 @@ ADD --checksum=sha256:5124ef2ead1a10a717703bc436de7f353da76d6340e4587719b42b1693
     https://huggingface.co/cross-encoder/nli-deberta-v3-small/resolve/fa2804872c3b4bd748f38c0185cc85775361e735/tokenizer.json /judge/
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
-ENV PATH=/app/.venv/bin:$PATH
+# onnxruntime would report to its makers. The program switches that off too, for whoever starts it in another way.
+ENV PATH=/app/.venv/bin:$PATH ORT_DISABLE_TELEMETRY=1
 USER 10001:10001
 CMD ["python", "-m", "embedder"]

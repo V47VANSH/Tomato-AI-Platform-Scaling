@@ -46,13 +46,13 @@ LIMIT 1`
 
 // "<=>" is how far two directions are from each other: 0 is the same. There is no index for it on purpose: an index finds
 // nearly all of the nearest, and only after it has forgotten which place we want.
-const findSimilar = `
+const findMostSimilar = `
 SELECT question, answer, model, input_tokens, output_tokens
 FROM cache.entries
 WHERE team_id = $1 AND place = $2 AND created_at > now() - make_interval(secs => $3) AND model = ANY ($4)
   AND 1 - (meaning <=> $5::vector) >= $6
 ORDER BY meaning <=> $5::vector
-LIMIT $7`
+LIMIT 1`
 
 const keep = `
 INSERT INTO cache.entries (team_id, place, question, words, meaning, answer, model, input_tokens, output_tokens)
@@ -70,15 +70,13 @@ func (database *Database) FindSame(ctx context.Context, question Question, lasts
 	return answer, isSame, isThere, err
 }
 
-// FindSimilar is part of the interface Store.
-func (database *Database) FindSimilar(ctx context.Context, question Question, meaning []float32, policy Policy, models []string, most int) (similar []Similar, err error) {
+// FindMostSimilar is part of the interface Store.
+func (database *Database) FindMostSimilar(ctx context.Context, question Question, meaning []float32, policy Policy, models []string) (found Similar, isThere bool, err error) {
 	err = database.forTeam(ctx, question.TeamID, func(rows pgx.Rows) error {
-		var one Similar
-		err := rows.Scan(&one.Question, &one.Answer.Text, &one.Answer.Model, &one.Answer.InputTokens, &one.Answer.OutputTokens)
-		similar = append(similar, one)
-		return err
-	}, findSimilar, question.TeamID, question.place[:], policy.Lasts.Seconds(), models, writeVector(meaning), policy.Similarity, most)
-	return similar, err
+		isThere = true
+		return rows.Scan(&found.Question, &found.Answer.Text, &found.Answer.Model, &found.Answer.InputTokens, &found.Answer.OutputTokens)
+	}, findMostSimilar, question.TeamID, question.place[:], policy.Lasts.Seconds(), models, writeVector(meaning), policy.Similarity)
+	return found, isThere, err
 }
 
 // Keep is part of the interface Store. The same question again replaces its older answer.

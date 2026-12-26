@@ -14,15 +14,17 @@ const (
 	// are answers to a question that is much alike, our models have to look at it.
 	UsualLongestSearch = 100 * time.Millisecond
 
-	// restAfterFailure is how long nobody asks after the database or a model did not answer, so that not every request
-	// waits for nothing.
+	// restAfterFailure is how long nobody asks the database, or our models, after one of them did not answer. So not every
+	// request waits for nothing.
 	restAfterFailure = time.Second
 
 	// surelySame is what the judge must say at least. Of 95 pairs that look alike and ask something else, it gave none more
 	// than 0.13 (platform/services/embedder/tests/same_question).
 	surelySame = 0.9
 
-	mostCompared = 2 // of the most similar questions. Each takes the judge 20 ms
+	// mostSearching is how many searches ask our models at the same moment. The others are a miss at once: the models have few
+	// cores, and with many callers a queue there would take longer than it saves.
+	mostSearching = 1
 
 	mostWaiting  = 1000 // answers that wait to be written down. Then the next ones are not kept
 	longestWrite = 5 * time.Second
@@ -60,15 +62,16 @@ const (
 // Models are our two small models. *Embedder is them.
 type Models interface {
 	Embed(ctx context.Context, text string) ([]float32, error)
-	Compare(ctx context.Context, question string, others []string) ([]float64, error)
+	// Compare says how sure it is that both ask the same, from 0 to 1.
+	Compare(ctx context.Context, question, other string) (float64, error)
 }
 
 // Store keeps the answers. *Database does.
 type Store interface {
 	// FindSame prefers an answer to the same words. isThere is false if there is no answer in this place at all.
 	FindSame(ctx context.Context, question Question, lasts time.Duration, models []string) (answer Answer, isSame, isThere bool, err error)
-	// FindSimilar returns the most similar questions first.
-	FindSimilar(ctx context.Context, question Question, meaning []float32, policy Policy, models []string, most int) ([]Similar, error)
+	// FindMostSimilar: isThere is false if no question is similar enough.
+	FindMostSimilar(ctx context.Context, question Question, meaning []float32, policy Policy, models []string) (found Similar, isThere bool, err error)
 	Keep(ctx context.Context, question Question, meaning []float32, answer Answer) error
 	ForgetOld(ctx context.Context, mostInOnePlace int) error
 }
@@ -84,7 +87,9 @@ type Cache struct {
 	store         Store
 	models        Models
 	longestSearch time.Duration
-	restsTo       atomic.Int64 // the moment, in nanoseconds since 1970
+	searching     chan struct{}
+	storeRests    pause // then nobody asks the cache at all
+	modelsRest    pause // then only the same question again is found
 	waiting       chan kept
 	stop          context.CancelFunc
 	finished      sync.WaitGroup
@@ -98,7 +103,7 @@ type kept struct {
 // Open returns a cache that works until Close. A search that takes longer than longestSearch is a miss.
 func Open(store Store, models Models, longestSearch time.Duration) *Cache {
 	ctx, stop := context.WithCancel(context.Background())
-	cache := &Cache{store: store, models: models, longestSearch: longestSearch, waiting: make(chan kept, mostWaiting), stop: stop}
+	cache := &Cache{store: store, models: models, longestSearch: longestSearch, searching: make(chan struct{}, mostSearching), waiting: make(chan kept, mostWaiting), stop: stop}
 	cache.finished.Go(func() { cache.write(ctx) })
 	return cache
 }
@@ -109,62 +114,70 @@ func (cache *Cache) Close() {
 	cache.finished.Wait()
 }
 
-// Find looks for an answer of one of these models. Whatever goes wrong is a miss.
-func (cache *Cache) Find(ctx context.Context, question Question, policy Policy, models []string) (Answer, Result) {
-	if time.Now().UnixNano() < cache.restsTo.Load() {
+// Find looks for an answer of one of these models. Whatever goes wrong is a miss. It writes into the question what Keep can use.
+func (cache *Cache) Find(ctx context.Context, question *Question, policy Policy, models []string) (Answer, Result) {
+	if cache.storeRests.isOn() {
 		return Answer{}, Missed
 	}
 	limited, stop := context.WithTimeout(ctx, cache.longestSearch)
 	defer stop()
-	answer, result, err := cache.search(limited, question, policy, models)
-	if err != nil {
+	answer, isSame, isThere, err := cache.store.FindSame(limited, *question, policy.Lasts, models)
+	switch {
+	case err != nil:
 		if ctx.Err() == nil { // otherwise the caller has left, and nothing is wrong
-			cache.rest("the cache did not answer", err)
+			cache.storeRests.begin("the cache did not answer", err)
 		}
 		return Answer{}, Missed
+	case isSame:
+		return answer, SameWords
+	case !isThere || question.isOnlySame || cache.modelsRest.isOn():
+		return Answer{}, Missed
 	}
-	return answer, result
+	answer, isFound, err := cache.findOtherWords(limited, question, policy, models)
+	if err != nil && ctx.Err() == nil {
+		cache.modelsRest.begin("our small models did not answer the cache", err)
+	}
+	if !isFound {
+		return Answer{}, Missed
+	}
+	return answer, OtherWords
 }
 
-func (cache *Cache) search(ctx context.Context, question Question, policy Policy, models []string) (Answer, Result, error) {
-	answer, isSame, isThere, err := cache.store.FindSame(ctx, question, policy.Lasts, models)
+// findOtherWords looks for a question that means the same.
+func (cache *Cache) findOtherWords(ctx context.Context, question *Question, policy Policy, models []string) (answer Answer, isFound bool, err error) {
+	select {
+	case cache.searching <- struct{}{}:
+		defer func() { <-cache.searching }()
+	default:
+		return Answer{}, false, nil
+	}
+	question.meaning, err = cache.models.Embed(ctx, question.Text)
 	if err != nil {
-		return Answer{}, Missed, err
+		return Answer{}, false, err
 	}
-	if isSame {
-		return answer, SameWords, nil
+	// Only the most similar one. When two questions ask the same, the right one is nearly always in the first place: with our
+	// pairs, comparing three found nothing more (platform/services/embedder/tests/same_question).
+	similar, isThere, err := cache.store.FindMostSimilar(ctx, *question, question.meaning, policy, models)
+	if err != nil || !isThere {
+		return Answer{}, false, err
 	}
-	if !isThere || question.isOnlySame {
-		return Answer{}, Missed, nil
+	sure, err := cache.models.Compare(ctx, question.Text, similar.Question)
+	if err != nil || sure < surelySame {
+		return Answer{}, false, err
 	}
-
-	meaning, err := cache.models.Embed(ctx, question.Text)
-	if err != nil {
-		return Answer{}, Missed, err
-	}
-	similar, err := cache.store.FindSimilar(ctx, question, meaning, policy, models, mostCompared)
-	if err != nil || len(similar) == 0 {
-		return Answer{}, Missed, err
-	}
-	var others []string
-	for _, one := range similar {
-		others = append(others, one.Question)
-	}
-	sureness, err := cache.models.Compare(ctx, question.Text, others)
-	if err != nil {
-		return Answer{}, Missed, err
-	}
-	for position, sure := range sureness {
-		if sure >= surelySame {
-			return similar[position].Answer, OtherWords, nil
-		}
-	}
-	return Answer{}, Missed, nil
+	return similar.Answer, true, nil
 }
 
-func (cache *Cache) rest(what string, err error) {
-	cache.restsTo.Store(time.Now().Add(restAfterFailure).UnixNano())
-	slog.Warn(what+". Requests go to the models", "error", err)
+// pause is a time in which nobody asks a part that has failed.
+type pause struct {
+	endsAt atomic.Int64 // in nanoseconds since 1970
+}
+
+func (pause *pause) isOn() bool { return time.Now().UnixNano() < pause.endsAt.Load() }
+
+func (pause *pause) begin(what string, err error) {
+	pause.endsAt.Store(time.Now().Add(restAfterFailure).UnixNano())
+	slog.Warn(what+". Requests go to the models of the providers", "error", err)
 }
 
 // Keep writes an answer down for others. It never waits.
@@ -197,9 +210,12 @@ func (cache *Cache) write(ctx context.Context) {
 func (cache *Cache) writeOne(ctx context.Context, next kept) error {
 	ctx, stop := context.WithTimeout(ctx, longestWrite)
 	defer stop()
-	meaning, err := cache.models.Embed(ctx, next.question.Text)
-	if err != nil {
-		return err
+	meaning := next.question.meaning
+	if meaning == nil {
+		var err error
+		if meaning, err = cache.models.Embed(ctx, next.question.Text); err != nil {
+			return err
+		}
 	}
 	return cache.store.Keep(ctx, next.question, meaning, next.answer)
 }

@@ -32,11 +32,11 @@ class Answer(BaseModel):
 
 class Comparison(BaseModel):
     question: Text
-    others: Annotated[list[Text], Field(min_length=1, max_length=5)]
+    other: Text
 
 
 class Judgement(BaseModel):
-    same: list[float]  # for each of the others, from 0 to 1: how sure we are that it asks the same
+    same: float  # from 0 to 1: how sure we are that both ask the same
 
 
 def create_embedder(model: Embedder, judge: Comparer, at_once: int) -> FastAPI:
@@ -56,10 +56,8 @@ def create_embedder(model: Embedder, judge: Comparer, at_once: int) -> FastAPI:
 
     @app.post("/compare")
     async def compare(comparison: Comparison) -> Judgement:
-        same = []
-        for other in comparison.others:
-            async with places:
-                same.append(await asyncio.to_thread(judge.compare, comparison.question, other))
+        async with places:
+            same = await asyncio.to_thread(judge.compare, comparison.question, comparison.other)
         return Judgement(same=same)
 
     return app

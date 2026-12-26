@@ -4,26 +4,27 @@ nuts" and "without nuts" are alike. It was trained to say whether one sentence f
 from pathlib import Path
 
 import numpy as np
-import onnxruntime  # type: ignore[import-untyped]
 from tokenizers import Tokenizer
 
+from embedder.session import open_model
+
 MOST_PIECES = 512
+HARDLY = 0.5  # sure. Whoever asks us wants much more
 FOLLOWS = 1  # the place of "it follows" among its three answers. The others are "it contradicts" and "neither"
 
 
 class Judge:
     def __init__(self, folder: Path, threads: int) -> None:
-        options = onnxruntime.SessionOptions()
-        options.intra_op_num_threads = threads
-        self._session = onnxruntime.InferenceSession(
-            folder / "model_quint8_avx2.onnx", options, providers=["CPUExecutionProvider"]
-        )
+        self._session = open_model(folder / "model_quint8_avx2.onnx", threads)
         self._tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json")).compile()
 
     def compare(self, first: str, second: str) -> float:
         """From 0 to 1: how sure it is that both ask the same. Each must follow from the other, because "a refund for
         groceries" is a refund, and not the other way round."""
-        return min(self._follows(first, second), self._follows(second, first))
+        one_way = self._follows(first, second)
+        if one_way < HARDLY:
+            return one_way  # the other way cannot make it more. Most questions end here, in half of the time
+        return min(one_way, self._follows(second, first))
 
     def _follows(self, first: str, second: str) -> float:
         encoded = self._tokenizer.encode((first, second), padding=None, truncation=None)

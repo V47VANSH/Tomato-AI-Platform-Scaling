@@ -20,6 +20,7 @@ x-gateway: &gateway
   image: tomato/gateway
   # Every service has a limit, so that a leak in one ends that one and not the whole computer. Sizes: docs/operations.
   mem_limit: 1g
+  networks: [default, models]
   environment: &gateway-settings
     GATEWAY_ADDRESS: 0.0.0.0:8090
     GATEWAY_CONTROL_PLANE: http://control-plane:8001
@@ -270,6 +271,7 @@ services:
       args:
         SERVICE: agent-runtime
     command: ["python", "-m", "agent_runtime"]
+    networks: [default, models]
     mem_limit: 1g # most of it for the process that reads a file, which gets 768 MB at most
     environment:
       AGENT_RUNTIME_HOST: 0.0.0.0 # inside the network of these containers, and not published
@@ -331,6 +333,7 @@ services:
       context: platform
       dockerfile: services/embedder/Dockerfile
     mem_limit: 1536m
+    networks: [models] # it cannot reach the internet, so no text can leave from here
     environment:
       EMBEDDER_HOST: 0.0.0.0 # inside the network of these containers, and not published
     healthcheck:
@@ -413,6 +416,11 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+
+networks:
+  # Only for the embedder and those who ask it. "internal" means that no way leads out of it.
+  models:
+    internal: true
 
 volumes:
   gateway-1-state:

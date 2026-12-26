@@ -4,8 +4,9 @@ from pathlib import Path
 from typing import Literal
 
 import numpy as np
-import onnxruntime  # type: ignore[import-untyped]
 from tokenizers import Tokenizer
+
+from embedder.session import open_model
 
 NAME = "multilingual-e5-small-int8"
 DIMENSIONS = 384
@@ -19,11 +20,7 @@ Kind = Literal["question", "passage"]
 
 class Model:
     def __init__(self, folder: Path, threads: int) -> None:
-        options = onnxruntime.SessionOptions()
-        options.intra_op_num_threads = threads
-        self._session = onnxruntime.InferenceSession(
-            folder / "model_quantized.onnx", options, providers=["CPUExecutionProvider"]
-        )
+        self._session = open_model(folder / "model_quantized.onnx", threads)
         self._tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json")).compile()
 
     def embed(self, text: str, kind: Kind) -> list[float]:

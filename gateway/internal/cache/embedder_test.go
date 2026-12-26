@@ -27,24 +27,27 @@ func TestWhatTheEmbedderIsAsked(t *testing.T) {
 	if asked != `/embed {"kind":"question","texts":["Open?"]}` && asked != `/embed {"texts":["Open?"],"kind":"question"}` {
 		t.Errorf("asked %s", asked)
 	}
-	reply = `{"same": [0.1, 0.95]}`
-	if sure, err := embedder.Compare(t.Context(), "Open?", []string{"Closed?", "Are you open?"}); err != nil || !slices.Equal(sure, []float64{0.1, 0.95}) {
+	reply = `{"same": 0.95}`
+	if sure, err := embedder.Compare(t.Context(), "Open?", "Are you open?"); err != nil || sure != 0.95 {
 		t.Errorf("got %v, %v", sure, err)
 	}
+	if asked != `/compare {"question":"Open?","other":"Are you open?"}` && asked != `/compare {"other":"Are you open?","question":"Open?"}` {
+		t.Errorf("asked %s", asked)
+	}
 
-	// A wrong answer must never become a wrong hit: each number belongs to the question in the same place.
+	// A wrong answer must never become a wrong hit.
 	for name, test := range map[string]struct {
 		status int
 		reply  string
 	}{
-		"nothing": {200, `{}`}, "no JSON": {200, `<html>`}, "an error": {503, `{"vectors": [[1]], "same": [1, 1]}`},
-		"one too few": {200, `{"vectors": [], "same": [1]}`}, "one too many": {200, `{"vectors": [[1], [1]], "same": [1, 1, 1]}`},
+		"nothing": {200, `{}`}, "no JSON": {200, `<html>`}, "an error": {503, `{"vectors": [[1]], "same": 1}`},
+		"one too few": {200, `{"vectors": [], "same": null}`}, "one too many": {200, `{"vectors": [[1], [1]], "same": [1, 1]}`},
 	} {
 		status, reply = test.status, test.reply
 		if vector, err := embedder.Embed(t.Context(), "Open?"); err == nil {
 			t.Errorf("%s: got %v", name, vector)
 		}
-		if sure, err := embedder.Compare(t.Context(), "Open?", []string{"a", "b"}); err == nil {
+		if sure, err := embedder.Compare(t.Context(), "Open?", "a"); err == nil {
 			t.Errorf("%s: got %v", name, sure)
 		}
 	}

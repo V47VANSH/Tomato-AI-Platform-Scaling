@@ -33,18 +33,18 @@ func (embedder *Embedder) Embed(ctx context.Context, text string) ([]float32, er
 	return reply.Vectors[0], nil
 }
 
-// Compare is part of the interface Models. It says for each of the others how sure it is that it asks the same, from 0 to 1.
-func (embedder *Embedder) Compare(ctx context.Context, question string, others []string) ([]float64, error) {
+// Compare is part of the interface Models.
+func (embedder *Embedder) Compare(ctx context.Context, question, other string) (float64, error) {
 	var reply struct {
-		Same []float64 `json:"same"`
+		Same *float64 `json:"same"`
 	}
-	if err := embedder.ask(ctx, "/compare", map[string]any{"question": question, "others": others}, &reply); err != nil {
-		return nil, err
+	if err := embedder.ask(ctx, "/compare", map[string]any{"question": question, "other": other}, &reply); err != nil {
+		return 0, err
 	}
-	if len(reply.Same) != len(others) {
-		return nil, errors.New("the embedder has not compared all questions")
+	if reply.Same == nil {
+		return 0, errors.New("the embedder has not compared the questions")
 	}
-	return reply.Same, nil
+	return *reply.Same, nil
 }
 
 func (embedder *Embedder) ask(ctx context.Context, path string, question, reply any) error {

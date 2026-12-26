@@ -22,5 +22,5 @@ class Settings(BaseSettings):
     # Processor cores for one text. More than two make a short question hardly faster.
     threads: int = 2
 
-    # Texts at the same moment. The others wait.
-    at_once: int = 2
+    # Texts at the same moment. The others wait. Two at once would share the same cores, and both take longer.
+    at_once: int = 1
