@@ -276,7 +276,7 @@ class Routes(Part[RouteItem]):
 
     async def _read_wish(self, visit: Visit, item: RouteItem) -> NewRoute:
         if not item.targets:
-            raise Invalid("A route needs at least one model.")
+            raise Invalid("A virtual model needs at least one model.")
         models = await find_models(visit)
         targets = [NewTarget(find_id(models, one.model, "model"), one.weight, one.rules) for one in item.targets]
         shadow = None

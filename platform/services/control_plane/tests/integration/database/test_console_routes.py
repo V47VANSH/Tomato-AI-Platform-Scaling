@@ -130,7 +130,7 @@ def test_a_model_that_gets_copies(
 @pytest.mark.parametrize(
     ("model", "percent", "reason"),
     [
-        ("rt-first", 10, "answers in this route already"),
+        ("rt-first", 10, "answers in this virtual model already"),
         ("rt-off", 10, "switched off"),
         ("rt-pretend", 10, "does not exist"),
         ("rt-second", 0, ""),
@@ -204,7 +204,7 @@ def test_the_default_route(console: ConsoleForTests, team_a: Team, manager: Pers
     routes = names_of_routes(console, manager, team_a.id)
     assert [name for name, is_default in routes.items() if is_default] == ["chat"]
     status, refusal = console.ask(manager, "DELETE", f"/api/teams/{team_a.id}/routes/{team_a.route}")
-    assert (status, "default route of your team" in refusal["detail"]) == (409, True)
+    assert (status, "default virtual model of your team" in refusal["detail"]) == (409, True)
 
     assert console.ask(manager, "PUT", address, {"route_id": None})[0] == 204
     assert names_of_routes(console, manager, team_a.id)["default"] is True

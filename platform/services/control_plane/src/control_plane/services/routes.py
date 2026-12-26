@@ -22,7 +22,7 @@ async def create_route(visit: Visit, owner: UUID | None, wish: NewRoute) -> UUID
 async def change_route(visit: Visit, owner: UUID | None, route_id: UUID, wish: NewRoute) -> None:
     old = await find_route(visit, owner, route_id)
     if owner is None and old.name == FALLBACK and wish.name != FALLBACK:
-        raise Conflict(f'Teams without a route of their own use "{FALLBACK}", so its name must stay.')
+        raise Conflict(f'Teams without a virtual model of their own use "{FALLBACK}", so its name must stay.')
     models = await check_wish(visit, owner, wish, except_for=route_id)
     await rows.change_route(visit.connection, owner, route_id, wish)
     after = describe_wish(wish, models)
@@ -32,10 +32,10 @@ async def change_route(visit: Visit, owner: UUID | None, route_id: UUID, wish: N
 async def remove_route(visit: Visit, owner: UUID | None, route_id: UUID) -> None:
     route = await find_route(visit, owner, route_id)
     if owner is None and route.name == FALLBACK:
-        raise Conflict(f'Teams without a route of their own use "{FALLBACK}", so it must stay.')
+        raise Conflict(f'Teams without a virtual model of their own use "{FALLBACK}", so it must stay.')
     if teams := await rows.count_defaults(visit.connection, route_id):
         whose = "your team" if owner is not None else f"{teams} teams"
-        raise Conflict(f"This is the default route of {whose}. Choose another one first.")
+        raise Conflict(f"This is the default virtual model of {whose}. Choose another one first.")
     await rows.remove_route(visit.connection, route_id)
     await visit.record("route.removed", "routes", route_id, before=describe(route))
 
@@ -46,9 +46,9 @@ async def choose_default(visit: Visit, route_id: UUID | None) -> None:
     old = next((route.name for route in routes if route.is_default), None)
     chosen = next((route for route in routes if route.id == route_id and route.has_team), None)
     if route_id is not None and chosen is None:
-        raise NotFound("Your team has no such route.")
+        raise NotFound("Your team has no such virtual model.")
     if chosen is not None and chosen.kind != "chat":
-        raise Invalid("The default route must be one for chats.")
+        raise Invalid("The default virtual model must be one for chats.")
     new = None if chosen is None else chosen.name
     await rows.set_default_route(visit.connection, visit.team_id, route_id)
     before, after = {"default_route": old}, {"default_route": new}
@@ -62,7 +62,7 @@ async def find_route(visit: Visit, owner: UUID | None, route_id: UUID) -> Route:
         else:
             routes = await rows.list_routes(visit.connection, look_as(visit))
         return next(route for route in routes if route.id == route_id)
-    raise NotFound("There is no such route here.")
+    raise NotFound("There is no such virtual model here.")
 
 
 async def check_wish(
@@ -70,7 +70,7 @@ async def check_wish(
 ) -> dict[UUID, Model]:
     """Return all models that this owner can put into a route."""
     if await rows.is_name_taken(visit.connection, owner, wish.name, except_for):
-        raise Conflict(f'There is a route with the name "{wish.name}" already.')
+        raise Conflict(f'There is a virtual model with the name "{wish.name}" already.')
     if await rows.is_model(visit.connection, wish.name):
         raise Conflict(f'"{wish.name}" is the name of a model. Callers could not say which of the two they mean.')
     # What nobody has approved yet must not reach all teams through a route that they share.
@@ -81,7 +81,7 @@ async def check_wish(
     }
     chosen = [target.model_id for target in wish.targets]
     if len(set(chosen)) < len(chosen):
-        raise Invalid("Each model can be in a route only once.")
+        raise Invalid("Each model can be in a virtual model only once.")
     if not set(chosen) <= set(models):
         raise Invalid("One of these models does not exist, is switched off, or is not for your whole team.")
     check_kinds([models[model] for model in chosen], is_default=owner is None and wish.name == FALLBACK)
@@ -95,14 +95,14 @@ def check_shadow(wish: NewRoute, owner: UUID | None, models: dict[UUID, Model]) 
     if wish.shadow is None:
         return
     if owner is None:
-        raise Invalid("Copies cost the team that asks. So only a route of one team can have them.")
+        raise Invalid("Copies cost the team that asks. So only a virtual model of one team can have them.")
     model = models.get(wish.shadow.model_id)
     if model is None:
         raise Invalid("The model for copies does not exist, is switched off, or is not for your whole team.")
     if model.kind != "chat" or any(models[target.model_id].kind != "chat" for target in wish.targets):
         raise Invalid("Only requests of chats can be copied.")
     if model.id in {target.model_id for target in wish.targets}:
-        raise Invalid("The model for copies answers in this route already. Give both a weight to compare them.")
+        raise Invalid("The model for copies answers in this virtual model already. Give both a weight to compare them.")
 
 
 def check_kinds(models: list[Model], *, is_default: bool) -> None:
@@ -110,15 +110,15 @@ def check_kinds(models: list[Model], *, is_default: bool) -> None:
     kinds = {model.kind for model in models}
     if "service" in kinds:
         # A call can have an effect, so nobody may send it to a second service because the first one failed.
-        raise Invalid("Calls of a web service cannot be in a route.")
+        raise Invalid("Calls of a web service cannot be in a virtual model.")
     if len(kinds) > 1:
-        raise Invalid("All models of a route must be of the same kind.")
+        raise Invalid("All models of a virtual model must be of the same kind.")
     if is_default and kinds != {"chat"}:
-        raise Invalid(f'"{FALLBACK}" must have models for chats, because it answers everybody who names no route.')
+        raise Invalid(f'"{FALLBACK}" must have models for chats, because it answers everybody who names no model.')
     # Numbers that two different models have made of the same text cannot be compared. Some providers write the maker in
     # front of a model's name and some do not: "BAAI/bge-m3" and "bge-m3".
     if kinds == {"embedding"} and len({model.upstream_name.rsplit("/")[-1].lower() for model in models}) > 1:
-        raise Invalid("All models of a route for embeddings must be the same model, at different providers.")
+        raise Invalid("All models of a virtual model for embeddings must be the same model, at different providers.")
 
 
 def describe_wish(wish: NewRoute, models: dict[UUID, Model]) -> dict[str, object]:

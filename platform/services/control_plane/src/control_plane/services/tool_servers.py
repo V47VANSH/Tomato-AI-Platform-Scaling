@@ -240,7 +240,7 @@ async def add_virtual(visit: Visit, name: str, description: str, tools: Mapping[
 async def change_virtual(visit: Visit, server_id: UUID, description: str, tools: Mapping[UUID, str]) -> None:
     old = await find(visit, server_id)
     if old.kind != "virtual":
-        raise NotFound("There is no such virtual server.")
+        raise NotFound("There is no such virtual MCP server.")
     await check_choice(visit, tools)
     await rows.describe(visit.connection, server_id, description)
     await rows.choose_tools(visit.connection, server_id, tools)
@@ -297,7 +297,7 @@ async def choose_name(visit: Visit, name: str) -> str:
     team = await teams.read_team(visit.connection, visit.team_id)
     name = name_in_company(team.slug, name, is_platform=team.is_platform)
     if await rows.is_name_taken(visit.connection, name):
-        raise Conflict(f'"{name}" is the name of another tool server or of a team already.')
+        raise Conflict(f'"{name}" is the name of another MCP server or of a team already.')
     return name
 
 
@@ -305,14 +305,14 @@ async def find(visit: Visit, server_id: UUID, team_id: UUID | None = None) -> St
     """Nobody else can change it until this visit is over. team_id: whose server. None: that of the visited team."""
     server = await rows.lock(visit.connection, server_id, team_id or visit.team_id)
     if server is None:
-        raise NotFound("There is no such tool server.")
+        raise NotFound("There is no such MCP server.")
     return server
 
 
 async def find_remote(visit: Visit, server_id: UUID) -> State:
     server = await find(visit, server_id)
     if server.kind == "virtual":
-        raise NotFound("A virtual server has no tools of its own.")
+        raise NotFound("A virtual MCP server has no tools of its own.")
     return server
 
 

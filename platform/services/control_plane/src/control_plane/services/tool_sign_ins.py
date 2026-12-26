@@ -86,5 +86,5 @@ class ToolSignIns:
 async def find_server(visit: Visit, server_id: UUID) -> SignInServer:
     server = await rows.read_server(visit.connection, server_id)
     if server is None:
-        raise NotFound("There is no such tool server where you could sign in.")
+        raise NotFound("There is no such MCP server where you could sign in.")
     return server

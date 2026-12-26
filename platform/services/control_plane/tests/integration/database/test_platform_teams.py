@@ -291,7 +291,7 @@ def test_a_route_for_all_teams(
     default = f"/api/teams/{team_a.id}/default-route"
     assert console.ask(ann, "PUT", default, {"route_id": made["id"]})[0] == 204
     status, refusal = console.ask(boss, "DELETE", address)
-    assert (status, "default route of 1 teams" in refusal["detail"]) == (409, True)
+    assert (status, "default virtual model of 1 teams" in refusal["detail"]) == (409, True)
     assert console.ask(boss, "PUT", address, {**route, "strategy": "cheapest"})[0] == 204
     listed = next(one for one in console.ask(ann, "GET", f"/api/teams/{team_a.id}/routes")[1] if one["name"] == name)
     assert (listed["strategy"], listed["is_shared"], listed["is_default"]) == ("cheapest", True, True)
@@ -310,7 +310,7 @@ def test_the_route_that_everybody_falls_back_to_stays(
     form = {"name": "other", "strategy": "fastest", "targets": [{"model_id": model_id}]}
     for method, body in (("PUT", form), ("DELETE", None)):
         status, refusal = console.ask(boss, method, address, body)
-        assert (status, "Teams without a route" in refusal["detail"]) == (409, True)
+        assert (status, "Teams without a virtual model" in refusal["detail"]) == (409, True)
 
 
 # Who may

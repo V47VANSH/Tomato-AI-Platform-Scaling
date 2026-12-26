@@ -31,7 +31,7 @@ async def show_report(visit: Visit, route_id: UUID, begin: datetime) -> RouteRep
     routes = await route_rows.list_routes(visit.connection, look_as(visit))
     route = next((route for route in routes if route.id == route_id), None)
     if route is None or route.owner is not None:  # a route of another team has another name in our traces
-        raise NotFound("Your team has no such route.")
+        raise NotFound("Your team has no such virtual model.")
     async with open_traces(visit) as traces:
         shares = await rows.read_shares(traces, visit.team_id, route.name, begin)
         comparisons = await rows.read_comparisons(traces, visit.team_id, route.name, begin)
