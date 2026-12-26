@@ -1,6 +1,7 @@
 """Test the tests: break the code in many small ways, and see whether a test notices each one.
 
 Run:  python tests/mutation/run.py go         or only some folders: go chat providers
+      python tests/mutation/run.py go --again report.txt    only what this earlier report says was not noticed
       python tests/mutation/run.py python     or only some files: python settings service_access
       python tests/mutation/run.py sql        needs Docker. Or only some files: sql 0007 snapshot
       python tests/mutation/run.py console    who gets into the console, and what is saved. Needs Docker as well
@@ -210,7 +211,24 @@ def run_module(python: str, copy: Path, *command: str) -> subprocess.CompletedPr
 # Go: the tool finds, breaks and reports by itself.
 
 
+# A break can turn a loop into one that never ends and fills the memory. Its test program then stops here, and that
+# counts as noticed. Without a limit it took 3.5 GB, and the whole run was stopped with it.
+MOST_MEMORY = 2 << 30  # 2 GB, for each program. To compile the largest library takes 1.5 GB
+
+
+def limit_memory() -> None:
+    """Hold for all programs that we start from now on. Windows has no such limit."""
+    if sys.platform != "win32":
+        import resource  # noqa: PLC0415  Windows has no such module
+
+        resource.setrlimit(resource.RLIMIT_DATA, (MOST_MEMORY, MOST_MEMORY))
+
+
 def test_go(work: Path) -> list[str]:
+    limit_memory()
+    if sys.argv[2:3] == ["--again"]:
+        found = [line.strip() for line in Path(sys.argv[3]).read_text(encoding="utf-8").splitlines()]
+        return ask_whole_gateway(work, [line for line in found if line.startswith(("LIVED", "NOT COVERED"))])
     folders = sys.argv[2:] or GO_FOLDERS
     subprocess.run(["go", "install", GREMLINS], env={**os.environ, "GOBIN": str(work)}, check=True)
     tool = work / ("gremlins.exe" if os.name == "nt" else "gremlins")
@@ -218,7 +236,16 @@ def test_go(work: Path) -> list[str]:
         found = [
             line for lines in pool.map(lambda folder: test_go_folder(work, tool, folder), folders) for line in lines
         ]
-    unexplained = [line for line in found if describe_go(line) not in ACCEPTED]
+    return ask_whole_gateway(work, found)
+
+
+def ask_whole_gateway(work: Path, found: list[str]) -> list[str]:
+    left_out = [f" {file} " for file in GO_LEFT_OUT]
+    unexplained = [
+        line
+        for line in found
+        if describe_go(line) not in ACCEPTED and not any(file in describe_go(line) for file in left_out)
+    ]
     if not unexplained:
         return []
     copies = [work / f"whole-{number}" for number in range(min(COPIES_AT_ONCE, len(unexplained)))]
@@ -250,7 +277,7 @@ def test_go_folder(work: Path, tool: Path, folder: str) -> list[str]:
     found = [line for line in lines if line.startswith(("LIVED", "NOT COVERED"))]
     for line in found:
         print(f"  {line}", flush=True)  # at once and with its place: a later folder can still stop the whole run
-    return [line for line in found if not any(f" {file} " in describe_go(line) for file in GO_LEFT_OUT)]
+    return found
 
 
 def describe_go(line: str) -> str:
