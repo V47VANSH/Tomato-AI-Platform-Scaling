@@ -30,6 +30,7 @@ Unit and integration tests are separate, in folders and in commands:
 | `support/` | Conversations with the refund agent, with real models |
 | `load/` | How much each part can do, and what runs out first |
 | `mutation/` | Breaks the code on purpose, to test the tests |
+| `deploy/` | The program that brings a commit to the server, with a pretend Docker |
 | `results/` | The complete output of the newest run of each kind |
 | `datasets/` | PII, cache-pair and refund correctness sets |
 
