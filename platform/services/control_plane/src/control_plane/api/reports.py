@@ -33,6 +33,7 @@ def read_search(
     route: Word = None,
     application: Word = None,
     slower_than_ms: Annotated[int | None, Query(ge=0, le=10**7)] = None,
+    conversation: Word = None,
     older_time: Annotated[datetime | None, Query(description="next.started_at of the page before")] = None,
     older_id: Annotated[UUID | None, Query(description="next.request_id of the page before")] = None,
 ) -> Search:
@@ -47,6 +48,7 @@ def read_search(
         route=route,
         application=application,
         slower_than_ms=slower_than_ms,
+        conversation=conversation,
     )
 
 

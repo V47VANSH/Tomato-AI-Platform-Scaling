@@ -9,7 +9,10 @@ async function makeTraffic(owner: Person, team: Team) {
   const body = { pii_mode: "redact" as const, blocked_topics: ["lottery"], schema_repair: true };
   must(await owner.api.PUT("/api/teams/{team_id}/guardrails", { params, body }));
   const key = await makeKey(owner, team);
-  const good = await ask(key, { question: "My number is 9876543210. Where is my order?" });
+  const good = await ask(key, {
+    question: "My number is 9876543210. Where is my order?",
+    headers: { "X-Tomato-Session": "chat-7" },
+  });
   await ask(key, { isStream: true });
   const saved = await ask(key, { headers: { "X-Tomato-Chaos": "fail-provider=mock-a" } });
   const refused = await ask(key, { question: "Which lottery ticket shall I buy?" });
@@ -56,6 +59,9 @@ test("a team sees its requests, from the sum down to one attempt", async ({ page
   await expect(page.getByRole("listitem").filter({ hasText: "Where is my order?" })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "a fixed answer from the mock" })).toBeVisible();
   await expect(page.locator("body")).not.toContainText("9876543210");
+
+  await page.getByRole("link", { name: "all its requests" }).click();
+  await expect(page.getByRole("row")).toHaveCount(2); // the head, and the one request of this conversation
 });
 
 test("who may see what of a request", async ({ page, admin, enter }) => {

@@ -168,6 +168,7 @@ def test_each_filter(console: ConsoleForTests, telemetry: Database, team_a: Team
         "hit": trace(team, started_at=ago(minutes=4), cache_result="semantic_hit"),
         "slow": trace(team, started_at=ago(minutes=3), total_ms=9000),
         "other": trace(team, started_at=ago(minutes=2), served_model="big", route="cheap", application="batch"),
+        "chat": trace(team, started_at=ago(minutes=1), session_id="chat-7"),
         "old": trace(team, started_at=ago(days=3)),
     }
     add_traces(telemetry, *sent.values())
@@ -176,7 +177,7 @@ def test_each_filter(console: ConsoleForTests, telemetry: Database, team_a: Team
     def seen(query: str) -> list[str]:
         return [names[found] for found in find(console, ann, team_a, query)]
 
-    assert seen("") == ["other", "slow", "hit", "fallback", "broken", "refused", "error", "plain"]
+    assert seen("") == ["chat", "other", "slow", "hit", "fallback", "broken", "refused", "error", "plain"]
     assert seen("only=errors") == ["broken", "error"]
     assert seen("only=refused") == ["refused"]
     assert seen("only=fallbacks") == ["fallback"]
@@ -185,6 +186,8 @@ def test_each_filter(console: ConsoleForTests, telemetry: Database, team_a: Team
     assert seen("slower_than_ms=9000") == []
     assert seen("model=big") == seen("route=cheap") == seen("application=batch") == ["other"]
     assert seen("application=batch&route=default") == []
+    assert seen("conversation=chat-7") == ["chat"]
+    assert seen("conversation=chat-8") == []
     strange = console.client.get(f"/api/teams/{team}/requests?model=a%00b", headers=ann.headers)
     assert strange.status_code == 422  # and not "the requests cannot be shown right now", as if we were broken
     assert seen("span=week")[-1] == "old"

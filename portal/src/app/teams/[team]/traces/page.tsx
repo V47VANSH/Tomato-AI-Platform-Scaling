@@ -110,6 +110,7 @@ async function readLines(team: string, search: Search, isForAll: boolean, areTes
     model: readText(search.model),
     route: readText(search.route),
     application: readText(search.application),
+    conversation: readText(search.conversation),
     slower_than_ms: Number.isInteger(slower) && slower > 0 ? slower : undefined,
     older_time: readText(search.older_time),
     older_id: readText(search.older_id),

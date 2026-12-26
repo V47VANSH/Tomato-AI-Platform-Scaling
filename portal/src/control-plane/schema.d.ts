@@ -11490,6 +11490,7 @@ export interface operations {
                 route?: string | null;
                 application?: string | null;
                 slower_than_ms?: number | null;
+                conversation?: string | null;
                 /** @description next.started_at of the page before */
                 older_time?: string | null;
                 /** @description next.request_id of the page before */
@@ -11629,6 +11630,7 @@ export interface operations {
                 route?: string | null;
                 application?: string | null;
                 slower_than_ms?: number | null;
+                conversation?: string | null;
                 /** @description next.started_at of the page before */
                 older_time?: string | null;
                 /** @description next.request_id of the page before */
@@ -11769,6 +11771,7 @@ export interface operations {
                 route?: string | null;
                 application?: string | null;
                 slower_than_ms?: number | null;
+                conversation?: string | null;
                 /** @description next.started_at of the page before */
                 older_time?: string | null;
                 /** @description next.request_id of the page before */

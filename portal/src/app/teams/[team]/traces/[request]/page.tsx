@@ -87,7 +87,21 @@ export default async function TracePage({ params, searchParams }: Parts) {
             ["Application", `${trace.application}, ${trace.environment}`],
             ["Kind of caller", trace.actor_kind],
             ["For whom", trace.on_behalf_of ?? "for themselves"],
-            ["Conversation", trace.session_id ?? "none"],
+            [
+              "Conversation",
+              trace.session_id ? (
+                <Link
+                  key="conversation"
+                  className="underline"
+                  href={`/teams/${team}/traces?span=month&conversation=${encodeURIComponent(trace.session_id)}`}
+                  prefetch={false}
+                >
+                  all its requests
+                </Link>
+              ) : (
+                "none"
+              ),
+            ],
             ["How sensitive", trace.data_level ? DATA_LEVELS[trace.data_level].about : "not known"],
             [
               "Labels",

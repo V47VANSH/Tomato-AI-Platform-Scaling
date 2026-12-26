@@ -106,6 +106,7 @@ class Search:
     route: str | None = None
     application: str | None = None
     slower_than_ms: int | None = None
+    conversation: str | None = None  # the name that the caller gave it
 
 
 LINE = ", ".join(name for name in TraceLine.model_fields if name not in ("team", "caller"))
@@ -174,6 +175,7 @@ def describe(search: Search) -> tuple[str, dict[str, Any]]:
         "served_model": search.model,
         "route": search.route,
         "application": search.application,
+        "session_id": search.conversation,
     }.items():
         if wanted is not None:
             conditions.append(f"{column} = :{column}")

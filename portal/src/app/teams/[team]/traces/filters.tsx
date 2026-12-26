@@ -5,7 +5,7 @@ import { Button, buttonLook } from "@/components/button";
 import { Choice, Field } from "@/components/field";
 import { readText, type Search, withSearch } from "@/words/address";
 
-const NAMES = ["only", "model", "route", "application", "slower_than_ms"];
+const NAMES = ["only", "model", "route", "application", "slower_than_ms", "conversation"];
 
 /** A form that only changes the address. So a search can be sent to a colleague as a link. */
 export function Filters({ team, search }: { team: string; search: Search }) {
@@ -15,7 +15,7 @@ export function Filters({ team, search }: { team: string; search: Search }) {
   return (
     // The key: when a link has changed the address, the fields show the new values.
     <Form key={JSON.stringify(search)} action={path} className="grid items-end gap-3 sm:grid-cols-3 xl:grid-cols-6">
-      {["span", "tests"].map((name) => {
+      {["span", "tests", "conversation"].map((name) => {
         const value = readText(search[name]);
         return value && <input key={name} type="hidden" name={name} value={value} />;
       })}
