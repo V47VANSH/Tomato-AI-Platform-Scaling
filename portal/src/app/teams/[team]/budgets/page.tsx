@@ -72,7 +72,7 @@ export default async function BudgetsPage({ params }: TeamPage) {
       <Limits
         team={id}
         limits={limits.own}
-        people={Object.fromEntries(members.map((member) => [member.id, member.email]))}
+        people={Object.fromEntries(members.map((member) => [member.id, member.email ?? member.name]))}
         allTeams={allTeams?.map((one) => ({ id: one.id, name: one.name }))}
         mayEdit={mayEdit}
       />

@@ -36,6 +36,24 @@ def test_the_frame_says_who_i_am_here(console: ConsoleForTests, team_a: Team, ad
 # People
 
 
+def test_only_who_needs_the_emails_sees_them(console: ConsoleForTests, team_a: Team, admin: Person) -> None:
+    def look(person: Person) -> str | None:
+        members = console.ask(person, "GET", f"/api/teams/{team_a.id}/members")[1]
+        email: str | None = next(one["email"] for one in members if one["id"] == str(admin.id))
+        return email
+
+    def look_in_the_file(person: Person) -> bool:
+        return admin.email in str(console.ask(person, "GET", f"/api/teams/{team_a.id}/settings-file"))
+
+    application = {"name": "menus", "description": "", "owner_id": str(admin.id)}
+    assert console.ask(admin, "POST", f"/api/teams/{team_a.id}/applications", application)[0] == 201
+    viewer, manager = (console.add_person(role.lower(), team_a.id, role) for role in ("Viewer", "Manager"))
+    from_the_platform = console.add_person("olga", PLATFORM, "Viewer")
+    assert [look(person) for person in (admin, manager, viewer, from_the_platform)] == [admin.email] * 2 + [None] * 2
+    seen = [look_in_the_file(person) for person in (admin, manager, viewer, from_the_platform)]
+    assert seen == [True, True, False, False]
+
+
 def test_adding_changing_and_removing_a_person(console: ConsoleForTests, team_a: Team, admin: Person) -> None:
     ravi = console.add_person("ravi")
     form = {"email": ravi.email.upper(), "role_id": str(console.find_role(team_a.id, "Viewer"))}

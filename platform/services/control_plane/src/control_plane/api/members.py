@@ -45,7 +45,7 @@ def create_router(rules: TeamRules, access: PersonAccess) -> APIRouter:
 
     @router.get(f"{team}/members")
     async def list_members(visit: Annotated[Visit, rules.may_look]) -> list[member_rows.Member]:
-        return await member_rows.list_members(visit.connection, visit.team_id)
+        return await members.list_members(visit)
 
     @router.post(f"{team}/members", status_code=201)
     async def add_member(visit: Annotated[Visit, may_manage_members], form: NewMember) -> Created:

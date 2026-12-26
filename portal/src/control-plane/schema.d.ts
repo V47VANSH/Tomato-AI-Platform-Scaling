@@ -3352,7 +3352,7 @@ export interface components {
              */
             id: string;
             /** Email */
-            email: string;
+            email: string | null;
             /** Name */
             name: string;
             /** Is Disabled */
@@ -5341,7 +5341,7 @@ export interface components {
             /** Name */
             name: string;
             /** Email */
-            email: string;
+            email: string | null;
             /**
              * Role Id
              * Format: uuid

@@ -95,7 +95,7 @@ function Changes({ team, people, rights }: { team: TeamLine; people: Account[]; 
           <Choice label="Person" name="person_id" required>
             {people.map((person) => (
               <option key={person.id} value={person.id}>
-                {person.name}, {person.email}
+                {[person.name, person.email].filter(Boolean).join(", ")}
               </option>
             ))}
           </Choice>

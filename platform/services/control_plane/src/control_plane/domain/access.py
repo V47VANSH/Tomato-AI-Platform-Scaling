@@ -7,6 +7,14 @@ from uuid import UUID
 from control_plane.domain.permissions import Permission
 from control_plane.domain.problems import NotAllowed
 
+NEEDS_EMAILS = {
+    Permission.MEMBERS_MANAGE,
+    Permission.APPLICATION_KEYS_MANAGE,
+    Permission.GUARDRAILS_EDIT,
+    Permission.BUDGETS_EDIT,
+    Permission.PLATFORM_PEOPLE_MANAGE,
+}
+
 
 @dataclass(frozen=True)
 class Access:
@@ -18,6 +26,11 @@ class Access:
 
     def allows(self, permission: Permission) -> bool:
         return permission in self.permissions
+
+    @property
+    def sees_emails(self) -> bool:
+        """Whoever only looks sees names. An email address is needed to manage people, or to name one in a rule."""
+        return not NEEDS_EMAILS.isdisjoint(self.permissions)
 
     def check(self, permission: Permission) -> None:
         if not self.allows(permission):

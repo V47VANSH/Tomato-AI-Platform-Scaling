@@ -7,7 +7,7 @@ import { Button } from "@/components/button";
 import { Field } from "@/components/field";
 import { Notice } from "@/components/notice";
 
-export function SignInForm({ next }: { next: string }) {
+export function SignInForm({ next, hasFocus }: { next: string; hasFocus: boolean }) {
   const [refusal, send, isSending] = useActionState(signInHere, null);
   return (
     // By "action", unlike our other forms: so it also works before the page's scripts are there. A form without a script
@@ -22,7 +22,7 @@ export function SignInForm({ next }: { next: string }) {
         autoComplete="username"
         defaultValue={refusal?.email}
         required
-        autoFocus
+        autoFocus={hasFocus}
       />
       <Field label="Password" name="password" type="password" autoComplete="current-password" required />
       <Button type="submit" look="main" disabled={isSending}>

@@ -259,6 +259,7 @@ services:
       SUPABASE_URL: ${SUPABASE_URL:-}
       SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:-}
       TOMATO_FIRST_ADMIN_EMAIL: ${TOMATO_FIRST_ADMIN_EMAIL:-}
+      TOMATO_VISITOR_EMAILS: ${TOMATO_VISITOR_EMAILS:-} # nobody can change the password of these accounts
     ports:
       - "127.0.0.1:8000:8000" # 8001 is internal and never published
     depends_on:
@@ -414,6 +415,9 @@ services:
       CONSOLE_PUBLIC_URL: ${TOMATO_CONSOLE_URL:-http://localhost:3000}
       SUPABASE_URL: ${SUPABASE_URL:-}
       SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
+      # The two buttons for visitors on the sign-in page. Without both settings there are none.
+      TOMATO_VISITOR_EMAILS: ${TOMATO_VISITOR_EMAILS:-}
+      TOMATO_VISITOR_PASSWORD: ${TOMATO_VISITOR_PASSWORD:-}
       # The chat for customers at /support. Without a key it is closed.
       TOMATO_SUPPORT_KEY: ${TOMATO_SUPPORT_KEY:-}
       TOMATO_SUPPORT_AGENT: ${TOMATO_SUPPORT_AGENT:-customer-support-refund-helper}

@@ -10,7 +10,7 @@ import pytest
 from control_plane.clients.login_service import LoginService
 from control_plane.database.migrate import migrate_forwards
 
-from .console import FIRST_ADMIN, PLATFORM, ConsoleForTests, Person, run_console
+from .console import FIRST_ADMIN, PLATFORM, VISITOR, ConsoleForTests, Person, run_console
 from .teams import Team
 from .throwaway_server import Database, create_database, make_settings
 
@@ -340,3 +340,24 @@ def test_an_unknown_account_is_not_found(console: ConsoleForTests, admin: Person
     for action in ("new-password", "disable", "enable"):
         answer = console.client.post(f"/api/platform/accounts/{uuid.uuid4()}/{action}", headers=admin.headers)
         assert answer.status_code == 404
+
+
+def test_a_visitor_cannot_lock_out_the_next_one(console: ConsoleForTests, admin: Person) -> None:
+    created = console.client.post(
+        "/api/platform/accounts", json={"email": VISITOR, "name": "Visitor"}, headers=admin.headers
+    ).json()
+    prepared = console.sign_in_with(VISITOR, created["temporary_password"])
+    change = {"password": NEW}  # whoever prepares the account chooses the password that stays
+    assert console.client.post("/api/me/password", json=change, headers=prepared.headers).status_code == 204
+
+    visitor = console.sign_in_with(VISITOR, NEW)
+    another = {"password": "only-i-know-this-one"}
+    refusal = console.client.post("/api/me/password", json=another, headers=visitor.headers)
+    assert (refusal.status_code, "share this account" in refusal.json()["detail"]) == (403, True)
+    assert console.sign_in(VISITOR, NEW).status_code == 200
+
+
+def test_whoever_only_looks_sees_no_email_of_an_account(console: ConsoleForTests, admin: Person) -> None:
+    viewer = console.add_person("olga", PLATFORM, "Viewer")
+    assert {one["email"] for one in console.ask(viewer, "GET", "/api/platform/accounts")[1]} == {None}
+    assert admin.email in {one["email"] for one in console.ask(admin, "GET", "/api/platform/accounts")[1]}

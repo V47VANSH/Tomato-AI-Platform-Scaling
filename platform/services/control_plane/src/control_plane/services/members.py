@@ -5,8 +5,16 @@ from uuid import UUID
 from control_plane.domain.problems import Conflict, NotFound
 from control_plane.repositories import members as rows
 from control_plane.repositories import roles
+from control_plane.repositories.members import Member
 from control_plane.repositories.roles import Role
 from control_plane.services.visit import Visit
+
+
+async def list_members(visit: Visit) -> list[Member]:
+    members = await rows.list_members(visit.connection, visit.team_id)
+    if visit.access.sees_emails:
+        return members
+    return [member.model_copy(update={"email": None}) for member in members]
 
 
 async def add_member(visit: Visit, email: str, role_id: UUID) -> UUID:

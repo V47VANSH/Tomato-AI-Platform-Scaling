@@ -1,6 +1,7 @@
 """Accounts of employees. The login service keeps the passwords, and we keep who may do what."""
 
 import logging
+from collections.abc import Collection
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -12,7 +13,7 @@ from control_plane.domain.people import Me, SignedIn, make_temporary_password
 from control_plane.domain.problems import Conflict, NoAccount, NotAllowed, NotFound, NotSignedIn, Unavailable
 from control_plane.repositories import people as rows
 from control_plane.repositories.audit import Actor, record
-from control_plane.repositories.people import MyAccount
+from control_plane.repositories.people import Account, MyAccount
 from control_plane.services.visit import Visit
 
 logger = logging.getLogger(__name__)
@@ -29,8 +30,16 @@ class NewPassword(BaseModel):
 
 
 class Accounts:
-    def __init__(self, database: Database, service: LoginService | None, first_admin_email: str) -> None:
+    def __init__(
+        self,
+        database: Database,
+        service: LoginService | None,
+        first_admin_email: str,
+        visitor_emails: Collection[str] = (),
+    ) -> None:
+        """visitor_emails: accounts that anybody can use from the sign-in page, so they belong to nobody."""
         self._database = database
+        self._visitor_emails = {email.strip().lower() for email in visitor_emails}
         self._service = service
         self._first_admin_email = first_admin_email.strip().lower()
 
@@ -79,7 +88,10 @@ class Accounts:
         logger.info("the first admin signed in")
 
     async def change_own_password(self, who: SignedIn, token: str, password: str) -> None:
-        await self.open(who)  # refuses who has no account here
+        me = await self.open(who)  # refuses who has no account here
+        # A temporary one can be changed: only the admin who has just made it knows it.
+        if who.email in self._visitor_emails and not me.must_change_password:
+            raise NotAllowed("All visitors share this account, so its password stays as it is.")
         await self._login_service.change_own_password(token, password)
         async with self._database.platform.begin() as connection:
             await rows.note_new_password(connection, who.id, is_temporary=False, kept_session=who.session.id)
@@ -92,6 +104,12 @@ class Accounts:
                 await record(connection, Actor("person", str(who.id)), "user.signed_out", "users", who.id, None)
 
     # For whoever manages accounts. The caller has checked that they may.
+
+    async def list_all(self, visit: Visit) -> list[Account]:
+        accounts = await rows.list_accounts(visit.connection)
+        if visit.access.sees_emails:
+            return accounts
+        return [account.model_copy(update={"email": None}) for account in accounts]
 
     async def create(self, visit: Visit, email: str, name: str) -> NewPassword:
         connection = visit.connection

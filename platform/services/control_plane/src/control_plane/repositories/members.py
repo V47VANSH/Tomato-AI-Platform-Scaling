@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 class Member(BaseModel):
     id: UUID
     name: str
-    email: str
+    email: str | None  # None: hidden from whoever only looks
     role_id: UUID
     role: str
     is_disabled: bool

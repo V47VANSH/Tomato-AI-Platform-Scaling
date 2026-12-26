@@ -100,6 +100,8 @@ class Settings(BaseSettings):
     login_address: str = Field(default="", validation_alias="SUPABASE_URL")
     login_secret_key: SecretStr = Field(default=SecretStr(""), validation_alias="SUPABASE_SECRET_KEY")
     first_admin_email: str = Field(default="", validation_alias="TOMATO_FIRST_ADMIN_EMAIL")
+    # The accounts behind the buttons for visitors on the sign-in page. Only their password is not here.
+    visitor_emails: str = Field(default="", validation_alias="TOMATO_VISITOR_EMAILS")  # with a comma between them
 
     @field_validator("login_address")
     @classmethod

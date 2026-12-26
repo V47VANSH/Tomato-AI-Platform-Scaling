@@ -7,7 +7,8 @@ import { endSession, openAccount } from "@/control-plane/frame";
 import { SESSION_COOKIE, sessionCookie } from "@/session/cookie";
 import { findSession } from "@/session/current";
 import { readNext, SIGN_IN } from "@/session/doors";
-import { type SessionAnswer, signIn, signOut } from "@/session/login-service";
+import { type Session, type SessionAnswer, signIn, signOut } from "@/session/login-service";
+import { signInAsVisitor } from "@/session/visitors";
 
 type Refusal = { message: string; email: string } | null;
 
@@ -22,11 +23,23 @@ export async function signInHere(_: Refusal, form: FormData): Promise<Refusal> {
   const email = String(form.get("email") ?? "").trim();
   const answer = await signIn(email, String(form.get("password") ?? ""));
   if (answer.kind !== "session") return { message: WORDS[answer.kind], email };
-  await openAccount(answer.session);
-
-  const isEncrypted = (await headers()).get("x-forwarded-proto") === "https";
-  (await cookies()).set(sessionCookie(answer.session, isEncrypted));
+  await enter(answer.session);
   redirect(readNext(String(form.get("next") ?? "")));
+}
+
+/** With one of the two buttons for visitors. The form says only which one was pressed. */
+export async function visitHere(_: string | null, form: FormData): Promise<string | null> {
+  const answer = await signInAsVisitor(form.get("visitor"));
+  if (answer.kind === "refused") return "This is closed at the moment.";
+  if (answer.kind !== "session") return WORDS[answer.kind];
+  await enter(answer.session);
+  redirect("/");
+}
+
+async function enter(session: Session): Promise<void> {
+  await openAccount(session);
+  const isEncrypted = (await headers()).get("x-forwarded-proto") === "https";
+  (await cookies()).set(sessionCookie(session, isEncrypted));
 }
 
 export async function signOutHere(): Promise<void> {

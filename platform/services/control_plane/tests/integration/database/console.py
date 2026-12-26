@@ -45,6 +45,7 @@ PLATFORM = uuid.UUID("00000000-0000-7000-8000-000000000001")
 AGENT_RUNTIME_TOKEN = "pretend-agent-runtime"
 LOGIN_ADDRESS = "http://login.example"
 FIRST_ADMIN = "first.admin@tomato.example"
+VISITOR = "visitor@tomato.example"  # an account that anybody can use from the sign-in page
 SAME_MOMENT = "Somebody else has changed something here at the same moment"
 
 # Where names lead, so that no test needs the internet.
@@ -284,7 +285,7 @@ def run_console(database: Database, settings: Settings, *, sign_up_open: bool = 
     console = Console(
         database=connections,
         login=Login(service, issuer=f"{LOGIN_ADDRESS}/auth/v1"),
-        accounts=Accounts(connections, service, FIRST_ADMIN),
+        accounts=Accounts(connections, service, FIRST_ADMIN, [VISITOR]),
         provider_accounts=ProviderAccounts(outside, read_known_providers()),
         tool_servers=ToolServers(outside, tool_gateway),
         tool_sign_ins=sign_ins,

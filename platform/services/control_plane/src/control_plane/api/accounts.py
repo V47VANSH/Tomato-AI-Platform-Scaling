@@ -26,7 +26,7 @@ def create_router(access: PersonAccess, accounts: Accounts) -> APIRouter:
 
     @router.get("")
     async def list_accounts(visit: Annotated[Visit, may_look]) -> list[rows.Account]:
-        return await rows.list_accounts(visit.connection)
+        return await accounts.list_all(visit)
 
     @router.post("", status_code=201)
     async def create_account(visit: Annotated[Visit, may_manage], wish: NewAccount) -> NewPassword:

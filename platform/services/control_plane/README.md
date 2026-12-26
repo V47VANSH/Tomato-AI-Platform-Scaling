@@ -102,6 +102,7 @@ A key is printed once and stored only as a hash. A revoked key never works again
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Empty: nobody can sign in, and everything else works. The secret key can manage every account, so only this service has it |
 | `TOMATO_SUPPORT_KEY` | Empty: no support chat. The key with which its page asks the agent runtime |
 | `TOMATO_FIRST_ADMIN_EMAIL` | Empty. Whoever signs in with this address becomes the first admin, while there is none |
+| `TOMATO_VISITOR_EMAILS` | Empty. The accounts behind the two buttons for visitors, with a comma between them. Nobody can change their password from the console |
 | `TOMATO_EVAL_HOOKS`, `TOMATO_EVAL_ROUTE` | `0`: no test hook. The shared route of its teams: `default`. The gateway needs the same two |
 | `CONTROL_PLANE_EVAL_TEAMS_PER_MINUTE`, `_PER_DAY`, `_PER_DAY_IN_TOTAL` | `60` and `300` from one address, `1000` in total |
 | `CONTROL_PLANE_EVAL_DEFAULT_RPM`, `CONTROL_PLANE_EVAL_DEFAULT_BUDGET_INR` | `600`, `100`: what a test team gets if its creator asked for nothing |

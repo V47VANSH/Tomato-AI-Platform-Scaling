@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { SignInForm } from "@/app/sign-in/form";
+import { VisitorButtons } from "@/app/sign-in/visitor-buttons";
 import { Centre } from "@/components/centre";
 import { Notice } from "@/components/notice";
 import { readNext } from "@/session/doors";
@@ -13,7 +14,10 @@ type Parts = { searchParams: Promise<{ next?: string; why?: string }> };
 export default async function SignInPage({ searchParams }: Parts) {
   const { next, why } = await searchParams;
   return (
-    <Centre title="Tomato AI Platform" about="Sign in with your work account.">
+    <Centre
+      title="Tomato AI Platform"
+      about={settings.visitors ? "Look around with one click, or sign in." : "Sign in with your work account."}
+    >
       <div className="grid gap-4">
         {!settings.hasLoginService && (
           <Notice kind="warning">
@@ -26,7 +30,15 @@ export default async function SignInPage({ searchParams }: Parts) {
         )}
         {why === "ended" && <Notice>Your session has ended. Please sign in again.</Notice>}
         {why === "changed" && <Notice>Your password is changed. Please sign in with the new one.</Notice>}
-        <SignInForm next={readNext(next)} />
+        {settings.visitors && (
+          <>
+            <VisitorButtons />
+            <p className="text-muted before:bg-line after:bg-line flex items-center gap-3 text-xs before:h-px before:flex-1 after:h-px after:flex-1">
+              or with a work account
+            </p>
+          </>
+        )}
+        <SignInForm next={readNext(next)} hasFocus={!settings.visitors} />
         <p className="text-muted text-xs">No account, or a forgotten password? A platform admin can help you.</p>
       </div>
     </Centre>

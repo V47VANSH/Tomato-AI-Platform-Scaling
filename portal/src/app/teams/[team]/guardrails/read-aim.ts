@@ -13,7 +13,9 @@ const IS_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 export async function readAim(team_id: string, form: FormData): Promise<Aim | { problem: string }> {
   const api = await controlPlane();
   const members = await look(api.GET("/api/teams/{team_id}/members", { params: { path: { team_id } } }));
-  const ids = Object.fromEntries(members.map((member) => [member.email.toLowerCase(), member.id]));
+  const ids = Object.fromEntries(
+    members.flatMap((member) => (member.email ? [[member.email.toLowerCase(), member.id]] : [])),
+  );
 
   const conditions = [];
   for (const field of ["only_for", "exceptions"]) {

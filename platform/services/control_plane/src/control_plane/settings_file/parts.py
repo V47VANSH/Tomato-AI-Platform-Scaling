@@ -20,14 +20,13 @@ from control_plane.repositories import applications as application_rows
 from control_plane.repositories import guardrails as guardrail_rows
 from control_plane.repositories import kept as kept_rows
 from control_plane.repositories import limits as limit_rows
-from control_plane.repositories import members as member_rows
 from control_plane.repositories import routes as route_rows
 from control_plane.repositories import skills as skill_rows
 from control_plane.repositories import teams as team_rows
 from control_plane.repositories import tool_rules as tool_rule_rows
 from control_plane.repositories.guardrails import NewGroup, NewPolicy
 from control_plane.repositories.routes import NewRoute, NewShadow, NewTarget
-from control_plane.services import applications, guardrails, kept, limits, routes, skills, tool_rules
+from control_plane.services import applications, guardrails, kept, limits, members, routes, skills, tool_rules
 from control_plane.services.access import look_as
 from control_plane.services.skills import SkillWish
 from control_plane.services.visit import Visit
@@ -79,7 +78,7 @@ class Applications(Part[ApplicationItem]):
     needs = Permission.APPLICATION_KEYS_MANAGE
 
     async def read(self, visit: Visit) -> dict[str, tuple[UUID, ApplicationItem]]:
-        people = {one.id: one.email for one in await member_rows.list_members(visit.connection, visit.team_id)}
+        people = {one.id: one.email for one in await members.list_members(visit)}
         agents = {agent.id for agent in await agent_rows.list_agents(visit.connection, look_as(visit))}
         texts = {one.id: one for one in await kept_rows.list_applications(visit.connection, visit.team_id)}
         return {
@@ -125,7 +124,7 @@ class Applications(Part[ApplicationItem]):
     async def _find_owner(self, visit: Visit, item: ApplicationItem) -> UUID | None:
         if item.owner is None:
             return None
-        people = {one.email: one.id for one in await member_rows.list_members(visit.connection, visit.team_id)}
+        people = {one.email: one.id for one in await members.list_members(visit) if one.email}
         return find_id(people, item.owner, "person")
 
 

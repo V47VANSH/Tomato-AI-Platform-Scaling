@@ -118,7 +118,7 @@ def create_console(
     return Console(
         database=database,
         login=Login(service, issuer=f"{settings.login_address}/auth/v1"),
-        accounts=Accounts(database, service, settings.first_admin_email),
+        accounts=Accounts(database, service, settings.first_admin_email, settings.visitor_emails.split(",")),
         provider_accounts=ProviderAccounts(outside, read_known_providers()),
         tool_servers=ToolServers(outside, tool_gateway),
         tool_sign_ins=ToolSignIns(tool_gateway, settings.console_address.rstrip("/"), database.platform),

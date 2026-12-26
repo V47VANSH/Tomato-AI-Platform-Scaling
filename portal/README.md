@@ -31,7 +31,7 @@ Read [proxy.ts](src/proxy.ts) first, then `src/app/teams/[team]/layout.tsx` and 
 | Where | What |
 |---|---|
 | [src/proxy.ts](src/proxy.ts) | Every request comes through here first: is there a session, is it ending, what may the page load? |
-| [src/session/](src/session) | `login-service.ts` the three calls to Supabase, `cookie.ts` how a session is kept, `renewal.ts` when it is renewed, `doors.ts` who gets in without one, `safety-headers.ts` what a browser may do with our pages, `our-page.ts` whether one of our own pages asks, `current.ts` the session for a page |
+| [src/session/](src/session) | `login-service.ts` the three calls to Supabase, `visitors.ts` the two buttons for visitors, `cookie.ts` how a session is kept, `renewal.ts` when it is renewed, `doors.ts` who gets in without one, `safety-headers.ts` what a browser may do with our pages, `our-page.ts` whether one of our own pages asks, `current.ts` the session for a page |
 | [src/control-plane/](src/control-plane) | `client.ts` the typed client, `answers.ts` what a refusal means for a page or a form, `frame.ts` who is signed in and what they may do, `schema.d.ts` made by a program |
 | [src/gateway/](src/gateway) | `ask.ts` asks a model in the name of whoever is signed in, with a pass that never reaches the browser. `events.ts` reads an answer word by word, `find-trace.ts` finds what was written down about it |
 | [src/app/api/playground/](src/app/api/playground) | The one address that a script of our pages calls. Everything else is a page or a form |

@@ -41,7 +41,7 @@ export default async function ApprovalsPage({ params }: TeamPage) {
       <Rules
         team={id}
         rules={rules.own}
-        people={Object.fromEntries(members.map((member) => [member.id, member.email]))}
+        people={Object.fromEntries(members.map((member) => [member.id, member.email ?? member.name]))}
         allTeams={allTeams?.map((one) => ({ id: one.id, name: one.name }))}
         mayEdit={rights.has("guardrails.edit")}
       />

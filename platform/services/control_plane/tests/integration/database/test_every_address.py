@@ -60,6 +60,8 @@ def test_the_platform_sees_of_a_team_what_the_team_sees(
         assert status == 200, address
         if address == "/api/teams/{team_id}":  # only here it matters who is looking
             seen.update(role=None, permissions=[])
+        if address.endswith("/members"):  # who only looks sees no email
+            seen = [{**one, "email": None} for one in seen]
         status, seen_too = console.ask(visitor, "GET", place)
         assert status == 200, address
         if address.endswith("/downloads/audit-log"):  # that Ann took it away is an entry too

@@ -30,6 +30,12 @@ export const settings = {
   get loginKey() {
     return read("SUPABASE_PUBLISHABLE_KEY");
   },
+  /** The accounts behind the two buttons for visitors on the sign-in page. Null: there are no such buttons. */
+  get visitors() {
+    const [platform, team] = (process.env.TOMATO_VISITOR_EMAILS ?? "").split(",").map((email) => email.trim());
+    const password = process.env.TOMATO_VISITOR_PASSWORD;
+    return platform && team && password ? { emails: { platform, team }, password } : null;
+  },
   /** False where nobody has set up the chat for customers (docs/decisions/0067). */
   get hasSupportChat() {
     return !!process.env.TOMATO_SUPPORT_KEY;

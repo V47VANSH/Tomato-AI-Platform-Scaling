@@ -96,7 +96,7 @@ export default async function GuardrailsPage({ params }: TeamPage) {
         team={id}
         policies={policies.own}
         groups={groups.filter((group) => group.has_team)}
-        people={Object.fromEntries(members.map((member) => [member.id, member.email]))}
+        people={Object.fromEntries(members.map((member) => [member.id, member.email ?? member.name]))}
         allTeams={allTeams?.map((one) => ({ id: one.id, name: one.name }))}
         mayEdit={mayEdit}
       />
