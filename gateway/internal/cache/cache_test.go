@@ -1,8 +1,11 @@
 package cache
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -16,6 +19,8 @@ type pretendStore struct {
 	words   string
 	isDown  bool
 	written []Answer
+
+	hasNothingSimilar bool
 }
 
 func (store *pretendStore) FindSame(_ context.Context, question Question, _ time.Duration, _ []string) (Answer, bool, bool, error) {
@@ -29,10 +34,16 @@ func (store *pretendStore) FindSame(_ context.Context, question Question, _ time
 }
 
 func (store *pretendStore) FindSimilar(context.Context, Question, []float32, Policy, []string, int) ([]Similar, error) {
+	if store.hasNothingSimilar {
+		return nil, nil
+	}
 	return []Similar{*store.has}, nil
 }
 
 func (store *pretendStore) Keep(_ context.Context, _ Question, _ []float32, answer Answer) error {
+	if store.isDown {
+		return errors.New("no connection")
+	}
 	store.written = append(store.written, answer)
 	return nil
 }
@@ -44,6 +55,8 @@ type pretendModels struct {
 	sure  float64
 	takes time.Duration
 	asked int
+
+	compared int
 }
 
 func (models *pretendModels) Embed(ctx context.Context, _ string) ([]float32, error) {
@@ -57,6 +70,7 @@ func (models *pretendModels) Embed(ctx context.Context, _ string) ([]float32, er
 }
 
 func (models *pretendModels) Compare(context.Context, string, []string) ([]float64, error) {
+	models.compared++
 	return []float64{models.sure}, nil
 }
 
@@ -136,6 +150,34 @@ func TestAnswersAreWrittenBesideTheRequests(t *testing.T) {
 		synctest.Wait() // the time has passed, but only this makes sure that the other goroutine has finished writing
 		if len(store.written) != 1 || store.written[0].Text != "Yes." {
 			t.Errorf("written: %+v", store.written)
+		}
+	})
+}
+
+func TestTheJudgeIsOnlyAskedAboutSomething(t *testing.T) {
+	models := &pretendModels{sure: 1}
+	cache := Open(&pretendStore{has: &Similar{}, hasNothingSimilar: true}, models, UsualLongestSearch)
+	defer cache.Close()
+	if _, result := cache.Find(t.Context(), ask(t, "How do refunds work?"), Policy{}, nil); result != Missed || models.asked != 1 || models.compared != 0 {
+		t.Errorf("got %s after %d comparisons", result, models.compared)
+	}
+}
+
+func TestAnAnswerThatCannotBeKeptIsInTheLog(t *testing.T) {
+	var log bytes.Buffer
+	before := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&log, nil)))
+	defer slog.SetDefault(before)
+	synctest.Test(t, func(t *testing.T) {
+		for _, store := range []*pretendStore{{}, {isDown: true}} {
+			log.Reset()
+			cache := Open(store, &pretendModels{}, UsualLongestSearch)
+			cache.Keep(ask(t, "Open?"), Answer{Text: "Yes."})
+			time.Sleep(time.Second)
+			cache.Close()
+			if strings.Contains(log.String(), "the cache could not write") != store.isDown {
+				t.Errorf("the log says %q", log.String())
+			}
 		}
 	})
 }

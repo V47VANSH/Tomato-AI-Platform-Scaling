@@ -59,6 +59,7 @@ func TestQuestionsAboutTheCaller(t *testing.T) {
 		"Where is my order?": true, "Was I charged twice?": true, "How much is my refund?": true, "मेरा रिफंड कहाँ है?": true,
 		"How do I cancel my order?": false, "Can I pay with a card?": false, "What is your refund policy?": false,
 		"मैं अपना पासवर्ड कैसे बदलूं?": false,
+		"Is this mine?": true, "How long will my refund take?": true, "My order, how?": false, "I was there": false, "Will I like it?": true,
 	} {
 		if got := asksAboutCaller(question); got != want {
 			t.Errorf("%s: got %v", question, got)

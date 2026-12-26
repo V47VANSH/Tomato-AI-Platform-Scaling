@@ -1,6 +1,7 @@
 package cache
 
 import (
+	"strings"
 	"testing"
 
 	"tomato-ai-platform/gateway/internal/chat"
@@ -55,5 +56,60 @@ func TestWhatIsNotForTheCache(t *testing.T) {
 	}
 	if _, isPossible := read(t, `{"model": "auto", "user": "5", "messages": [{"role": "user", "content": "Where is my order?"}]}`, Setting{}); !isPossible {
 		t.Error("with the name of the user, only they get it again")
+	}
+}
+
+func TestOnlyOrdinaryQuestionsAreForTheCache(t *testing.T) {
+	const more = `"messages": [{"role": "user", "content": "Open?"}]}`
+	possible := func(body string, change func(request *chat.Request)) bool {
+		t.Helper()
+		request, problem := chat.ReadRequest([]byte(body))
+		if problem != nil {
+			t.Fatal(problem)
+		}
+		change(&request)
+		_, isPossible := ReadQuestion("team", request, Setting{})
+		return isPossible
+	}
+	for name, change := range map[string]func(request *chat.Request){
+		"another task":             func(request *chat.Request) { request.Task = chat.Embedding },
+		"a call of a web service":  func(request *chat.Request) { request.Call = &chat.Call{} },
+		"the format of Anthropic":  func(request *chat.Request) { request.Original = &chat.Original{} },
+		"with tools":               func(request *chat.Request) { request.Tools = append(request.Tools, []byte("{}")) },
+		"without messages":         func(request *chat.Request) { request.Messages = nil },
+		"unreadable other fields":  func(request *chat.Request) { request.Unknown = []byte("[]") },
+		"the result of a function": func(request *chat.Request) { request.Messages[0].Role = "function" },
+		"an empty text":            func(request *chat.Request) { request.Messages[0].Content = []byte(`""`) },
+		"no parts":                 func(request *chat.Request) { request.Messages[0].Content = []byte(`[]`) },
+		"a text and then a picture": func(request *chat.Request) {
+			request.Messages[0].Content = []byte(`[{"type":"text","text":"Open?"},{"type":"image_url"}]`)
+		},
+	} {
+		if possible(`{"model": "auto", `+more, change) {
+			t.Errorf("%s: it is possible", name)
+		}
+	}
+	nothing := func(*chat.Request) {}
+	for fields, expected := range map[string]bool{
+		"": true, `"temperature": 0, `: true, `"temperature": 0.3, `: true, `"temperature": 0.31, `: false, `"top_p": 0.5, `: true, `"n": 2, `: false,
+	} {
+		if possible(`{"model": "auto", `+fields+more, nothing) != expected {
+			t.Errorf("%s: it should be %t", fields, expected)
+		}
+	}
+}
+
+func TestInALongTextOnlyTheSameTextCounts(t *testing.T) {
+	for _, test := range []struct {
+		text     string
+		expected bool
+	}{
+		{strings.Repeat("word ", longestQuestion), false}, {strings.Repeat("word ", longestQuestion+1), true},
+		{`Open?\n`, false}, {`Open\nor closed?`, true}, {"???", true},
+	} {
+		question, isPossible := read(t, `{"model": "auto", "messages": [{"role": "user", "content": "`+test.text+`"}]}`, Setting{})
+		if !isPossible || question.isOnlySame != test.expected {
+			t.Errorf("%.20q: got %t", test.text, question.isOnlySame)
+		}
 	}
 }
