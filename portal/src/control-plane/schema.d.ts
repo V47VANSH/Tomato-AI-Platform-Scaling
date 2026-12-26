@@ -977,6 +977,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/routes/{route_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show Route Report
+         * @description Each model of the route with real requests, and the shadow beside the model whose copies it gets.
+         */
+        get: operations["show_route_report_api_teams__team_id__routes__route_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/default-route": {
         parameters: {
             query?: never;
@@ -4258,6 +4278,18 @@ export interface components {
             /** Arguments */
             arguments: components["schemas"]["ArgumentCondition"][];
         };
+        /**
+         * Comparison
+         * @description The same questions, answered by a model of the route and by its shadow.
+         */
+        Comparison: {
+            /** Model */
+            model: string;
+            /** Shadow */
+            shadow: string;
+            live: components["schemas"]["Side"];
+            copied: components["schemas"]["Side"];
+        };
         /** Condition */
         Condition: {
             /**
@@ -6311,6 +6343,41 @@ export interface components {
             /** Has More */
             has_more: boolean;
         };
+        /**
+         * Pair
+         * @description One question and its copy. Their texts are on the pages of the two requests.
+         */
+        Pair: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Copy Id
+             * Format: uuid
+             */
+            copy_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Model */
+            model: string;
+            /** Shadow */
+            shadow: string;
+            /** Live Ms */
+            live_ms: number;
+            /** Copy Ms */
+            copy_ms: number;
+            /** Live Micro Inr */
+            live_micro_inr: number;
+            /** Copy Micro Inr */
+            copy_micro_inr: number;
+            /** Copy Error */
+            copy_error: string | null;
+        };
         /** PartHealth */
         PartHealth: {
             /** Name */
@@ -6996,6 +7063,7 @@ export interface components {
             is_personal: boolean;
             /** Targets */
             targets: components["schemas"]["Target"][];
+            shadow: components["schemas"]["Shadow"] | null;
         };
         /** RouteForm */
         RouteForm: {
@@ -7023,6 +7091,7 @@ export interface components {
              * @default false
              */
             is_personal: boolean;
+            shadow?: components["schemas"]["ShadowForm"] | null;
         };
         /** RouteItem */
         RouteItem: {
@@ -7050,6 +7119,24 @@ export interface components {
             is_personal: boolean;
             /** Targets */
             targets: components["schemas"]["TargetItem"][];
+            shadow?: components["schemas"]["ShadowItem"] | null;
+        };
+        /** RouteReport */
+        RouteReport: {
+            route: components["schemas"]["Route"];
+            /**
+             * Begin
+             * Format: date-time
+             */
+            begin: string;
+            /** Shares */
+            shares: components["schemas"]["Share"][];
+            /** Comparisons */
+            comparisons: components["schemas"]["Comparison"][];
+            /** Pairs */
+            pairs: components["schemas"]["Pair"][];
+            /** Opinions */
+            opinions: components["schemas"]["OpinionsOfAModel"][];
         };
         /** Rules */
         Rules: {
@@ -7210,6 +7297,79 @@ export interface components {
             name: string;
             /** Problem */
             problem: string;
+        };
+        /** Shadow */
+        Shadow: {
+            /**
+             * Model Id
+             * Format: uuid
+             */
+            model_id: string;
+            /** Model */
+            model: string;
+            /** Percent */
+            percent: number;
+            /** Is Usable */
+            is_usable: boolean;
+        };
+        /** ShadowForm */
+        ShadowForm: {
+            /**
+             * Model Id
+             * Format: uuid
+             */
+            model_id: string;
+            /** Percent */
+            percent: number;
+        };
+        /** ShadowItem */
+        ShadowItem: {
+            /** Model */
+            model: string;
+            /** Percent */
+            percent: number;
+        };
+        /**
+         * Share
+         * @description One model of the route, with the requests that went to it first.
+         */
+        Share: {
+            /** Requests */
+            requests: number;
+            /** Failed */
+            failed: number;
+            /** P50 Ms */
+            p50_ms: number | null;
+            /** P95 Ms */
+            p95_ms: number | null;
+            /** First Word Ms */
+            first_word_ms: number | null;
+            /** Micro Inr Each */
+            micro_inr_each: number | null;
+            /** Output Tokens Each */
+            output_tokens_each: number | null;
+            /** Model */
+            model: string;
+        };
+        /**
+         * Side
+         * @description What the answers of one model were like.
+         */
+        Side: {
+            /** Requests */
+            requests: number;
+            /** Failed */
+            failed: number;
+            /** P50 Ms */
+            p50_ms: number | null;
+            /** P95 Ms */
+            p95_ms: number | null;
+            /** First Word Ms */
+            first_word_ms: number | null;
+            /** Micro Inr Each */
+            micro_inr_each: number | null;
+            /** Output Tokens Each */
+            output_tokens_each: number | null;
         };
         /** SignedInAt */
         SignedInAt: {
@@ -8277,6 +8437,7 @@ export type ComingBack = components['schemas']['ComingBack'];
 export type CompanyLimit = components['schemas']['CompanyLimit'];
 export type CompanyPolicy = components['schemas']['CompanyPolicy'];
 export type CompanyToolRule = components['schemas']['CompanyToolRule'];
+export type Comparison = components['schemas']['Comparison'];
 export type Condition = components['schemas']['Condition'];
 export type Conversation = components['schemas']['Conversation'];
 export type Created = components['schemas']['Created'];
@@ -8384,6 +8545,7 @@ export type Overview = components['schemas']['Overview'];
 export type OwnLimit = components['schemas']['OwnLimit'];
 export type OwnPassword = components['schemas']['OwnPassword'];
 export type Page = components['schemas']['Page'];
+export type Pair = components['schemas']['Pair'];
 export type PartHealth = components['schemas']['PartHealth'];
 export type PastRequest = components['schemas']['PastRequest'];
 export type PastText = components['schemas']['PastText'];
@@ -8422,6 +8584,7 @@ export type RoleInUse = components['schemas']['RoleInUse'];
 export type Route = components['schemas']['Route'];
 export type RouteForm = components['schemas']['RouteForm'];
 export type RouteItem = components['schemas']['RouteItem'];
+export type RouteReport = components['schemas']['RouteReport'];
 export type Rules = components['schemas']['Rules'];
 export type SavedAnswer = components['schemas']['SavedAnswer'];
 export type SavedQuestion = components['schemas']['SavedQuestion'];
@@ -8431,6 +8594,11 @@ export type SettingsChange = components['schemas']['SettingsChange'];
 export type SettingsFile = components['schemas']['SettingsFile'];
 export type SettingsReport = components['schemas']['SettingsReport'];
 export type SettingsTrouble = components['schemas']['SettingsTrouble'];
+export type Shadow = components['schemas']['Shadow'];
+export type ShadowForm = components['schemas']['ShadowForm'];
+export type ShadowItem = components['schemas']['ShadowItem'];
+export type Share = components['schemas']['Share'];
+export type Side = components['schemas']['Side'];
 export type SignedInAt = components['schemas']['SignedInAt'];
 export type Skill = components['schemas']['Skill'];
 export type SkillForm = components['schemas']['SkillForm'];
@@ -10753,6 +10921,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_route_report_api_teams__team_id__routes__route_id__report_get: {
+        parameters: {
+            query?: {
+                span?: "hour" | "day" | "week" | "month";
+            };
+            header?: never;
+            path: {
+                route_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteReport"];
+                };
             };
             /** @description Validation Error */
             422: {

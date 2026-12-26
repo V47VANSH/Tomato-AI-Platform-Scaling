@@ -106,6 +106,58 @@ def test_the_rules_of_a_route(console: ConsoleForTests, team_a: Team, manager: P
     assert "rules" not in log["targets"][1]
 
 
+def test_a_model_that_gets_copies(
+    console: ConsoleForTests, team_a: Team, manager: Person, models: dict[str, str]
+) -> None:
+    base = f"/api/teams/{team_a.id}/routes"
+    copies = {"shadow": {"model_id": models["rt-second"], "percent": 10}}
+    status, made = console.ask(manager, "POST", base, form(models, "rt-first", **copies))
+    assert status == 201, made
+    route = next(one for one in console.ask(manager, "GET", base)[1] if one["id"] == made["id"])
+    assert route["shadow"] == {
+        "model_id": models["rt-second"],
+        "model": "rt-second",
+        "percent": 10,
+        "is_usable": True,
+    }
+    assert console.read_changes(team_a.id, "route")[-1][2]["copies"] == {"model": "rt-second", "percent": 10}
+
+    assert console.ask(manager, "PUT", f"{base}/{made['id']}", form(models, "rt-first"))[0] == 204
+    route = next(one for one in console.ask(manager, "GET", base)[1] if one["id"] == made["id"])
+    assert route["shadow"] is None
+
+
+@pytest.mark.parametrize(
+    ("model", "percent", "reason"),
+    [
+        ("rt-first", 10, "answers in this route already"),
+        ("rt-off", 10, "switched off"),
+        ("rt-pretend", 10, "does not exist"),
+        ("rt-second", 0, ""),
+        ("rt-second", 101, ""),
+    ],
+)
+def test_copies_that_would_not_work(
+    console: ConsoleForTests,
+    team_a: Team,
+    manager: Person,
+    models: dict[str, str],
+    model: str,
+    percent: int,
+    reason: str,
+) -> None:
+    wish = form(models, "rt-first", shadow={"model_id": models[model], "percent": percent})
+    status, refusal = console.ask(manager, "POST", f"/api/teams/{team_a.id}/routes", wish)
+    assert (status, reason in str(refusal)) == (422, True), refusal
+
+
+def test_nobody_makes_copies_at_the_cost_of_all_teams(console: ConsoleForTests, models: dict[str, str]) -> None:
+    admin = console.add_person("petra", PLATFORM, "Admin")
+    wish = form(models, "rt-first", shadow={"model_id": models["rt-second"], "percent": 10})
+    status, refusal = console.ask(admin, "POST", "/api/platform/routes", wish)
+    assert (status, "Copies cost the team that asks" in refusal["detail"]) == (422, True)
+
+
 @pytest.mark.parametrize(
     ("names", "changes", "status"),
     [

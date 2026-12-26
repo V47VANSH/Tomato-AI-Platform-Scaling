@@ -32,6 +32,9 @@ func (pipeline *Pipeline) choose(ctx context.Context, question Question, story *
 	if named != nil {
 		story.strategy = direct
 	}
+	if question.shadow != nil {
+		return question.chooseShadow(story)
+	}
 	if isKnown && !permit.IsValid(now) {
 		return nil, notAllowed(name)
 	}

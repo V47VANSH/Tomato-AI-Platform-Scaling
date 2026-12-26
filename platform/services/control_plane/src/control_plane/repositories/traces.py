@@ -117,12 +117,13 @@ FILTERS: dict[Only, str] = {
     "cache_hits": "cache_result IN ('exact_hit', 'semantic_hit')",
 }
 
+# Copies for a shadow are requests of nobody. The report about their route leads to them.
 # The newest of each team, and then the newest of these. The index knows the newest of a team, but not of all teams.
 FIND = f"""
 SELECT found.*
 FROM unnest(cast(:teams AS uuid[])) AS chosen (team_id) CROSS JOIN LATERAL (
   SELECT {LINE} FROM telemetry.traces
-  WHERE traces.team_id = chosen.team_id AND started_at >= :begin {{filters}}
+  WHERE traces.team_id = chosen.team_id AND started_at >= :begin AND kind <> 'shadow' {{filters}}
   ORDER BY started_at DESC, request_id DESC LIMIT :limit
 ) AS found
 ORDER BY started_at DESC, request_id DESC LIMIT :limit

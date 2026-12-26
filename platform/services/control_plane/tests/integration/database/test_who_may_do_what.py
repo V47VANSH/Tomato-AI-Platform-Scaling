@@ -103,7 +103,7 @@ def test_a_custom_role_opens_only_what_it_names(console: ConsoleForTests, team_a
         f"/api/teams/{{team_id}}/{page}"
         for page in (
             *("overview", "alerts", "guardrail-findings", "requests", "requests/{request_id}"),
-            *("numbers", "downloads/numbers", "downloads/requests"),
+            *("numbers", "downloads/numbers", "downloads/requests", "routes/{route_id}/report"),
             *("opinions", "requests/{request_id}/opinions", "requests/{request_id}/opinion"),
             "report-keys",  # has a right of its own
         )

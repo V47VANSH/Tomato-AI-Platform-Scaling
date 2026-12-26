@@ -80,6 +80,15 @@ type RouteDocument struct {
 	SlowAfterMs       int `json:"slow_after_ms"` // a model whose first word takes longer goes to the end. 0: none does
 
 	IsPersonal *bool `json:"is_personal"` // answers depend on who asks. nil in an old copy, and then the careful answer is yes
+
+	Shadow *ShadowDocument `json:"shadow"` // nil: no model gets copies
+}
+
+// ShadowDocument names a model that gets copies of some requests.
+type ShadowDocument struct {
+	Model   string     `json:"model"`
+	Percent int        `json:"percent"`
+	EndsAt  *time.Time `json:"ends_at"`
 }
 
 type TargetDocument struct {

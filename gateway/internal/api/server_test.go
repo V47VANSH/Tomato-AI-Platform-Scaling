@@ -22,6 +22,7 @@ func TestTheListOfModels(t *testing.T) {
 		`{"id":"default","object":"model","created":0,"owned_by":"tomato"},` +
 		`{"id":"model-one","object":"model","created":0,"owned_by":"one"},` +
 		`{"id":"model-two","object":"model","created":0,"owned_by":"two"},` +
+		`{"id":"ours","object":"model","created":0,"owned_by":"tomato"},` +
 		`{"id":"shared-by-weight","object":"model","created":0,"owned_by":"tomato"}]}`
 	if response.Code != http.StatusOK || response.Body.String() != expected {
 		t.Errorf("got %d %s", response.Code, response.Body)

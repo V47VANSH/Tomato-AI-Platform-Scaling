@@ -70,6 +70,7 @@ type Route struct {
 	KeepsModelFor time.Duration // a conversation stays this long with the model that answered. 0: it does not
 	SlowAfter     time.Duration // a model whose first word takes longer goes to the end. 0: none does
 	IsPersonal    bool          // its answers depend on who asks, so nobody else may get them
+	shadow        *Shadow       // nil: there is none
 }
 
 // Target is one model of a route.
@@ -78,6 +79,22 @@ type Target struct {
 	Weight int
 	Rules  Rules
 	endsAt *time.Time // when the team of the route loses this model. nil: never
+}
+
+// Shadow is a model that gets copies of the requests of a route, to compare it with the others (docs/decisions/0069).
+type Shadow struct {
+	model   *Model
+	percent int        // of the requests
+	endsAt  *time.Time // when the team of the route loses this model. nil: never
+}
+
+// ShadowFor returns the shadow, if this team may use it now.
+func (route *Route) ShadowFor(team *Team, now time.Time) (model *Model, percent int) {
+	shadow := route.shadow
+	if shadow == nil || isOver(shadow.endsAt, now) || (shadow.model.IsTest && !team.IsTest) {
+		return nil, 0
+	}
+	return shadow.model, shadow.percent
 }
 
 // Team is who pays for a request.

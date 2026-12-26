@@ -778,4 +778,76 @@ FEATURES = [
             ),
         ],
     ),
+    Feature(
+        name="shadows and shares",
+        tests=("route_reports", "console_routes", "access"),
+        faults=[
+            Fault(
+                "copies count as traffic",
+                "database/migrations/telemetry/sql_0008/1_shadows.sql",
+                "FROM new_rows WHERE kind NOT IN ('tool', 'shadow')",
+                "FROM new_rows WHERE kind <> 'tool'",
+            ),
+            Fault(
+                "copies count as findings of guardrails",
+                "database/migrations/telemetry/sql_0008/1_shadows.sql",
+                "    WHERE new_rows.kind <> 'shadow'\n",
+                "",
+            ),
+            Fault(
+                "copies count as use of a model",
+                "database/migrations/telemetry/sql_0008/1_shadows.sql",
+                "FROM new_traces WHERE kind <> 'shadow'",
+                "FROM new_traces",
+            ),
+            Fault(
+                "copies are in the list of requests",
+                "repositories/traces.py",
+                " AND kind <> 'shadow'",
+                "",
+            ),
+            Fault(
+                "a route for all teams makes copies at their cost",
+                "services/routes.py",
+                '    if owner is None:\n        raise Invalid("Copies',
+                '    if False:\n        raise Invalid("Copies',
+            ),
+            Fault(
+                "a model gets copies of what it answers itself",
+                "services/routes.py",
+                "if model.id in {target.model_id for target in wish.targets}:",
+                "if False:",
+            ),
+            Fault(
+                "a model that the team has lost gets copies",
+                "repositories/snapshot.py",
+                "FROM usable JOIN got ON",
+                "FROM usable LEFT JOIN got ON",
+            ),
+            Fault(
+                "the report shows copies of other teams",
+                "repositories/route_reports.py",
+                "WHERE copies.team_id = :team_id AND copies",
+                "WHERE copies",
+            ),
+            Fault(
+                "the report shows requests of other teams",
+                "repositories/route_reports.py",
+                "WHERE traces.team_id = :team_id AND traces",
+                "WHERE traces",
+            ),
+            Fault(
+                "a model that failed is not in the report",
+                "repositories/route_reports.py",
+                "  AND firsts.attempt_no = 1 AND",
+                "  AND",
+            ),
+            Fault(
+                "the report counts requests that name their model",
+                "repositories/route_reports.py",
+                " AND traces.strategy <> 'direct'",
+                "",
+            ),
+        ],
+    ),
 ]

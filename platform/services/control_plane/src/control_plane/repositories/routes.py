@@ -47,6 +47,14 @@ class NewTarget:
 
 
 @dataclass(frozen=True)
+class NewShadow:
+    """One more model, which gets copies of some requests after they were answered. Nobody waits for it."""
+
+    model_id: UUID
+    percent: int  # of the requests
+
+
+@dataclass(frozen=True)
 class NewRoute:
     name: str
     strategy: Strategy
@@ -54,6 +62,7 @@ class NewRoute:
     slow_after_ms: int  # a model whose first word lately took longer goes to the end. 0: none does
     is_personal: bool  # its answers depend on who asks, so they are never kept for somebody else
     targets: list[NewTarget]  # the first choice first
+    shadow: NewShadow | None = None
 
 
 class Target(BaseModel):
@@ -63,6 +72,13 @@ class Target(BaseModel):
     weight: int
     is_usable: bool  # False: the model or its provider is switched off. The gateway leaves it out
     rules: Rules
+
+
+class Shadow(BaseModel):
+    model_id: UUID
+    model: str
+    percent: int
+    is_usable: bool  # as for a target
 
 
 class Route(BaseModel):
@@ -79,6 +95,7 @@ class Route(BaseModel):
     slow_after_ms: int
     is_personal: bool
     targets: list[Target]  # empty for a route of another team: they do not show what is behind it
+    shadow: Shadow | None  # the same
 
 
 # DISTINCT ON keeps the first row of each model, and that is its newest price.
@@ -107,7 +124,12 @@ ORDER BY provider, name
 
 ROUTES = """
 SELECT routes.id, routes.name, routes.team_id, routes.strategy, routes.keeps_model_s, routes.slow_after_ms,
-  routes.is_personal,
+  routes.is_personal, (
+    SELECT jsonb_build_object('model_id', shadows.id, 'model', shadows.alias, 'percent', routes.shadow_percent,
+      'is_usable', shadows.enabled AND accounts.enabled)
+    FROM control.models AS shadows JOIN control.providers AS accounts ON accounts.id = shadows.provider_id
+    WHERE shadows.id = routes.shadow_model_id AND routes.shadow_percent > 0
+  ) AS shadow,
   coalesce(min(models.kind), 'chat') AS kind,
   coalesce(jsonb_agg(
     jsonb_build_object(
@@ -125,6 +147,7 @@ LEFT JOIN control.providers ON providers.id = models.provider_id
 LIST_ROUTES = f"""
 SELECT found.id, found.team_id IS NULL AS is_shared, found.kind, found.strategy, found.keeps_model_s,
   found.slow_after_ms, found.is_personal, found.targets,
+  CASE WHEN found.team_id = :team_id THEN found.shadow END AS shadow,
   CASE WHEN found.team_id = :team_id THEN found.name ELSE things.name_for_others END AS name,
   CASE WHEN found.team_id <> :team_id THEN control.name_of('team', found.team_id) END AS owner,
   opened.thing_id IS NOT NULL AS has_team, mine.thing_id IS NOT NULL AS is_mine,
@@ -141,7 +164,7 @@ ORDER BY found.team_id = :team_id DESC NULLS LAST, name
 
 LIST_SHARED_ROUTES = f"""
 SELECT found.id, found.name, found.kind, true AS is_shared, NULL AS owner, found.strategy, found.keeps_model_s,
-  found.slow_after_ms, found.is_personal, found.targets,
+  found.slow_after_ms, found.is_personal, found.targets, found.shadow,
   found.name = 'default' AS is_default, true AS has_team, true AS is_mine
 FROM ({ROUTES} WHERE routes.team_id IS NULL GROUP BY routes.id) AS found
 ORDER BY found.name
@@ -161,13 +184,16 @@ SELECT EXISTS (
 IS_MODEL = "SELECT EXISTS (SELECT FROM control.models WHERE alias = :name)"
 
 ADD_ROUTE = """
-INSERT INTO control.routes (team_id, name, strategy, keeps_model_s, slow_after_ms, is_personal)
-VALUES (:owner, :name, :strategy, :keeps_model_s, :slow_after_ms, :is_personal) RETURNING id
+INSERT INTO control.routes (
+  team_id, name, strategy, keeps_model_s, slow_after_ms, is_personal, shadow_model_id, shadow_percent
+) VALUES (
+  :owner, :name, :strategy, :keeps_model_s, :slow_after_ms, :is_personal, :shadow_model_id, :shadow_percent
+) RETURNING id
 """
 CHANGE_ROUTE = """
 UPDATE control.routes
 SET name = :name, strategy = :strategy, keeps_model_s = :keeps_model_s, slow_after_ms = :slow_after_ms,
-  is_personal = :is_personal
+  is_personal = :is_personal, shadow_model_id = :shadow_model_id, shadow_percent = :shadow_percent
 WHERE id = :route_id
 """
 REMOVE_ROUTE = "DELETE FROM control.routes WHERE id = :route_id"
@@ -230,6 +256,8 @@ def values_of(route: NewRoute) -> dict[str, object]:
         "keeps_model_s": route.keeps_model_s,
         "slow_after_ms": route.slow_after_ms,
         "is_personal": route.is_personal,
+        "shadow_model_id": route.shadow and route.shadow.model_id,
+        "shadow_percent": route.shadow.percent if route.shadow else 0,
     }
 
 

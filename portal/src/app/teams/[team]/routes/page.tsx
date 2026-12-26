@@ -50,6 +50,7 @@ export default async function RoutesPage({ params }: TeamPage) {
         save={saveRoute.bind(null, id)}
         remove={removeRoute.bind(null, id)}
         choose={chooseDefault.bind(null, id)}
+        hasReports={rights.has("usage.read") || platform.has("platform.usage.read")}
       />
       {seesPlatform && (
         <Routes

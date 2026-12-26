@@ -43,6 +43,8 @@ type Server struct {
 	testHooks  *TestHooks // nil: switched off
 	teamPlaces *overload.Limit
 
+	shadows *shadows
+
 	isStopping atomic.Bool
 }
 
@@ -61,6 +63,7 @@ func NewServer(settings Settings, pipeline *pipeline.Pipeline, traces Traces, li
 		bodies:   overload.NewLimit(limits.BodyBytes),
 
 		isBehindProxy: isBehindProxy,
+		shadows:       newShadows(),
 	}
 }
 

@@ -13,6 +13,8 @@ type Trace struct {
 	RequestID string  `json:"request_id"`
 	SessionID *string `json:"session_id,omitzero"`
 
+	ParentRequestID *string `json:"parent_request_id,omitzero"` // of a copy: the live request that it is from
+
 	TeamID      string  `json:"team_id"`
 	KeyID       *string `json:"api_key_id"` // nil: a pass from the console was used
 	ActorKind   string  `json:"actor_kind"` // person, application, agent or service

@@ -87,7 +87,22 @@ async def check_wish(
     check_kinds([models[model] for model in chosen], is_default=owner is None and wish.name == FALLBACK)
     if wish.strategy == "weighted" and not any(target.weight for target in wish.targets):
         raise Invalid("At least one model needs a weight above 0.")
+    check_shadow(wish, owner, models)
     return models
+
+
+def check_shadow(wish: NewRoute, owner: UUID | None, models: dict[UUID, Model]) -> None:
+    if wish.shadow is None:
+        return
+    if owner is None:
+        raise Invalid("Copies cost the team that asks. So only a route of one team can have them.")
+    model = models.get(wish.shadow.model_id)
+    if model is None:
+        raise Invalid("The model for copies does not exist, is switched off, or is not for your whole team.")
+    if model.kind != "chat" or any(models[target.model_id].kind != "chat" for target in wish.targets):
+        raise Invalid("Only requests of chats can be copied.")
+    if model.id in {target.model_id for target in wish.targets}:
+        raise Invalid("The model for copies answers in this route already. Give both a weight to compare them.")
 
 
 def check_kinds(models: list[Model], *, is_default: bool) -> None:
@@ -108,14 +123,24 @@ def check_kinds(models: list[Model], *, is_default: bool) -> None:
 
 def describe_wish(wish: NewRoute, models: dict[UUID, Model]) -> dict[str, object]:
     targets = [describe_target(models[target.model_id].name, target) for target in wish.targets]
-    return describe_whole(wish, targets)
+    copies = describe_copies(models[wish.shadow.model_id].name, wish.shadow.percent) if wish.shadow else None
+    return describe_whole(wish, targets, copies)
 
 
 def describe(route: Route) -> dict[str, object]:
-    return describe_whole(route, [describe_target(target.model, target) for target in route.targets])
+    targets = [describe_target(target.model, target) for target in route.targets]
+    return describe_whole(
+        route, targets, describe_copies(route.shadow.model, route.shadow.percent) if route.shadow else None
+    )
 
 
-def describe_whole(route: NewRoute | Route, targets: list[dict[str, object]]) -> dict[str, object]:
+def describe_copies(model: str, percent: int) -> dict[str, object]:
+    return {"model": model, "percent": percent}
+
+
+def describe_whole(
+    route: NewRoute | Route, targets: list[dict[str, object]], copies: dict[str, object] | None
+) -> dict[str, object]:
     """What the audit log says about a route. What is as usual is left out."""
     described: dict[str, object] = {"name": route.name, "strategy": route.strategy, "targets": targets}
     if route.keeps_model_s:
@@ -124,6 +149,8 @@ def describe_whole(route: NewRoute | Route, targets: list[dict[str, object]]) ->
         described["slow_after_ms"] = route.slow_after_ms
     if route.is_personal:
         described["is_personal"] = True
+    if copies:
+        described["copies"] = copies
     return described
 
 

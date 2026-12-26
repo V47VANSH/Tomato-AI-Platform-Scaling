@@ -3454,6 +3454,76 @@
         }
       }
     },
+    "/api/teams/{team_id}/routes/{route_id}/report": {
+      "get": {
+        "tags": [
+          "routes"
+        ],
+        "summary": "Show Route Report",
+        "description": "Each model of the route with real requests, and the shadow beside the model whose copies it gets.",
+        "operationId": "show_route_report_api_teams__team_id__routes__route_id__report_get",
+        "parameters": [
+          {
+            "name": "route_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Route Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "span",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hour",
+                "day",
+                "week",
+                "month"
+              ],
+              "type": "string",
+              "default": "week",
+              "title": "Span"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/teams/{team_id}/default-route": {
       "put": {
         "tags": [
@@ -14479,6 +14549,33 @@
         "title": "CompanyToolRule",
         "description": "What a team is told about a rule of the company."
       },
+      "Comparison": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "shadow": {
+            "type": "string",
+            "title": "Shadow"
+          },
+          "live": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "copied": {
+            "$ref": "#/components/schemas/Side"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "shadow",
+          "live",
+          "copied"
+        ],
+        "title": "Comparison",
+        "description": "The same questions, answered by a model of the route and by its shadow."
+      },
       "Condition": {
         "properties": {
           "about": {
@@ -19873,6 +19970,75 @@
         ],
         "title": "Page"
       },
+      "Pair": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          },
+          "copy_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Copy Id"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "shadow": {
+            "type": "string",
+            "title": "Shadow"
+          },
+          "live_ms": {
+            "type": "number",
+            "title": "Live Ms"
+          },
+          "copy_ms": {
+            "type": "number",
+            "title": "Copy Ms"
+          },
+          "live_micro_inr": {
+            "type": "integer",
+            "title": "Live Micro Inr"
+          },
+          "copy_micro_inr": {
+            "type": "integer",
+            "title": "Copy Micro Inr"
+          },
+          "copy_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copy Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request_id",
+          "copy_id",
+          "started_at",
+          "model",
+          "shadow",
+          "live_ms",
+          "copy_ms",
+          "live_micro_inr",
+          "copy_micro_inr",
+          "copy_error"
+        ],
+        "title": "Pair",
+        "description": "One question and its copy. Their texts are on the pages of the two requests."
+      },
       "PartHealth": {
         "properties": {
           "name": {
@@ -21674,6 +21840,16 @@
             },
             "type": "array",
             "title": "Targets"
+          },
+          "shadow": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Shadow"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -21690,7 +21866,8 @@
           "keeps_model_s",
           "slow_after_ms",
           "is_personal",
-          "targets"
+          "targets",
+          "shadow"
         ],
         "title": "Route"
       },
@@ -21740,6 +21917,16 @@
             "type": "boolean",
             "title": "Is Personal",
             "default": false
+          },
+          "shadow": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShadowForm"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -21795,6 +21982,16 @@
             "type": "array",
             "maxItems": 10,
             "title": "Targets"
+          },
+          "shadow": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShadowItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -21805,6 +22002,56 @@
           "targets"
         ],
         "title": "RouteItem"
+      },
+      "RouteReport": {
+        "properties": {
+          "route": {
+            "$ref": "#/components/schemas/Route"
+          },
+          "begin": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Begin"
+          },
+          "shares": {
+            "items": {
+              "$ref": "#/components/schemas/Share"
+            },
+            "type": "array",
+            "title": "Shares"
+          },
+          "comparisons": {
+            "items": {
+              "$ref": "#/components/schemas/Comparison"
+            },
+            "type": "array",
+            "title": "Comparisons"
+          },
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/Pair"
+            },
+            "type": "array",
+            "title": "Pairs"
+          },
+          "opinions": {
+            "items": {
+              "$ref": "#/components/schemas/OpinionsOfAModel"
+            },
+            "type": "array",
+            "title": "Opinions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "route",
+          "begin",
+          "shares",
+          "comparisons",
+          "pairs",
+          "opinions"
+        ],
+        "title": "RouteReport"
       },
       "Rules": {
         "properties": {
@@ -22289,6 +22536,242 @@
         ],
         "title": "SettingsTrouble",
         "description": "Why one item of the file cannot be applied."
+      },
+      "Shadow": {
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Model Id"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "percent": {
+            "type": "integer",
+            "title": "Percent"
+          },
+          "is_usable": {
+            "type": "boolean",
+            "title": "Is Usable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model_id",
+          "model",
+          "percent",
+          "is_usable"
+        ],
+        "title": "Shadow"
+      },
+      "ShadowForm": {
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Model Id"
+          },
+          "percent": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Percent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model_id",
+          "percent"
+        ],
+        "title": "ShadowForm"
+      },
+      "ShadowItem": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Model"
+          },
+          "percent": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Percent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model",
+          "percent"
+        ],
+        "title": "ShadowItem"
+      },
+      "Share": {
+        "properties": {
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "p50_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P50 Ms"
+          },
+          "p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Ms"
+          },
+          "first_word_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Word Ms"
+          },
+          "micro_inr_each": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Micro Inr Each"
+          },
+          "output_tokens_each": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Tokens Each"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "requests",
+          "failed",
+          "p50_ms",
+          "p95_ms",
+          "first_word_ms",
+          "micro_inr_each",
+          "output_tokens_each",
+          "model"
+        ],
+        "title": "Share",
+        "description": "One model of the route, with the requests that went to it first."
+      },
+      "Side": {
+        "properties": {
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "p50_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P50 Ms"
+          },
+          "p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Ms"
+          },
+          "first_word_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Word Ms"
+          },
+          "micro_inr_each": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Micro Inr Each"
+          },
+          "output_tokens_each": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Tokens Each"
+          }
+        },
+        "type": "object",
+        "required": [
+          "requests",
+          "failed",
+          "p50_ms",
+          "p95_ms",
+          "first_word_ms",
+          "micro_inr_each",
+          "output_tokens_each"
+        ],
+        "title": "Side",
+        "description": "What the answers of one model were like."
       },
       "SignedInAt": {
         "properties": {

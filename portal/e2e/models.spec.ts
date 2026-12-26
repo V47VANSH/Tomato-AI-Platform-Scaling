@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { join, makePerson, makeTeam, PLATFORM, TEST_SLUG } from "./platform";
 import { expect, expectEverybodyCanUse, test } from "./test";
-import { ask, makeKey, useThePretendProvider } from "./traffic";
+import { ask, makeKey, useThePretendProvider, waitForTrace } from "./traffic";
 
 const dialog = (page: Page) => page.getByRole("dialog");
 const row = (page: Page, name: string) => page.getByRole("row", { name });
@@ -112,6 +112,61 @@ test("a route with rules: only some requests get the first model, and with other
 
   await page.getByRole("button", { name: "Change: by-region" }).click();
   await expect(dialog(page).getByLabel("Only for these requests").first()).toHaveValue("region = south, west");
+});
+
+test("two models share the requests of a route, a third gets copies, and the report compares them", async ({
+  page,
+  admin,
+  enter,
+}) => {
+  const { team, owner } = await makeTeam(admin.api, "Refunds");
+  useThePretendProvider(team);
+  const key = await makeKey(owner, team);
+  await enter(owner, `/teams/${team.id}/routes`);
+  await page.getByRole("button", { name: "New route" }).click();
+  await dialog(page).getByLabel("Name").fill("shared");
+  await dialog(page).getByLabel("Who is asked first").selectOption("Shared by weight");
+  await dialog(page).getByLabel("Model 1", { exact: true }).selectOption("mock-b-ok");
+  await dialog(page).getByRole("button", { name: "Add a model" }).click();
+  await dialog(page).getByLabel("Model 2", { exact: true }).selectOption("mock-a-ok");
+  await dialog(page).getByLabel("Weight of model 2").fill("0");
+  const copies = dialog(page).getByLabel("Try another model with copies");
+  await expect(copies.getByRole("option", { name: "mock-b-ok" })).toHaveCount(0); // it is in the route
+  await copies.selectOption("mock-a-error-500");
+  await dialog(page).getByLabel("Of 100 requests, copy").fill("all");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(dialog(page).getByRole("alert")).toContainText("Copies are for 1 to 100");
+  await dialog(page).getByLabel("Of 100 requests, copy").fill("100");
+  await expectEverybodyCanUse(page);
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(row(page, "shared")).toContainText("100% are copied to mock-a-error-500");
+
+  await expect(async () => {
+    const { servedBy, id } = await ask(key, { model: "shared" });
+    expect(servedBy).toBe("mock-b-ok"); // the default route, which answers until the new one is known, has another
+    await waitForTrace(owner, team, id);
+  }).toPass({ timeout: 20_000 });
+
+  await page.getByRole("link", { name: "How its models do: shared" }).click();
+  await expect(page.getByRole("heading", { name: "Models of shared" })).toBeVisible();
+  const table = (name: string) => page.getByRole("region", { name: `Table: ${name}` });
+  await expect(async () => {
+    await page.reload();
+    await expect(table("The same questions, answered twice")).toContainText("got the copies", { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(
+    table("Requests by the model that was asked first").getByRole("row", { name: "mock-b-ok" }),
+  ).toContainText("100%");
+  await expect(table("Requests by the model that was asked first").getByRole("row", { name: "error-500" })).toHaveCount(
+    0,
+  );
+  await expectEverybodyCanUse(page);
+  await table("The newest questions with a copy").getByRole("link", { name: "mock-a-error-500" }).first().click();
+  await expect(page).toHaveURL(/traces/);
+
+  await enter(owner, `/teams/${team.id}/traces`);
+  await expect(page.getByRole("table")).toContainText("mock-b-ok");
+  await expect(page.getByRole("table")).not.toContainText("mock-a-error-500"); // a copy is a request of nobody
 });
 
 test("a route for all teams", async ({ page, admin, enter }) => {

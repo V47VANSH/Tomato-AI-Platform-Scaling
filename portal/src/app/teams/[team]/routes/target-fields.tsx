@@ -16,7 +16,7 @@ const MOST_TARGETS = 10;
 type Line = { key: number; model: string; weight: string; rules: RuleTexts }; // weight and rules as they were typed
 
 /** The strategy of a route and its models, in the order of the fallback. Lines can be added, moved and removed. */
-export function TargetFields({ models, route }: { models: Model[]; route?: Route }) {
+export function TargetFields({ models, route, mayCopy }: { models: Model[]; route?: Route; mayCopy: boolean }) {
   const [strategy, setStrategy] = useState<Strategy>(route?.strategy ?? "cheapest");
   const [lines, setLines] = useState<Line[]>(() => firstLines(models, route));
   const nextKey = useRef(lines.length);
@@ -142,7 +142,37 @@ export function TargetFields({ models, route }: { models: Model[]; route?: Route
         defaultChecked={route?.is_personal ?? false}
         hint="They depend on who asks. Then no answer is kept in the cache for the next one."
       />
+      {mayCopy && kind === "chat" && (
+        <CopyFields models={models.filter((model) => isFree(model) && model.kind === "chat")} route={route} />
+      )}
     </>
+  );
+}
+
+/** A model that is not in the route yet can answer some real questions too, without anybody noticing. */
+function CopyFields({ models, route }: { models: Model[]; route?: Route }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Choice
+        label="Try another model with copies"
+        name="shadow_model"
+        defaultValue={route?.shadow?.model_id ?? ""}
+        hint="It gets a request after its caller has the answer. Its answers are only for the report of this route, and your team pays for them."
+      >
+        <option value="">No copies</option>
+        {models.map((model) => (
+          <option key={model.id} value={model.id}>
+            {model.name}
+          </option>
+        ))}
+      </Choice>
+      <Field
+        label="Of 100 requests, copy"
+        name="shadow_percent"
+        inputMode="numeric"
+        defaultValue={route?.shadow?.percent ?? 10}
+      />
+    </div>
   );
 }
 

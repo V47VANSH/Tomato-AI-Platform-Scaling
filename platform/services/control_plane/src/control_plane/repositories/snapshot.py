@@ -92,7 +92,11 @@ SELECT routes.id, routes.team_id, routes.name, routes.strategy, routes.keeps_mod
     ELSE things.is_approved AND (got.thing_id IS NOT NULL OR things.is_test)
   END),
   '[]'
-) AS targets
+) AS targets, (
+  SELECT jsonb_build_object('model', usable.name, 'percent', routes.shadow_percent, 'ends_at', got.ends_at)
+  FROM usable JOIN got ON got.thing_id = usable.id AND got.team_id = routes.team_id
+  WHERE usable.id = routes.shadow_model_id AND routes.shadow_percent > 0
+) AS shadow
 FROM control.routes
 LEFT JOIN control.route_targets AS targets ON targets.route_id = routes.id
 LEFT JOIN usable ON usable.id = targets.model_id

@@ -139,6 +139,7 @@
         "fastest",
         "best_quality",
         "weighted",
+        "in_order",
         "direct"
       ]
     },

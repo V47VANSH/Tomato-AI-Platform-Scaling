@@ -35,6 +35,7 @@ ask the models:  for each, in order:  may it be asked?  ->  ask it  ->  learn fr
 | `meter.go` | Counts what one call to a provider uses, also when the provider does not say |
 | `repair.go` | Holds an answer against the caller's JSON schema, and asks once more if it is wrong |
 | `replayed_stream.go` | Sends a whole answer as a stream |
+| `shadow.go` | Sends a copy of a live request to one more model, to compare it ([decision](../../../docs/decisions/0069-shadows-and-shares-v1.md)) |
 | `trace.go` | Describes afterwards what happened to a request |
 | `transcript.go` | The beginning of question and answer, for the trace |
 | `chaos.go` | The header with which tests let a provider fail |

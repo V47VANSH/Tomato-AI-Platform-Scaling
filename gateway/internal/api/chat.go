@@ -69,9 +69,12 @@ func (server *Server) answerIn(dialect dialect, exchange *exchange) {
 	exchange.noteAttempts(answer)
 	exchange.noteFindings(answer.Findings)
 	exchange.describeLimit(answer)
-	// Both run after the last word has left: first Finish, then the trace. Only the empty piece that closes a stream comes
+	// All three run after the last word has left: first Finish, then the trace, then a copy for a shadow. Only the empty piece that closes a stream comes
 	// after them, because Go sends it when this function returns. So a gateway that stops waits for them too.
-	defer func() { server.traces.Add(exchange.describe(answer)) }()
+	defer func() {
+		server.traces.Add(exchange.describe(answer))
+		server.copyLater(question, answer)
+	}()
 	if problem != nil {
 		exchange.refuse(problem)
 		return

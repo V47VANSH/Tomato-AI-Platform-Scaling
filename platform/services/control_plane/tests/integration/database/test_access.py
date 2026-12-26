@@ -167,6 +167,11 @@ def test_a_route_loses_a_model_that_its_team_loses(
     targets = [{"model_id": account.large}, {"model_id": account.small}]
     wish = {"name": "both", "strategy": "cheapest", "targets": targets}
     route = console.ask(admin, "POST", f"/api/teams/{team_a.id}/routes", wish)[1]["id"]
+    copies = {"model_id": account.large, "percent": 5}
+    trial = {"name": "tries", "strategy": "cheapest", "targets": targets[1:], "shadow": copies}
+    with_copies = console.ask(admin, "POST", f"/api/teams/{team_a.id}/routes", trial)[1]["id"]
+    before = next(one for one in Gateway(database).settings["routes"] if one["id"] == with_copies)
+    assert before["shadow"] == {"model": f"{account.name}-large", "percent": 5, "ends_at": None}
     lists.take_back(owner, PLATFORM, account.id, "everyone")
     # The small one again, and only for a day.
     lists.give(owner, PLATFORM, account.small, "team", to_team_id=str(team_a.id), ends_at="2099-01-01T00:00:00Z")
@@ -175,6 +180,8 @@ def test_a_route_loses_a_model_that_its_team_loses(
     assert [(one["model"], one["ends_at"]) for one in found["targets"]] == [
         (f"{account.name}-small", "2099-01-01T00:00:00+00:00")
     ]
+    after = next(one for one in Gateway(database).settings["routes"] if one["id"] == with_copies)
+    assert after["shadow"] is None
 
 
 def test_a_team_keeps_a_model_for_some_of_its_people(

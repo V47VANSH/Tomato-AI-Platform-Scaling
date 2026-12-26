@@ -27,10 +27,21 @@ type Parts = Actions & {
   routes: Route[];
   models: Model[]; // that these routes can use
   mayEdit: boolean;
+  hasReports?: boolean; // for people who may see the use of this team
   isOfThePlatform?: boolean; // these routes belong to all teams, and are changed here
 };
 
-export function Routes({ team, title, about, routes, models, mayEdit, isOfThePlatform = false, ...actions }: Parts) {
+export function Routes({
+  team,
+  title,
+  about,
+  routes,
+  models,
+  mayEdit,
+  isOfThePlatform = false,
+  hasReports = false,
+  ...actions
+}: Parts) {
   // The models of the pretend provider are not in the list, so such a route could not be saved again.
   const isForTests = ({ targets }: Route) =>
     targets.some((target) => target.is_usable && !models.some((model) => model.id === target.model_id));
@@ -41,7 +52,13 @@ export function Routes({ team, title, about, routes, models, mayEdit, isOfThePla
       isFlush
       actions={
         mayEdit && (
-          <RouteDialog open="New route" title="New route" change={actions.save.bind(null, null)} models={models} />
+          <RouteDialog
+            open="New route"
+            title="New route"
+            change={actions.save.bind(null, null)}
+            models={models}
+            mayCopy={!isOfThePlatform}
+          />
         )
       }
     >
@@ -66,6 +83,16 @@ export function Routes({ team, title, about, routes, models, mayEdit, isOfThePla
                 {!route.is_mine && <Badge tone="warning">not for you yet</Badge>}{" "}
                 {isForTests(route) && <Badge>only for teams of tests</Badge>}
                 <span className="text-muted block text-xs">{describeRoute(route)}</span>
+                {hasReports && !route.owner && (
+                  <Link
+                    href={`/teams/${team}/routes/${route.id}`}
+                    prefetch={false}
+                    className="text-xs underline underline-offset-4"
+                    aria-label={`How its models do: ${route.name}`}
+                  >
+                    How its models do
+                  </Link>
+                )}
               </Cell>
               <Cell isWide>
                 {route.owner ? <span className="text-muted">chosen by {route.owner}</span> : <Targets route={route} />}
@@ -88,11 +115,12 @@ export function Routes({ team, title, about, routes, models, mayEdit, isOfThePla
   );
 }
 
-function describeRoute({ strategy, keeps_model_s, slow_after_ms, is_personal }: Route): string {
+function describeRoute({ strategy, keeps_model_s, slow_after_ms, is_personal, shadow }: Route): string {
   const words = [STRATEGIES[strategy].name];
   if (keeps_model_s) words.push(`a conversation stays ${Math.ceil(keeps_model_s / 60)} minutes with its model`);
   if (slow_after_ms) words.push(`slower than ${slow_after_ms} ms goes to the end`);
   if (is_personal) words.push("answers are personal, and never from the cache");
+  if (shadow) words.push(`${shadow.percent}% are copied to ${shadow.model}${shadow.is_usable ? "" : ", which is off"}`);
   return words.join("; ");
 }
 
@@ -143,6 +171,7 @@ function Changes({
             change={save.bind(null, route.id)}
             models={models}
             route={route}
+            mayCopy={!route.is_shared}
           />
           <FormDialog
             open="Remove"
@@ -161,9 +190,9 @@ function Changes({
   );
 }
 
-type DialogParts = { open: string; title: string; change: Change; models: Model[]; route?: Route };
+type DialogParts = { open: string; title: string; change: Change; models: Model[]; route?: Route; mayCopy: boolean };
 
-function RouteDialog({ open, title, change, models, route }: DialogParts) {
+function RouteDialog({ open, title, change, models, route, mayCopy }: DialogParts) {
   return (
     <FormDialog
       open={open}
@@ -185,7 +214,7 @@ function RouteDialog({ open, title, change, models, route }: DialogParts) {
         hint="What a caller writes as the model."
         required
       />
-      <TargetFields models={models} route={route} />
+      <TargetFields models={models} route={route} mayCopy={mayCopy} />
     </FormDialog>
   );
 }

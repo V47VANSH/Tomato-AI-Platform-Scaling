@@ -400,14 +400,21 @@ def test_targets_keep_the_order_of_the_team(client: TestClient, database: Databa
                 "INSERT INTO control.route_targets VALUES (%s, %s, %s, %s, 1)",
                 [team_a.route, team_a.id, model, position],
             )
+        app.execute(
+            "UPDATE control.routes SET shadow_model_id = %s, shadow_percent = 5 WHERE id = %s", [second, team_a.route]
+        )
     try:
         route = find(read(client)["routes"], team_a.route)
     finally:
         change(database, "UPDATE control.models SET enabled = false WHERE alias = 'small'")
+    without = find(read(client)["routes"], team_a.route)
 
     assert route is not None
     assert (route["team_id"], route["name"]) == (str(team_a.id), "chat")
     assert [target["model"] for target in route["targets"]] == ["small", "large"]
+    assert route["shadow"] == {"model": "small", "percent": 5, "ends_at": None}
+    assert without is not None
+    assert without["shadow"] is None  # a model that is switched off gets no copies
 
 
 # Teams

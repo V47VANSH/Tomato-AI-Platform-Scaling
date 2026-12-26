@@ -47,6 +47,7 @@ WHERE team_id = :team_id AND request_id = :request_id
 BY_MODEL = """
 SELECT model, count(*) FILTER (WHERE is_good) AS good, count(*) FILTER (WHERE NOT is_good) AS bad
 FROM control.opinions WHERE created_at >= :begin AND team_id = ANY(:teams) AND model IS NOT NULL
+  AND (cast(:route AS text) IS NULL OR route = :route)
 GROUP BY model ORDER BY count(*) DESC, model
 """
 
@@ -80,6 +81,9 @@ async def read_of_request(
     return OpinionsOfARequest(mine=mine, good=good, bad=len(found) - good)
 
 
-async def read_by_model(connection: AsyncConnection, begin: datetime, teams: Iterable[UUID]) -> list[OpinionsOfAModel]:
-    rows = await connection.execute(text(BY_MODEL), {"begin": begin, "teams": list(teams)})
+async def read_by_model(
+    connection: AsyncConnection, begin: datetime, teams: Iterable[UUID], route: str | None = None
+) -> list[OpinionsOfAModel]:
+    """route: only answers that came through it."""
+    rows = await connection.execute(text(BY_MODEL), {"begin": begin, "teams": list(teams), "route": route})
     return [OpinionsOfAModel(**row) for row in rows.mappings()]

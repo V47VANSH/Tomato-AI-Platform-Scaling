@@ -87,11 +87,12 @@ type world struct {
 	team      config.TeamDocument // only its limits and guardrails
 	groups    []config.GuardrailGroupDocument
 	policies  []config.PolicyDocument
-	perMinute *int // of the only key
+	perMinute *int                   // of the only key
+	shadow    *config.ShadowDocument // of the team's own route "ours", which goes to model-one
 }
 
 func (world *world) FetchSettings(context.Context, string) (*config.Document, error) {
-	digest := sha256.Sum256([]byte(goodKey))
+	digest, team := sha256.Sum256([]byte(goodKey)), "the-team"
 	return &config.Document{
 		Format: 1, Version: "1",
 		Providers: []config.ProviderDocument{{Name: "one", DataLevel: "internal"}, {Name: "two", DataLevel: "internal"}},
@@ -101,6 +102,7 @@ func (world *world) FetchSettings(context.Context, string) (*config.Document, er
 		},
 		Routes: []config.RouteDocument{
 			{ID: "route", Name: "default", Strategy: "cheapest", Targets: []config.TargetDocument{{Model: "model-one"}, {Model: "model-two"}}},
+			{ID: "ours", TeamID: &team, Name: "ours", Strategy: "cheapest", Targets: []config.TargetDocument{{Model: "model-one"}}, Shadow: world.shadow},
 			{ID: "by weight", Name: "shared-by-weight", Strategy: "weighted", Targets: []config.TargetDocument{{Model: "model-one", Weight: 1}, {Model: "model-two", Weight: 1}}},
 		},
 		Roles:   []config.RoleDocument{{ID: "role", Permissions: []string{"development_keys.create"}}},
@@ -110,6 +112,7 @@ func (world *world) FetchSettings(context.Context, string) (*config.Document, er
 		Everyone: []config.NameDocument{
 			{Kind: "model", ID: "1", Name: "model-one"}, {Kind: "model", ID: "2", Name: "model-two"},
 			{Kind: "route", ID: "route", Name: "default"}, {Kind: "route", ID: "by weight", Name: "shared-by-weight"},
+			{Kind: "route", ID: "ours", Name: "ours"},
 		},
 		Access:          []config.AccessDocument{{ID: 1}},
 		GuardrailGroups: world.groups, Policies: world.policies,
@@ -180,6 +183,15 @@ func (traces *pretendTraces) Add(trace records.Trace) {
 	traces.lock.Lock()
 	defer traces.lock.Unlock()
 	traces.all = append(traces.all, trace)
+}
+
+// take returns the traces since the last time.
+func (traces *pretendTraces) take() []records.Trace {
+	traces.lock.Lock()
+	defer traces.lock.Unlock()
+	taken := traces.all
+	traces.all = nil
+	return taken
 }
 
 type pretendBook struct{}

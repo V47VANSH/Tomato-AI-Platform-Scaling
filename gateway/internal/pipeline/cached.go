@@ -22,7 +22,7 @@ type Cache interface {
 func (pipeline *Pipeline) readForCache(question Question, request inspected, choices []choice, answer *Answer) (cache.Question, bool) {
 	key, through := question.Caller.Key, answer.story.through
 	isForAll := pipeline.cache != nil && key.Team.Cache != nil && key.KeepsTexts &&
-		!question.SkipsCache && !question.isCheck && question.FailingProvider == "" &&
+		!question.SkipsCache && !question.isExtra() && question.FailingProvider == "" &&
 		key.OwnerKind != config.OwnedByAgent && !question.Caller.IsEvaluation &&
 		(through == nil || !through.IsPersonal) &&
 		// Something was hidden: the question is about a person, or has a secret in it.

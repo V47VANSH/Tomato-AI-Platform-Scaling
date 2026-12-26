@@ -61,6 +61,7 @@ request of somebody else, or give a right that they do not have. Other tests che
 | GET | `/api/teams/{team_id}/knowledge/{base_id}/documents/{document_id}/versions/{version_id}` | x | x | x | x | | | | |
 | GET | `/api/teams/{team_id}/known-providers` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/routes` | x | x | x | x | x | x | x | x |
+| GET | `/api/teams/{team_id}/routes/{route_id}/report` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/change-requests` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/audit-log` | x | x | x | x | x | x | x | x |
 | GET | `/api/teams/{team_id}/downloads/audit-log` | x | x | x | x | x | x | x | x |

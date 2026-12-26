@@ -50,6 +50,13 @@ class TargetItem(BaseModel):
     rules: Rules = Rules()
 
 
+class ShadowItem(BaseModel):
+    model_config = STRICT
+
+    model: OtherName
+    percent: Annotated[int, Field(ge=1, le=100)]
+
+
 class RouteItem(BaseModel):
     model_config = STRICT
 
@@ -60,6 +67,7 @@ class RouteItem(BaseModel):
     is_personal: bool = False
     # The first choice first. Empty only for a route that has lost all its models since, so that its file still fits.
     targets: Annotated[list[TargetItem], Field(max_length=10)]
+    shadow: ShadowItem | None = None  # a model that gets copies
 
 
 class CheckItem(BaseModel):

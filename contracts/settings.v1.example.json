@@ -129,7 +129,8 @@
       ],
       "keeps_model_s": 0,
       "slow_after_ms": 0,
-      "is_personal": false
+      "is_personal": false,
+      "shadow": null
     },
     {
       "id": "01900000-0000-7000-8000-000000000302",
@@ -139,7 +140,8 @@
       "targets": [{ "model": "mock-a-ok", "weight": 1, "ends_at": null, "rules": null }],
       "keeps_model_s": 0,
       "slow_after_ms": 0,
-      "is_personal": false
+      "is_personal": false,
+      "shadow": null
     },
     {
       "id": "01900000-0000-7000-8000-000000000303",
@@ -166,7 +168,8 @@
       ],
       "keeps_model_s": 600,
       "slow_after_ms": 3000,
-      "is_personal": true
+      "is_personal": true,
+      "shadow": { "model": "gemini-small", "percent": 10, "ends_at": null }
     }
   ],
   "tool_servers": [

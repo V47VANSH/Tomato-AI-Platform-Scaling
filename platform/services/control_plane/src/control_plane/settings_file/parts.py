@@ -26,7 +26,7 @@ from control_plane.repositories import skills as skill_rows
 from control_plane.repositories import teams as team_rows
 from control_plane.repositories import tool_rules as tool_rule_rows
 from control_plane.repositories.guardrails import NewGroup, NewPolicy
-from control_plane.repositories.routes import NewRoute, NewTarget
+from control_plane.repositories.routes import NewRoute, NewShadow, NewTarget
 from control_plane.services import applications, guardrails, kept, limits, routes, skills, tool_rules
 from control_plane.services.access import look_as
 from control_plane.services.skills import SkillWish
@@ -38,6 +38,7 @@ from control_plane.settings_file.document import (
     LimitItem,
     PolicyItem,
     RouteItem,
+    ShadowItem,
     SkillItem,
     TargetItem,
     ToolRuleItem,
@@ -257,6 +258,7 @@ class Routes(Part[RouteItem]):
                     slow_after_ms=route.slow_after_ms,
                     is_personal=route.is_personal,
                     targets=[TargetItem(model=one.model, weight=one.weight, rules=one.rules) for one in route.targets],
+                    shadow=ShadowItem(model=route.shadow.model, percent=route.shadow.percent) if route.shadow else None,
                 ),
             )
             for route in await route_rows.list_routes(visit.connection, look_as(visit))
@@ -277,7 +279,12 @@ class Routes(Part[RouteItem]):
             raise Invalid("A route needs at least one model.")
         models = await find_models(visit)
         targets = [NewTarget(find_id(models, one.model, "model"), one.weight, one.rules) for one in item.targets]
-        return NewRoute(item.name, item.strategy, item.keeps_model_s, item.slow_after_ms, item.is_personal, targets)
+        shadow = None
+        if item.shadow:
+            shadow = NewShadow(find_id(models, item.shadow.model, "model"), item.shadow.percent)
+        return NewRoute(
+            item.name, item.strategy, item.keeps_model_s, item.slow_after_ms, item.is_personal, targets, shadow
+        )
 
 
 class Skills(Part[SkillItem]):

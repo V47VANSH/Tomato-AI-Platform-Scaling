@@ -30,6 +30,7 @@ func Run(ctx context.Context, settings Settings, getenv func(string) string) err
 	defer shared.close()
 
 	server := api.NewServer(shared.store, shared.requests, shared.traces, settings.Limits, settings.IsBehindProxy)
+	defer server.StopShadows()
 	if settings.HasTestHooks {
 		server.AddTestHooks(api.TestHooks{Teams: shared.controlPlane, Route: settings.TestRoute})
 	}

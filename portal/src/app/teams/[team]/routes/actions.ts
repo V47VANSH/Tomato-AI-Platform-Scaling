@@ -56,6 +56,9 @@ function readRoute(form: FormData): RouteForm | string {
   }
   const minutes = readWhole(text(form, "keeps_minutes") || "0");
   const slow_after_ms = readWhole(text(form, "slow_after_ms") || "0");
+  const percent = readWhole(text(form, "shadow_percent") || "0");
+  const shadow_model = text(form, "shadow_model");
+  if (shadow_model && !(percent && percent <= 100)) return "Copies are for 1 to 100 of 100 requests.";
   if (minutes === null || slow_after_ms === null) return "Minutes and milliseconds are whole numbers, or empty.";
   return {
     name: text(form, "name"),
@@ -63,6 +66,7 @@ function readRoute(form: FormData): RouteForm | string {
     keeps_model_s: minutes * 60,
     slow_after_ms,
     is_personal: form.has("is_personal"),
+    shadow: shadow_model ? { model_id: shadow_model, percent: percent! } : null,
     targets,
   };
 }

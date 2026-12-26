@@ -13,6 +13,7 @@ POLICY = {"name": "Basil", "group": "words", "places": ["question"]}
 LIMIT = {"name": "Each person", "for_each": "person", "period": "day", "limit_requests": 100}
 RULE = {"name": "Refunds", "outcome": "ask", "tools": ["shop/refund"]}
 SKILL = {"name": "tone", "description": "How we write", "content": "Be short.", "enabled": False}
+COPIES = {"model": "rt-second", "percent": 5}
 CHAT = {"name": "new-chat", "description": "Chats", "networks": ["203.0.113.0/24"], "text_readers": "nobody"}
 
 
@@ -53,7 +54,7 @@ def everything(model: str) -> dict[str, object]:
         "policies": [POLICY],
         "limits": [LIMIT],
         "tool_rules": [RULE],
-        "routes": [{"name": "quick", "strategy": "in_order", "targets": [{"model": model}]}],
+        "routes": [{"name": "quick", "strategy": "in_order", "targets": [{"model": model}], "shadow": COPIES}],
         "default_route": "quick",
         "skills": [SKILL],
         "guardrails": {"pii_mode": "block", "blocked_topics": ["Politics"], "schema_repair": False},
@@ -83,6 +84,7 @@ def test_a_file_is_checked_applied_and_taken_out_again(console: ConsoleForTests,
     chat = next(one for one in after["applications"] if one["name"] == "new-chat")
     assert (chat["networks"], chat["text_readers"]) == (["203.0.113.0/24"], "nobody")
     assert (after["default_route"], after["text_days"]) == ("quick", 2)
+    assert next(route for route in after["routes"] if route["name"] == "quick")["shadow"] == COPIES
     assert after["skills"] == [SKILL]  # without the name of the team in front of it
 
     again = bring_in(console, admin, team_a.id, after)

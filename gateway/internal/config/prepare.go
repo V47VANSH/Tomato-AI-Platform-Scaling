@@ -169,7 +169,7 @@ func (work *preparation) addRoutes(routes []RouteDocument) {
 		route := &Route{
 			ID: document.ID, Name: document.Name, StrategyName: document.Strategy, Strategy: strategy, Targets: work.readTargets(document),
 			KeepsModelFor: time.Duration(document.KeepsModelSeconds) * time.Second, SlowAfter: milliseconds(document.SlowAfterMs),
-			IsPersonal: document.IsPersonal == nil || *document.IsPersonal,
+			IsPersonal: document.IsPersonal == nil || *document.IsPersonal, shadow: work.readShadow(document),
 		}
 		work.routes[document.ID] = route
 
@@ -198,6 +198,18 @@ func (work *preparation) readTargets(route RouteDocument) []Target {
 		targets = append(targets, Target{Model: model, Weight: target.Weight, Rules: work.readRules(route, target), endsAt: target.EndsAt})
 	}
 	return targets
+}
+
+func (work *preparation) readShadow(route RouteDocument) *Shadow {
+	if route.Shadow == nil || work.switchedOff[route.Shadow.Model] {
+		return nil
+	}
+	model := work.settings.models[route.Shadow.Model]
+	if model == nil || model.Kind != Chat {
+		work.refuse("route %s sends copies to %s, which is no model for chats", route.Name, route.Shadow.Model)
+		return nil
+	}
+	return &Shadow{model: model, percent: route.Shadow.Percent, endsAt: route.Shadow.EndsAt}
 }
 
 func (work *preparation) connectDefaultRoutes(teams []TeamDocument) {

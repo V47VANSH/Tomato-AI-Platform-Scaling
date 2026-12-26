@@ -46,7 +46,7 @@ func (pipeline *Pipeline) openBill(ctx context.Context, question Question, choic
 
 	admission, refusal, err := pipeline.limiter.Admit(ctx, limits.Ask{
 		Request: question.ID, Key: key, Limits: key.Team.FindLimits(situation), Estimate: question.amountOf(model, expected),
-		CanWait: question.Caller.IsEvaluation,
+		CanWait: question.canWait(),
 	})
 	if err != nil {
 		return cannotCheckLimits(question, err)
@@ -77,7 +77,7 @@ func (pipeline *Pipeline) admitModel(ctx context.Context, question Question, cho
 	}
 	admission, refusal, err := pipeline.limiter.Admit(ctx, limits.Ask{
 		Request: question.ID + "/" + model.ID, Key: question.Caller.Key, Limits: counted,
-		Estimate: question.amountOf(model, expectedUsage(question, choice)), IsPart: true, CanWait: question.Caller.IsEvaluation,
+		Estimate: question.amountOf(model, expectedUsage(question, choice)), IsPart: true, CanWait: question.canWait(),
 	})
 	if err != nil {
 		return false, cannotCheckLimits(question, err)
@@ -179,7 +179,7 @@ func (bill *bill) record(model *config.Model, usage chat.Usage, isEstimated bool
 		ModelID: model.ID, PriceID: model.PriceID, InputTokens: usage.PromptTokens, OutputTokens: usage.CompletionTokens,
 		CacheRead: cache.Read, CacheWritten: cache.Written,
 		Cost: amountOf(model, usage).MicroRupees, IsEstimated: isEstimated, OccurredAt: bill.admission.At.UTC(),
-		CountedIn: countedIn, IsCheck: bill.question.isCheck,
+		CountedIn: countedIn, IsCheck: bill.question.isExtra(),
 	})
 	if err != nil {
 		panic(err) // numbers and ids can always be written
@@ -187,11 +187,11 @@ func (bill *bill) record(model *config.Model, usage chat.Usage, isEstimated bool
 	return record
 }
 
-// amountOf is what one answer uses. A check that a policy asks for costs money and tokens, but the caller has sent no request
-// for it.
+// amountOf is what one answer uses. A check that a policy asks for and a copy for a shadow cost money and tokens, but the caller
+// has sent no request for them.
 func (question Question) amountOf(model *config.Model, usage chat.Usage) limits.Amount {
 	amount := amountOf(model, usage)
-	if !question.isCheck {
+	if !question.isExtra() {
 		amount.Requests = 1
 	}
 	return amount

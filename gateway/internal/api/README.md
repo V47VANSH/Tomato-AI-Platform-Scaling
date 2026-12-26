@@ -13,6 +13,7 @@ The gateway's face to the outside: addresses, headers and bytes. What to do with
 | `task.go` | `POST /v1/embeddings`, `/v1/rerank` and `/v1/moderations` |
 | `services.go` | `/v1/services`: calls of web services that are no models ([decision](../../../docs/decisions/0049-web-services-v1.md)) |
 | `streamed.go` | Passes an answer on word by word |
+| `shadows.go` | Copies of some requests for a model that is tried out, after their callers have the answer ([decision](../../../docs/decisions/0069-shadows-and-shares-v1.md)) |
 | `trace.go` | Adds the status and the times to the trace of a request |
 | `explain.go` | `POST /v1/explain`: which models a request would go to, and why |
 | `try_checks.go` | What checks would find in texts, without asking anybody |

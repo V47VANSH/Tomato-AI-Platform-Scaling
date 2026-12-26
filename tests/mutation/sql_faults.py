@@ -36,7 +36,7 @@ ASKING = "sql_0035/2_row_rules.sql"
 DAYS = "../telemetry/sql_0001/2_days.sql"
 TRACES = "../telemetry/sql_0001/3_adding.sql"
 HOURS = "../telemetry/sql_0002/1_traffic_by_hour.sql"
-TRACE_STEPS = "../telemetry/sql_0005/1_tool_calls.sql"
+TRACE_STEPS = "../telemetry/sql_0008/1_shadows.sql"
 TRACE_RULES = "../telemetry/sql_0001/4_row_rules.sql"
 SNAPSHOT = "../../../repositories/snapshot.py"
 HOOK = "../../../repositories/eval_teams.py"
@@ -407,12 +407,17 @@ FAULTS = [
         "    ON CONFLICT DO NOTHING -- the same",
         "    -- the same",
     ),
-    Fault("a caller's mistake counts as our error", TRACE_STEPS, " AND status_code NOT BETWEEN 400 AND 499", ""),
+    Fault(
+        "a caller's mistake counts as our error",
+        TRACE_STEPS,
+        " AND status_code NOT BETWEEN 400 AND 499) AS errors",
+        ") AS errors",
+    ),
     Fault(
         "a broken stream is no error",
         TRACE_STEPS,
-        "error_code IS NOT NULL AND status_code NOT BETWEEN 400 AND 499",
-        "status_code >= 500",
+        "error_code IS NOT NULL AND status_code NOT BETWEEN 400 AND 499) AS errors",
+        "status_code >= 500) AS errors",
     ),
     Fault(
         "only exact answers from the cache count", TRACE_STEPS, "IN ('exact_hit', 'semantic_hit')", "IN ('exact_hit')"

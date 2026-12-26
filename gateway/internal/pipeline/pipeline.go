@@ -90,7 +90,8 @@ type Question struct {
 
 	SkipsCache bool // the caller wants an answer of a model, and not one that is kept
 
-	isCheck bool // a policy asks, and not the caller
+	isCheck bool          // a policy asks, and not the caller
+	shadow  *config.Model // this is a copy, only for this model. nil: it is not
 }
 
 // Answer is what came out. Attempts and Findings are filled in even if there is no answer. Whoever gets an answer must call
@@ -193,6 +194,9 @@ func (pipeline *Pipeline) answer(ctx context.Context, question Question, answer 
 	}
 	if problem := pipeline.applyPolicies(&question, &request, choices, answer); problem != nil {
 		return problem
+	}
+	if question.shadow != nil {
+		answer.guard.skipOutside()
 	}
 	if answer.guard.asksOutside() {
 		question.Request.Stream = false
