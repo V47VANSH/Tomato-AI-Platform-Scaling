@@ -11,6 +11,8 @@ RUN npm run build
 
 # Stage 2 is what runs: one folder with the server and only the libraries it needs.
 FROM node:22.24.0-bookworm-slim
+# The finished console is started by Node alone. The programs that install packages only bring known holes with them.
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn*
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=build /app/.next/standalone ./
