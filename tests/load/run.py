@@ -119,6 +119,16 @@ TESTS = [
         seconds=60,
     ),
     LoadTest(
+        "with-copies",
+        "The same, and another model gets a copy of every request. Do the callers notice it?",
+        "gateway-1",
+        "http://proxy:8090" + CHAT,
+        [50, 500],
+        known_wait_ms=MOCK_WAIT_MS,
+        model="with-copies",  # a route from database/route_with_copies.sql
+        seconds=60,
+    ),
+    LoadTest(
         "ten-minutes",
         "Does the memory of any part grow while the load stays the same?",
         "gateway-1",
@@ -319,15 +329,21 @@ def start_platform() -> None:
     print("starting a separate copy of the platform ...", flush=True)
     run([*COMPOSE, "up", "--detach", "--wait", "--build"])
     for database, file in (("tomato", "seed.sql"), ("tomato_telemetry", "seed_telemetry.sql")):
-        psql = ["psql", "-U", "tomato", "-d", database, "-v", "ON_ERROR_STOP=1"]
-        run([*COMPOSE, "exec", "-T", "postgres", *psql], (HERE / "database" / file).read_text(encoding="utf-8"))
+        run_sql(database, file)
+
+
+def run_sql(database: str, file: str) -> None:
+    psql = ["psql", "-U", "tomato", "-d", database, "-v", "ON_ERROR_STOP=1"]
+    run([*COMPOSE, "exec", "-T", "postgres", *psql], (HERE / "database" / file).read_text(encoding="utf-8"))
 
 
 def create_team() -> str:
     """Return the key of a test team, made as the evaluators make one."""
     wishes = '{"rpm": 1000000, "budget_inr": 1000000}'  # we measure the hardware, and not the limits of a team
     ask = ["wget", "-q", "-O", "-", "--post-data", wishes, "http://127.0.0.1:8090/api/eval/team"]
-    return str(json.loads(run([*COMPOSE, "exec", "-T", "gateway-1", *ask]))["api_key"])
+    key = str(json.loads(run([*COMPOSE, "exec", "-T", "gateway-1", *ask]))["api_key"])
+    run_sql("tomato", "route_with_copies.sql")
+    return key
 
 
 SIGN_IN = """

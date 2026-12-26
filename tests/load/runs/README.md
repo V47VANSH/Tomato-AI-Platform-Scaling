@@ -112,3 +112,18 @@ The difference is no larger than between two equal runs, for twice the memory. S
 
 **A load tool with less memory.** For 2,000 callers k6 takes up to 680 MiB, and the PC had little left. It is a Go program too, so we told it to stay below 400 MiB (`GOMEMLIMIT`). It stayed at 432, but spent nine cores on tidying up, where 1.6 had been
 enough, and half of the callers then seemed to wait 791 ms in place of 220. The number showed our tool and not the gateway, so the limit is not there.
+
+**Redis made its file short every four seconds.** At 2,000 callers the delay jumped between 48 and 295 ms, and nobody knew why. While we measured copies for a shadow, the same showed at 500 callers. Redis writes every change to a file, and when this is
+longer than 64 MB and twice as long as after the last time, a second process writes it anew. With 1,300 requests a second that happened 37 times in 160 seconds. The second process shares the one core of Redis, and all requests wait for that core. Now it begins at 512 MB. Each
+line is 40 seconds before and 30 seconds after the change, one behind the other on the same platform:
+
+| Callers | Copies | Delay p50 / p95 / p99 before, ms | After |
+|---|---|---|---|
+| 500 | none | 2.7 / 20.3 / 106 | 2.5 / 6.1 / 9.4 |
+| 500 | of every request | 9.6 / 297 / 511 | 3.3 / 12.8 / 26.5 |
+| 500 | of 10 in 100 | 3.7 / 20.6 / 43.8 | 3.5 / 31.7 / 141 |
+| 500 | none, again | 3.9 / 61.6 / 503 | 2.7 / 8.4 / 19.1 |
+| 2,000 | none | not measured here | 5.9 / 34.3 / 50.8 |
+| 2,000 | none, again | not measured here | 5.2 / 46.2 / 85.0 |
+
+The line with 10 copies in 100 is worse after the change: one of the rare rewritings fell into its 30 seconds. So the pause is still there, about once a minute at this load. At the 17 requests a second that we expect it would come about once in an hour.

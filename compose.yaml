@@ -174,7 +174,15 @@ services:
     image: redis:8.6-alpine
     mem_limit: 512m # twice its data, because it copies itself for a moment when it rewrites its file
     # noeviction: losing a budget counter silently would be worse than an error.
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    # Redis writes every change to a file, and makes it short again when it is long. As it comes, that begins at 64 MB: with 1,300 requests
+    # a second every four seconds, and each time everybody waited up to 500 ms. The second kind of copy, "save", tells nothing more.
+    command:
+      - redis-server
+      - --appendonly yes
+      - --auto-aof-rewrite-min-size 512mb
+      - --save ""
+      - --maxmemory 256mb
+      - --maxmemory-policy noeviction
     ports:
       - "127.0.0.1:6380:6379"
     volumes:
