@@ -16,6 +16,11 @@ local micro_rupees, tokens, requests = ARGV[3], ARGV[4], ARGV[5]
 local MINUTE = 60 * 1000 * 1000
 local FIRST_COUNTER, FIRST_LIMIT, VALUES_PER_COUNTER = 5, 7, 4
 
+-- Takes back what was reserved. Nothing was reserved: there is nothing to do, and Redis does not take "-0" for a number.
+local function give_back(counter, field, reserved)
+  if reserved and tonumber(reserved) > 0 then redis.call('HINCRBY', counter, field, '-' .. reserved) end
+end
+
 -- Redis has lost everything, or is new. Nobody knows what the teams have spent (docs/decisions/0039).
 if redis.call('EXISTS', KEYS[4]) == 0 then return {'empty', 0} end
 
@@ -36,9 +41,9 @@ for _, old in ipairs(redis.call('ZRANGEBYSCORE', KEYS[2], '-inf', now, 'LIMIT', 
     for counter in string.gmatch(reservation[4], '%S+') do
       -- Not one whose period is long over: it would come back, and stay for ever.
       if redis.call('EXISTS', counter) == 1 then
-        redis.call('HINCRBY', counter, 'reserved', '-' .. reservation[1])
-        redis.call('HINCRBY', counter, 'reserved_tokens', '-' .. reservation[2])
-        redis.call('HINCRBY', counter, 'reserved_requests', '-' .. (reservation[3] or 0))
+        give_back(counter, 'reserved', reservation[1])
+        give_back(counter, 'reserved_tokens', reservation[2])
+        give_back(counter, 'reserved_requests', reservation[3])
       end
     end
     redis.call('DEL', old)

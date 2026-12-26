@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/alicebob/miniredis/v2"
+	miniredisserver "github.com/alicebob/miniredis/v2/server"
 	"github.com/redis/go-redis/v9"
 
 	"tomato-ai-platform/gateway/internal/config"
@@ -41,6 +42,7 @@ func (desk *desk) asks(key *config.Key, request string, estimate Amount) Ask {
 func newDesk(t *testing.T) *desk {
 	t.Helper()
 	server := miniredis.RunT(t)
+	server.Server().SetPreHook(refuseMinusZero)
 	// -1: the library tries again at once. Its pauses would be most of the time of these tests.
 	client := redis.NewClient(&redis.Options{Addr: server.Addr(), MinRetryBackoff: -1, MaxRetryBackoff: -1, DialerRetryTimeout: time.Millisecond})
 	t.Cleanup(func() { _ = client.Close() })
@@ -50,6 +52,15 @@ func newDesk(t *testing.T) *desk {
 	desk.setTime(noon)
 	_ = server.Set(Ready, "1")
 	return desk
+}
+
+// refuseMinusZero does what a real Redis does. This one would take "-0" for a number.
+func refuseMinusZero(peer *miniredisserver.Peer, command string, values ...string) bool {
+	if command != "HINCRBY" || values[2] != "-0" {
+		return false
+	}
+	peer.WriteError("ERR value is not an integer or out of range")
+	return true
 }
 
 func (desk *desk) setTime(now time.Time) {

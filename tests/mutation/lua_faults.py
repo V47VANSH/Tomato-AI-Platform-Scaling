@@ -90,7 +90,7 @@ FAULTS = [
     Fault(
         "only money is given back after a crash",
         ADMIT,
-        "      redis.call('HINCRBY', counter, 'reserved_tokens', '-' .. reservation[2])\n",
+        "        give_back(counter, 'reserved_tokens', reservation[2])\n",
         "",
     ),
     Fault("a late request gives its reservation back twice", ADMIT, "    redis.call('DEL', old)\n", ""),
@@ -110,13 +110,13 @@ FAULTS = [
     Fault(
         "the reservation stays after the real cost is known",
         SETTLE,
-        "    redis.call('HINCRBY', counter, 'reserved', '-' .. reservation[1])\n",
+        "    give_back(counter, 'reserved', reservation[1])\n",
         "",
     ),
     Fault(
         "reserved tokens stay",
         SETTLE,
-        "    redis.call('HINCRBY', counter, 'reserved_tokens', '-' .. reservation[2])\n",
+        "    give_back(counter, 'reserved_tokens', reservation[2])\n",
         "",
     ),
     Fault(
@@ -124,6 +124,18 @@ FAULTS = [
         SETTLE,
         "for position = FIRST_COUNTER, #KEYS do",
         "for position = FIRST_COUNTER, FIRST_COUNTER do",
+    ),
+    Fault(
+        "a request that reserved nothing is never counted",
+        SETTLE,
+        "if reserved and tonumber(reserved) > 0",
+        "if reserved",
+    ),
+    Fault(
+        "a crashed request that reserved nothing stops all",
+        ADMIT,
+        "if reserved and tonumber(reserved) > 0",
+        "if reserved",
     ),
     Fault("tokens are not counted", SETTLE, "redis.call('HINCRBY', counter, 'spent_tokens', ARGV[2])", "0"),
     Fault("the ledger gets no record", SETTLE, "if ARGV[5] ~= '' then", "if ARGV[5] == nil then"),
@@ -141,7 +153,7 @@ FAULTS = [
     Fault(
         "reserved requests stay",
         SETTLE,
-        "    redis.call('HINCRBY', counter, 'reserved_requests', '-' .. (reservation[3] or 0))\n",
+        "    give_back(counter, 'reserved_requests', reservation[3])\n",
         "",
     ),
     Fault(
@@ -164,7 +176,7 @@ FAULTS = [
     Fault(
         "after a crash, the requests stay reserved",
         ADMIT,
-        "        redis.call('HINCRBY', counter, 'reserved_requests', '-' .. (reservation[3] or 0))\n",
+        "        give_back(counter, 'reserved_requests', reservation[3])\n",
         "",
     ),
     Fault(

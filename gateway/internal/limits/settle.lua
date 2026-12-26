@@ -29,6 +29,11 @@ local function tell(counter, what, used, limit, about)
     'about', about, 'what', what, 'percent', reached, 'used', string.format('%.0f', used), 'limit', limit)
 end
 
+-- Takes back what was reserved. Nothing was reserved: there is nothing to do, and Redis does not take "-0" for a number.
+local function give_back(counter, field, reserved)
+  if reserved and tonumber(reserved) > 0 then redis.call('HINCRBY', counter, field, '-' .. reserved) end
+end
+
 -- Counting begins again when the ingester has filled the counters. Until then the gateway keeps this record.
 if redis.call('EXISTS', KEYS[5]) == 0 then return -1 end
 
@@ -39,9 +44,9 @@ local reservation = redis.call('HMGET', KEYS[2], 'micro_rupees', 'tokens', 'requ
 for position = FIRST_COUNTER, #KEYS do
   local counter, first = KEYS[position], FIRST_LIMIT + (position - FIRST_COUNTER) * VALUES_PER_COUNTER
   if reservation[1] then -- otherwise it took so long that admit.lua has given it back
-    redis.call('HINCRBY', counter, 'reserved', '-' .. reservation[1])
-    redis.call('HINCRBY', counter, 'reserved_tokens', '-' .. reservation[2])
-    redis.call('HINCRBY', counter, 'reserved_requests', '-' .. (reservation[3] or 0))
+    give_back(counter, 'reserved', reservation[1])
+    give_back(counter, 'reserved_tokens', reservation[2])
+    give_back(counter, 'reserved_requests', reservation[3])
   end
   local about = ARGV[first + 4]
   tell(counter, 'money', redis.call('HINCRBY', counter, 'spent', ARGV[1]), ARGV[first], about)
