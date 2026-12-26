@@ -36,6 +36,7 @@ func TestTheLevelOfARequest(t *testing.T) {
 		{Public, Confidential, Confidential}, // never less than the application's
 		{Restricted, Confidential, Restricted},
 		{"", Public, Public},
+		{"secret", "", "secret"}, // unknown, and so it goes nowhere
 	} {
 		if got := (&Key{LeastLevel: testCase.least}).LevelOf(testCase.claimed); got != testCase.expected {
 			t.Errorf("claimed %q, at least %q: got %q, expected %q", testCase.claimed, testCase.least, got, testCase.expected)

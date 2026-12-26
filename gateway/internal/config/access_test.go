@@ -73,6 +73,22 @@ func TestARouteIsFoundUnderItsNameForThisCaller(t *testing.T) {
 	}
 }
 
+func TestEachRouteHasItsOwnAnswer(t *testing.T) {
+	allowed, refused, ofAll, unknown := &Route{}, &Route{}, &Route{}, &Route{}
+	access := &Access{
+		own:      map[string]Permit{"a": {Route: allowed, isAllowed: true}, "b": {Route: refused}, "c": {Model: &Model{}, isAllowed: true}},
+		everyone: map[string]Permit{"d": {Route: ofAll, isAllowed: true}, "e": {Route: refused, isAllowed: true}}, // what is said about them counts more
+	}
+	for name, test := range map[string]struct {
+		route    *Route
+		expected bool
+	}{"allowed": {allowed, true}, "refused": {refused, false}, "of all": {ofAll, true}, "unknown": {unknown, false}} {
+		if got := access.MayUse(test.route, today); got != test.expected {
+			t.Errorf("%s: got %t", name, got)
+		}
+	}
+}
+
 // The control plane never writes such lists. If it does by mistake, this is the second lock.
 func TestARouteGivesNoRealTeamAPretendedAnswer(t *testing.T) {
 	document := readExample(t)
@@ -110,5 +126,51 @@ func TestTheChoicesOfACaller(t *testing.T) {
 	settings.FindKey(realKey).Team.DefaultRoute.Targets = nil
 	if got := fmt.Sprint(settings.FindMember(realTeam, asha).Choices(today)); got != "[{gemini-small gemini }]" {
 		t.Errorf("a route without models is still offered: %s", got)
+	}
+}
+
+func TestAVirtualServerIsEmptyForWhoeverMayNotUseIt(t *testing.T) {
+	over, later := today, today.Add(time.Second)
+	settings := &Settings{toolDoors: map[string]*ToolDoor{"support": {ID: "support", IsVirtual: true, Tools: []OfferedTool{
+		{Name: "find", Tool: &Tool{ID: "find"}}, {Name: "lost", Tool: &Tool{ID: "lost"}, endsAt: &over}, {Name: "soon lost", Tool: &Tool{ID: "soon"}, endsAt: &later},
+	}}}}
+	for name, test := range map[string]struct {
+		permits map[string]Permit
+		right   string
+		count   int
+		isKnown bool
+	}{
+		"allowed":            {map[string]Permit{"support": {isAllowed: true}}, useTools, 2, true},
+		"known, not allowed": {map[string]Permit{"support": {}}, useTools, 0, true},
+		"it is over":         {map[string]Permit{"support": {isAllowed: true, endsAt: &over}}, useTools, 0, true},
+		"without the right":  {map[string]Permit{"support": {isAllowed: true}}, useKnowledge, 0, true},
+		"of another team":    {nil, useTools, 0, false},
+		"only its tools":     {map[string]Permit{"find": {isAllowed: true}}, useTools, 0, false},
+	} {
+		key := &Key{Access: &Access{ownTools: test.permits}, permissions: map[string]bool{test.right: true}}
+		_, tools, isKnown := settings.FindDoor(key, "support", today)
+		if len(tools) != test.count || isKnown != test.isKnown {
+			t.Errorf("%s: %d tools, known %t", name, len(tools), isKnown)
+		}
+	}
+}
+
+func TestWhatTheSettingsSayAboutToolsAndPrompts(t *testing.T) {
+	document := readExample(t)
+	document.ToolServers[0].SignIn = signInOfPerson
+	settings, err := prepareWithAllKeys(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	personal, other := settings.toolDoors[document.ToolServers[0].Name].Tools[0], settings.toolDoors[document.ToolServers[1].Name].Tools[0]
+	if !personal.Server.IsPersonal || other.Server.IsPersonal {
+		t.Error("everybody signs in themselves at the first server, and at no other one")
+	}
+	if door := settings.toolDoors["orders-support"]; !door.IsVirtual || len(door.Tools) != 1 || door.Tools[0].Name != "order" {
+		t.Errorf("the virtual server has %+v", door.Tools)
+	}
+	prompt, _ := settings.FindKey(realKey).Access.FindPrompt("support-refund-reply")
+	if first, second := prompt.Prompt.Versions[1], prompt.Prompt.Versions[2]; first.AnswerSchema != nil || second.AnswerSchema.Kind() != '{' {
+		t.Errorf("the forms of the answers are %s and %s", first.AnswerSchema, second.AnswerSchema)
 	}
 }
