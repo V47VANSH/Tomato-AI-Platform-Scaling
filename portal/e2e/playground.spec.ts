@@ -50,7 +50,8 @@ test("an answer appears word by word, and Stop ends it, also at the provider", a
   const length = async () => (await firstAnswer(page).innerText()).length;
   const early = await length();
   await expect.poll(length).toBeGreaterThan(early);
-  await page.getByRole("button", { name: "Stop" }).click();
+  // With the keyboard: a click waits until the button stands still, and the growing answer moves it.
+  await page.getByRole("button", { name: "Stop" }).press("Enter");
   await expect(conversation(page)).toContainText("Stopped.");
   await conversation(page).getByRole("link", { name: "Open the request" }).click();
   await expect(page.getByRole("region", { name: "Attempts", exact: true })).toContainText("the caller hung up");
