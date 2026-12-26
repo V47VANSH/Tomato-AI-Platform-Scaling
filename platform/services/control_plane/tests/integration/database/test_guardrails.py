@@ -109,3 +109,16 @@ def test_a_rule_for_the_company(console: ConsoleForTests, team_a: Team, team_b: 
     for method, form in (("PUT", {"name": name, "group_id": group, "places": ["question"]}), ("DELETE", None)):
         assert console.ask(manager, method, f"/api/teams/{team_a.id}/policies/{policy['id']}", form)[0] == 404
         assert console.ask(helper, method, f"/api/teams/{PLATFORM}/policies/{policy['id']}", form)[0] == 403
+
+
+def test_a_rule_for_chosen_teams_says_which(console: ConsoleForTests, team_a: Team) -> None:
+    """A rule that was meant for two teams, and counts for none or for all, would be worse than an error."""
+    boss = console.add_person("boss", PLATFORM, "Admin")
+    group = make_group(console, boss, PLATFORM, f"company-{uuid.uuid4().hex[:8]}")
+    policy = {"group_id": group, "places": ["question"]}
+    limit = {"for_each": "team", "period": "day", "limit_requests": 1}
+    for page, form in (("policies", policy), ("limits", limit), ("tool-rules", {"outcome": "ask"})):
+        for covers, teams in (("chosen", []), ("all", [str(team_a.id)])):
+            wish = {"name": f"One {uuid.uuid4().hex[:8]}", "covers": covers, "chosen_teams": teams, **form}
+            status, answer = console.ask(boss, "POST", f"/api/teams/{PLATFORM}/{page}", wish)
+            assert (status, "Choose the teams" in str(answer)) == (422, True), (page, covers)

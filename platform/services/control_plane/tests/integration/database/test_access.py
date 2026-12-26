@@ -376,6 +376,45 @@ def test_asking_the_team_that_owns_it(
     assert gateway.answers(shown["name"], person=stranger) == REFUSED  # only ravi
 
 
+def test_the_owner_of_a_thing_gives_no_more_than_its_use(
+    console: ConsoleForTests, lists: Lists, team_a: Team, team_b: Team, admin: Person
+) -> None:
+    route, ravi = str(team_a.route), console.add_person("ravi", team_b.id, "Developer")
+    for may in ("manage", "approve"):
+        assert lists.give(admin, team_a.id, route, "team", to_team_id=str(team_b.id), may=may)[0] == 422
+    assert lists.give(admin, team_a.id, route, "team")[0] == 422  # their own team has it already
+    assert lists.give(admin, team_a.id, route, "person")[0] == 422  # which one?
+    assert lists.give(admin, team_a.id, route, "person", to_id=str(ravi.id))[0] == 404  # is in the other team
+    ours = {"to_team_id": str(team_b.id), "to_id": str(admin.id)}
+    assert lists.give(admin, team_a.id, route, "person", **ours)[0] == 404
+    gone = f"/api/teams/{team_a.id}/things/{route}/access/{uuid.uuid4()}"
+    assert console.ask(admin, "DELETE", gone)[0] == 404
+
+
+def test_access_to_a_box_is_not_taken_back_at_one_of_its_things(
+    console: ConsoleForTests, lists: Lists, account: Account, owner: Person
+) -> None:
+    grants = lists.read(owner, PLATFORM, account.large)[1]["grants"]
+    whole_box = next(one["id"] for one in grants if one["to_kind"] == "everyone")
+    address = f"/api/teams/{PLATFORM}/things/{account.large}/access/{whole_box}"
+    status, answer = console.ask(owner, "DELETE", address)
+    assert (status, account.name in answer["detail"]) == (409, True)
+
+
+def test_a_request_of_somebody_who_has_left(
+    console: ConsoleForTests, lists: Lists, database: Database, team_a: Team, team_b: Team, admin: Person
+) -> None:
+    ravi, route = console.add_person("ravi", team_b.id, "Developer"), str(team_a.route)
+    assert lists.keep(admin, team_a.id, route, is_kept=False, is_listed=True) == 204
+    assert ask_for(console, ravi, team_b, route, application_id=str(team_a.application))[0] == 404  # not of their team
+    request = ask_for(console, ravi, team_b, route)[1]
+    with database.transaction("control_platform") as platform:
+        platform.execute("DELETE FROM control.team_members WHERE user_id = %s", [ravi.id])
+    address = f"/api/teams/{team_a.id}/change-requests/access/{request['id']}"
+    status, answer = console.ask(admin, "PUT", address, {"is_approved": True})
+    assert (status, "not in that team any more" in answer["detail"]) == (409, True)
+
+
 def test_nobody_shares_what_nobody_has_approved(
     console: ConsoleForTests, lists: Lists, database: Database, owner: Person, team_a: Team
 ) -> None:

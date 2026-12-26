@@ -13,6 +13,7 @@ from typing import Any
 
 import httpx2
 import pytest
+from agent_runtime.agents import worker
 from agent_runtime.agents.api import AgentAddresses, Proof, QuestionToAgent, RefusedCall
 from agent_runtime.agents.engine import Engine
 from agent_runtime.agents.gateway import Gateway, Passes
@@ -347,6 +348,167 @@ def test_limits_of_a_run(workshop: Workshop) -> None:
     workshop.runtime.work()
     turn = workshop.read(workshop.asha, agent, session)
     assert (turn["status"], "2 times" in turn["problem"]) == ("failed", True)
+
+
+def test_a_run_ends_at_its_tokens_and_without_an_answer(workshop: Workshop) -> None:
+    base, search = workshop.add_knowledge()
+    agent = workshop.add_live(base, most_tokens=1000)
+    workshop.runtime.model = [call(search) for _ in range(10)]  # each time the model reads and writes 100 tokens
+    session = workshop.ask(workshop.asha, agent, "Hello")
+    workshop.runtime.work()
+    turn = workshop.read(workshop.asha, agent, session)
+    assert (turn["status"], "1000 tokens" in turn["problem"], workshop.runtime.model) == ("failed", True, [])
+
+    workshop.runtime.model = [say("")]
+    session = workshop.ask(workshop.asha, agent, "Hello")
+    workshop.runtime.work()
+    turn = workshop.read(workshop.asha, agent, session)
+    assert (turn["status"], "empty answer" in turn["problem"]) == ("failed", True)
+
+
+def test_somebody_stops_an_agent_at_its_work(workshop: Workshop) -> None:
+    base, search = workshop.add_knowledge()
+    agent = workshop.add_live(base)
+    session = workshop.ask(workshop.asha, agent, "Hello")
+    run = workshop.read(workshop.asha, agent, session)["id"]
+
+    def stop_meanwhile(_: dict[str, Any]) -> dict[str, Any]:
+        stop = f"/agents/{agent}/sessions/{session}/runs/{run}/stop"
+        workshop.do(workshop.asha, "POST", stop, expected=204)
+        return {"content": [text("delivered")]}
+
+    workshop.runtime.tool = stop_meanwhile
+    workshop.runtime.model = [call(search), say("This is asked no more")]
+    workshop.runtime.work()
+    turn = workshop.read(workshop.asha, agent, session)
+    assert (turn["status"], turn["answer"], len(workshop.runtime.model)) == ("stopped", "", 1)
+
+
+class SlowRuntime(Runtime):
+    """Something in it takes long: the model, or the tool."""
+
+    def __init__(self, database: Database, slow_question: bytes) -> None:
+        super().__init__(database)
+        self._slow_question = slow_question
+
+    async def _answer(self, request: httpx2.Request) -> httpx2.Response:
+        if self._slow_question in request.read():
+            self.is_at_work.set()
+            await asyncio.sleep(60)
+        return await super()._answer(request)
+
+    def work_until(self, meanwhile: Callable[[asyncio.Task[bool]], object]) -> None:
+        """meanwhile: what happens as soon as it takes long."""
+
+        async def begin(engine: AsyncEngine) -> None:
+            self.is_at_work = asyncio.Event()
+            http = httpx2.AsyncClient(transport=httpx2.MockTransport(self._answer), base_url="http://gateway")
+            parts = Engine(engine, Gateway(http, http, Passes(http, "token")), Conversations(AGENT_RUNTIME_TOKEN))
+            task = asyncio.create_task(Worker(engine, parts).take_one())
+            await asyncio.wait_for(self.is_at_work.wait(), 10)
+            meanwhile(task)
+            await asyncio.wait([task], timeout=10)
+            assert task.done()
+
+        self.use(begin)
+
+
+TO_MODEL, TO_TOOL = b'"messages"', b'"tools/call"'
+
+
+def test_a_stopped_agent_does_not_wait_for_its_model(
+    workshop: Workshop, database: Database, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(worker, "ALIVE_EVERY_SECONDS", 0.05)
+    slow = SlowRuntime(database, TO_MODEL)
+    agent = workshop.add_live()
+    session = workshop.ask(workshop.asha, agent, "Hello")
+    run = workshop.read(workshop.asha, agent, session)["id"]
+    stop = f"/agents/{agent}/sessions/{session}/runs/{run}/stop"
+    slow.work_until(lambda _: workshop.do(workshop.asha, "POST", stop, expected=204))
+    assert workshop.read(workshop.asha, agent, session)["status"] == "stopped"
+
+
+def test_a_newer_copy_of_the_program_goes_on(workshop: Workshop, database: Database) -> None:
+    """At each release the old one is told to stop. What it was asking a model can be asked again."""
+    slow_model, slow_tool = SlowRuntime(database, TO_MODEL), SlowRuntime(database, TO_TOOL)
+    base, search = workshop.add_knowledge()
+    agent = workshop.add_live(base)
+    session = workshop.ask(workshop.asha, agent, "Hello")
+    slow_model.work_until(lambda task: task.cancel())
+    assert workshop.read(workshop.asha, agent, session)["status"] == "queued"
+    workshop.runtime.model = [say("Hello")]
+    workshop.runtime.work()
+    assert workshop.read(workshop.asha, agent, session)["answer"] == "Hello"
+
+    # A tool may have done something already, so its call is never made again.
+    session = workshop.ask(workshop.asha, agent, "Hello")
+    slow_tool.model = [call(search)]
+    slow_tool.work_until(lambda task: task.cancel())
+    assert workshop.read(workshop.asha, agent, session)["status"] == "running"
+    with database.transaction("postgres") as owner:
+        owner.execute("DELETE FROM agents.sessions WHERE id = %s", [session])
+
+
+def test_what_a_model_does_wrong_is_told_to_it(workshop: Workshop, database: Database) -> None:
+    base, search = workshop.add_knowledge()
+    skill = {"name": "apology", "description": "How we say sorry", "content": "Once."}
+    agent = workshop.add_live(base, workshop.do(workshop.dev, "POST", "/skills", skill, 201)["id"], remembers=True)
+    broken = call(search)
+    broken["tool_calls"][0]["function"]["arguments"] = "[1"
+    workshop.runtime.model = [
+        broken,
+        call("unknown"),
+        call("read_skill", name="nobody has it"),
+        call("remember", note="  "),
+        say("Sorry"),
+    ]
+    session = workshop.ask(workshop.asha, agent, "Hello")
+    workshop.runtime.work()
+    turn = workshop.read(workshop.asha, agent, session)
+    told = [step["result"] for step in turn["steps"] if step["is_error"]]
+    assert (turn["status"], len(told)) == ("done", 4), turn
+    for words, result in zip(
+        ("not a JSON object", "no tool unknown", "no such skill", "nothing to note"), told, strict=True
+    ):
+        assert words in result
+
+    with database.transaction("postgres") as owner:
+        add = """INSERT INTO agents.memories (agent_id, person_id, text)
+                 SELECT %s, %s, 'note ' || number FROM generate_series(1, 50) AS number"""
+        owner.execute(add, [agent, workshop.asha.id])
+    workshop.runtime.model = [call("remember", note="One more"), say("I cannot")]
+    session = workshop.ask(workshop.asha, agent, "Hello")
+    workshop.runtime.work()
+    assert "no room" in workshop.read(workshop.asha, agent, session)["steps"][1]["result"]
+
+
+def test_what_a_team_cannot_make_of_an_agent(workshop: Workshop, team_b: Team) -> None:
+    agent = workshop.add_agent()
+    form = {"title": "Helper", "role_id": workshop.role}
+    where = f"/agents/{agent}"
+    stranger = workshop.console.add_person("stranger", team_b.id, "Developer")
+    their_role = str(workshop.console.make_role(team_b.id, "agents.edit"))
+    admin = str(workshop.console.find_role(workshop.team, "Admin"))
+    for changes, status in (
+        ({"role_id": their_role}, 422),
+        ({"role_id": admin}, 403),  # more than its maker may do
+        ({"owner_id": str(stranger.id)}, 422),
+        ({"owner_id": str(workshop.asha.id)}, 204),
+    ):
+        workshop.do(workshop.dev, "PUT", where, form | changes, status)
+    version = workshop.add_version(agent)
+    workshop.release(agent, version)
+    workshop.release(agent, version, 409)  # it is live already
+    workshop.release(agent, str(uuid.uuid4()), 404)
+    schedule = {"name": "Morning", "question": "What is new?", "days": [1], "at_time": "08:00"}
+    workshop.do(workshop.dev, "PUT", f"{where}/schedules/{uuid.uuid4()}", schedule, 404)
+
+    far = form | {"name": "far", "runs_elsewhere": True}
+    elsewhere = workshop.do(workshop.dev, "POST", "/agents", far, 201)["id"]
+    workshop.do(workshop.dev, "POST", f"/agents/{elsewhere}/versions", {"instructions": "Help.", "model": "auto"}, 422)
+    workshop.do(workshop.dev, "POST", f"/agents/{elsewhere}/schedules", schedule, 422)
+    workshop.do(workshop.dev, "POST", "/agents", far, 409)
 
 
 def test_it_remembers_and_forgets(workshop: Workshop) -> None:

@@ -34,6 +34,18 @@ REFUND_DESK = RUNTIME + "customers/desk.py"
 REFUND_SUMS = RUNTIME + "customers/storage.py"
 CHAT = RUNTIME + "customers/api.py"
 PASSES = RUNTIME + "customers/passes.py"
+ENGINE = RUNTIME + "agents/engine.py"
+WORKER = RUNTIME + "agents/worker.py"
+RUNS = RUNTIME + "agents/storage.py"
+SEARCHES = RUNTIME + "knowledge/storage.py"
+COMPARISONS = "../../../eval_runner/src/eval_runner/storage.py"
+SHARING = "services/access.py"
+LIBRARY = "services/knowledge.py"
+TOOL_SERVERS = "services/tool_servers.py"
+AGENTS = "services/agents.py"
+POLICIES = "services/guardrails.py"
+LIMITS = "services/limits.py"
+TOOL_RULES = "services/tool_rules.py"
 
 
 @dataclass
@@ -49,6 +61,24 @@ FEATURES = [
         "access lists",
         ("access", "applications", "team_isolation", "rights"),
         [
+            Fault(
+                "another team gets more than the use of a thing",
+                SHARING,
+                'if wish.may != "use":',
+                "if False:",
+            ),
+            Fault(
+                "access to a whole box is taken back at one of its things",
+                SHARING,
+                "if grant.is_for_box:",
+                "if False:",
+            ),
+            Fault(
+                "somebody who has left the team gets what they asked for",
+                SHARING,
+                'if name is None:\n        raise Conflict("Whoever',
+                'if False:\n        raise Conflict("Whoever',
+            ),
             Fault(
                 "a team knows what was given to another one",
                 KNOWN_THINGS,
@@ -167,6 +197,24 @@ FEATURES = [
         ("guardrails", "limits", "usage_ledger"),
         [
             Fault(
+                "a policy for chosen teams names none",
+                POLICIES,
+                'if (wish.covers == "chosen") != bool(wish.chosen_teams):',
+                "if False:",
+            ),
+            Fault(
+                "a limit for chosen teams names none",
+                LIMITS,
+                'if (wish.covers == "chosen") != bool(wish.chosen_teams):',
+                "if False:",
+            ),
+            Fault(
+                "a rule for tools of chosen teams names none",
+                TOOL_RULES,
+                'if (wish.covers == "chosen") != bool(wish.chosen_teams):',
+                "if False:",
+            ),
+            Fault(
                 "a policy uses the checks of a team that never gave them",
                 GUARDRAILS,
                 "\n  AND group_id IN (SELECT thing_id FROM control.opened_things((SELECT control.current_team())))",
@@ -203,6 +251,42 @@ FEATURES = [
         "tools",
         ("tool_servers", "tool_approvals", "rights"),
         [
+            Fault(
+                "a new address gets the old key",
+                TOOL_SERVERS,
+                "keeps_key = secrets.credential is None and old.has_credential",
+                "keeps_key = False",
+            ),
+            Fault(
+                "a new address gets the old headers",
+                TOOL_SERVERS,
+                "keeps_headers = secrets.headers is None and bool(old.header_names)",
+                "keeps_headers = False",
+            ),
+            Fault(
+                "a new address gets the old secret for signing in",
+                TOOL_SERVERS,
+                "keeps_client = secrets.client is None and old.has_client",
+                "keeps_client = False",
+            ),
+            Fault(
+                "an approved server becomes another one",
+                TOOL_SERVERS,
+                "if old.is_approved:\n            raise",
+                "if False:\n            raise",
+            ),
+            Fault(
+                "a server changes while somebody decides about it",
+                TOOL_SERVERS,
+                "if server.is_waiting:",
+                "if False:",
+            ),
+            Fault(
+                "something else is approved than was asked for",
+                TOOL_SERVERS,
+                "if describe_for_approval(wish.server_id, server, tools) != wish:",
+                "if False:",
+            ),
             Fault(
                 "a team approves its own tool",
                 TOOLS,
@@ -275,12 +359,72 @@ FEATURES = [
                 "USING (team_id = (SELECT control.current_team()) AND decision = 'waiting')",
                 "USING (decision = 'waiting')",
             ),
+            Fault(
+                "somebody of another team is responsible for a document",
+                LIBRARY,
+                "if person_id is not None and not await",
+                "if False and not await",
+            ),
+            Fault(
+                "a version is approved that nobody could read",
+                LIBRARY,
+                'if is_approved and version.state != "ready":',
+                "if False:",
+            ),
+            Fault(
+                "a document ends before it begins",
+                LIBRARY,
+                "version.valid_from > version.valid_until",
+                "version.valid_from is None",
+            ),
+            Fault(
+                "the same file is a new version",
+                LIBRARY,
+                "if await rows.is_the_same(visit.connection, document_id, version.content):",
+                "if False:",
+            ),
+            Fault(
+                "a question is saved about a document of another base",
+                LIBRARY,
+                "if document_id not in {",
+                "if document_id in {} and {",
+            ),
+            Fault(
+                "a team puts documents of another into its own base",
+                LIBRARY,
+                "if not ours.issuperset(wish.documents):",
+                "if False:",
+            ),
         ],
     ),
     Feature(
         "agents",
         ("agents",),
         [
+            Fault(
+                "an agent uses more tokens than it may",
+                ENGINE,
+                "if work.tokens >= run.most_tokens:",
+                "if False:",
+            ),
+            Fault(
+                "an agent goes on after somebody stopped it",
+                ENGINE,
+                "if not await self._save(run, work, step):",
+                "await self._save(run, work, step)\n        if False:",
+            ),
+            Fault(
+                "an agent gets a stronger role later",
+                AGENTS,
+                "if wish.role_id != role_id:",
+                "if False:",
+            ),
+            Fault(
+                "somebody of another team answers for an agent",
+                AGENTS,
+                "if wish.owner_id != application.owner_id:",
+                "if False:",
+            ),
             Fault(
                 "somebody reads the notes that an agent made about another person",
                 AGENT_ROWS,
@@ -299,6 +443,46 @@ FEATURES = [
                 "WITH CHECK (status = 'stopped')",
                 "WITH CHECK (true)",
             ),
+        ],
+    ),
+    Feature(
+        "what is deleted, and what a crash leaves",
+        ("forgetting", "agents"),
+        [
+            Fault(
+                "conversations stay for ever",
+                RUNS,
+                "WHERE last_at < now() - interval '{KEEP_DAYS} days'",
+                "WHERE last_at < now() - interval '{KEEP_DAYS} years'",
+            ),
+            Fault(
+                "customers and their orders stay for ever",
+                REFUND_SUMS,
+                "make_interval(days => :keep_days)",
+                "make_interval(years => :keep_days)",
+            ),
+            Fault("searches stay for ever", SEARCHES, "interval '90 days'", "interval '90 years'"),
+            Fault(
+                "comparisons stay for ever",
+                COMPARISONS,
+                "make_interval(days => :keep_days)",
+                "make_interval(years => :keep_days)",
+            ),
+            Fault("a run of a crashed program never ends", RUNS, "interval '2 minutes'", "interval '2 years'"),
+            Fault(
+                "a run ends while somebody works on it",
+                RUNS,
+                "WHERE status = 'running' AND alive_at < now() - interval '2 minutes'",
+                "WHERE status = 'running'",
+            ),
+            Fault(
+                "helpers work on for an agent that has failed",
+                RUNS,
+                "parents.status IN ('stopped', 'failed')",
+                "parents.status IN ('stopped')",
+            ),
+            Fault("a stopped agent waits for its model", WORKER, "if not goes_on:", "if False:"),
+            Fault("a call of a tool is made twice after a restart", ENGINE, "if not work.is_calling:", "if True:"),
         ],
     ),
     Feature(

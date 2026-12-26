@@ -204,3 +204,97 @@ def test_an_ordinary_web_service_from_its_document(
     assert find_for_gateways(console, server["name"]) is not None
     assert console.ask(admin, "PUT", where, {"document": document("/users")})[1]["changed"] == ["find_order"]
     assert find_for_gateways(console, server["name"]) is None
+
+
+def test_a_new_address_does_not_get_the_old_keys(console: ConsoleForTests, admin: Person, team_a: Team) -> None:
+    """Otherwise whoever changes the address could have the keys sent to a server of their own."""
+    form = {"name": f"own-{uuid.uuid4().hex[:8]}", "url": URL}
+    elsewhere = "https://other.example/mcp"
+    for secrets in (
+        {"credential": SECRET},
+        {"headers": {"X-Shop": "7"}},
+        {"client_id": "us", "client_secret": SECRET, "sign_in": "person"},
+    ):
+        status, made = console.ask(admin, "POST", of(team_a), form | secrets | {"name": f"own-{uuid.uuid4().hex[:8]}"})
+        assert status == 201, made
+        where = f"{of(team_a)}/{made['id']}"
+        sign_in = {"sign_in": secrets.get("sign_in", "key")}
+        status, answer = console.ask(admin, "PUT", where, {"url": elsewhere, **sign_in})
+        assert (status, "enter its keys" in answer["detail"]) == (422, True)
+        assert find(console, admin, team_a, made["id"])["url"] == URL
+        assert console.ask(admin, "PUT", where, {"url": URL, **sign_in})[0] == 204  # the same address keeps them
+        assert console.ask(admin, "PUT", where, {"url": elsewhere, **secrets})[0] == 204
+
+    # What was entered again is sealed for the new address, and opens for no other.
+    status, made = console.ask(admin, "POST", of(team_a), form | {"credential": SECRET, "headers": {"X-Shop": "7"}})
+    again = {"url": elsewhere, "credential": "new", "headers": {"X-Shop": "8"}}
+    assert console.ask(admin, "PUT", f"{of(team_a)}/{made['id']}", again)[0] == 204
+    console.tool_gateway.say()
+    assert console.ask(admin, "POST", f"{of(team_a)}/{made['id']}/look")[0] == 200
+    url, keys = console.tool_gateway.asked[-1]
+    assert (url, open_sealed(keys.credential or "", elsewhere)) == (elsewhere, "new")
+    assert json.loads(open_sealed(keys.headers or "", elsewhere)) == {"X-Shop": "8"}
+
+
+def test_nothing_changes_while_somebody_decides_and_after(
+    console: ConsoleForTests, admin: Person, approver: Person, team_a: Team
+) -> None:
+    server = add(console, admin, team_a)
+    where, tool = f"{of(team_a)}/{server['id']}", server["tools"][1]
+    assert console.ask(admin, "POST", f"{where}/approval", {"note": "For refunds"})[0] == 409  # no tool is on
+    mark(console, admin, team_a, server, 1)
+    decision = ask_for_it(console, admin, team_a, server)
+    marks = {"effect": "read", "needs_approval": False, "own_description": None, "enabled": True}
+    changes = (
+        ("PUT", "", {"url": URL}),
+        ("POST", "/look", None),
+        ("PUT", f"/tools/{tool['id']}", marks),
+        ("DELETE", "", None),
+    )
+    for method, rest, form in changes:
+        assert console.ask(admin, method, where + rest, form)[0] == 409, (method, rest)
+    assert console.ask(admin, "POST", f"{where}/approval", {"note": "For refunds"})[0] == 409  # one request at a time
+
+    # Keys can run out at any time, so they can be replaced. But then it is not what was asked for.
+    assert console.ask(admin, "PUT", f"{where}/secrets", {"headers": {"X-Other": "1"}})[0] == 204
+    status, answer = console.ask(approver, "PUT", decision, YES)
+    assert (status, "Something changed" in answer["detail"]) == (409, True)
+    assert find_for_gateways(console, server["name"]) is None
+    assert console.ask(admin, "PUT", f"{where}/secrets", {"headers": {"X-Shop": "8"}})[0] == 204
+    assert console.ask(approver, "PUT", decision, YES)[0] == 204
+
+    # Approved is approved as it is.
+    status, answer = console.ask(admin, "PUT", where, {"url": "https://other.example/mcp", "credential": SECRET})
+    assert (status, "approved as it is" in answer["detail"]) == (409, True)
+
+
+def test_what_only_fits_another_kind_of_server(console: ConsoleForTests, admin: Person, team_a: Team) -> None:
+    paths = {"/orders": {"get": {"operationId": "find_order"}}}
+    document = json.dumps({"openapi": "3.1.0", "servers": [{"url": "https://models.example"}], "paths": paths})
+    form = {"name": f"web-{uuid.uuid4().hex[:8]}", "document": document}
+    assert console.ask(admin, "POST", of(team_a), form | {"sign_in": "person"})[0] == 422
+    web = console.ask(admin, "POST", of(team_a), form)[1]["id"]
+    assert console.ask(admin, "POST", of(team_a), form)[0] == 409  # the name is taken
+    assert console.ask(admin, "PUT", f"{of(team_a)}/{web}", {"url": URL, "sign_in": "person"})[0] == 422
+    assert console.ask(admin, "POST", f"{of(team_a)}/{web}/look")[0] == 409
+
+    server = add(console, admin, team_a)
+    assert console.ask(admin, "PUT", f"{of(team_a)}/{server['id']}/document", {"document": document})[0] == 409
+    where = f"{of(team_a)}/{server['id']}/tools/{uuid.uuid4()}"
+    marks = {"effect": "read", "needs_approval": False, "own_description": None, "enabled": True}
+    assert console.ask(admin, "PUT", where, marks)[0] == 404
+
+
+def test_the_limits_of_a_virtual_server(
+    console: ConsoleForTests, admin: Person, approver: Person, team_a: Team
+) -> None:
+    server = add_approved(console, admin, team_a, approver)
+    tools = [{"tool_id": tool["id"], "name": "orders"} for tool in server["tools"]]
+    address = f"/api/teams/{team_a.id}/virtual-servers"
+    form = {"name": f"v-{uuid.uuid4().hex[:8]}", "tools": tools}
+    assert console.ask(admin, "POST", address, form)[0] == 422  # two tools with one name
+    made = console.ask(admin, "POST", address, form | {"tools": tools[:1]})[1]
+    assert console.ask(admin, "PUT", f"{address}/{server['id']}", {"tools": tools[:1]})[0] == 404
+    assert console.ask(admin, "PUT", f"{of(team_a)}/{made['id']}", {"url": URL})[0] == 404
+    taken_back = f"/api/platform/teams/{team_a.id}/tool-servers/{made['id']}/approval"
+    assert console.ask(approver, "DELETE", taken_back)[0] == 409  # it has none of its own

@@ -232,6 +232,24 @@ def test_nobody_approves_what_they_have_prepared(database: Database, team_a: Tea
             assert platform.execute(approve, [somebody_else, thing]).rowcount == 1
 
 
+@pytest.mark.parametrize(
+    ("columns", "values", "rule"),
+    [
+        ("is_custom", "true", "custom_ones_have_an_author"),
+        ("is_custom, prepared_by", "false, %(person)s", "custom_ones_have_an_author"),
+        ("is_custom, approved_by", "false, %(person)s", "only_custom_ones_are_approved"),
+    ],
+)
+def test_an_account_says_who_has_made_it(
+    database: Database, team_a: Team, columns: str, values: str, rule: str
+) -> None:
+    """Somebody has made each account that was typed in, and nobody those that came with the installation."""
+    statement = f"""INSERT INTO control.providers (name, kind, base_url, {columns})
+                    VALUES ('no-author', 'openai_format', 'https://x.example', {values})"""  # noqa: S608
+    with pytest.raises(CheckViolation, match=rule), database.transaction("postgres") as owner:
+        owner.execute(statement, {"person": team_a.person})
+
+
 def test_the_keys_of_a_server_are_for_its_team(database: Database, team_a: Team, team_b: Team) -> None:
     server, _ = server_of(database, team_a)
     with only_trying(database, team_a.id, team_a.person) as app:
