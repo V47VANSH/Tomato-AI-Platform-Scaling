@@ -6,21 +6,31 @@ test has written down for it, also things that a good model would never say.
 
 import asyncio
 import json
+import re
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
 from typing import Any
 
 import psycopg
 import pytest
 from agent_runtime.agents.api import Proof, RefusedCall
 from agent_runtime.customers.api import Chat, CustomerAddresses, CustomerQuestion, PassWish, Visit
+from control_plane.api.person_access import list_addresses
+from control_plane.api.service_access import ServiceAccess
+from control_plane.apps import create_internal_app
+from control_plane.database.connection import connect
+from control_plane.domain.passes import PassKeys
+from control_plane.services.gateway_settings import GatewaySettings
+from fastapi import FastAPI
+from fastapi.routing import iter_route_contexts
+from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tomato_common.conversations import Conversations
 
 from .console import AGENT_RUNTIME_TOKEN, PLATFORM, ConsoleForTests
 from .teams import Team
 from .test_agents import Runtime, Workshop, call, say
-from .throwaway_server import Database
+from .throwaway_server import ENCRYPTION_KEY, GATEWAY_TOKEN, Database, make_settings
 
 MICRO = 1_000_000
 RULES = {
@@ -108,6 +118,17 @@ class SupportChat:
 @pytest.fixture
 def chat(console: ConsoleForTests, team_a: Team, database: Database) -> SupportChat:
     return SupportChat(console, team_a, database)
+
+
+@pytest.fixture
+def gateway_side(database: Database) -> Iterator[TestClient]:
+    """The addresses of the control plane that only our own services may use."""
+    connections = connect(make_settings(database))
+    pass_keys = PassKeys(ENCRYPTION_KEY)
+    settings = GatewaySettings(connections.snapshot, pass_keys.describe())
+    access = ServiceAccess({"gateway": GATEWAY_TOKEN})
+    with TestClient(create_internal_app(connections, access, settings, pass_keys=pass_keys)) as client:
+        yield client
 
 
 def refund(order: str, *items: str, problem: str = "missing", **more: object) -> dict[str, Any]:
@@ -275,6 +296,40 @@ def test_only_the_key_of_the_chat_opens_it(chat: SupportChat, console: ConsoleFo
     expect(503, lambda one: one.give_pass(chat.proof(theirs.key), PassWish(agent=theirs.agent_name, customer_id=asha)))
     status, _ = console.ask(theirs.boss, "GET", f"/api/teams/{chat.workshop.team}/refunds")
     assert status in (403, 404)
+
+
+def test_a_customer_and_an_employee_open_different_doors(
+    chat: SupportChat, console: ConsoleForTests, gateway_side: TestClient
+) -> None:
+    """At every address there is, also those that somebody adds later (docs/decisions/0027)."""
+    as_customer = {"Authorization": f"Bearer {chat.get_pass(chat.enter())}"}
+    app = console.client.app
+    assert isinstance(app, FastAPI)
+    addresses = list_addresses(app)
+    assert len(addresses) > 100
+    for address in addresses:
+        answer = console.client.request(address.method, fill_in(address.path), headers=as_customer, json={})
+        assert answer.status_code == 401, f"{address.method} {address.path}"
+    internal = [
+        (method, route.path)
+        for route in iter_route_contexts(gateway_side.app.routes)  # type: ignore[attr-defined]
+        if route.path and route.path.startswith("/internal/")
+        for method in route.methods or ()
+    ]
+    assert internal
+    for method, path in internal:
+        answer = gateway_side.request(method, fill_in(path), headers=as_customer, json={})
+        assert answer.status_code == 401, f"{method} {path}"
+
+    employee = Proof(chat.boss.headers["Authorization"], "1.2.3.4")
+    with pytest.raises(RefusedCall, match="pass is wrong"):
+        chat.use(lambda one: one.read(employee))
+    with pytest.raises(RefusedCall, match="key is wrong"):
+        chat.use(lambda one: one.add_visitor(employee, Visit(who="asha", address="1.2.3.4")))
+
+
+def fill_in(path: str) -> str:
+    return re.sub(r"\{\w+\}", str(uuid.uuid4()), path)
 
 
 def test_a_team_without_rules_serves_nobody(chat: SupportChat) -> None:
