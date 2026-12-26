@@ -28,7 +28,8 @@ AboutIt = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, 
 
 
 # The file, written as base64. We look at every letter ourselves: the usual decoder skips what is none.
-FileContent = Annotated[str, StringConstraints(max_length=LARGEST_FILE * 3 // 2, pattern=r"^[A-Za-z0-9+/]+={0,2}$")]
+# An empty one fits, so that people read "This file is empty", and not that something has a wrong form.
+FileContent = Annotated[str, StringConstraints(max_length=LARGEST_FILE * 3 // 2, pattern=r"^[A-Za-z0-9+/]*={0,2}$")]
 
 
 class KnowledgeBaseForm(BaseModel):

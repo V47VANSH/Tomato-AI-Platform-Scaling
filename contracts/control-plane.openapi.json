@@ -18229,7 +18229,7 @@
           "content": {
             "type": "string",
             "maxLength": 7500000,
-            "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+            "pattern": "^[A-Za-z0-9+/]*={0,2}$",
             "title": "Content"
           },
           "valid_from": {
@@ -18550,7 +18550,7 @@
           "content": {
             "type": "string",
             "maxLength": 7500000,
-            "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+            "pattern": "^[A-Za-z0-9+/]*={0,2}$",
             "title": "Content"
           },
           "valid_from": {

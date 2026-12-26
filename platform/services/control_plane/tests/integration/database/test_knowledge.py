@@ -274,3 +274,57 @@ def test_what_people_ask_is_counted_without_personal_data(library: Library) -> N
     inside = library.do(library.dev, "GET", f"/{library.base}")
     assert inside["asked"] == {"searches": 2, "without_answer": 1, "unanswered": ["holiday of [EMAIL_1]"]}
     assert [(one["name"], one["found"]) for one in inside["documents"]] == [("Refund rules", 1)]
+
+
+def test_what_cannot_be_added_to_a_base(library: Library, team_b: Team) -> None:
+    stranger = library.console.add_person("ravi", team_b.id, "Admin")
+    path = f"/{library.base}/documents"
+
+    def refuse(expected: int, says: str, **changes: object) -> None:
+        wish = {"name": "New rules", **upload(REFUNDS), **changes}
+        assert says in library.do(library.dev, "POST", path, wish, expected)["detail"]
+
+    refuse(404, "in this team", responsible_id=str(stranger.id))
+    refuse(422, "empty", content="")
+    refuse(422, "5 MB", **upload("x" * 5_000_001, "rules.txt"))
+    refuse(422, "as a whole", content="abcde")
+    refuse(422, "before it begins", valid_from="2030-01-02", valid_until="2030-01-01")
+    assert library.do(library.dev, "GET", f"/{library.base}")["documents"] == []  # nothing is left of them
+
+    document = library.add("New rules", REFUNDS, valid_from="2030-01-01", valid_until="2030-01-01")  # for one day
+    refuse(409, "already")
+    form = {"enabled": True, "responsible_id": str(stranger.id)}
+    library.do(library.dev, "PUT", f"{path}/{document}", form, 404)
+    library.do(library.dev, "PUT", f"{path}/{document}", form | {"responsible_id": str(library.mina.id)}, 204)
+
+
+def test_a_version_that_nobody_has_read_yet_cannot_be_approved(library: Library) -> None:
+    wish = {"name": "Refund rules", **upload(REFUNDS)}
+    document = library.do(library.dev, "POST", f"/{library.base}/documents", wish, 201)["id"]
+    library.decide(library.mina, document, 409)
+    library.runtime.read_documents()
+    library.decide(library.mina, document, 204, "Half is not enough.")
+    assert library.versions(document)[0]["decision"] == "refused"
+    assert "in full" not in library.search("cold food")
+
+
+def test_saved_questions_belong_to_their_base(library: Library) -> None:
+    document = library.add("Refund rules", REFUNDS)
+    first, second = library.base, library.add_base()
+    question = {"question": "What if it is late?", "document_id": document}
+    library.do(library.dev, "POST", f"/{second}/questions", question, 404)
+    saved = library.do(library.dev, "POST", f"/{first}/questions", question, 201)["id"]
+    library.do(library.dev, "POST", f"/{first}/questions", question, 409)
+    library.do(library.dev, "DELETE", f"/{second}/questions/{saved}", None, 404)
+    library.do(library.dev, "DELETE", f"/{first}/questions/{saved}", None, 204)
+    library.do(library.dev, "DELETE", f"/{first}/questions/{saved}", None, 404)
+
+
+def test_a_base_stays_of_its_kind(library: Library) -> None:
+    form = {"description": "Rules", "data_level": "internal", "enabled": True}
+    library.do(library.dev, "PUT", f"/{library.base}", form | {"documents": []}, 422)
+    library.do(library.dev, "PUT", f"/{library.base}", form, 204)
+    unknown = uuid.uuid4()
+    library.do(library.dev, "GET", f"/{library.base}/documents/{unknown}/versions", None, 404)
+    document = library.add("Refund rules", REFUNDS)
+    library.do(library.mina, "GET", f"/{library.base}/documents/{document}/versions/{unknown}", None, 404)
