@@ -13,6 +13,7 @@ One folder for each run, named after the commit that was measured. `results.md` 
 | [ec6d862](ec6d862/results.md) | 100 connections to Redis instead of 20. Only the tests with the gateway in them, because nothing else changed, and without `ten-minutes`, because the number of connections does not change what stays in memory | Under Windows, the newest for the gateway |
 | [f37e1a3](f37e1a3/results.md) | First run on Ubuntu, and the first with the console. Only the tests of what had changed: the gateway, its settings, the traces, the console. In two parts, because the first began as a complete run and was stopped at `ten-minutes` | The same PC is much faster here near a limit, because Docker needs no virtual machine. So do not compare it with the runs above |
 | [82e24c6](82e24c6/results.md) | The first run with everything that was built since: cache, tools, long answers. **Stopped before its end** | Postgres had 100 connections, our services held a good part of them, and 80 callers of `team-page` were turned away. It has 200 now. The numbers before that are complete |
+| [28e868b](28e868b/results.md) | **The newest complete run, all tests on Ubuntu**, with 200 connections to Postgres | With 2,000 callers on two gateways 95 of 100 waited up to 295 ms, and 48 in the run before. Repeated three times on the same commit: 58, 289 and 48 ms. The cause is not known. We expect 333 streams at the launch |
 
 The samples of the first three runs were not kept. Since then `run.py` keeps them by itself.
 

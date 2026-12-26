@@ -27,9 +27,11 @@ phone numbers leak into logs. This platform puts one controlled door in front of
 
 | Streams at once | Delay we add, p95 | |
 |---|---|---|
-| **50, for a minute, through the proxy and two gateways** | **5.9 ms** | The goal is less than 50 ms |
-| 500, the same way | 7 ms | The gateways use a third of their CPU |
-| 2,000, the same way | 51 ms | More than two gateways accept. Almost half are told at once to come back in a second, and no accepted answer broke |
+| **50, for a minute, through the proxy and two gateways** | **6.4 ms** | The goal is less than 50 ms |
+| 500, the same way | 6 to 12 ms in five runs | The gateways use a third of their CPU |
+| 500 answers of 20 seconds, one gateway | 4 ms | As many as we expect on all gateways together at the launch, and half as many again |
+| 50, all with new questions that the cache has to compare | 36 ms | The dearest thing that we do before a request |
+| 2,000, through the proxy and two gateways | 48 to 295 ms in five runs | More than two gateways accept. Almost half are told at once to come back in a second, and no accepted answer broke |
 
 Every request was checked against limits and budgets, searched for personal data and recorded. Everything above the fixed time of the mock provider counts as our delay. All ran on one PC, with every part limited to the cores planned for the launch. Method, limits and trade-offs: [load tests](tests/load/README.md).
 All numbers, with commit and machine: [results](tests/load/results.md).
@@ -52,7 +54,7 @@ All numbers, with commit and machine: [results](tests/load/results.md).
 | [Product](docs/product-v2.md) | Who uses each part, how the demo runs, and what must be true at the end |
 | [Architecture](docs/architecture-v5.md) | The services, the files, one request step by step, and a glossary |
 | [Database](docs/database-v4.md) | Every table and why it exists |
-| [Operations](docs/operations-v2.md) | Targets, capacity, metrics, and what happens in each outage |
+| [Operations](docs/operations-v3.md) | Targets, capacity, metrics, and what happens in each outage |
 | [Decisions](docs/decisions/README.md) | Every design choice, its alternatives and its cost |
 | [Smaller choices](docs/decisions/smaller-choices.md) | Every choice made while building, with its reason |
 | [Testing](tests/README.md) | How correctness, resilience and speed are proven |

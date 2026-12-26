@@ -347,7 +347,7 @@ page for one thing, with the same tab for access.
 
 | Group | Page | Purpose |
 |---|---|---|
-| Observe | Executive summary | Value, spend against budget, cost per resolved case, incidents ([metrics](../operations-v2.md#metrics)) |
+| Observe | Executive summary | Value, spend against budget, cost per resolved case, incidents ([metrics](../operations-v3.md#metrics)) |
 | | Overview | p50, p95, p99, error rate, spend by team, hit rate |
 | | Traces | Search requests; open one to see every attempt |
 | | Provider health | Breaker states, recent failures, quota used |
@@ -445,7 +445,7 @@ The audit log can only be added to, and an entry is saved together with the chan
 ## Scale and failure
 
 Targets, the capacity plan, behaviour in each outage and what breaks first at 10 times the traffic are in
-[operations](../operations-v2.md).
+[operations](../operations-v3.md).
 
 ## Glossary
 
