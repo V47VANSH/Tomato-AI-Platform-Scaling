@@ -2,6 +2,7 @@ package config
 
 import (
 	"encoding/json/jsontext"
+	"slices"
 	"testing"
 )
 
@@ -14,8 +15,11 @@ func TestTheValuesThatARuleIsAbout(t *testing.T) {
 		{"amount", "over", "500", `{"amount": 500}`, false},
 		{"amount", "over", "500", `{"amount": "6e2"}`, true},
 		{"amount", "under", "0", `{"amount": -5}`, true},
+		{"amount", "under", "0", `{"amount": 0}`, false},
 		{"amount", "equal", "500", `{"amount": 500.0}`, true},
 		{"amount", "other", "500", `{"amount": "500"}`, false},
+		{"amount", "other", "500", `{"amount": 500.0}`, false},
+		{"amount", "other", "500", `{"amount": 600}`, true},
 		{"body.country", "equal", "IN", `{"body": {"country": " in "}}`, true},
 		{"country", "other", "IN", `{"country": "in"}`, true}, // perhaps another one for the tool
 		{"country", "other", "IN", `{"country": "IN"}`, false},
@@ -54,5 +58,39 @@ func TestTheToolsThatARuleIsAbout(t *testing.T) {
 		if testCase.rule.isAbout(tool) != testCase.isAbout {
 			t.Errorf("%s: it should be %t", testCase.name, testCase.isAbout)
 		}
+	}
+}
+
+func TestTheRulesForACall(t *testing.T) {
+	tool := &Tool{Name: "refund", Server: &ToolServer{Name: "shop"}, Effect: "write"}
+	inProduction := []Condition{{About: AboutEnvironment, Values: []string{"production"}}}
+	team := &Team{toolRules: []*ToolRule{
+		{Name: "large", demands: []ArgumentDocument{{Name: "amount", Is: "over", Value: "500"}}},
+		{Name: "another tool", tools: []string{"shop/cancel"}},
+		{Name: "in production", onlyFor: inProduction},
+		{Name: "elsewhere", except: inProduction},
+	}}
+	situation := Situation{Key: &Key{Environment: "production"}}
+	for arguments, expected := range map[string][]string{`{"amount": 600}`: {"large", "in production"}, `{"amount": 5}`: {"in production"}} {
+		var got []string
+		for _, rule := range team.FindToolRules(situation, tool, jsontext.Value(arguments)) {
+			got = append(got, rule.Name)
+		}
+		if !slices.Equal(got, expected) {
+			t.Errorf("%s: got %q", arguments, got)
+		}
+	}
+}
+
+func TestWhatARuleSays(t *testing.T) {
+	for outcome, refuses := range map[string]bool{"ask": false, "refuse": true} {
+		work := &preparation{}
+		if rule := work.readToolRule(ToolRuleDocument{Name: "ours", Outcome: outcome}); rule.Refuses != refuses || work.problem != nil {
+			t.Errorf("%s: got %+v and %v", outcome, rule, work.problem)
+		}
+	}
+	work := &preparation{}
+	if work.readToolRule(ToolRuleDocument{Name: "ours", Outcome: "maybe"}); work.problem == nil {
+		t.Error("an unknown outcome was accepted")
 	}
 }

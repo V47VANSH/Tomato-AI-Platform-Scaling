@@ -473,3 +473,16 @@ func TestARedisThatOnlyReadsIsStillAway(t *testing.T) {
 		t.Error("the check writes nothing")
 	}
 }
+
+// An evaluation stops at 80 percent of a budget. That says nothing about the people who use the rest.
+func TestWhatIsUsedUpForEvaluationsIsNotUsedUpForPeople(t *testing.T) {
+	desk := newKeptDesk(t, 1)
+	key := keyOf(teamWith(config.Budget{Period: config.PerTeam, MicroRupees: pointer(int64(1000))}))
+	desk.mustSettle(desk.mustAsk(key, Amount{}), Amount{MicroRupees: 850})
+	_, refusal, err := desk.keeper.Admit(t.Context(), Ask{Request: "evaluation", Key: key, Estimate: Amount{MicroRupees: 1}, CanWait: true})
+	if err != nil || refusal == nil {
+		t.Fatalf("got %+v and %v", refusal, err)
+	}
+	desk.redisIsDown(true)
+	desk.mustAsk(key, Amount{})
+}

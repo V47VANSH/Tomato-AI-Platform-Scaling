@@ -1,6 +1,7 @@
 package config
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -92,5 +93,36 @@ func TestAnAnswerThatBreaksOff(t *testing.T) {
 	})
 	if _, err := controlPlane.FetchSettings(t.Context(), ""); err == nil {
 		t.Error("half an answer was accepted")
+	}
+}
+
+func TestAskingAboutACall(t *testing.T) {
+	status, answer := http.StatusOK, `{"id": "1", "status": "refused", "reason": "Too much"}`
+	controlPlane := startControlPlane(t, func(response http.ResponseWriter, request *http.Request) {
+		question, _ := io.ReadAll(request.Body)
+		if request.Method != http.MethodPost || request.URL.Path != "/internal/tool-calls" || request.Header.Get("Authorization") != "Bearer our-token" ||
+			!strings.Contains(string(question), `"tool":"shop/refund"`) {
+			t.Errorf("we sent %s %s with %s", request.Method, request.URL, question)
+		}
+		response.WriteHeader(status)
+		_, _ = response.Write([]byte(answer))
+	})
+	call := WaitingCall{Tool: "shop/refund"}
+	if decision, err := controlPlane.AskAboutCall(t.Context(), call); err != nil || decision.Status != "refused" || decision.Reason != "Too much" {
+		t.Errorf("got %+v and %v", decision, err)
+	}
+	// Whatever is no clear answer must be an error, because only a clear answer lets a call through.
+	for _, unclear := range []struct {
+		status int
+		answer string
+	}{{http.StatusInternalServerError, `{"status": "approved"}`}, {http.StatusOK, `{"status": "appr`}} {
+		status, answer = unclear.status, unclear.answer
+		if decision, err := controlPlane.AskAboutCall(t.Context(), call); err == nil {
+			t.Errorf("%d %s: got %+v", status, answer, decision)
+		}
+	}
+	nobody := NewControlPlane("http://127.0.0.1:1", "our-token", http.DefaultClient)
+	if _, err := nobody.AskAboutCall(t.Context(), call); err == nil {
+		t.Error("nobody has answered")
 	}
 }

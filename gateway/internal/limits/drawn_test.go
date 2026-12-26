@@ -199,3 +199,62 @@ func TestAlertsTellWhatIsRunningOut(t *testing.T) {
 		t.Errorf("got %q", told)
 	}
 }
+
+func TestHowLongACounterIsKept(t *testing.T) {
+	for period, expected := range map[config.Period]time.Duration{
+		config.PerMinute: time.Hour + time.Minute, config.PerHour: 2 * time.Hour, config.PerDay: 36 * time.Hour, config.PerTeam: 0,
+	} {
+		key := keyOf(teamWith())
+		all := countersOf(Ask{Key: key, IsPart: true, Limits: []config.CountedLimit{limitOf("one", "together", config.Budget{Period: period})}}, 0, noon)
+		if got := all[0].forgetAfter(); got != int(expected.Seconds()) {
+			t.Errorf("%s: %d seconds and not %s", period, got, expected)
+		}
+	}
+}
+
+func TestWhichCountersSomebodyIsToldAbout(t *testing.T) {
+	some := pointer(int64(1))
+	for name, testCase := range map[string]struct {
+		counter counter
+		isTold  bool
+	}{
+		"money":                  {counter{limit: config.Budget{MicroRupees: some}}, true},
+		"tokens":                 {counter{limit: config.Budget{Tokens: some}}, true},
+		"requests":               {counter{limit: config.Budget{Requests: some}}, true},
+		"no limit":               {counter{}, false},
+		"all test teams at once": {counter{limit: config.Budget{MicroRupees: some}, isShared: true}, false},
+	} {
+		if got := testCase.counter.about(); (got != "") != testCase.isTold {
+			t.Errorf("%s: got %q", name, got)
+		}
+	}
+}
+
+// A limit that never begins again has no end, neither in the ledger nor in Redis.
+func TestALimitForEverIsFilledForEver(t *testing.T) {
+	desk := newDesk(t)
+	desk.limits = []config.CountedLimit{limitOf("ever", "together", config.Budget{Period: config.PerTeam, Requests: pointer(int64(1))})}
+	counted := desk.mustAdmit(keyOf(teamWith()), Amount{Requests: 1}).CountedIn()
+	if len(counted) != 1 || counted[0].EndsAt != nil {
+		t.Fatalf("got %+v", counted)
+	}
+	desk.redis.FlushAll()
+	ledger := ledgerOf(t)
+	ledger.counted = []Counted{{Counter: counted[0].Counter, Used: Amount{Requests: 1}}}
+	if err := Refill(t.Context(), desk.client, ledger, noon); err != nil {
+		t.Fatal(err)
+	}
+	if desk.redis.TTL(limitCounters+counted[0].Counter) != 0 {
+		t.Error("Redis would forget it")
+	}
+	if _, refusal := desk.admit(keyOf(teamWith()), Amount{Requests: 1}); refusal == nil {
+		t.Error("what was used before is forgotten")
+	}
+}
+
+func TestWhatIsTakenAwayFromAnAmount(t *testing.T) {
+	amount := Amount{MicroRupees: 1, Tokens: 2, Requests: 3}
+	if amount.plus(amount.negative()) != (Amount{}) {
+		t.Errorf("got %+v", amount.negative())
+	}
+}

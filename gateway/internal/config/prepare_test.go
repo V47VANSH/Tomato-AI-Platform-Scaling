@@ -2,9 +2,11 @@ package config
 
 import (
 	"crypto/ed25519"
+	"net/netip"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"tomato-ai-platform/gateway/internal/providers"
 )
@@ -258,5 +260,61 @@ func TestTheFirstOfSeveralProblemsIsNamed(t *testing.T) {
 	document.Keys[0].RoleID = "nothing"
 	if _, err := prepareWithAllKeys(document); !strings.Contains(err.Error(), "nobody") {
 		t.Errorf("got %v", err)
+	}
+}
+
+func TestFromWhereAKeyWorks(t *testing.T) {
+	key := &Key{networks: []netip.Prefix{netip.MustParsePrefix("203.0.113.0/24"), netip.MustParsePrefix("2001:db8::/32")}}
+	for address, works := range map[string]bool{"203.0.113.9": true, "2001:db8::1": true, "203.0.114.9": false} {
+		if key.WorksFrom(netip.MustParseAddr(address)) != works {
+			t.Errorf("%s: it should be %t", address, works)
+		}
+	}
+	if key.WorksFrom(netip.Addr{}) { // nobody knows from where it comes
+		t.Error("it works from an unknown address")
+	}
+	if !(&Key{}).WorksFrom(netip.Addr{}) {
+		t.Error("a key without networks works from everywhere")
+	}
+}
+
+func TestTextsAreOnlyKeptIfBothWantIt(t *testing.T) {
+	for _, testCase := range []struct{ team, application, keeps bool }{{true, true, true}, {true, false, false}, {false, true, false}} {
+		if keepsTexts(&Team{KeepsTexts: testCase.team}, testCase.application) != testCase.keeps {
+			t.Errorf("%+v", testCase)
+		}
+	}
+	if keepsTexts(nil, true) {
+		t.Error("kept for nobody")
+	}
+}
+
+func TestTimesAndPricesOfTheSettings(t *testing.T) {
+	document := readExample(t)
+	yes, five := true, int64(5)
+	document.Routes[0].KeepsModelSeconds, document.Routes[0].SlowAfterMs = 60, 700
+	document.Models[0].CacheReadPrice, document.Models[0].CacheWritePrice = &five, nil
+	settings, err := prepareWithAllKeys(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	route := settings.sharedRoutes[document.Routes[0].Name]
+	if route.KeepsModelFor != time.Minute || route.SlowAfter != 700*time.Millisecond || route.IsPersonal {
+		t.Errorf("got %+v", route)
+	}
+	if model := settings.FindModel(document.Models[0].Name); model.CacheReadPrice != 5 || model.CacheWritePrice != document.Models[0].InputPrice {
+		t.Errorf("got the prices %d and %d", model.CacheReadPrice, model.CacheWritePrice)
+	}
+	if kept := settings.FindKey(realKey).Team.Cache; kept == nil || kept.Lasts != time.Hour {
+		t.Errorf("answers are kept for %+v", kept)
+	}
+
+	// An old copy does not say whether answers are personal. Then they are, and nobody else gets them.
+	for _, isPersonal := range []*bool{nil, &yes} {
+		document.Routes[0].IsPersonal = isPersonal
+		settings, err := prepareWithAllKeys(document)
+		if err != nil || !settings.sharedRoutes[document.Routes[0].Name].IsPersonal {
+			t.Errorf("got an open route, and %v", err)
+		}
 	}
 }

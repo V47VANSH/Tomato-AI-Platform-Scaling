@@ -27,8 +27,12 @@ const (
 	// moreGoroutines: a few of Go's own come and go.
 	moreGoroutines = 3
 
-	// patience is how often we measure before we call it a leak. That takes a minute.
-	patience = 30
+	// patience is how often we measure before we send more. That takes half a minute.
+	patience = 15
+
+	// rounds: a leak grows in each of them. Connections and buffers grow too, and then stop. With the race detector, that is
+	// up to 500 KB, after 8,000 requests as well as after 32,000.
+	rounds = 3
 )
 
 // A gateway runs for months. Whatever a request leaves behind, in memory or as a goroutine (a task that Go runs beside
@@ -49,21 +53,21 @@ func TestRequestsLeaveNothingBehind(t *testing.T) {
 		memoryBefore, tasksBefore = min(memoryBefore, memory), min(tasksBefore, tasks)
 	}
 
-	// On a busy computer Redis is late, and usage waits in the gateway until it has been handed in, sometimes for half a
-	// minute. That looks like a leak and goes away. A leak stays.
-	platform.sendMixture(t, moreRequests)
-	memory, tasks := platform.measure(t)
-	for look := 1; look < patience && (memory > memoryBefore+mostGrowth || tasks > tasksBefore+moreGoroutines); look++ {
-		memory, tasks = platform.measure(t)
+	for round := 1; round <= rounds; round++ {
+		// On a busy computer Redis is late, and usage waits in the gateway until it has been handed in, sometimes for half a
+		// minute. That looks like a leak and goes away. A leak stays.
+		platform.sendMixture(t, moreRequests)
+		memory, tasks := platform.measure(t)
+		for look := 1; look < patience && (memory > memoryBefore+mostGrowth || tasks > tasksBefore+moreGoroutines); look++ {
+			memory, tasks = platform.measure(t)
+		}
+		t.Logf("round %d: %d KB became %d KB, %d goroutines became %d", round, memoryBefore>>10, memory>>10, tasksBefore, tasks)
+		if memory <= memoryBefore+mostGrowth && tasks <= tasksBefore+moreGoroutines {
+			return
+		}
+		memoryBefore, tasksBefore = memory, tasks
 	}
-
-	t.Logf("%d KB became %d KB, %d goroutines became %d", memoryBefore>>10, memory>>10, tasksBefore, tasks)
-	if growth := memory - memoryBefore; growth > mostGrowth {
-		t.Errorf("memory grew by %d KB", growth>>10)
-	}
-	if tasks > tasksBefore+moreGoroutines {
-		t.Errorf("%d goroutines became %d", tasksBefore, tasks)
-	}
+	t.Errorf("it grew in each of %d rounds", rounds)
 }
 
 // sendMixture sends requests of five kinds. Each ends in another way, because leaks hide in the ways that are rare.

@@ -13,8 +13,12 @@ func TestWhichModelMayGetWhat(t *testing.T) {
 	} {
 		var got []string
 		for _, level := range []DataLevel{Public, Internal, Confidential, Restricted, "", "secret"} {
-			if (&Model{DataLevel: model}).MayGet(level) {
+			mayGet := (&Model{DataLevel: model}).MayGet(level)
+			if mayGet {
 				got = append(got, string(level))
+			}
+			if (&ToolServer{DataLevel: model}).MayGet(level) != mayGet {
+				t.Errorf("a server with tools follows another rule for %q and %q", model, level)
 			}
 		}
 		if strings.Join(got, " ") != expected {
@@ -35,6 +39,18 @@ func TestTheLevelOfARequest(t *testing.T) {
 	} {
 		if got := (&Key{LeastLevel: testCase.least}).LevelOf(testCase.claimed); got != testCase.expected {
 			t.Errorf("claimed %q, at least %q: got %q, expected %q", testCase.claimed, testCase.least, got, testCase.expected)
+		}
+	}
+}
+
+func TestTheMoreSensitiveOfTwoLevels(t *testing.T) {
+	for _, testCase := range []struct{ level, other, expected DataLevel }{
+		{Public, Internal, Internal}, {Internal, Public, Internal}, {Internal, Internal, Internal},
+		{Confidential, "", Confidential},
+		{"", Restricted, ""}, {"secret", Restricted, "secret"}, // unknown, and so it goes nowhere
+	} {
+		if got := testCase.level.AtLeast(testCase.other); got != testCase.expected {
+			t.Errorf("%q and %q: got %q", testCase.level, testCase.other, got)
 		}
 	}
 }

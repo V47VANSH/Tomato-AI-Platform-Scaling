@@ -42,3 +42,21 @@ func TestOneMoreTextIsHidden(t *testing.T) {
 		t.Errorf("got %q", text)
 	}
 }
+
+func TestAnOriginalIsRestoredToo(t *testing.T) {
+	_, hidden, err := HidePersonalData(readRequest(t, userSays(`"call 9876543210"`)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const asItCame = `{ "text": "[PHONE_1]" }`
+	answer := chat.Completion{Original: []byte(asItCame)}
+	if got := hidden.RestoreAnswer(answer); string(got.Original) != `{"text":"9876543210"}` {
+		t.Errorf("got %s", got.Original)
+	}
+	if got := newHidden().RestoreAnswer(answer); string(got.Original) != asItCame {
+		t.Errorf("nothing was hidden, and got %s", got.Original)
+	}
+	if got := hidden.RestoreAnswer(chat.Completion{}); got.Original != nil {
+		t.Errorf("there was no original, and got %s", got.Original)
+	}
+}

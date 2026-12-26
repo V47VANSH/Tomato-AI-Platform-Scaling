@@ -208,3 +208,29 @@ func TestAnOriginalIsCleanedToo(t *testing.T) {
 		t.Errorf("got\n%s\nexpected\n%s", got, expected)
 	}
 }
+
+func TestWhatIsACodeAndNoText(t *testing.T) {
+	code := strings.Repeat("aB3+", shortestCode/4)
+	for _, testCase := range []struct {
+		field, text string
+		isEncoded   bool
+	}{
+		{"/messages/0/content/0/source/data", code, true},
+		{"/messages/0/content/0/signature", code, true},
+		{"/messages/0/content/0/source/data", code[1:], false}, // so short could be a number of a person
+		{"/messages/0/content/0/source/data", code + " 98765 43210", false},
+		{"/messages/0/content/0/text", code, false},
+	} {
+		if isEncoded(jsontext.Pointer(testCase.field), testCase.text) != testCase.isEncoded {
+			t.Errorf("%s with %d signs: it should be %t", testCase.field, len(testCase.text), testCase.isEncoded)
+		}
+	}
+	for field, isInput := range map[string]bool{
+		"/messages/3/content/1/input/phone": true, "/messages/3/content/1/input": true, "/messages/3/content/1": false,
+		"/messages/3/content/1/text": false, "/tools/3/content/1/input": false, "/messages/3/other/1/input": false,
+	} {
+		if isInputOfTool(jsontext.Pointer(field)) != isInput {
+			t.Errorf("%s: it should be %t", field, isInput)
+		}
+	}
+}
