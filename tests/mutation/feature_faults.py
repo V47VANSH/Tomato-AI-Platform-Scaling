@@ -171,6 +171,37 @@ FEATURES = [
                 "CREATE POLICY app_shows_its_own",
                 "  USING (true);\nCREATE POLICY app_shows_its_own",
             ),
+            Fault(
+                "a team sees the accounts of all others",
+                ACCESS_ROWS,
+                "ON control.providers\n  USING (id IN (SELECT control.known_things((SELECT control.current_team()))));",
+                "ON control.providers\n  USING (true);",
+            ),
+            Fault(
+                "a team sees the models of all others",
+                ACCESS_ROWS,
+                "ON control.models\n  USING (id IN (SELECT control.known_things((SELECT control.current_team()))));",
+                "ON control.models\n  USING (true);",
+            ),
+            Fault(
+                "a team sees the prices of all others",
+                ACCESS_ROWS,
+                "ON control.model_prices\n  USING (model_id IN (SELECT control.known_things("
+                "(SELECT control.current_team()))));",
+                "ON control.model_prices\n  USING (true);",
+            ),
+            Fault(
+                "a team sees the routes of all others",
+                ACCESS_ROWS,
+                "ON control.routes\n  USING (id IN (SELECT control.known_things((SELECT control.current_team()))));",
+                "ON control.routes\n  USING (true);",
+            ),
+            Fault(
+                "a team sees which models are behind a route of the platform that it does not know",
+                ACCESS_ROWS,
+                "USING (team_id IS NULL AND route_id IN",
+                "USING (team_id IS NULL OR route_id IN",
+            ),
         ],
     ),
     Feature(

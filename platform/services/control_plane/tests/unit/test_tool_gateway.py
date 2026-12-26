@@ -6,7 +6,7 @@ from collections.abc import Awaitable, Callable
 
 import httpx2
 import pytest
-from control_plane.clients.tool_gateway import ToolGateway
+from control_plane.clients.tool_gateway import ToolGateway, connect_tool_gateway
 from control_plane.domain.problems import Unavailable
 from control_plane.repositories.tool_servers import SealedKeys
 
@@ -89,3 +89,9 @@ def test_a_gateway_that_is_away_is_told_in_the_same_words() -> None:
 
     with pytest.raises(Unavailable, match="try again in a minute"):
         asyncio.run(look())
+
+
+def test_the_way_to_the_gateway_goes_around_every_proxy(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A question to the gateway has the keys of tool servers in it."""
+    monkeypatch.setenv("HTTP_PROXY", "http://somebody-else:3128")
+    assert not connect_tool_gateway("http://tools").trust_env

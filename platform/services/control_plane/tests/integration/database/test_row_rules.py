@@ -121,6 +121,40 @@ def test_what_waits_for_approval_is_for_nobody_else(database: Database, team_a: 
     assert (shop.usable(team_b), shop.known(team_b)) == ({shop.box, shop.model}, {shop.box, shop.model})
 
 
+def test_a_team_reads_only_what_it_knows(database: Database, team_a: Team, team_b: Team) -> None:
+    shop = Shop(database, team_a, is_approved=False)
+    with database.transaction("control_app", team_a.id, team_a.person) as app:
+        app.execute(
+            """INSERT INTO control.model_prices (model_id, input_micro_inr_per_mtok, output_micro_inr_per_mtok,
+                 usd_inr_rate, source_url, effective_from) VALUES (%s, 1, 1, 90, 'https://x.example', now())""",
+            [shop.model],
+        )
+        route = insert(
+            app,
+            "INSERT INTO control.routes (team_id, name, strategy) VALUES (%s, %s, 'fastest') RETURNING id",
+            *(team_a.id, f"route-{uuid.uuid4().hex[:8]}"),
+        )
+        app.execute("INSERT INTO control.route_targets VALUES (%s, %s, %s, 1)", [route, team_a.id, shop.model])
+    shop.approve()
+
+    def seen_by(team: Team) -> list[int]:
+        with database.transaction("control_app", team.id) as app:
+            row = app.execute(
+                """SELECT (SELECT count(*) FROM control.providers WHERE id = %(box)s),
+                          (SELECT count(*) FROM control.models WHERE id = %(model)s),
+                          (SELECT count(*) FROM control.model_prices WHERE model_id = %(model)s),
+                          (SELECT count(*) FROM control.routes WHERE id = %(route)s),
+                          (SELECT count(*) FROM control.route_targets WHERE route_id = %(route)s)""",
+                {"box": shop.box, "model": shop.model, "route": route},
+            ).fetchone()
+        return list(row or ())
+
+    assert (seen_by(team_a), seen_by(team_b)) == ([1, 1, 1, 1, 1], [0, 0, 0, 0, 0])
+    shop.give(shop.box, team_a, team_b)
+    shop.give(route, team_a, team_b)
+    assert seen_by(team_b) == [1, 1, 1, 1, 0]  # which models are behind the route is the business of its owner
+
+
 def test_what_is_only_shown_can_be_known_and_not_used(database: Database, team_a: Team, team_b: Team) -> None:
     shop = Shop(database, team_a)
     assert shop.known(team_b) == set()
