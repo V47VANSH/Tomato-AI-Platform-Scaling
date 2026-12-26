@@ -176,3 +176,30 @@ func TestWhoMayAskModels(t *testing.T) {
 		})
 	}
 }
+
+func TestWhoMayUseTools(t *testing.T) {
+	for _, test := range []struct {
+		name        string
+		uses        []string
+		permissions []string
+		reason      string // empty: may
+	}{
+		{"tools", []string{"tools"}, []string{useTools}, ""},
+		{"only knowledge, which is found with a tool too", []string{"tools"}, []string{useKnowledge}, ""},
+		{"a role without both", []string{"tools"}, []string{callWithOwnKey}, "does not allow tools"},
+		{"a key for models", []string{"models"}, []string{useTools, useKnowledge}, "not made for tools"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			keys := withKey(t, func(key *config.KeyDocument, roles []config.RoleDocument) {
+				key.OwnerKind, key.Uses, roles[0].Permissions = "person", test.uses, test.permissions
+			})
+			_, problem := CheckForTools(t.Context(), keys, Proof{Authorization: "Bearer " + goodKey}, noon)
+			if test.reason == "" && problem != nil {
+				t.Errorf("refused: %v", problem)
+			}
+			if test.reason != "" && (problem == nil || problem.Status != http.StatusForbidden || !strings.Contains(problem.Message, test.reason)) {
+				t.Errorf("got %v", problem)
+			}
+		})
+	}
+}

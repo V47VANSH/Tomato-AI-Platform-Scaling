@@ -213,3 +213,48 @@ func TestSpeeds(t *testing.T) {
 	speeds.Add("model", start.Add(6*time.Minute), 300*time.Millisecond) // the old average no longer counts
 	expect(start.Add(6*time.Minute), 300*time.Millisecond, true)
 }
+
+func TestOneBadMomentMakesNoModelSlow(t *testing.T) {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	speeds := NewSpeeds()
+	const limit = time.Second
+	if speeds.IsSlow("model", now, limit) {
+		t.Error("nobody has measured it")
+	}
+	for count, expected := range []bool{false, false, true, true} {
+		speeds.Add("model", now, limit+time.Millisecond)
+		if speeds.IsSlow("model", now, limit) != expected {
+			t.Errorf("after %d slow answers it should be %t", count+1, expected)
+		}
+	}
+	if speeds.IsSlow("model", now, limit+time.Millisecond) {
+		t.Error("exactly the limit is not slow")
+	}
+	if speeds.IsSlow("model", now.Add(speedIsOldAfter+1), limit) {
+		t.Error("it may try again after five minutes")
+	}
+}
+
+func TestAWaitThatWasGivenUp(t *testing.T) {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	speeds := NewSpeeds()
+	for _, step := range []struct{ waited, expected time.Duration }{
+		{10 * time.Second, 10 * time.Second}, // all that we know
+		{5 * time.Second, 10 * time.Second},  // it is known to take longer than that, so this is no news
+		{20 * time.Second, 12 * time.Second},
+	} {
+		speeds.AddAtLeast("model", now, step.waited)
+		if average, _ := speeds.FirstWord("model", now); average != step.expected {
+			t.Errorf("after %s: got %s, expected %s", step.waited, average, step.expected)
+		}
+	}
+}
+
+func TestOneModelComesFirst(t *testing.T) {
+	models := []Candidate{{Model: "a"}, {Model: "b"}, {Model: "c"}}
+	for chosen, expected := range map[string]string{"b": "b a c", "a": "a b c", "gone": "a b c"} {
+		if got := names(First(models, chosen)); got != expected {
+			t.Errorf("%s: got %s, expected %s", chosen, got, expected)
+		}
+	}
+}

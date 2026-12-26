@@ -1,6 +1,7 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -23,6 +24,23 @@ func TestChecksAreTriedOnTexts(t *testing.T) {
 	if response.Code != http.StatusOK || strings.TrimSpace(response.Body.String()) != expected {
 		t.Errorf("got %d %s", response.Code, response.Body)
 	}
+}
+
+func TestHowMuchCanBeTriedAtOnce(t *testing.T) {
+	const check, text = `{"kind": "secrets", "when_found": "hide"}`, `{"role": "user", "text": "a"}`
+	list := func(item string, count int) string { return strings.TrimSuffix(strings.Repeat(item+",", count), ",") }
+	for _, test := range []struct{ checks, texts, status int }{
+		{mostChecksToTry, mostTextsToTry, http.StatusOK},
+		{mostChecksToTry + 1, 1, http.StatusBadRequest},
+		{1, mostTextsToTry + 1, http.StatusBadRequest},
+	} {
+		body := fmt.Sprintf(`{"checks": [%s], "texts": [%s]}`, list(check, test.checks), list(text, test.texts))
+		if response := newWorld(t).send("POST", "/v1/guardrails/try", body); response.Code != test.status {
+			t.Errorf("%d checks and %d texts: got %d", test.checks, test.texts, response.Code)
+		}
+	}
+	body := fmt.Sprintf(`{"checks": [%s, {"kind": "magic", "when_found": "note"}]}`, check)
+	expectError(t, newWorld(t).send("POST", "/v1/guardrails/try", body), http.StatusBadRequest, "invalid_request", "Check 2 cannot be used")
 }
 
 func TestATrialThatIsRefused(t *testing.T) {
