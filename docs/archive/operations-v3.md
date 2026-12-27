@@ -44,7 +44,7 @@ paid provider accounts.** The free ones are enough to demonstrate and be tested,
 
 ### Size of each service
 
-The sizes at the launch. Gateway, embedder, console, MCP gateway and databases were [measured](../tests/load/README.md), the others are still guesses. The sizes for 10 times the traffic are all guesses.
+The sizes at the launch. Gateway, embedder, console, MCP gateway and databases were [measured](../../tests/load/README.md), the others are still guesses. The sizes for 10 times the traffic are all guesses.
 
 | Service | Launch | 10 times | Add a copy when |
 |---|---|---|---|
@@ -55,7 +55,7 @@ The sizes at the launch. Gateway, embedder, console, MCP gateway and databases w
 | Agent runtime | 2 copies, 1 CPU, 1 GB | 6 copies | Running agents above 70% of the limit |
 | MCP gateway | 2 copies, 0.5 CPU, 512 MB. With 1 CPU it passes on 1,900 calls a second | 4 copies | Open calls above 70% of the limit |
 | Eval runner | 1 copy, 0.5 CPU, 512 MB | 2 copies | Runs waiting longer than 5 minutes |
-| Console | 1 copy, 1 CPU, 512 MB ([measured](../tests/load/README.md)) | 2 copies | CPU above 60% |
+| Console | 1 copy, 1 CPU, 512 MB ([measured](../../tests/load/README.md)) | 2 copies | CPU above 60% |
 | Redis for limits | 1 GB with a replica | 4 GB with a replica | Memory above 60% |
 | Redis for the trace queue | 2 GB | 12 GB | Memory above 60% |
 | Main Postgres | 2 CPU, 8 GB, 50 GB disk, 200 connections, with a replica | 4 CPU, 16 GB, 200 GB | Disk or connections above 70% |

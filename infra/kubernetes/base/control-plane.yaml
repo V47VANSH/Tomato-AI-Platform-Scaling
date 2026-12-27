@@ -1,0 +1,68 @@
+# The API behind the console, and the settings for the gateways. While it is away, gateways go on with the settings they have.
+apiVersion: v1
+kind: Service
+metadata:
+  name: control-plane
+  labels: { app: control-plane }
+spec:
+  selector: { app: control-plane }
+  ports:
+    - { name: http, port: 8000 }
+    - { name: internal, port: 8001 } # only for our own services: network.yaml
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: control-plane
+  labels: { app: control-plane }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: control-plane } }
+  template:
+    metadata: { labels: { app: control-plane } }
+    spec:
+      containers:
+        - name: control-plane
+          image: tomato/control-plane
+          command: [python, -m, control_plane]
+          ports: [{ name: http, containerPort: 8000 }, { name: internal, containerPort: 8001 }]
+          env:
+            - { name: CONTROL_PLANE_HOST, value: 0.0.0.0 }
+            - { name: CONTROL_PLANE_DATABASE_HOST, value: postgres }
+            - { name: CONTROL_PLANE_DATABASE_PORT, value: "5432" }
+            - { name: CONTROL_PLANE_TELEMETRY_DATABASE_HOST, value: postgres }
+            - { name: CONTROL_PLANE_TELEMETRY_DATABASE_PORT, value: "5432" }
+            - { name: REDIS_LIMITS_URL, value: "redis://redis:6379/0" }
+            - { name: TOMATO_TOOL_GATEWAY, value: "http://mcp-gateway:8100" }
+            - { name: TOMATO_CONSOLE_URL, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_CONSOLE_URL } } }
+            # What the page "Health" asks. The two gateways that always run.
+            - name: TOMATO_PARTS
+              value: >-
+                gateway-1=http://gateway-0.gateway:8090/ready,
+                gateway-2=http://gateway-1.gateway:8090/ready,
+                tool-gateway=http://mcp-gateway:8100/ready,
+                ingester=http://ingester:8091/ready,
+                agent-runtime=http://agent-runtime:8200/health,
+                eval-runner=http://eval-runner:8400/health,
+                embedder=http://embedder:8300/health
+            - { name: CONTROL_APP_DB_PASSWORD, valueFrom: { secretKeyRef: { name: tomato, key: CONTROL_APP_DB_PASSWORD } } }
+            - { name: CONTROL_PLATFORM_DB_PASSWORD, valueFrom: { secretKeyRef: { name: tomato, key: CONTROL_PLATFORM_DB_PASSWORD } } }
+            - { name: CONTROL_SNAPSHOT_DB_PASSWORD, valueFrom: { secretKeyRef: { name: tomato, key: CONTROL_SNAPSHOT_DB_PASSWORD } } }
+            - { name: TOMATO_GATEWAY_TOKEN, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_GATEWAY_TOKEN } } }
+            - { name: TOMATO_ENCRYPTION_KEY, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_ENCRYPTION_KEY } } }
+            - { name: TOMATO_PASS_SIGNING_KEY, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_PASS_SIGNING_KEY } } }
+            - { name: TOMATO_AGENT_RUNTIME_TOKEN, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_AGENT_RUNTIME_TOKEN } } }
+            - { name: TOMATO_EVAL_RUNNER_TOKEN, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_EVAL_RUNNER_TOKEN } } }
+            - { name: TOMATO_SUPPORT_KEY, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_SUPPORT_KEY, optional: true } } }
+            - { name: SUPABASE_URL, valueFrom: { secretKeyRef: { name: tomato, key: SUPABASE_URL, optional: true } } }
+            - { name: SUPABASE_SECRET_KEY, valueFrom: { secretKeyRef: { name: tomato, key: SUPABASE_SECRET_KEY, optional: true } } }
+            - { name: TOMATO_FIRST_ADMIN_EMAIL, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_FIRST_ADMIN_EMAIL, optional: true } } }
+          envFrom: [{ configMapRef: { name: gateway-settings } }] # TOMATO_EVAL_HOOKS and TOMATO_EVAL_ROUTE must be the same as there
+          resources:
+            requests: { cpu: 250m, memory: 256Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          startupProbe: { httpGet: { path: /ready, port: internal }, periodSeconds: 3, timeoutSeconds: 3, failureThreshold: 60 }
+          readinessProbe: { httpGet: { path: /ready, port: internal }, periodSeconds: 5, timeoutSeconds: 3 }
+          livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 15, timeoutSeconds: 5, failureThreshold: 4 }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]

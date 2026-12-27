@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 700" width="960" height="700" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="Kubernetes adds gateways when callers come, and takes them away again: 2 to 8 and back. A wave of callers in a cluster on one computer. Nobody touched it: the CPU of the gateways decides.">
+<rect x="0.5" y="0.5" width="959" height="699" rx="8" fill="#ffffff" stroke="#d9d9d9"/>
+<text x="24.0" y="34.0" font-size="18" font-weight="600" fill="#191919" text-anchor="start">Kubernetes adds gateways when callers come, and takes them away again: 2 to 8 and back</text>
+<text x="24.0" y="56.0" font-size="13" font-weight="400" fill="#666666" text-anchor="start">A wave of callers in a cluster on one computer. Nobody touched it: the CPU of the gateways decides.</text>
+<text x="76.0" y="98.0" font-size="13" font-weight="600" fill="#191919" text-anchor="start">Callers at once</text>
+<polyline points="76.0,202.0 926.0,202.0" fill="none" stroke="#666666" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="206.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">0</text>
+<polyline points="76.0,166.0 926.0,166.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="170.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">500</text>
+<polyline points="76.0,130.0 926.0,130.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="134.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">1,000</text>
+<text x="76.0" y="220.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">0 min</text>
+<text x="202.9" y="220.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">1 min</text>
+<text x="329.7" y="220.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">2 min</text>
+<text x="456.6" y="220.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">3 min</text>
+<text x="583.5" y="220.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">4 min</text>
+<text x="710.3" y="220.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">5 min</text>
+<text x="837.2" y="220.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">6 min</text>
+<polyline points="84.5,198.4 92.9,198.4 101.4,198.4 109.8,198.4 118.3,198.4 128.9,198.4 137.3,198.4 145.8,198.4 154.2,198.4 162.7,196.8 171.1,190.3 179.6,183.9 188.1,177.4 196.5,170.9 205.0,166.0 215.6,166.0 224.0,166.0 232.5,166.0 240.9,166.0 249.4,166.0 260.0,166.0 268.4,166.0 276.9,166.0 285.3,166.0 293.8,166.0 302.2,166.0 310.7,166.0 319.2,166.0 327.6,166.0 336.1,166.0 346.6,166.0 355.1,162.4 363.6,155.2 372.0,148.0 380.5,140.8 388.9,133.6 397.4,130.0 405.9,130.0 416.4,130.0 424.9,130.0 433.3,130.0 441.8,130.0 450.3,130.0 458.7,130.0 471.4,130.0 482.0,130.0 490.4,130.0 498.9,130.0 517.9,130.0 526.4,130.0 534.8,130.0 543.3,130.0 553.9,130.0 562.3,130.0 572.9,130.0 598.3,130.0 615.2,164.2 630.0,198.4 640.6,198.4 649.0,198.4 657.5,198.4 665.9,198.4 674.4,198.4 682.8,198.4 691.3,198.4 699.8,198.4 710.3,198.4 718.8,198.4 727.2,198.4 735.7,198.4 744.2,198.4 752.6,198.4 761.1,198.4 769.5,198.4 780.1,198.4 788.6,198.4 797.0,198.4 805.5,198.4 813.9,198.4 822.4,198.4 830.9,198.4 839.3,198.4 847.8,198.4 858.3,198.4 866.8,198.4 875.3,198.4 883.7,198.4 892.2,198.4 900.6,198.4 909.1,198.4 917.5,198.4 926.0,202.0" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="397.4" y="123.0" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">1,000</text>
+<text x="76.0" y="243.0" font-size="13" font-weight="600" fill="#191919" text-anchor="start">Gateways that are ready</text>
+<polyline points="76.0,347.0 926.0,347.0" fill="none" stroke="#666666" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="351.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">0</text>
+<polyline points="76.0,327.0 926.0,327.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="331.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">2</text>
+<polyline points="76.0,307.0 926.0,307.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="311.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">4</text>
+<polyline points="76.0,287.0 926.0,287.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="291.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">6</text>
+<polyline points="76.0,267.0 926.0,267.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="271.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">8</text>
+<text x="76.0" y="365.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">0 min</text>
+<text x="202.9" y="365.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">1 min</text>
+<text x="329.7" y="365.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">2 min</text>
+<text x="456.6" y="365.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">3 min</text>
+<text x="583.5" y="365.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">4 min</text>
+<text x="710.3" y="365.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">5 min</text>
+<text x="837.2" y="365.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">6 min</text>
+<polyline points="84.5,327.0 92.9,327.0 92.9,327.0 101.4,327.0 101.4,327.0 109.8,327.0 109.8,327.0 118.3,327.0 118.3,327.0 128.9,327.0 128.9,327.0 137.3,327.0 137.3,327.0 145.8,327.0 145.8,327.0 154.2,327.0 154.2,327.0 162.7,327.0 162.7,327.0 171.1,327.0 171.1,327.0 179.6,327.0 179.6,327.0 188.1,327.0 188.1,327.0 196.5,327.0 196.5,327.0 205.0,327.0 205.0,327.0 215.6,327.0 215.6,327.0 224.0,327.0 224.0,327.0 232.5,327.0 232.5,327.0 240.9,327.0 240.9,327.0 249.4,327.0 249.4,327.0 260.0,327.0 260.0,327.0 268.4,327.0 268.4,327.0 276.9,327.0 276.9,327.0 285.3,327.0 285.3,307.0 293.8,307.0 293.8,307.0 302.2,307.0 302.2,307.0 310.7,307.0 310.7,307.0 319.2,307.0 319.2,307.0 327.6,307.0 327.6,307.0 336.1,307.0 336.1,307.0 346.6,307.0 346.6,297.0 355.1,297.0 355.1,297.0 363.6,297.0 363.6,297.0 372.0,297.0 372.0,297.0 380.5,297.0 380.5,297.0 388.9,297.0 388.9,297.0 397.4,297.0 397.4,297.0 405.9,297.0 405.9,297.0 416.4,297.0 416.4,297.0 424.9,297.0 424.9,297.0 433.3,297.0 433.3,297.0 441.8,297.0 441.8,277.0 450.3,277.0 450.3,267.0 458.7,267.0 458.7,267.0 471.4,267.0 471.4,267.0 482.0,267.0 482.0,267.0 490.4,267.0 490.4,267.0 498.9,267.0 498.9,267.0 517.9,267.0 517.9,267.0 526.4,267.0 526.4,267.0 534.8,267.0 534.8,267.0 543.3,267.0 543.3,267.0 553.9,267.0 553.9,267.0 562.3,267.0 562.3,267.0 572.9,267.0 572.9,267.0 598.3,267.0 598.3,267.0 615.2,267.0 615.2,267.0 630.0,267.0 630.0,267.0 640.6,267.0 640.6,267.0 649.0,267.0 649.0,267.0 657.5,267.0 657.5,267.0 665.9,267.0 665.9,267.0 674.4,267.0 674.4,267.0 682.8,267.0 682.8,267.0 691.3,267.0 691.3,267.0 699.8,267.0 699.8,267.0 710.3,267.0 710.3,267.0 718.8,267.0 718.8,267.0 727.2,267.0 727.2,267.0 735.7,267.0 735.7,267.0 744.2,267.0 744.2,287.0 752.6,287.0 752.6,287.0 761.1,287.0 761.1,287.0 769.5,287.0 769.5,287.0 780.1,287.0 780.1,307.0 788.6,307.0 788.6,307.0 797.0,307.0 797.0,307.0 805.5,307.0 805.5,327.0 813.9,327.0 813.9,327.0 822.4,327.0 822.4,327.0 830.9,327.0 830.9,327.0 839.3,327.0 839.3,327.0 847.8,327.0 847.8,327.0 858.3,327.0 858.3,327.0 866.8,327.0 866.8,327.0 875.3,327.0 875.3,327.0 883.7,327.0 883.7,327.0 892.2,327.0 892.2,327.0 900.6,327.0 900.6,327.0 909.1,327.0 909.1,327.0 917.5,327.0 917.5,327.0 926.0,327.0 926.0,327.0" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="450.3" y="260.0" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">8</text>
+<text x="76.0" y="388.0" font-size="13" font-weight="600" fill="#191919" text-anchor="start">Answers a second</text>
+<polyline points="76.0,492.0 926.0,492.0" fill="none" stroke="#666666" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="496.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">0</text>
+<polyline points="76.0,462.0 926.0,462.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="466.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">1,000</text>
+<polyline points="76.0,432.0 926.0,432.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="436.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">2,000</text>
+<polyline points="76.0,402.0 926.0,402.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="406.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">3,000</text>
+<text x="76.0" y="510.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">0 min</text>
+<text x="202.9" y="510.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">1 min</text>
+<text x="329.7" y="510.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">2 min</text>
+<text x="456.6" y="510.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">3 min</text>
+<text x="583.5" y="510.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">4 min</text>
+<text x="710.3" y="510.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">5 min</text>
+<text x="837.2" y="510.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">6 min</text>
+<polyline points="86.6,487.9 107.7,487.9 128.9,487.8 150.0,487.9 171.1,478.9 192.3,463.2 213.4,450.5 234.6,453.7 255.7,450.9 276.9,450.8 298.0,450.8 319.2,450.5 340.3,450.8 361.4,441.2 382.6,422.6 403.7,412.0 424.9,417.2 446.0,418.9 467.2,420.4 488.3,423.9 509.5,424.1 530.6,422.4 551.7,417.4 572.9,415.4 594.0,421.8 615.2,448.3 636.3,487.8 657.5,487.9 678.6,487.8 699.8,487.9 720.9,487.8 742.0,487.9 763.2,487.8 784.3,487.9 805.5,487.8 826.6,487.9 847.8,487.8 868.9,487.9 890.1,487.8 911.2,487.9 932.3,491.9" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="403.7" y="405.0" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">2,667</text>
+<text x="76.0" y="533.0" font-size="13" font-weight="600" fill="#191919" text-anchor="start">Delay we add, 95 of 100 callers, ms</text>
+<polyline points="76.0,637.0 926.0,637.0" fill="none" stroke="#666666" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="641.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">0</text>
+<polyline points="76.0,601.0 926.0,601.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="605.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">200</text>
+<polyline points="76.0,565.0 926.0,565.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="569.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">400</text>
+<text x="76.0" y="655.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">0 min</text>
+<text x="202.9" y="655.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">1 min</text>
+<text x="329.7" y="655.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">2 min</text>
+<text x="456.6" y="655.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">3 min</text>
+<text x="583.5" y="655.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">4 min</text>
+<text x="710.3" y="655.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">5 min</text>
+<text x="837.2" y="655.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">6 min</text>
+<polyline points="86.6,635.8 107.7,635.7 128.9,636.0 150.0,636.0 171.1,636.3 192.3,615.4 213.4,631.2 234.6,620.3 255.7,634.5 276.9,634.8 298.0,636.1 319.2,636.1 340.3,635.1 361.4,635.0 382.6,629.7 403.7,631.3 424.9,616.2 446.0,615.5 467.2,614.4 488.3,563.1 509.5,560.8 530.6,581.4 551.7,619.8 572.9,615.4 594.0,564.4 615.2,615.3 636.3,636.0 657.5,635.9 678.6,635.5 699.8,636.0 720.9,635.9 742.0,635.9 763.2,636.2 784.3,636.2 805.5,636.2 826.6,636.2 847.8,636.1 868.9,636.1 890.1,636.1 911.2,636.2 932.3,636.3" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="509.5" y="553.8" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">423</text>
+<text x="24.0" y="682.0" font-size="11" font-weight="400" fill="#666666" text-anchor="start">From tests/kubernetes/runs/91f17b4. The load tool and all services shared the cores of one computer.</text>
+</svg>

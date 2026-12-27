@@ -85,6 +85,7 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | `uvx pytest==9.2.0 tests/deploy` | Tests [how a new version gets to the server](infra/server/README.md) |
 | `uv run --env-file ../.env python -m control_plane.database` in `platform/` | Creates the tables and database users, or brings them up to date. The first command does this as well |
 | `python scripts/check_docs.py` | Checks links, versions, the change log and the decision index. Run it before every commit |
+| `python scripts/draw_charts.py` | Draws the [charts of how it grows](docs/scaling-v1.md) from the newest kept runs |
 | `python scripts/new_doc_version.py` | Starts a new version of a design document |
 | `go test ./internal/...` in `gateway/`, or `./tests/...` | Runs the Go unit tests, or the integration tests. More Go commands: [gateway](gateway/README.md#commands) |
 | `uv run pytest -m unit` in `platform/`, or `-m integration` | Runs the Python tests of one kind. More Python commands: [platform](platform/README.md#commands) |
@@ -93,6 +94,7 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | [Privacy tests](tests/privacy/README.md#run-them) | Send personal data through the platform and search everything it has kept |
 | `python tests/mutation/run.py go`, or `python`, `sql`, `console`, `lua` | [Breaks the code on purpose](tests/mutation/README.md) to see whether the tests notice |
 | `python tests/load/run.py` | [Measures](tests/load/README.md) how much each part can do. About 30 minutes |
+| `python tests/kubernetes/run.py` | Sends a wave of callers through [a cluster on this computer](tests/kubernetes/README.md), and watches gateways come and go. About 12 minutes |
 | `python tests/results/record.py` | Runs all other tests and [keeps their complete output](tests/results/README.md). At the end of each stage |
 | `npm run check`, `npm test` and `npm run test:browser` in `portal/` | Checks and tests of the console. More: [portal](portal/README.md#commands) |
 | `python scripts/record_provider_answers.py` | Records missing [answers of real providers](gateway/internal/providers/testdata/README.md). Uses their free quota |

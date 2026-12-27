@@ -1,0 +1,47 @@
+# One Postgres without a copy. A real cluster uses a managed one, with a copy and backups.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  labels: { app: postgres }
+spec:
+  selector: { app: postgres }
+  ports: [{ name: postgres, port: 5432 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  labels: { app: postgres, part: storage }
+spec:
+  serviceName: postgres
+  selector: { matchLabels: { app: postgres } }
+  template:
+    metadata: { labels: { app: postgres } }
+    spec:
+      containers:
+        - name: postgres
+          image: pgvector/pgvector:1.0.0-pg17-bookworm
+          # 8 gateways with 10 connections each need more than the 200 of compose.yaml.
+          args: [postgres, -c, max_connections=300, -c, jit=off]
+          ports: [{ name: postgres, containerPort: 5432 }]
+          env:
+            - { name: POSTGRES_DB, value: tomato }
+            - { name: POSTGRES_USER, value: tomato }
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: tomato, key: POSTGRES_PASSWORD } } }
+            - { name: PGDATA, value: /var/lib/postgresql/data/files }
+          resources:
+            requests: { cpu: 500m, memory: 512Mi }
+            limits: { cpu: "2", memory: 2Gi }
+          readinessProbe: # over the network: during its first setup it answers only inside
+            exec: { command: [pg_isready, -h, 127.0.0.1, -U, tomato, -d, tomato] }
+            periodSeconds: 3
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: first-setup, mountPath: /docker-entrypoint-initdb.d, readOnly: true }
+      volumes: [{ name: first-setup, configMap: { name: postgres-first-setup } }] # infra/postgres/init.sql
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 5Gi } }

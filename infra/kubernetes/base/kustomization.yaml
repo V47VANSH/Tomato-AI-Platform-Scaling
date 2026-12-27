@@ -1,0 +1,31 @@
+# Our own services, for any cluster. What a cluster must bring: a Postgres with pgvector, a Redis, and the secret "tomato".
+# infra/kubernetes/README.md explains how to use it, and infra/kubernetes/local/ is a complete example.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tomato
+resources:
+  - namespace.yaml
+  - prepare-database.yaml
+  - gateway.yaml
+  - tool-gateway.yaml
+  - proxy.yaml
+  - control-plane.yaml
+  - portal.yaml
+  - ingester.yaml
+  - agent-runtime.yaml
+  - eval-runner.yaml
+  - embedder.yaml
+  - autoscaling.yaml
+  - network.yaml
+configMapGenerator:
+  # A changed file gets a new name, so its pods start anew with it.
+  - name: gateway-settings
+    envs: [gateway.env]
+  - name: proxy
+    files: [Caddyfile]
+patches:
+  # The same as "x-our-service" in compose.yaml: no rights, and no place to write except memory and a disk of its own.
+  - path: safer-pods.yaml
+    target: { kind: "Deployment|StatefulSet|Job", labelSelector: "app" }
+  - path: safer-containers.yaml
+    target: { kind: "Deployment|StatefulSet|Job", labelSelector: "app,app!=proxy" }

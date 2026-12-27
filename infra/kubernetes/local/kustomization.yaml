@@ -1,0 +1,29 @@
+# The whole platform in a cluster on one computer, to try it: with its own Postgres, Redis and pretend provider, and smaller
+# gateways, so that scaling can be seen with little load. tests/kubernetes/run.py uses it.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tomato
+resources:
+  - ../base
+  - postgres.yaml
+  - redis.yaml
+  - mock-provider.yaml
+images: # built here, and brought into the cluster with "kind load"
+  - { name: tomato/gateway, newTag: local }
+  - { name: tomato/mcp-gateway, newTag: local }
+  - { name: tomato/ingester, newTag: local }
+  - { name: tomato/mock-provider, newTag: local }
+  - { name: tomato/control-plane, newTag: local }
+  - { name: tomato/agent-runtime, newTag: local }
+  - { name: tomato/eval-runner, newTag: local }
+  - { name: tomato/embedder, newTag: local }
+  - { name: tomato/portal, newTag: local }
+configMapGenerator:
+  - name: gateway-settings
+    behavior: merge
+    literals: # as in tests/test-hooks.env
+      - TOMATO_EVAL_HOOKS=1
+      - TOMATO_EVAL_ROUTE=test
+      - TOMATO_ALLOW_PRIVATE_URLS=1
+patches:
+  - path: smaller.yaml

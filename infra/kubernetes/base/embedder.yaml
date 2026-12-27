@@ -1,0 +1,33 @@
+# Our own small language models, for the cache and for documents. network.yaml closes its way to the internet.
+apiVersion: v1
+kind: Service
+metadata:
+  name: embedder
+  labels: { app: embedder }
+spec:
+  selector: { app: embedder }
+  ports: [{ name: http, port: 8300 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: embedder
+  labels: { app: embedder }
+spec:
+  # No "replicas": the autoscaler sets them.
+  selector: { matchLabels: { app: embedder } }
+  template:
+    metadata: { labels: { app: embedder } }
+    spec:
+      containers:
+        - name: embedder
+          image: tomato/embedder
+          ports: [{ name: http, containerPort: 8300 }]
+          env: [{ name: EMBEDDER_HOST, value: 0.0.0.0 }]
+          resources:
+            requests: { cpu: 500m, memory: 1Gi }
+            limits: { cpu: "2", memory: 1536Mi }
+          startupProbe: { httpGet: { path: /health, port: http }, periodSeconds: 2, timeoutSeconds: 3, failureThreshold: 60 }
+          readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]

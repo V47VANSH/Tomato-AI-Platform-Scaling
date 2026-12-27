@@ -7,7 +7,8 @@ The design of the Tomato AI Platform, for anyone who wants to understand, judge 
 | [Product](product-v3.md) | Who uses each part, how the demo runs, and what must be true at the end |
 | [Architecture](architecture-v7.md) | The services, where the files are, one request step by step, security, and a glossary |
 | [Database](database-v5.md) | Every table, who owns it and why it exists |
-| [Operations](operations-v3.md) | Targets, capacity, metrics, alerts, and what happens in each outage |
+| [Operations](operations-v4.md) | Targets, capacity, metrics, alerts, and what happens in each outage |
+| [How it grows](scaling-v1.md) | Charts: how far it goes, how gateways are added, and what breaks first |
 | [Decisions](decisions/README.md) | Each choice, what else was considered and what it costs |
 | [Change log](CHANGELOG.md) | What changed in these documents, when and why |
 

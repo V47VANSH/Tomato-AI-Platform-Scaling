@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="What breaks first: how many times the launch each part can carry. The launch is 40 teams at their peak: 17 requests a second, 333 answers at once. Each step is ten times more.">
+<rect x="0.5" y="0.5" width="959" height="469" rx="8" fill="#ffffff" stroke="#d9d9d9"/>
+<text x="24.0" y="34.0" font-size="18" font-weight="600" fill="#191919" text-anchor="start">What breaks first: how many times the launch each part can carry</text>
+<text x="24.0" y="56.0" font-size="13" font-weight="400" fill="#666666" text-anchor="start">The launch is 40 teams at their peak: 17 requests a second, 333 answers at once. Each step is ten times more.</text>
+<circle cx="29.0" cy="78.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="42.0" y="82.0" font-size="12" font-weight="400" fill="#191919" text-anchor="start">Measured in a load test</text>
+<circle cx="209.0" cy="78.0" r="5" fill="#ffffff" stroke="#257de0" stroke-width="2"/>
+<text x="222.0" y="82.0" font-size="12" font-weight="400" fill="#191919" text-anchor="start">Calculated</text>
+<polyline points="210.0,112.0 210.0,410.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="210.0" y="428.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">0.001×</text>
+<polyline points="302.0,112.0 302.0,410.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="302.0" y="428.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">0.01×</text>
+<polyline points="394.0,112.0 394.0,410.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="394.0" y="428.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">0.1×</text>
+<polyline points="486.0,112.0 486.0,410.0" fill="none" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="486.0" y="428.0" font-size="11" font-weight="400" fill="#191919" text-anchor="middle">1×</text>
+<polyline points="578.0,112.0 578.0,410.0" fill="none" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="578.0" y="428.0" font-size="11" font-weight="400" fill="#191919" text-anchor="middle">10×</text>
+<polyline points="670.0,112.0 670.0,410.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="670.0" y="428.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">100×</text>
+<polyline points="762.0,112.0 762.0,410.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="762.0" y="428.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">1,000×</text>
+<text x="486.0" y="106.0" font-size="11" font-weight="600" fill="#191919" text-anchor="middle">launch</text>
+<text x="578.0" y="106.0" font-size="11" font-weight="600" fill="#191919" text-anchor="middle">10 times</text>
+<text x="194.0" y="142.0" font-size="12" font-weight="600" fill="#191919" text-anchor="end">Free provider account</text>
+<polyline points="210.0,138.0 243.0,138.0" fill="none" stroke="#e6e6e6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="243.0" cy="138.0" r="5" fill="#ffffff" stroke="#257de0" stroke-width="2"/>
+<text x="255.0" y="142.0" font-size="12" font-weight="600" fill="#191919" text-anchor="start">0.002×</text>
+<rect x="302.2" y="130.0" width="207.5" height="16.0" fill="#ffffff"/>
+<text x="306.2" y="142.0" font-size="11" font-weight="400" fill="#666666" text-anchor="start">tokens a minute: buy a paid account</text>
+<text x="194.0" y="184.0" font-size="12" font-weight="600" fill="#191919" text-anchor="end">Disk for traces, 250 GB</text>
+<polyline points="210.0,180.0 515.3,180.0" fill="none" stroke="#e6e6e6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="515.3" cy="180.0" r="5" fill="#ffffff" stroke="#257de0" stroke-width="2"/>
+<text x="527.3" y="184.0" font-size="12" font-weight="600" fill="#191919" text-anchor="start">2×</text>
+<rect x="545.7" y="172.0" width="201.8" height="16.0" fill="#ffffff"/>
+<text x="549.7" y="184.0" font-size="11" font-weight="400" fill="#666666" text-anchor="start">then ClickHouse and object storage</text>
+<text x="194.0" y="226.0" font-size="12" font-weight="600" fill="#191919" text-anchor="end">Gateways, 2 copies</text>
+<polyline points="210.0,222.0 529.9,222.0" fill="none" stroke="#e6e6e6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="529.9" cy="222.0" r="5" fill="#ffffff" stroke="#257de0" stroke-width="2"/>
+<text x="541.9" y="226.0" font-size="12" font-weight="600" fill="#191919" text-anchor="start">3×</text>
+<rect x="560.3" y="214.0" width="224.6" height="16.0" fill="#ffffff"/>
+<text x="564.3" y="226.0" font-size="11" font-weight="400" fill="#666666" text-anchor="start">answers at once. Then copies are added</text>
+<text x="194.0" y="268.0" font-size="12" font-weight="600" fill="#191919" text-anchor="end">Gateways, 8 copies</text>
+<polyline points="210.0,264.0 585.3,264.0" fill="none" stroke="#e6e6e6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="585.3" cy="264.0" r="5" fill="#ffffff" stroke="#257de0" stroke-width="2"/>
+<text x="597.3" y="268.0" font-size="12" font-weight="600" fill="#191919" text-anchor="start">12×</text>
+<rect x="622.9" y="256.0" width="224.6" height="16.0" fill="#ffffff"/>
+<text x="626.9" y="268.0" font-size="11" font-weight="400" fill="#666666" text-anchor="start">the most that the autoscaler may start</text>
+<text x="194.0" y="310.0" font-size="12" font-weight="600" fill="#191919" text-anchor="end">Models of the cache</text>
+<polyline points="210.0,306.0 624.0,306.0" fill="none" stroke="#e6e6e6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="624.0" cy="306.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="636.0" y="310.0" font-size="12" font-weight="600" fill="#191919" text-anchor="start">32×</text>
+<rect x="661.6" y="298.0" width="258.8" height="16.0" fill="#ffffff"/>
+<text x="665.6" y="310.0" font-size="11" font-weight="400" fill="#666666" text-anchor="start">then it finds less, and nobody gets an error</text>
+<text x="194.0" y="352.0" font-size="12" font-weight="600" fill="#191919" text-anchor="end">Traces into Postgres</text>
+<polyline points="210.0,348.0 708.9,348.0" fill="none" stroke="#e6e6e6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="708.9" cy="348.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="720.9" y="352.0" font-size="12" font-weight="600" fill="#191919" text-anchor="start">265×</text>
+<rect x="753.7" y="340.0" width="110.6" height="16.0" fill="#ffffff"/>
+<text x="757.7" y="352.0" font-size="11" font-weight="400" fill="#666666" text-anchor="start">with two ingesters</text>
+<text x="194.0" y="394.0" font-size="12" font-weight="600" fill="#191919" text-anchor="end">Ledger</text>
+<polyline points="210.0,390.0 793.6,390.0" fill="none" stroke="#e6e6e6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="793.6" cy="390.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="805.6" y="394.0" font-size="12" font-weight="600" fill="#191919" text-anchor="start">2,206×</text>
+<rect x="852.8" y="382.0" width="104.9" height="16.0" fill="#ffffff"/>
+<text x="856.8" y="394.0" font-size="11" font-weight="400" fill="#666666" text-anchor="start">with one ingester</text>
+<text x="24.0" y="452.0" font-size="11" font-weight="400" fill="#666666" text-anchor="start">From tests/load/runs/8394a05, and the estimates in docs/operations, “Capacity plan”.</text>
+</svg>

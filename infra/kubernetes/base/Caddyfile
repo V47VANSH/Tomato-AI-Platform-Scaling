@@ -1,0 +1,59 @@
+# The door in front of the gateways, as in infra/proxy/Caddyfile. One thing is different: it does not know the gateways by
+# name, because they come and go. It asks the cluster every second which ones are ready.
+{
+	admin off
+	persist_config off
+	auto_https off # HTTPS is the work of the cluster's own entrance
+	log {
+		level WARN
+	}
+	servers {
+		trusted_proxies static private_ranges # the entrance of the cluster stands before us
+		trusted_proxies_strict
+	}
+}
+
+(name-the-caller) {
+	header_up X-Forwarded-For {client_ip}
+}
+
+:8090 {
+	@internal path /metrics /ready
+	respond @internal 404
+
+	handle /mcp/* {
+		reverse_proxy mcp-gateway:8100 {
+			import name-the-caller
+			flush_interval -1
+		}
+	}
+	handle /v1/agents/* {
+		reverse_proxy agent-runtime:8200 {
+			import name-the-caller
+		}
+	}
+	handle /v1/customers/* {
+		reverse_proxy agent-runtime:8200 {
+			import name-the-caller
+		}
+	}
+
+	reverse_proxy {
+		import name-the-caller
+
+		# "gateway" has no address of its own. It answers with the addresses of all copies that are ready. A usual service would
+		# share out connections, and a new copy would then get nothing from callers who are connected already.
+		dynamic a {
+			name gateway
+			port 8090
+			refresh 1s
+		}
+		lb_policy least_conn
+
+		# A copy that has just gone: try another one. Only when no connection was made, so no question is asked twice.
+		lb_try_duration 3s
+		lb_try_interval 100ms
+		fail_duration 5s
+		flush_interval -1
+	}
+}

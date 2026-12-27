@@ -1,0 +1,44 @@
+# Runs the agents and searches in documents.
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-runtime
+  labels: { app: agent-runtime }
+spec:
+  selector: { app: agent-runtime }
+  ports: [{ name: http, port: 8200 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-runtime
+  labels: { app: agent-runtime }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: agent-runtime } }
+  template:
+    metadata: { labels: { app: agent-runtime } }
+    spec:
+      containers:
+        - name: agent-runtime
+          image: tomato/agent-runtime
+          command: [python, -m, agent_runtime]
+          ports: [{ name: http, containerPort: 8200 }]
+          env:
+            - { name: AGENT_RUNTIME_HOST, value: 0.0.0.0 }
+            - { name: AGENT_RUNTIME_BEHIND_PROXY, value: "1" }
+            - { name: AGENT_RUNTIME_DATABASE_HOST, value: postgres }
+            - { name: AGENT_RUNTIME_DATABASE_PORT, value: "5432" }
+            - { name: AGENT_RUNTIME_EMBEDDER_ADDRESS, value: "http://embedder:8300" }
+            - { name: AGENT_RUNTIME_CONTROL_PLANE_ADDRESS, value: "http://control-plane:8001" }
+            - { name: AGENT_RUNTIME_GATEWAY_ADDRESS, value: "http://proxy:8090" }
+            - { name: AGENT_RUNTIME_TOOL_GATEWAY_ADDRESS, value: "http://mcp-gateway:8100" }
+            - { name: AGENT_RUNTIME_DB_PASSWORD, valueFrom: { secretKeyRef: { name: tomato, key: AGENT_RUNTIME_DB_PASSWORD } } }
+            - { name: TOMATO_GATEWAY_TOKEN, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_GATEWAY_TOKEN } } }
+            - { name: TOMATO_AGENT_RUNTIME_TOKEN, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_AGENT_RUNTIME_TOKEN } } }
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: "1", memory: 1Gi }
+          readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]

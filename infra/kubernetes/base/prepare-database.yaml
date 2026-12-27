@@ -1,0 +1,28 @@
+# Creates the database users, brings the tables up to date and adds the first models, then ends. The only pod with the
+# administrator's password. A job never changes: delete it before you apply a new version.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: prepare-database
+  labels: { app: prepare-database }
+spec:
+  backoffLimit: 20 # the database may still be starting
+  template:
+    metadata: { labels: { app: prepare-database } }
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: prepare-database
+          image: tomato/control-plane
+          command: [python, -m, control_plane.database]
+          envFrom: [{ secretRef: { name: tomato } }] # the passwords of all users
+          env:
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: tomato, key: POSTGRES_PASSWORD } } }
+            - { name: DATABASE_URL, value: "postgresql://tomato:$(POSTGRES_PASSWORD)@postgres:5432/tomato" }
+            - { name: TELEMETRY_DATABASE_URL, value: "postgresql://tomato:$(POSTGRES_PASSWORD)@postgres:5432/tomato_telemetry" }
+            - { name: MOCK_PROVIDER_URL, value: "" }
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 512Mi }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]

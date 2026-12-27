@@ -32,6 +32,14 @@ jobs:
         run: uvx --from check-jsonschema==0.40.0 check-jsonschema --schemafile contracts/settings.v1.schema.json contracts/settings.v1.example.json
       - name: The Compose file is valid
         run: docker compose --env-file .env.example config --quiet
+      - name: The files for Kubernetes are valid
+        shell: bash # so that a mistake before the | counts too
+        run: >
+          kubectl kustomize infra/kubernetes/local
+          | docker run --rm --interactive ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e
+          -strict -summary -kubernetes-version 1.34.0
+      - name: The charts show what the test runs say
+        run: python3 scripts/draw_charts.py --check
       - name: On a server, services start again and logs have a limit
         run: python3 scripts/check_server.py
       - name: A deployment goes back if the new version does not start

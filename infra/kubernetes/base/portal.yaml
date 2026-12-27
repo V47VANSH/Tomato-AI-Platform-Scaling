@@ -1,0 +1,40 @@
+# What people see. Lead the entrance of the cluster to this service, under a name of its own.
+apiVersion: v1
+kind: Service
+metadata:
+  name: portal
+  labels: { app: portal }
+spec:
+  selector: { app: portal }
+  ports: [{ name: http, port: 3000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: portal
+  labels: { app: portal }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: portal } }
+  template:
+    metadata: { labels: { app: portal } }
+    spec:
+      containers:
+        - name: portal
+          image: tomato/portal
+          ports: [{ name: http, containerPort: 3000 }]
+          env:
+            - { name: CONTROL_PLANE_URL, value: "http://control-plane:8000" }
+            - { name: GATEWAY_URL, value: "http://proxy:8090" }
+            - { name: GATEWAY_PUBLIC_URL, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_GATEWAY_PUBLIC_URL } } }
+            - { name: CONSOLE_PUBLIC_URL, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_CONSOLE_URL } } }
+            - { name: SUPABASE_URL, valueFrom: { secretKeyRef: { name: tomato, key: SUPABASE_URL, optional: true } } }
+            - { name: SUPABASE_PUBLISHABLE_KEY, valueFrom: { secretKeyRef: { name: tomato, key: SUPABASE_PUBLISHABLE_KEY, optional: true } } }
+            - { name: TOMATO_SUPPORT_KEY, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_SUPPORT_KEY, optional: true } } }
+          resources:
+            requests: { cpu: 250m, memory: 256Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 15, timeoutSeconds: 5, failureThreshold: 4 }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]

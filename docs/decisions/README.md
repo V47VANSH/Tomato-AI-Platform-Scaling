@@ -21,7 +21,7 @@ The design changed several times before any code. The reasons matter as much as 
 | A list for each kind of thing: tools for roles, knowledge for roles, servers for teams | One access list for everything ([0041](0041-one-way-to-give-access-v2.md)) | Seven kinds of things would have needed seven ways, and models had none |
 | Customer chat as a console page | A separate public page ([0027](0027-customers-and-employees-v2.md)) | The console is for employees only |
 | MCP gateway in Python | Go ([0002](0002-go-python-typescript-v1.md)) | It does the same checks as the LLM gateway, so the security code is written once |
-| Capacity of 5 requests a second | 17 ([operations](../operations-v3.md#capacity-plan)) | The brief's test size was mistaken for a traffic forecast |
+| Capacity of 5 requests a second | 17 ([operations](../operations-v4.md#capacity-plan)) | The brief's test size was mistaken for a traffic forecast |
 
 ## Index
 
@@ -100,5 +100,6 @@ The design changed several times before any code. The reasons matter as much as 
 | [0071](0071-visitors-v2.md) | Visitors try the platform with two shared accounts, behind two buttons on the sign-in page | Accepted |
 | [0072](0072-deployment-by-pipeline-v1.md) | A push to main reaches the server by itself, if every check has passed, and is taken back if it does not start | Accepted |
 | [0073](0073-limits-for-provider-accounts-v1.md) | A limit can count for a provider account, and a used-up one sends requests to another account | Accepted |
+| [0074](0074-kubernetes-for-many-gateways-v1.md) | Files for Kubernetes that add gateways by themselves, tested; the demo stays on one server | Accepted |
 
 New record: copy the headings of an existing one, use the next number and version 1, and add a row here in the same commit.

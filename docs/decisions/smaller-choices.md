@@ -453,6 +453,11 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 
 | Choice | Why | Where |
 |---|---|---|
+| Charts are drawn by a program from kept runs, as SVG and without a library | Nobody can type in a number that no run has. The files are small, sharp at any size, and show their changes in Git | `scripts/draw_charts.py` |
+| The scale of "what breaks first" grows by ten at each step | The parts reach from 0.002 to 2,200 times the launch. On an even scale all but two would lie on zero | `docs/charts/what-breaks-first.svg` |
+| In the test cluster a gateway asks for half a core | One computer must be able to make enough work for eight copies, and still run the load tool | `infra/kubernetes/local/smaller.yaml` |
+| The wave has five teams | One team alone may only have 300 answers in progress at each gateway, and would be refused before any gateway is busy | `tests/kubernetes/run.py` |
+| Copies in the test leave after 30 seconds, and after 3 minutes in a real cluster | A test cannot wait for minutes. The way they leave is the same | `infra/kubernetes/local/smaller.yaml` |
 | The memory test uses four connections to Redis, and puts a new pretend Redis in place of the old one before it measures | Each connection has 64 KB of buffers, and the pretend one keeps the name of every key it ever had. Both looked like a leak of ours, and could have hidden one | `tests/gateway/memory_test.go` |
 | Tests of an exact moment, such as "after one hour", use a clock that stands still (`synctest`) | The clock of Windows moves in larger steps than that of Linux. Two planted mistakes were noticed on one and not on the other | `keeper_test.go`, `queue_test.go` |
 | The tests of the guardrails end themselves at 500 MB, and this guard is a package of its own | Go starts imported packages first. One planted mistake filled 6 GB in seconds while the lists of words were prepared, before any test had begun | `gateway/internal/memoryguard` |

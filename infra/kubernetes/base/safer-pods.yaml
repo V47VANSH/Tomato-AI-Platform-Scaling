@@ -1,0 +1,15 @@
+- op: add
+  path: /spec/template/spec/securityContext
+  value:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001 # so that the user may write to the pod's own disk
+    seccompProfile: { type: RuntimeDefault }
+- op: add
+  path: /spec/template/spec/automountServiceAccountToken # no service of ours talks to Kubernetes
+  value: false
+- op: add
+  # Otherwise Kubernetes sets variables such as GATEWAY_PORT for each service, and ours would read them as settings.
+  path: /spec/template/spec/enableServiceLinks
+  value: false

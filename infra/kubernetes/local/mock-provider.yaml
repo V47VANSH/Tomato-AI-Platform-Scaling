@@ -1,0 +1,34 @@
+# A pretend LLM provider. It costs nothing, and always waits the same time before it answers.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mock-provider
+  labels: { app: mock-provider }
+spec:
+  selector: { app: mock-provider }
+  ports: [{ name: http, port: 8900 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mock-provider
+  labels: { app: mock-provider }
+spec:
+  selector: { matchLabels: { app: mock-provider } }
+  template:
+    metadata: { labels: { app: mock-provider } }
+    spec:
+      containers:
+        - name: mock-provider
+          image: tomato/mock-provider
+          ports: [{ name: http, containerPort: 8900 }]
+          env:
+            - { name: MOCK_PROVIDER_ADDRESS, value: "0.0.0.0:8900" }
+            - { name: MOCK_PROVIDER_FIRST_WORD_DELAY, value: 200ms }
+            - { name: MOCK_PROVIDER_WORD_DELAY, value: 20ms }
+          resources:
+            requests: { cpu: 500m, memory: 256Mi }
+            limits: { cpu: "4", memory: 3Gi } # it remembers every request
+          readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 3 }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]

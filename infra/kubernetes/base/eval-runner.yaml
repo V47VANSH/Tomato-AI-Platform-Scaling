@@ -1,0 +1,40 @@
+# Asks the questions of a data set and scores the answers. If it is away, comparisons wait and nothing else notices.
+apiVersion: v1
+kind: Service
+metadata:
+  name: eval-runner
+  labels: { app: eval-runner }
+spec:
+  selector: { app: eval-runner }
+  ports: [{ name: http, port: 8400 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eval-runner
+  labels: { app: eval-runner }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: eval-runner } }
+  template:
+    metadata: { labels: { app: eval-runner } }
+    spec:
+      containers:
+        - name: eval-runner
+          image: tomato/eval-runner
+          command: [python, -m, eval_runner]
+          ports: [{ name: http, containerPort: 8400 }]
+          env:
+            - { name: EVAL_RUNNER_HOST, value: 0.0.0.0 }
+            - { name: EVAL_RUNNER_DATABASE_HOST, value: postgres }
+            - { name: EVAL_RUNNER_DATABASE_PORT, value: "5432" }
+            - { name: EVAL_RUNNER_CONTROL_PLANE_ADDRESS, value: "http://control-plane:8001" }
+            - { name: EVAL_RUNNER_GATEWAY_ADDRESS, value: "http://proxy:8090" }
+            - { name: EVAL_RUNNER_DB_PASSWORD, valueFrom: { secretKeyRef: { name: tomato, key: EVAL_RUNNER_DB_PASSWORD } } }
+            - { name: TOMATO_EVAL_RUNNER_TOKEN, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_EVAL_RUNNER_TOKEN } } }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]

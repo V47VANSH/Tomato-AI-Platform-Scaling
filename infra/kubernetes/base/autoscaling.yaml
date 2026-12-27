@@ -1,0 +1,42 @@
+# How many copies run. The cluster measures every 15 seconds, and needs its metrics server for that.
+#
+# CPU is what runs out first in a gateway: at 2,400 streamed answers a second it is 87% busy, and uses 196 MiB of memory
+# (tests/load/README.md). Near that point everybody waits, so a new copy comes at 60%.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: gateway
+  labels: { app: gateway }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: StatefulSet, name: gateway }
+  minReplicas: 2 # one can always leave
+  # Each copy opens up to 10 connections to Postgres. Before you allow more, look at max_connections there, and set
+  # GATEWAY_COPIES in gateway.env to the same number.
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 60 } } # of what a copy requests
+  behavior:
+    scaleUp: # quickly: callers are waiting
+      stabilizationWindowSeconds: 0
+      selectPolicy: Max
+      policies:
+        - { type: Percent, value: 100, periodSeconds: 15 }
+        - { type: Pods, value: 2, periodSeconds: 15 }
+    scaleDown: # slowly: the next wave often comes soon, and each copy that leaves has open answers to finish
+      stabilizationWindowSeconds: 180
+      policies: [{ type: Pods, value: 1, periodSeconds: 60 }]
+---
+# When it is full, the cache finds fewer answers. Nobody gets an error, so it may take its time.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: embedder
+  labels: { app: embedder }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: embedder }
+  minReplicas: 1
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 80 } }

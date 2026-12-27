@@ -1,0 +1,76 @@
+# The gateway for models: the hot path. How many copies run is decided in autoscaling.yaml.
+#
+# A StatefulSet and not a Deployment, because each copy writes a journal of what was used to a disk of its own. When a copy is
+# taken away its disk stays, and the next copy with this number hands over what the ledger does not have yet.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  labels: { app: gateway }
+spec:
+  clusterIP: None # the names of all ready copies, for the proxy
+  selector: { app: gateway }
+  ports: [{ name: http, port: 8090 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: gateway
+  labels: { app: gateway }
+spec:
+  # No "replicas": the autoscaler sets them, and each "kubectl apply" would set them back.
+  serviceName: gateway
+  podManagementPolicy: Parallel # copies do not wait for each other
+  selector: { matchLabels: { app: gateway } }
+  persistentVolumeClaimRetentionPolicy: { whenScaled: Retain, whenDeleted: Retain }
+  template:
+    metadata: { labels: { app: gateway } }
+    spec:
+      # /ready says no, the proxy notices, and open answers finish. The longest one takes 270 seconds.
+      terminationGracePeriodSeconds: 285
+      topologySpreadConstraints: # not all on one machine, if there is another one
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: { matchLabels: { app: gateway } }
+      containers:
+        - name: gateway
+          image: tomato/gateway
+          ports: [{ name: http, containerPort: 8090 }]
+          envFrom: [{ configMapRef: { name: gateway-settings } }]
+          env:
+            - { name: GATEWAY_ADDRESS, value: "0.0.0.0:8090" }
+            - { name: GOMEMLIMIT, value: 900MiB }
+            - { name: GATEWAY_DB_PASSWORD, valueFrom: { secretKeyRef: { name: tomato, key: GATEWAY_DB_PASSWORD } } }
+            - { name: GATEWAY_CACHE_DATABASE_URL, value: "postgresql://gateway:$(GATEWAY_DB_PASSWORD)@postgres:5432/tomato" }
+            - { name: TOMATO_JOURNAL_TOKEN, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_JOURNAL_TOKEN } } }
+            - { name: TOMATO_GATEWAY_TOKEN, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_GATEWAY_TOKEN } } }
+            - { name: TOMATO_ENCRYPTION_KEY, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_ENCRYPTION_KEY } } }
+            - { name: GEMINI_API_KEY, valueFrom: { secretKeyRef: { name: tomato, key: GEMINI_API_KEY, optional: true } } }
+            - { name: GROQ_API_KEY, valueFrom: { secretKeyRef: { name: tomato, key: GROQ_API_KEY, optional: true } } }
+            - { name: OPENROUTER_API_KEY, valueFrom: { secretKeyRef: { name: tomato, key: OPENROUTER_API_KEY, optional: true } } }
+          resources: # the size that tests/load measured
+            requests: { cpu: "1", memory: 512Mi }
+            limits: { cpu: "2", memory: 1Gi }
+          startupProbe: { httpGet: { path: /ready, port: http }, periodSeconds: 1, failureThreshold: 120 }
+          readinessProbe: { httpGet: { path: /ready, port: http }, periodSeconds: 2, timeoutSeconds: 2, failureThreshold: 2 }
+          livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 10, timeoutSeconds: 5, failureThreshold: 6 }
+          volumeMounts:
+            - { name: state, mountPath: /state }
+            - { name: tmp, mountPath: /tmp }
+      volumes: [{ name: tmp, emptyDir: {} }]
+  volumeClaimTemplates:
+    - metadata: { name: state }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 1Gi } }
+---
+# When machines are repaired or replaced, at most one gateway leaves at a time.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: gateway
+  labels: { app: gateway }
+spec:
+  maxUnavailable: 1
+  selector: { matchLabels: { app: gateway } }

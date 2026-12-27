@@ -1,0 +1,51 @@
+# The gateway for tools. It has a journal too, so it has a disk of its own like the other one.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-gateway
+  labels: { app: mcp-gateway }
+spec:
+  selector: { app: mcp-gateway }
+  ports: [{ name: http, port: 8100 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mcp-gateway
+  labels: { app: mcp-gateway }
+spec:
+  replicas: 1
+  serviceName: mcp-gateway
+  selector: { matchLabels: { app: mcp-gateway } }
+  template:
+    metadata: { labels: { app: mcp-gateway } }
+    spec:
+      terminationGracePeriodSeconds: 285
+      containers:
+        - name: mcp-gateway
+          image: tomato/mcp-gateway
+          ports: [{ name: http, containerPort: 8100 }]
+          envFrom: [{ configMapRef: { name: gateway-settings } }]
+          env:
+            - { name: TOOL_GATEWAY_ADDRESS, value: "0.0.0.0:8100" }
+            - { name: TOMATO_EVAL_HOOKS, value: "0" }
+            - { name: GOMEMLIMIT, value: 450MiB }
+            - { name: GATEWAY_DB_PASSWORD, valueFrom: { secretKeyRef: { name: tomato, key: GATEWAY_DB_PASSWORD } } }
+            - { name: GATEWAY_CACHE_DATABASE_URL, value: "postgresql://gateway:$(GATEWAY_DB_PASSWORD)@postgres:5432/tomato" }
+            - { name: TOMATO_JOURNAL_TOKEN, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_JOURNAL_TOKEN } } }
+            - { name: TOMATO_GATEWAY_TOKEN, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_GATEWAY_TOKEN } } }
+            - { name: TOMATO_ENCRYPTION_KEY, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_ENCRYPTION_KEY } } }
+          resources:
+            requests: { cpu: 250m, memory: 256Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          readinessProbe: { httpGet: { path: /ready, port: http }, periodSeconds: 3, timeoutSeconds: 3 }
+          livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 10, timeoutSeconds: 5, failureThreshold: 6 }
+          volumeMounts:
+            - { name: state, mountPath: /state }
+            - { name: tmp, mountPath: /tmp }
+      volumes: [{ name: tmp, emptyDir: {} }]
+  volumeClaimTemplates:
+    - metadata: { name: state }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 1Gi } }

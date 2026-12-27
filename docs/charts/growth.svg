@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" width="960" height="640" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="More callers at once: the CPU runs out first, and the limit keeps the delay low. Each caller sends the next request at once. A gateway has 2 cores, and accepts 500 answers at once.">
+<rect x="0.5" y="0.5" width="959" height="639" rx="8" fill="#ffffff" stroke="#d9d9d9"/>
+<text x="24.0" y="34.0" font-size="18" font-weight="600" fill="#191919" text-anchor="start">More callers at once: the CPU runs out first, and the limit keeps the delay low</text>
+<text x="24.0" y="56.0" font-size="13" font-weight="400" fill="#666666" text-anchor="start">Each caller sends the next request at once. A gateway has 2 cores, and accepts 500 answers at once.</text>
+<circle cx="29.0" cy="78.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="42.0" y="82.0" font-size="12" font-weight="400" fill="#191919" text-anchor="start">One gateway without its limit, to find where it breaks</text>
+<circle cx="389.0" cy="78.0" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="402.0" y="82.0" font-size="12" font-weight="400" fill="#191919" text-anchor="start">Two gateways behind the proxy with their limits, as in real life</text>
+<text x="76.0" y="122.0" font-size="13" font-weight="600" fill="#191919" text-anchor="start">Answers a second</text>
+<polyline points="76.0,316.0 446.0,316.0" fill="none" stroke="#666666" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="320.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">0</text>
+<polyline points="76.0,280.0 446.0,280.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="284.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">500</text>
+<polyline points="76.0,244.0 446.0,244.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="248.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">1,000</text>
+<polyline points="76.0,208.0 446.0,208.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="212.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">1,500</text>
+<polyline points="76.0,172.0 446.0,172.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="176.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">2,000</text>
+<polyline points="76.0,136.0 446.0,136.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="140.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">2,500</text>
+<text x="168.5" y="334.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">500</text>
+<text x="261.0" y="334.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">1,000</text>
+<text x="353.5" y="334.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">1,500</text>
+<text x="446.0" y="334.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">2,000 callers</text>
+<polyline points="85.2,306.3 168.5,217.7 261.0,145.8 446.0,162.7" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="85.2" cy="306.3" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="168.5" cy="217.7" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="261.0" cy="145.8" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="446.0" cy="162.7" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<polyline points="85.2,306.3 168.5,217.4 261.0,198.0 446.0,198.5" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="85.2" cy="306.3" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="168.5" cy="217.4" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="261.0" cy="198.0" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="446.0" cy="198.5" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="452.0" y="153.7" font-size="12" font-weight="600" fill="#191919" text-anchor="end">2,129</text>
+<text x="452.0" y="216.5" font-size="12" font-weight="600" fill="#191919" text-anchor="end">1,632</text>
+<text x="536.0" y="122.0" font-size="13" font-weight="600" fill="#191919" text-anchor="start">Delay we add, 95 of 100 callers, ms</text>
+<polyline points="536.0,316.0 906.0,316.0" fill="none" stroke="#666666" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="528.0" y="320.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">0</text>
+<polyline points="536.0,271.0 906.0,271.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="528.0" y="275.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">200</text>
+<polyline points="536.0,226.0 906.0,226.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="528.0" y="230.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">400</text>
+<polyline points="536.0,181.0 906.0,181.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="528.0" y="185.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">600</text>
+<polyline points="536.0,136.0 906.0,136.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="528.0" y="140.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">800</text>
+<text x="628.5" y="334.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">500</text>
+<text x="721.0" y="334.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">1,000</text>
+<text x="813.5" y="334.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">1,500</text>
+<text x="906.0" y="334.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">2,000 callers</text>
+<polyline points="545.2,314.9 628.5,313.6 721.0,284.5 906.0,161.1" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="545.2" cy="314.9" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="628.5" cy="313.6" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="721.0" cy="284.5" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="906.0" cy="161.1" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<polyline points="545.2,314.9 628.5,314.2 721.0,310.0 906.0,307.7" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="545.2" cy="314.9" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="628.5" cy="314.2" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="721.0" cy="310.0" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="906.0" cy="307.7" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="912.0" y="152.1" font-size="12" font-weight="600" fill="#191919" text-anchor="end">689</text>
+<text x="912.0" y="298.7" font-size="12" font-weight="600" fill="#191919" text-anchor="end">37</text>
+<text x="76.0" y="382.0" font-size="13" font-weight="600" fill="#191919" text-anchor="start">CPU of each gateway, of its 2 cores</text>
+<polyline points="76.0,576.0 446.0,576.0" fill="none" stroke="#666666" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="580.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">0%</text>
+<polyline points="76.0,531.0 446.0,531.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="535.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">25%</text>
+<polyline points="76.0,486.0 446.0,486.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="490.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">50%</text>
+<polyline points="76.0,441.0 446.0,441.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="445.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">75%</text>
+<polyline points="76.0,396.0 446.0,396.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="68.0" y="400.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">100%</text>
+<text x="168.5" y="594.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">500</text>
+<text x="261.0" y="594.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">1,000</text>
+<text x="353.5" y="594.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">1,500</text>
+<text x="446.0" y="594.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">2,000 callers</text>
+<polyline points="85.2,563.4 168.5,484.2 261.0,419.4 446.0,421.2" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="85.2" cy="563.4" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="168.5" cy="484.2" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="261.0" cy="419.4" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="446.0" cy="421.2" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<polyline points="85.2,567.0 168.5,520.2 261.0,502.2 446.0,493.2" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="85.2" cy="567.0" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="168.5" cy="520.2" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="261.0" cy="502.2" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="446.0" cy="493.2" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="452.0" y="412.2" font-size="12" font-weight="600" fill="#191919" text-anchor="end">86%</text>
+<text x="452.0" y="511.2" font-size="12" font-weight="600" fill="#191919" text-anchor="end">46%</text>
+<text x="536.0" y="382.0" font-size="13" font-weight="600" fill="#191919" text-anchor="start">Told &quot;come back in a second&quot;</text>
+<polyline points="536.0,576.0 906.0,576.0" fill="none" stroke="#666666" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="528.0" y="580.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">0%</text>
+<polyline points="536.0,531.0 906.0,531.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="528.0" y="535.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">25%</text>
+<polyline points="536.0,486.0 906.0,486.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="528.0" y="490.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">50%</text>
+<polyline points="536.0,441.0 906.0,441.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="528.0" y="445.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">75%</text>
+<polyline points="536.0,396.0 906.0,396.0" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="528.0" y="400.0" font-size="11" font-weight="400" fill="#666666" text-anchor="end">100%</text>
+<text x="628.5" y="594.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">500</text>
+<text x="721.0" y="594.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">1,000</text>
+<text x="813.5" y="594.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">1,500</text>
+<text x="906.0" y="594.0" font-size="11" font-weight="400" fill="#666666" text-anchor="middle">2,000 callers</text>
+<polyline points="545.2,576.0 628.5,576.0 721.0,576.0 906.0,528.6" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="545.2" cy="576.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="628.5" cy="576.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="721.0" cy="576.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="906.0" cy="528.6" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<polyline points="545.2,576.0 628.5,576.0 721.0,540.7 906.0,493.6" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="545.2" cy="576.0" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="628.5" cy="576.0" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="721.0" cy="540.7" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="906.0" cy="493.6" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="912.0" y="546.6" font-size="12" font-weight="600" fill="#191919" text-anchor="end">26%</text>
+<text x="912.0" y="484.6" font-size="12" font-weight="600" fill="#191919" text-anchor="end">46%</text>
+<text x="24.0" y="622.0" font-size="11" font-weight="400" fill="#666666" text-anchor="start">From tests/load/runs/8394a05. Everything ran on one computer.</text>
+</svg>

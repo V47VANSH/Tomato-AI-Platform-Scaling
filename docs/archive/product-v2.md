@@ -115,7 +115,7 @@ The aim is a product a real client could run, not a demo. These apply to everyth
 | ID | Requirement | Done when |
 |---|---|---|
 | P1 | Limits stay correct with several gateways | The rate-limit and budget tests pass against two copies at once |
-| P2 | No single internal failure stops LLM traffic | Every row of the [failure table](../operations-v3.md#when-something-fails) passes under load |
+| P2 | No single internal failure stops LLM traffic | Every row of the [failure table](../operations-v4.md#when-something-fails) passes under load |
 | P3 | Teams are isolated | For every team-owned record, another team's key and login get nothing, also with the application filter removed |
 | P4 | Overload is refused quickly and fairly | At twice the allowed load, other teams keep their speed and refusals take under 50 ms |
 | P5 | Releases do not drop requests | Replacing gateways one at a time under load gives zero failed requests |

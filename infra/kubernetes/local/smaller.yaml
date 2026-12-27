@@ -1,0 +1,42 @@
+# What is different on one computer. Never use these numbers in a real cluster.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: gateway }
+spec:
+  template:
+    spec:
+      containers:
+        - name: gateway
+          resources: # half of the usual size, so that two copies are soon busy
+            requests: { cpu: 500m, memory: 256Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          env: [{ name: GOMEMLIMIT, value: 450MiB }]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: gateway }
+spec:
+  behavior:
+    scaleDown: # a test cannot wait for minutes
+      stabilizationWindowSeconds: 30
+      policies: [{ type: Pods, value: 2, periodSeconds: 15 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: control-plane }
+spec: { replicas: 1 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: portal }
+spec: { replicas: 1 }
+---
+apiVersion: batch/v1
+kind: Job
+metadata: { name: prepare-database }
+spec:
+  template:
+    spec:
+      containers:
+        - name: prepare-database
+          env: [{ name: MOCK_PROVIDER_URL, value: "http://mock-provider:8900/v1" }]

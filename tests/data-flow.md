@@ -237,6 +237,7 @@ Tests are in `gateway/internal/guardrails/`.
 | Two persons, an application, two models; a limit of 0, of money, tokens and requests | Who is refused, which model answers, what the refusal says | `limits/drawn_test.go`, `pipeline/limits_test.go` |
 | Use below 75%, over several steps at once, the same step twice | One alert for each step | `limits/drawn_test.go`: `AlertsComeOnceForEachStep` |
 | By a team, by the Platform team for all and for chosen teams; changed by a team that it is for | The settings of the gateways, or a refusal | `test_limits.py` |
+| About a provider account: that has something left, that has nothing left, that does not exist | Which account answers, the refusal, the page of the account | `pipeline/limits_test.go`: `AnAccountWithNothingLeftIsPassedOver`, `test_limits.py`, browser: `limits.spec.ts`, `providers.spec.ts` |
 | The same alert twice, a channel that does not answer, an address inside our network, a channel of another team | The chat room, the page of the team | `test_limits.py` |
 | Two requests with a limit of two | The refusal, the page "Budgets", "My access" | browser: `limits.spec.ts` |
 

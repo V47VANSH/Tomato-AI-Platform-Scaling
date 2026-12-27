@@ -20,5 +20,5 @@ Postgres with pgvector stores settings, traces and vectors, with traces in a [se
 ## Consequences
 
 - Two stateful systems to back up, host and explain.
-- Production use needs a replica and automatic failover for both. See [operations](../operations-v3.md).
+- Production use needs a replica and automatic failover for both. See [operations](../operations-v4.md).
 - Trace volume is the first thing to outgrow this. Only the ingester and the trace queries would change.

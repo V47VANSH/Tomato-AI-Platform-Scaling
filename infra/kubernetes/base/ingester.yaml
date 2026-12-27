@@ -1,0 +1,41 @@
+# Brings usage and traces from Redis into the databases. No request waits for it. One is enough for ten times the launch
+# (tests/load/README.md); while it starts anew, records wait in Redis.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ingester
+  labels: { app: ingester }
+spec:
+  selector: { app: ingester }
+  ports: [{ name: http, port: 8091 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ingester
+  labels: { app: ingester }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: ingester } }
+  template:
+    metadata: { labels: { app: ingester } }
+    spec:
+      containers:
+        - name: ingester
+          image: tomato/ingester
+          ports: [{ name: http, containerPort: 8091 }]
+          env:
+            - { name: GOMEMLIMIT, value: 450MiB }
+            - { name: INGESTER_ADDRESS, value: "0.0.0.0:8091" }
+            - { name: INGESTER_DB_PASSWORD, valueFrom: { secretKeyRef: { name: tomato, key: INGESTER_DB_PASSWORD } } }
+            - { name: INGESTER_DATABASE_URL, value: "postgresql://ingester:$(INGESTER_DB_PASSWORD)@postgres:5432/tomato" }
+            - { name: INGESTER_TELEMETRY_DATABASE_URL, value: "postgresql://ingester:$(INGESTER_DB_PASSWORD)@postgres:5432/tomato_telemetry" }
+            - { name: REDIS_LIMITS_URL, value: "redis://redis:6379/0" }
+            - { name: REDIS_QUEUE_URL, value: "redis://redis:6379/1" }
+            - { name: TOMATO_JOURNAL_TOKEN, valueFrom: { secretKeyRef: { name: tomato, key: TOMATO_JOURNAL_TOKEN } } }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          readinessProbe: { httpGet: { path: /ready, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]

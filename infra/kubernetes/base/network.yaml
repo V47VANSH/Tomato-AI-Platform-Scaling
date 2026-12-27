@@ -1,0 +1,21 @@
+# Who may talk to whom. Only a cluster whose network plugin knows such rules follows them (most do).
+
+# From outside only the proxy and the console can be reached. Inside, our pods reach each other.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: only-from-inside
+spec:
+  podSelector: { matchExpressions: [{ key: app, operator: NotIn, values: [proxy, portal] }] }
+  policyTypes: [Ingress]
+  ingress: [{ from: [{ podSelector: {} }] }]
+---
+# The embedder reads texts of all teams, and needs nobody. So nothing can leave from there.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: embedder-stays-inside
+spec:
+  podSelector: { matchLabels: { app: embedder } }
+  policyTypes: [Egress]
+  egress: []
