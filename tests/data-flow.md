@@ -303,6 +303,7 @@ Tests are in `gateway/internal/providers/`; `network` is `gateway/tests/provider
 | The token count: once, twice, in every piece, without a total, without the thoughts | The count at the end, from which the cost is worked out | recordings; `FormsOfAGoodStream`, `CountingTokens` |
 | The number of a tool call: given, missing | Joining its pieces | `ToolCallsInPieces` |
 | The note of Gemini in a tool call of an earlier answer: its own, or missing because another model made the call | The request to Google, and to nobody else | `google_test.go` |
+| An earlier answer that a caller sends back as it came: of Groq, OpenAI, DeepSeek, OpenRouter and Gemma, with fields that Groq refuses | The request to Groq, and to nobody else | `groq_test.go` |
 | The end: once, twice, missing | Whether the answer is whole | `FormsOfAGoodStream`, `StreamsThatBreak`, `TwoAnswersInOneStream` |
 | An error's status and words | Whose fault it is | `RecordedRefusals`, `WhoseFaultAStatusIs`, `AnswersThatAreNone` |
 | `Retry-After` in both forms, or nonsense | How long the model rests | `refusal_test.go` |
