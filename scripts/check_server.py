@@ -43,7 +43,7 @@ def find_unreachable_parts(services):
         name, address = part.strip().split("=", 1)
         service = services[urlsplit(address).hostname]
         if not asks["networks"].keys() & service["networks"].keys():
-            problems.append(f"{name}: the control plane has no network with it, so the health page says that it is away")
+            problems.append(f"{name}: the control plane has no network with it, so it cannot ask how it is")
     return problems
 
 
@@ -59,7 +59,9 @@ def main():
     if problems:
         print("Repair it in compose.yaml or infra/server/compose.yaml.")
         sys.exit(1)
-    print(f"ok     {len(services)} services: they start again, their logs have a limit, and the health page reaches all parts")
+    print(
+        f"ok     {len(services)} services: they start again, their logs have a limit, and all can be asked how they are"
+    )
 
 
 if __name__ == "__main__":
