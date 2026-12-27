@@ -5,13 +5,13 @@ Load tests: [runs](../load/runs/README.md).
 
 | Question | Passed | Result | Seconds | Commit | Complete output |
 |---|---|---|---|---|---|
-| Do the gateway and the mock provider do what they should, also when many requests come at once? | 1528 | good | 155 | `d6425dc` | [go.txt](go.txt) |
-| Do the control plane and its database do what they should? | 1388 | good | 259 | `d6425dc` | [python.txt](python.txt) |
-| Do the parts of the console do what they should, each one alone? | 297 | good | 3 | `2b6b840` | [console.txt](console.txt) |
-| Can people do their work in the console, in a real browser and with the whole platform behind it? | 91 | good | 80 | `2b6b840` | [browser.txt](browser.txt) |
-| Does OpenAI's own library work through the proxy and both gateways? | 34 | good | 19 | `2b6b840` | [contract.txt](contract.txt) |
-| Do callers still get answers while one service after the other is stopped? | 16 | good | 792 | `2b6b840` | [chaos.txt](chaos.txt) |
-| Is a customer's personal data anywhere in the platform after their request? | 5 | good | 62 | `2b6b840` | [privacy.txt](privacy.txt) |
+| Do the gateway and the mock provider do what they should, also when many requests come at once? | 1529 | good | 103 | `d5aadbf` | [go.txt](go.txt) |
+| Do the control plane and its database do what they should? | 1394 | good | 257 | `d5aadbf` | [python.txt](python.txt) |
+| Do the parts of the console do what they should, each one alone? | 303 | good | 1 | `d5aadbf` | [console.txt](console.txt) |
+| Can people do their work in the console, in a real browser and with the whole platform behind it? | 93 | good | 114 | `d5aadbf` | [browser.txt](browser.txt) |
+| Does OpenAI's own library work through the proxy and both gateways? | 34 | good | 19 | `d5aadbf` | [contract.txt](contract.txt) |
+| Do callers still get answers while one service after the other is stopped? | 16 | good | 776 | `d5aadbf` | [chaos.txt](chaos.txt) |
+| Is a customer's personal data anywhere in the platform after their request? | 5 | good | 138 | `d5aadbf` | [privacy.txt](privacy.txt) |
 | Do the tests notice small mistakes in the Go code? | 2723 | good | 1606 | `d6425dc` | [mutation-go.txt](mutation-go.txt) |
 | The same for the rules in Python | 1646 | good | 1447 | `d6425dc` | [mutation-python.txt](mutation-python.txt) |
 | The same for the rules inside the database | 117 | good | 2402 | `2b6b840` | [mutation-sql.txt](mutation-sql.txt) |
