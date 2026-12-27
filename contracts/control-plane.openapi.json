@@ -14459,7 +14459,8 @@
               "team",
               "person",
               "application",
-              "model"
+              "model",
+              "provider"
             ],
             "title": "For Each"
           },
@@ -16983,7 +16984,8 @@
               "team",
               "person",
               "application",
-              "model"
+              "model",
+              "provider"
             ],
             "title": "For Each"
           },
@@ -17006,14 +17008,14 @@
           },
           "only_for": {
             "items": {
-              "$ref": "#/components/schemas/PolicyCondition"
+              "$ref": "#/components/schemas/LimitCondition"
             },
             "type": "array",
             "title": "Only For"
           },
           "exceptions": {
             "items": {
-              "$ref": "#/components/schemas/PolicyCondition"
+              "$ref": "#/components/schemas/LimitCondition"
             },
             "type": "array",
             "title": "Exceptions"
@@ -17043,6 +17045,55 @@
           "exceptions"
         ],
         "title": "Limit"
+      },
+      "LimitCondition": {
+        "properties": {
+          "about": {
+            "type": "string",
+            "enum": [
+              "application",
+              "environment",
+              "label",
+              "person",
+              "model",
+              "route",
+              "provider"
+            ],
+            "title": "About"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_.-]{0,39}$"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ],
+            "title": "Label",
+            "default": ""
+          },
+          "values": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Values"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "about",
+          "values"
+        ],
+        "title": "LimitCondition"
       },
       "LimitForm": {
         "properties": {
@@ -17079,7 +17130,8 @@
               "team",
               "person",
               "application",
-              "model"
+              "model",
+              "provider"
             ],
             "title": "For Each"
           },
@@ -17142,7 +17194,7 @@
           },
           "only_for": {
             "items": {
-              "$ref": "#/components/schemas/PolicyCondition"
+              "$ref": "#/components/schemas/LimitCondition"
             },
             "type": "array",
             "maxItems": 10,
@@ -17151,7 +17203,7 @@
           },
           "exceptions": {
             "items": {
-              "$ref": "#/components/schemas/PolicyCondition"
+              "$ref": "#/components/schemas/LimitCondition"
             },
             "type": "array",
             "maxItems": 10,
@@ -17202,7 +17254,8 @@
               "team",
               "person",
               "application",
-              "model"
+              "model",
+              "provider"
             ],
             "title": "For Each"
           },
@@ -17265,7 +17318,7 @@
           },
           "only_for": {
             "items": {
-              "$ref": "#/components/schemas/PolicyCondition"
+              "$ref": "#/components/schemas/LimitCondition"
             },
             "type": "array",
             "maxItems": 10,
@@ -17274,7 +17327,7 @@
           },
           "exceptions": {
             "items": {
-              "$ref": "#/components/schemas/PolicyCondition"
+              "$ref": "#/components/schemas/LimitCondition"
             },
             "type": "array",
             "maxItems": 10,

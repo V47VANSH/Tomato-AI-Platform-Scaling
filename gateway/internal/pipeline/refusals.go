@@ -66,6 +66,7 @@ func explainLimit(refusal *limits.Refusal) string {
 var forWhom = map[config.Counted]string{
 	config.Together: " together", config.EachTeam: " for each team", config.EachPerson: " for each person",
 	config.EachApplication: " for each application", config.EachModel: " for each model",
+	config.EachProvider: " for each provider account",
 }
 
 func whenItBeginsAnew(period config.Period) string {

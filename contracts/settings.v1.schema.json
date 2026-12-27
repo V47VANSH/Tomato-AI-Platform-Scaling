@@ -324,7 +324,7 @@
           "is_for_all": { "type": "boolean", "description": "For all teams" },
           "team_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "description": "For these teams, if it is not for all" },
           "for_each": {
-            "enum": ["together", "team", "person", "application", "model"],
+            "enum": ["together", "team", "person", "application", "model", "provider"],
             "description": "Whose use is added up. Each one has the whole limit for itself. A program is no person, and a person no application"
           },
           "period": { "enum": ["minute", "hour", "day", "week", "month", "quarter", "total"], "description": "By the calendar and clock of India" },
@@ -332,8 +332,8 @@
           "limit_tokens": { "$ref": "#/$defs/limit" },
           "limit_requests": { "$ref": "#/$defs/limit" },
           "only_warns": { "type": "boolean", "description": "Nobody is refused, but somebody is told" },
-          "only_for": { "$ref": "#/$defs/conditions", "description": "All of these must hold, or the limit does not count" },
-          "except": { "$ref": "#/$defs/conditions", "description": "If one of these holds, the limit does not count" }
+          "only_for": { "$ref": "#/$defs/limit_conditions", "description": "All of these must hold, or the limit does not count" },
+          "except": { "$ref": "#/$defs/limit_conditions", "description": "If one of these holds, the limit does not count" }
         }
       }
     },
@@ -597,6 +597,19 @@
         "additionalProperties": false,
         "properties": {
           "about": { "enum": ["application", "environment", "label", "person", "model", "route"] },
+          "label": { "type": "string", "description": "Which label, if the condition is about one" },
+          "values": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Any of these is right. A person is named by their id" }
+        }
+      }
+    },
+    "limit_conditions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["about", "values"],
+        "additionalProperties": false,
+        "properties": {
+          "about": { "enum": ["application", "environment", "label", "person", "model", "route", "provider"] },
           "label": { "type": "string", "description": "Which label, if the condition is about one" },
           "values": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Any of these is right. A person is named by their id" }
         }

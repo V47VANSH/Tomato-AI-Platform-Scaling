@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AccountActions } from "@/app/teams/[team]/providers/[account]/account-actions";
+import { LimitsOfAccount } from "@/app/teams/[team]/providers/[account]/limits-of-account";
 import { ModelsOfAccount } from "@/app/teams/[team]/providers/[account]/models-of-account";
 import { AccountState } from "@/app/teams/[team]/providers/account-state";
 import { ButtonLink } from "@/components/button";
@@ -25,10 +26,11 @@ export default async function AccountPage({ params }: Address) {
   const { team: id, account: account_id } = await params;
   const api = await controlPlane();
   const path = { params: { path: { team_id: id } } };
-  const [{ team, permissions }, platform, known] = await Promise.all([
+  const [{ team, permissions }, platform, known, limits] = await Promise.all([
     readFrame(id),
     readPlatformRights(),
     look(api.GET("/api/teams/{team_id}/known-providers", path)),
+    look(api.GET("/api/teams/{team_id}/limits", path)),
   ]);
   const seesAll = team.is_platform && platform.has("platform.settings.read");
   const accounts = await look(
@@ -46,6 +48,8 @@ export default async function AccountPage({ params }: Address) {
     price: team.is_platform && platform.has("platform.prices.manage"),
     runPlatform: team.is_platform && platform.has("platform.providers.manage"),
   };
+  const isForAllTeams = isOurs && team.is_platform;
+  const mayLimit = rights.has("budgets.edit") && (!isForAllTeams || platform.has("platform.budget_caps.manage"));
   return (
     <>
       <PageHead
@@ -62,7 +66,7 @@ export default async function AccountPage({ params }: Address) {
           </>
         }
       />
-      <NextStep account={account} team={id} isOfThePlatform={isOurs && team.is_platform} />
+      <NextStep account={account} team={id} isOfThePlatform={isForAllTeams} />
       <Card title="Where it leads">
         <Facts
           facts={[
@@ -76,6 +80,15 @@ export default async function AccountPage({ params }: Address) {
           ].map(([name, value]) => [name as string, value])}
         />
       </Card>
+      {isOurs && (
+        <LimitsOfAccount
+          account={account}
+          team={id}
+          limits={limits.own}
+          mayAdd={mayLimit}
+          isForAllTeams={isForAllTeams}
+        />
+      )}
       <ModelsOfAccount account={account} vendor={vendor} rate={Number(known.usd_inr_rate)} may={may} />
     </>
   );

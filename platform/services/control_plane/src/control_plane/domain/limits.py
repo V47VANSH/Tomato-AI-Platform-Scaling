@@ -2,7 +2,8 @@
 
 from typing import Literal
 
-Counted = Literal["together", "team", "person", "application", "model"]  # each one has the whole limit for itself
+# Each one has the whole limit for itself.
+Counted = Literal["together", "team", "person", "application", "model", "provider"]
 LimitPeriod = Literal["minute", "hour", "day", "week", "month", "quarter", "total"]
 Measure = Literal["money", "tokens", "requests"]
 ChannelKind = Literal["slack", "webhook"]

@@ -27,9 +27,10 @@ func TestWhoALimitCounts(t *testing.T) {
 		{EachApplication, agent, "application:support:refunds"},
 		{EachApplication, person, ""},
 		{EachModel, program, "model:groq-large"},
+		{EachProvider, program, "provider:groq"},
 	} {
 		limit := &Limit{ForEach: testCase.forEach}
-		if got := limit.subjectOf(Situation{Key: testCase.key, Models: []string{"groq-large"}}); got != testCase.subject {
+		if got := limit.subjectOf(Situation{Key: testCase.key, Models: []string{"groq-large"}, Provider: "groq"}); got != testCase.subject {
 			t.Errorf("for each %s, asked by %s: got %q, expected %q", testCase.forEach, testCase.key.ActorID, got, testCase.subject)
 		}
 	}
@@ -48,8 +49,12 @@ func TestWhichLimitsCountForARequest(t *testing.T) {
 		{Name: "each model", ForEach: EachModel},
 		{Name: "only the large model", ForEach: Together, onlyFor: about(AboutModel, "groq-large")},
 		{Name: "all but the large model", ForEach: Together, except: about(AboutModel, "groq-large")},
+		{Name: "each account", ForEach: EachProvider},
+		{Name: "only groq", ForEach: Together, onlyFor: about(AboutProvider, "groq")},
+		{Name: "only gemini", ForEach: Together, onlyFor: about(AboutProvider, "gemini")},
+		{Name: "all but groq", ForEach: Together, except: about(AboutProvider, "groq")},
 	}}
-	situation := Situation{Key: &Key{Team: team, OwnerKind: OwnedByApplication, Application: "chat"}, Models: []string{"groq-large"}}
+	situation := Situation{Key: &Key{Team: team, OwnerKind: OwnedByApplication, Application: "chat"}, Models: []string{"groq-large"}, Provider: "groq"}
 	names := func(limits []CountedLimit) (all []string) {
 		for _, limit := range limits {
 			all = append(all, limit.Name)
@@ -59,7 +64,7 @@ func TestWhichLimitsCountForARequest(t *testing.T) {
 	if got := names(team.FindLimits(situation)); !slices.Equal(got, []string{"all", "only the chat"}) {
 		t.Errorf("whichever model answers: %q", got)
 	}
-	if got := names(team.FindModelLimits(situation)); !slices.Equal(got, []string{"each model", "only the large model"}) {
+	if got := names(team.FindModelLimits(situation)); !slices.Equal(got, []string{"each model", "only the large model", "each account", "only groq"}) {
 		t.Errorf("for this model: %q", got)
 	}
 }

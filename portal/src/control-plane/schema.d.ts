@@ -4224,7 +4224,7 @@ export interface components {
              * For Each
              * @enum {string}
              */
-            for_each: "together" | "team" | "person" | "application" | "model";
+            for_each: "together" | "team" | "person" | "application" | "model" | "provider";
             /**
              * Period
              * @enum {string}
@@ -5161,7 +5161,7 @@ export interface components {
              * For Each
              * @enum {string}
              */
-            for_each: "together" | "team" | "person" | "application" | "model";
+            for_each: "together" | "team" | "person" | "application" | "model" | "provider";
             /**
              * Period
              * @enum {string}
@@ -5170,14 +5170,29 @@ export interface components {
             /** Only Warns */
             only_warns: boolean;
             /** Only For */
-            only_for: components["schemas"]["PolicyCondition"][];
+            only_for: components["schemas"]["LimitCondition"][];
             /** Exceptions */
-            exceptions: components["schemas"]["PolicyCondition"][];
+            exceptions: components["schemas"]["LimitCondition"][];
             /**
              * Used By
              * @default []
              */
             used_by: components["schemas"]["UsedBy"][];
+        };
+        /** LimitCondition */
+        LimitCondition: {
+            /**
+             * About
+             * @enum {string}
+             */
+            about: "application" | "environment" | "label" | "person" | "model" | "route" | "provider";
+            /**
+             * Label
+             * @default
+             */
+            label: string | "";
+            /** Values */
+            values: string[];
         };
         /** LimitForm */
         LimitForm: {
@@ -5198,7 +5213,7 @@ export interface components {
              * For Each
              * @enum {string}
              */
-            for_each: "together" | "team" | "person" | "application" | "model";
+            for_each: "together" | "team" | "person" | "application" | "model" | "provider";
             /**
              * Period
              * @enum {string}
@@ -5219,12 +5234,12 @@ export interface components {
              * Only For
              * @default []
              */
-            only_for: components["schemas"]["PolicyCondition"][];
+            only_for: components["schemas"]["LimitCondition"][];
             /**
              * Exceptions
              * @default []
              */
-            exceptions: components["schemas"]["PolicyCondition"][];
+            exceptions: components["schemas"]["LimitCondition"][];
         };
         /** LimitItem */
         LimitItem: {
@@ -5245,7 +5260,7 @@ export interface components {
              * For Each
              * @enum {string}
              */
-            for_each: "together" | "team" | "person" | "application" | "model";
+            for_each: "together" | "team" | "person" | "application" | "model" | "provider";
             /**
              * Period
              * @enum {string}
@@ -5266,12 +5281,12 @@ export interface components {
              * Only For
              * @default []
              */
-            only_for: components["schemas"]["PolicyCondition"][];
+            only_for: components["schemas"]["LimitCondition"][];
             /**
              * Exceptions
              * @default []
              */
-            exceptions: components["schemas"]["PolicyCondition"][];
+            exceptions: components["schemas"]["LimitCondition"][];
         };
         /** Limits */
         Limits: {
@@ -8493,6 +8508,7 @@ export type KnownModels = components['schemas']['KnownModels'];
 export type KnownProviders = components['schemas']['KnownProviders'];
 export type KnownServer = components['schemas']['KnownServer'];
 export type Limit = components['schemas']['Limit'];
+export type LimitCondition = components['schemas']['LimitCondition'];
 export type LimitForm = components['schemas']['LimitForm'];
 export type LimitItem = components['schemas']['LimitItem'];
 export type Limits = components['schemas']['Limits'];

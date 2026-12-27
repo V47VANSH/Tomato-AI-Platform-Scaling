@@ -27,7 +27,7 @@ Admit: "this will cost about ₹3"  ->  reserved ₹3   ->  the provider answers
 - **Money is a whole number** of micro-rupees. ₹1 is 1,000,000.
 - **Comparisons get the first 80 percent of each limit** (`Ask.CanWait`), so live requests always find the rest ([decision](../../../docs/decisions/0066-evaluations-v1.md)).
 
-- **A limit about a model gets an admission of its own** for each model that is tried (`Ask.IsPart`). It counts only in that limit, so nothing is counted twice.
+- **A limit about a model or a provider account gets an admission of its own** for each model that is tried (`Ask.IsPart`). It counts only in that limit, so nothing is counted twice.
 
 ## When Redis is away
 

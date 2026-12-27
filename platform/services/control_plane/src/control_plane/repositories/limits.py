@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from control_plane.domain.checks import Covers, PolicyCondition, to_store
+from control_plane.domain.checks import Covers, LimitCondition, to_store
 from control_plane.domain.limits import Counted, LimitPeriod
 
 
@@ -27,7 +27,7 @@ class Used(BaseModel):
 
 
 class UsedBy(Used):
-    subject: str  # "together", or the name of a person, a team, an application or a model
+    subject: str  # "together", or the name of a person, a team, an application, a model or a provider account
 
 
 class Limit(Amounts):
@@ -38,8 +38,8 @@ class Limit(Amounts):
     for_each: Counted
     period: LimitPeriod
     only_warns: bool
-    only_for: list[PolicyCondition]
-    exceptions: list[PolicyCondition]
+    only_for: list[LimitCondition]
+    exceptions: list[LimitCondition]
     used_by: list[UsedBy] = []  # in the period of now, those with the most first
 
 
@@ -74,8 +74,8 @@ class NewLimit:
     limit_tokens: int | None
     limit_requests: int | None
     only_warns: bool
-    only_for: list[PolicyCondition]
-    exceptions: list[PolicyCondition]
+    only_for: list[LimitCondition]
+    exceptions: list[LimitCondition]
 
 
 LIST_LIMITS = """
@@ -84,13 +84,14 @@ SELECT id, name, covers, chosen_teams, for_each, period, limit_micro_inr, limit_
 FROM control.limits WHERE team_id = :team_id ORDER BY name
 """
 
-# A subject is written as "person:<id>", "team:<id>", "application:<team>:<name>" or "model:<name>".
+# A subject is written as "person:<id>", "team:<id>", "application:<team>:<name>", "model:<name>" or "provider:<name>".
 LIST_USE = """
 SELECT limit_id, micro_inr, tokens, requests, coalesce(CASE split_part(subject, ':', 1)
   WHEN 'person' THEN control.name_of('person', split_part(subject, ':', 2)::uuid)
   WHEN 'team' THEN control.name_of('team', split_part(subject, ':', 2)::uuid)
   WHEN 'application' THEN split_part(subject, ':', 3)
   WHEN 'model' THEN substr(subject, 7)
+  WHEN 'provider' THEN substr(subject, 10)
   ELSE subject
 END, 'somebody who is gone') AS subject
 FROM (
@@ -120,6 +121,7 @@ UPDATE control.limits SET name = :name, covers = :covers, chosen_teams = :chosen
   only_warns = :only_warns, only_for = :only_for, exceptions = :exceptions
 WHERE id = :id AND team_id = :team_id
 """
+FIND_ACCOUNTS = "SELECT name FROM control.providers WHERE name = ANY (:names)"
 REMOVE_LIMIT = "DELETE FROM control.limits WHERE id = :id AND team_id = :team_id"
 
 
@@ -131,6 +133,11 @@ async def list_limits(connection: AsyncConnection, team_id: UUID, *, with_use: b
         for row in (await connection.execute(text(LIST_USE), values)).mappings():
             by_id[row["limit_id"]].used_by.append(UsedBy(**row))
     return limits
+
+
+async def find_accounts(connection: AsyncConnection, names: set[str]) -> set[str]:
+    """Those of them that are the name of a provider account."""
+    return set(await connection.scalars(text(FIND_ACCOUNTS), {"names": list(names)})) if names else set()
 
 
 async def list_company_limits(connection: AsyncConnection, team_id: UUID) -> list[CompanyLimit]:

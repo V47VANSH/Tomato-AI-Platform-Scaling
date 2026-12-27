@@ -59,6 +59,8 @@ type Situation struct {
 	Labels map[string]string
 	Route  string
 	Models []string // that may be asked, or the one that answered
+
+	Provider string // the account of the one model that is asked now. Only limits look at it
 }
 
 // AppliesTo says whether the policy is meant for a request.
@@ -104,6 +106,8 @@ func (condition Condition) holds(situation Situation) bool {
 		value = situation.Key.Person()
 	case AboutRoute:
 		value = situation.Route
+	case AboutProvider:
+		value = situation.Provider
 	case AboutModel:
 		return slices.ContainsFunc(situation.Models, func(model string) bool { return slices.Contains(condition.Values, model) })
 	}

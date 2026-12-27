@@ -77,6 +77,25 @@ test("an account of the Platform team: added, tried, approved by somebody else, 
   const answer = await ask(await makeKey(owner, team), { model });
   expect([answer.status, answer.servedBy]).toEqual([200, model]);
 
+  // A limit for the whole account counts for every team.
+  await enter(admin, `/teams/${PLATFORM.id}/providers`);
+  await page.getByRole("link", { name }).click();
+  const limits = page.getByRole("region", { name: "Limits of this account", exact: true });
+  await limits.getByRole("button", { name: "New limit" }).click();
+  await dialog(page).getByLabel("Requests", { exact: true }).fill("1");
+  await expectEverybodyCanUse(page);
+  await save(page);
+  await expect(limits.getByRole("row", { name: `${name}, each day` })).toContainText("1 requests a day");
+  const key = await makeKey(owner, team, "second-program");
+  await expect(async () => {
+    const { status, servedBy, text } = await ask(key, { model });
+    expect(servedBy === model ? "still answers" : `${status} ${text}`).not.toBe("still answers");
+  }).toPass({ timeout: 10_000 });
+  await enter(owner, `/teams/${team.id}/budgets`);
+  await expect(page.getByRole("region", { name: "Limits of the company", exact: true })).toContainText(
+    `${name}, each day`,
+  );
+
   // What was approved stays. Its price, its quality and its key can still be changed.
   await enter(admin, `/teams/${PLATFORM.id}/providers`);
   await page.getByRole("link", { name }).click();

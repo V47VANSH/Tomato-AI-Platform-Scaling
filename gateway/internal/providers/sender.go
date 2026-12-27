@@ -33,7 +33,7 @@ type TimeLimits struct {
 	Silence   time.Duration // between two lines. 0: no limit of its own
 }
 
-// DefaultTimeLimits are those of docs/architecture-v6.md, "One request, step by step".
+// DefaultTimeLimits are those of docs/architecture-v7.md, "One request, step by step".
 var DefaultTimeLimits = TimeLimits{FirstWord: 10 * time.Second, Whole: 60 * time.Second}
 
 const (

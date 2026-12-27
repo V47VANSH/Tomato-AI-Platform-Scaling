@@ -195,7 +195,7 @@ type LimitDocument struct {
 	IsCompanys  bool                `json:"is_companys"`
 	IsForAll    bool                `json:"is_for_all"`
 	TeamIDs     []string            `json:"team_ids"`
-	ForEach     string              `json:"for_each"` // "together", "team", "person", "application" or "model"
+	ForEach     string              `json:"for_each"` // "together", "team", "person", "application", "model" or "provider"
 	Period      string              `json:"period"`
 	MicroRupees *int64              `json:"limit_micro_inr"` // nil: money is not limited
 	Tokens      *int64              `json:"limit_tokens"`

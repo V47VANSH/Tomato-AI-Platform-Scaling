@@ -1,4 +1,4 @@
-"""Check that the running local databases have the layout described in docs/database-v4.md, and room for all services.
+"""Check that the running local databases have the layout described in docs/database-v5.md, and room for all services.
 
 Start them first:  docker compose up -d --wait
 Then run:          python scripts/check_databases.py

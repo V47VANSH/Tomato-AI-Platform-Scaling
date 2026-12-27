@@ -75,6 +75,7 @@ coalesce(CASE split_part(subject, ':', 1)
   WHEN 'team' THEN control.name_of('team', split_part(subject, ':', 2)::uuid)
   WHEN 'application' THEN split_part(subject, ':', 3)
   WHEN 'model' THEN substr(subject, 7)
+  WHEN 'provider' THEN substr(subject, 10)
   ELSE ''
 END, '') AS subject
 """

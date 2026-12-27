@@ -1,6 +1,6 @@
 "use server";
 
-import { readAim } from "@/app/teams/[team]/guardrails/read-aim";
+import { readAimOfLimit } from "@/app/teams/[team]/guardrails/read-aim";
 import { change, type Outcome, refused } from "@/control-plane/answers";
 import { controlPlane } from "@/control-plane/client";
 import type { BudgetInUse, ChannelForm, LimitForm } from "@/control-plane/schema";
@@ -54,7 +54,7 @@ export async function saveLimit(team_id: string, limit_id: string | null, _: Out
   if (limit_micro_inr === null && limit_tokens === null && limit_requests === null) {
     return refused("Write an amount in rupees, in tokens or in requests.", "rupees");
   }
-  const aim = await readAim(team_id, form);
+  const aim = await readAimOfLimit(team_id, form);
   if ("problem" in aim) return refused(aim.problem);
   const body: LimitForm = {
     name: text(form, "name"),

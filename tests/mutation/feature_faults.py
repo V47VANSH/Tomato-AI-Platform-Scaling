@@ -243,6 +243,12 @@ FEATURES = [
                 "if False:",
             ),
             Fault(
+                "a limit names an account that does not exist",
+                LIMITS,
+                "if unknown := named - await rows.find_accounts(visit.connection, named):",
+                "if unknown := set():",
+            ),
+            Fault(
                 "a rule for tools of chosen teams names none",
                 TOOL_RULES,
                 'if (wish.covers == "chosen") != bool(wish.chosen_teams):',

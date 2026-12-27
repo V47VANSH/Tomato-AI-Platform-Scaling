@@ -26,9 +26,13 @@ const (
 	EachPerson      Counted = "person"
 	EachApplication Counted = "application"
 	EachModel       Counted = "model"
+	EachProvider    Counted = "provider" // each provider account, with all its models
 )
 
-var knownCounted = []Counted{Together, EachTeam, EachPerson, EachApplication, EachModel}
+var knownCounted = []Counted{Together, EachTeam, EachPerson, EachApplication, EachModel, EachProvider}
+
+// A limit can also ask which provider account it is. For a policy that is not known when it looks at the question.
+var subjectsOfLimits = append(slices.Clone(subjectsOfPolicies), AboutProvider)
 
 // CountedLimit is a limit together with the one whom a request counts for.
 type CountedLimit struct {
@@ -41,7 +45,7 @@ func (team *Team) FindLimits(situation Situation) []CountedLimit {
 	return team.findLimits(situation, false)
 }
 
-// FindModelLimits returns those that also ask which model it is. The situation has exactly this one model.
+// FindModelLimits returns those that also ask which model or which provider account it is. The situation has exactly one of each.
 func (team *Team) FindModelLimits(situation Situation) []CountedLimit {
 	return team.findLimits(situation, true)
 }
@@ -60,8 +64,10 @@ func (team *Team) findLimits(situation Situation, areAboutModel bool) []CountedL
 }
 
 func (limit *Limit) isAboutModel() bool {
-	isAboutIt := func(condition Condition) bool { return condition.About == AboutModel }
-	return limit.ForEach == EachModel || slices.ContainsFunc(limit.onlyFor, isAboutIt) || slices.ContainsFunc(limit.except, isAboutIt)
+	isAboutIt := func(condition Condition) bool {
+		return condition.About == AboutModel || condition.About == AboutProvider
+	}
+	return limit.ForEach == EachModel || limit.ForEach == EachProvider || slices.ContainsFunc(limit.onlyFor, isAboutIt) || slices.ContainsFunc(limit.except, isAboutIt)
 }
 
 // subjectOf returns nothing if the request has nobody of this kind: a program is not a person.
@@ -82,6 +88,8 @@ func (limit *Limit) subjectOf(situation Situation) string {
 		return ""
 	case EachModel:
 		return "model:" + situation.Models[0]
+	case EachProvider:
+		return "provider:" + situation.Provider
 	}
 	return string(Together)
 }
@@ -107,9 +115,9 @@ func (work *preparation) readLimit(document LimitDocument) *Limit {
 	return &Limit{
 		ID: document.ID, Name: document.Name, IsCompanys: document.IsCompanys, ForEach: Counted(document.ForEach), OnlyWarns: document.OnlyWarns,
 		Budget: Budget{Period: Period(document.Period), MicroRupees: document.MicroRupees, Tokens: document.Tokens, Requests: document.Requests},
-		// The same questions as for policies.
-		onlyFor: work.readConditions(whose, document.OnlyFor, subjectsOfPolicies),
-		except:  work.readConditions(whose, document.Except, subjectsOfPolicies),
+		// The same questions as for policies, and one more.
+		onlyFor: work.readConditions(whose, document.OnlyFor, subjectsOfLimits),
+		except:  work.readConditions(whose, document.Except, subjectsOfLimits),
 	}
 }
 

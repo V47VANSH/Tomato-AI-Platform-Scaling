@@ -1,6 +1,6 @@
 # Architecture
 
-**Version:** 6
+**Version:** 7
 
 ## The short version
 
@@ -80,7 +80,7 @@ platform/                Python workspace
 portal/                  Next.js: the console for employees and the support chat for customers
 contracts/               API and event formats, agreed between services
 tests/                   tests that cross services: contract, privacy, chaos, load, mutation, and their data sets
-infra/                   database start-up, proxy and deployment files
+infra/                   database start-up, proxy, Kubernetes and deployment files
 scripts/                 small checks and helpers, in Python
 docs/                    the design: these documents, their decisions, older versions and the change log
 compose.yaml             starts everything on one computer
@@ -222,7 +222,7 @@ A request can name a virtual model, a model, or neither. A model that is named i
 ([ADR 0032](decisions/0032-named-model-has-a-fallback-v1.md)). A name that nobody has, such as `auto`, means the default virtual model.
 
 Candidates that cannot serve the request are removed first: no tool support when `tools` is present, too small a
-context window, an open breaker, a used-up limit about this model, or a [data level](decisions/0047-data-levels-v1.md) that the model may not get. If the level leaves none, the request is refused.
+context window, an open breaker, a used-up limit about this model or its provider account, or a [data level](decisions/0047-data-levels-v1.md) that the model may not get. If the level leaves none, the request is refused.
 
 A virtual model can say more about each of its models: how often it is tried, how long the first word may take, settings, headers, and for which callers it is ([ADR 0046](decisions/0046-rules-of-routes-v1.md)).
 `/v1/explain` tells where a request would go and why, without asking a model ([ADR 0048](decisions/0048-explain-v1.md)).
@@ -257,8 +257,8 @@ One Redis script does both checks in one round trip, so two simultaneous request
 real cost replaces the estimate afterwards. Money is a whole number of micro-rupees (₹1 = 1,000,000), because one short
 request can cost less than one paisa. See [ADR 0006](decisions/0006-money-and-budgets-v1.md).
 
-Besides the budget of a team there are limits for persons, applications, models and the whole company, in rupees, tokens or requests. A request must fit into all of them. At 75, 90, 95 and 100 percent
-there is an alert, in the console and in the channels that a team has added ([ADR 0052](decisions/0052-limits-and-alerts-v1.md)).
+Besides the budget of a team there are limits for persons, applications, models, provider accounts and the whole company, in rupees, tokens or requests. A request must fit into all of them. At 75, 90, 95 and 100 percent
+there is an alert, in the console and in the channels that a team has added ([ADR 0052](decisions/0052-limits-and-alerts-v1.md)). A limit about a model or an account that is used up does not refuse the request: the next model of the route answers ([ADR 0073](decisions/0073-limits-for-provider-accounts-v1.md)).
 
 ### Overload and fairness
 
@@ -464,7 +464,7 @@ The audit log can only be added to, and an entry is saved together with the chan
 
 - API keys are stored as SHA-256 hashes and shown once. They are long random values, so a slow password hash adds nothing.
 - A key works only for the uses it was made for, such as LLM requests or spend reports, and if the team wants it, only from chosen networks. It can be renewed without a pause ([ADR 0061](decisions/0061-safer-keys-v1.md)).
-- Each service has its own database user, and the database itself keeps teams apart ([how](database-v4.md#keeping-teams-apart)).
+- Each service has its own database user, and the database itself keeps teams apart ([how](database-v5.md#keeping-teams-apart)).
 - Provider and tool credentials are encrypted with AES-GCM; the encryption key exists only in the environment. Only a gateway opens them.
 - A team chooses how long its texts are kept, seven days at most. A text that is not wanted never leaves the gateway ([ADR 0060](decisions/0060-what-is-kept-v1.md)).
 - Custom model and MCP addresses are checked against private and cloud-metadata network ranges when saved and when

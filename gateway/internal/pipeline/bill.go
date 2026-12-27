@@ -64,13 +64,13 @@ func (pipeline *Pipeline) openBill(ctx context.Context, question Question, choic
 	return nil
 }
 
-// admitModel asks the limits that are about this one model. If nothing is left, the next model of the route can still answer.
+// admitModel asks the limits that are about this one model or its provider account. If nothing is left, the next model of the route can still answer.
 func (pipeline *Pipeline) admitModel(ctx context.Context, question Question, choice choice, bill *bill) (isAdmitted bool, problem *chat.Error) {
 	model := choice.model
 	if _, wasAsked := bill.parts[model.Name]; wasAsked {
 		return true, nil
 	}
-	bill.situation.Models = []string{model.Name}
+	bill.situation.Models, bill.situation.Provider = []string{model.Name}, model.Facts.Provider
 	counted := question.Caller.Key.Team.FindModelLimits(bill.situation)
 	if len(counted) == 0 {
 		return true, nil // nearly always, and then Redis is not asked

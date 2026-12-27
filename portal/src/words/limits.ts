@@ -8,6 +8,7 @@ export const FOR_EACH: Record<Limit["for_each"], { name: string; choice: string 
   application: { name: "each application", choice: "Each application" },
   team: { name: "each team", choice: "Each team" },
   model: { name: "each model", choice: "Each model" },
+  provider: { name: "each provider account", choice: "Each provider account" },
   together: { name: "together", choice: "Everything together, in one sum" },
 };
 
@@ -32,6 +33,17 @@ export function describeAmounts(limit: Amounts & Pick<Limit, "period">): string 
     limit.limit_requests !== null && `${count(limit.limit_requests)} requests`,
   ];
   return `${amounts.filter(Boolean).join(" or ")} ${PERIODS[limit.period]}`;
+}
+
+/** Those that count for this provider account, because they name it or are for each. */
+export function limitsOfAccount(limits: Limit[], account: string): Limit[] {
+  const names = (conditions: Limit["only_for"]) =>
+    conditions.filter(({ about }) => about === "provider").flatMap(({ values }) => values);
+  return limits.filter(({ for_each, only_for, exceptions }) => {
+    const chosen = names(only_for);
+    if (chosen.length === 0 && for_each !== "provider") return false;
+    return (chosen.length === 0 || chosen.includes(account)) && !names(exceptions).includes(account);
+  });
 }
 
 /** Of the amounts that are limited, the one that is used up first: that is what somebody has to know. */

@@ -1,22 +1,27 @@
 import { CoverFields } from "@/app/teams/[team]/guardrails/cover-fields";
 import { TextArea } from "@/components/field";
-import type { Policy } from "@/control-plane/schema";
+import type { Limit } from "@/control-plane/schema";
 import { describeConditions, writeConditions } from "@/words/conditions";
 
-/** For whom a policy or a limit is meant, and for which requests. Both are chosen in the same way. */
-export type Aim = Pick<Policy, "covers" | "chosen_teams" | "only_for" | "exceptions">;
+/** For whom a policy or a limit is meant, and for which requests. Both are chosen in the same way, a limit also by provider account. */
+export type Aim = Pick<Limit, "covers" | "chosen_teams" | "only_for" | "exceptions">;
 
 const HINT =
   "One in each line. application, environment, person (by email, or by name if you see no emails), model and route (a virtual model) are known. Every other name is a label of the request.";
+const HINT_FOR_LIMITS = HINT.replace(
+  "model and route (a virtual model)",
+  "model, route (a virtual model) and provider (an account)",
+);
 
 type Parts = {
   aim?: Aim; // of what there is already
   people: Record<string, string>; // id -> email
   allTeams?: { id: string; name: string }[]; // only for who may make rules for them
   example: string;
+  isLimit?: boolean;
 };
 
-export function AimFields({ aim, people, allTeams, example }: Parts) {
+export function AimFields({ aim, people, allTeams, example, isLimit }: Parts) {
   return (
     <>
       {allTeams && <CoverFields teams={allTeams} covers={aim?.covers} chosen={aim?.chosen_teams} />}
@@ -26,7 +31,7 @@ export function AimFields({ aim, people, allTeams, example }: Parts) {
         rows={2}
         defaultValue={aim && writeConditions(withEmails(aim.only_for, people))}
         placeholder={"environment = production\nmodel = groq-large, gemini-small"}
-        hint={`All must hold. ${HINT}`}
+        hint={`All must hold. ${isLimit ? HINT_FOR_LIMITS : HINT}`}
       />
       <TextArea
         label="But not for these"

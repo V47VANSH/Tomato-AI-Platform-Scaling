@@ -1,7 +1,7 @@
 """Start a new version of a design document.
 
 Example:
-    python scripts/new_doc_version.py docs/database-v4.md --what "Added invoices" --why "Finance checks bills"
+    python scripts/new_doc_version.py docs/database-v5.md --what "Added invoices" --why "Finance checks bills"
 
 It does four things:
 1. copies the current version to docs/archive/
@@ -112,7 +112,7 @@ def find_mistake(document):
 
 def main():
     parser = argparse.ArgumentParser(description="Start a new version of a design document.")
-    parser.add_argument("document", help="for example docs/database-v4.md")
+    parser.add_argument("document", help="for example docs/database-v5.md")
     parser.add_argument("--what", required=True, help="what changes in this version")
     parser.add_argument("--why", required=True, help="the reason for the change")
     options = parser.parse_args()

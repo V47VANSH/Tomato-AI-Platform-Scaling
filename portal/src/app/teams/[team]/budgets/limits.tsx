@@ -48,7 +48,7 @@ export function Limits({ limits, mayEdit, ...choices }: Parts) {
   return (
     <Card
       title="More limits"
-      about="For each person, application or model, or for some requests only. A request must fit into all of them."
+      about="For each person, application, model or provider account, or for some requests only. A request must fit into all of them."
       isFlush
       actions={mayEdit && <LimitDialog {...choices} />}
     >
@@ -99,7 +99,7 @@ export function Limits({ limits, mayEdit, ...choices }: Parts) {
 const SHOWN_AT_ONCE = 3;
 
 /** Those with the most first. */
-function UsedBy({ limit }: { limit: Limit }) {
+export function UsedBy({ limit }: { limit: Limit }) {
   if (limit.period === "minute") return <span className="text-muted">begins anew each minute</span>;
   const used = limit.used_by ?? [];
   if (used.length === 0) return <span className="text-muted">nothing yet</span>;
@@ -191,7 +191,7 @@ function LimitDialog({ team, people, allTeams, limit }: Choices & { limit?: Limi
       />
       <Field label="Tokens" name="tokens" inputMode="numeric" defaultValue={limit?.limit_tokens ?? ""} />
       <Field label="Requests" name="requests" inputMode="numeric" defaultValue={limit?.limit_requests ?? ""} />
-      <AimFields aim={limit} people={people} allTeams={allTeams} example="application = night-report" />
+      <AimFields aim={limit} people={people} allTeams={allTeams} example="application = night-report" isLimit />
       <CheckBox
         label="Only warn"
         name="only_warns"

@@ -6,7 +6,7 @@ import (
 	"net/http"
 )
 
-// The four ways a real provider fails. The gateway must react differently to each (docs/architecture-v6.md, "Routing
+// The four ways a real provider fails. The gateway must react differently to each (docs/architecture-v7.md, "Routing
 // and resilience").
 
 // failWithTooManyRequests is a provider whose quota is used up. Retry-After is a number of seconds.

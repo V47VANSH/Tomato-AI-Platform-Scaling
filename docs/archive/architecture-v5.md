@@ -458,7 +458,7 @@ The audit log can only be added to, and an entry is saved together with the chan
 
 - API keys are stored as SHA-256 hashes and shown once. They are long random values, so a slow password hash adds nothing.
 - A key works only for the uses it was made for, such as LLM requests or spend reports, and if the team wants it, only from chosen networks. It can be renewed without a pause ([ADR 0061](../decisions/0061-safer-keys-v1.md)).
-- Each service has its own database user, and the database itself keeps teams apart ([how](../database-v4.md#keeping-teams-apart)).
+- Each service has its own database user, and the database itself keeps teams apart ([how](../database-v5.md#keeping-teams-apart)).
 - Provider and tool credentials are encrypted with AES-GCM; the encryption key exists only in the environment. Only a gateway opens them.
 - A team chooses how long its texts are kept, seven days at most. A text that is not wanted never leaves the gateway ([ADR 0060](../decisions/0060-what-is-kept-v1.md)).
 - Custom model and MCP addresses are checked against private and cloud-metadata network ranges when saved and when

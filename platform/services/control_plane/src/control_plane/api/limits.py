@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, SecretStr, model_validator
 
 from control_plane.api.forms import Created, MicroRupees, Name, Tokens
 from control_plane.api.team_access import TeamRules
-from control_plane.domain.checks import Conditions, Covers
+from control_plane.domain.checks import Covers, LimitConditions
 from control_plane.domain.limits import ChannelKind, Counted, LimitPeriod
 from control_plane.domain.permissions import Permission
 from control_plane.repositories import alerts as alert_rows
@@ -29,8 +29,8 @@ class LimitForm(BaseModel):
     limit_tokens: Tokens | None = None
     limit_requests: Tokens | None = None
     only_warns: bool = False
-    only_for: Conditions = []  # all of them must hold
-    exceptions: Conditions = []  # one of them is enough
+    only_for: LimitConditions = []  # all of them must hold
+    exceptions: LimitConditions = []  # one of them is enough
 
     @model_validator(mode="after")
     def limits_something(self) -> Self:

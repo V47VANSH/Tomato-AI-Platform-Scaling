@@ -4,6 +4,7 @@ The gateway does the checking, in internal/guardrails/check.go. Here we make sur
 """
 
 import re
+from collections.abc import Sequence
 from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
@@ -29,6 +30,7 @@ Action = Literal["refuse", "hide", "note"]
 Place = Literal["question", "answer", "before_tool", "after_tool", "passage"]
 Covers = Literal["own", "all", "chosen"]
 Subject = Literal["application", "environment", "label", "person", "model", "route"]
+LimitSubject = Literal[Subject, "provider"]  # a policy looks before anybody knows which provider account is asked
 
 Value = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Pattern = Annotated[str, StringConstraints(min_length=1, max_length=300)]
@@ -105,10 +107,10 @@ def check_pattern(pattern: str) -> None:
         raise ValueError(f"This is no pattern: {pattern} ({problem.msg})") from problem
 
 
-class PolicyCondition(BaseModel):
+class LimitCondition(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    about: Subject
+    about: LimitSubject
     label: LabelName | Literal[""] = ""
     values: Annotated[list[Value], Field(min_length=1, max_length=50)]  # a person is named by their id
 
@@ -119,8 +121,13 @@ class PolicyCondition(BaseModel):
         return self
 
 
+class PolicyCondition(LimitCondition):
+    about: Subject
+
+
 Conditions = Annotated[list[PolicyCondition], Field(max_length=10)]
+LimitConditions = Annotated[list[LimitCondition], Field(max_length=10)]
 
 
-def to_store(models: list[GuardrailCheck] | list[PolicyCondition]) -> list[dict[str, Any]]:
+def to_store(models: Sequence[GuardrailCheck] | Sequence[LimitCondition]) -> list[dict[str, Any]]:
     return [model.model_dump(mode="json") for model in models]

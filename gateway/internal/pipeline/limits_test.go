@@ -85,6 +85,31 @@ func TestAModelWithNothingLeftIsPassedOver(t *testing.T) {
 	})
 }
 
+// One account has the models a and c. When it has nothing left, neither is asked, and the other provider answers.
+func TestAnAccountWithNothingLeftIsPassedOver(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		world := newWorld(t)
+		for position := range world.document.Models {
+			if name := world.document.Models[position].Name; name == "c" {
+				world.document.Models[position].Provider = world.document.Models[0].Provider
+			}
+		}
+		account := world.document.Models[0].Provider
+		world.addLimit(func(limit *config.LimitDocument) {
+			limit.OnlyFor = []config.ConditionDocument{{About: "provider", Values: []string{account}}}
+		})
+		world.limiter.usedUp = "together"
+		answer, problem := world.ask(world.question("team", "auto"))
+		if problem != nil || answer.Model.Name != "b" || answer.Attempts[0].Result != OverLimit {
+			t.Fatalf("got %+v, %v", answer.Attempts, problem)
+		}
+		answer.Finish(t.Context())
+		if asked := world.limiter.asked; len(asked) != 2 || !asked[1].IsPart {
+			t.Errorf("asked %+v", asked) // once for the team, once for the account, and never for the other provider
+		}
+	})
+}
+
 func TestARequestForThatModelAloneIsRefused(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		world := newWorld(t)

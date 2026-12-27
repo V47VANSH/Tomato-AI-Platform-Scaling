@@ -39,6 +39,8 @@ const (
 	AboutPerson Subject = "person" // who the key belongs to, by id
 	AboutModel  Subject = "model"
 	AboutRoute  Subject = "route"
+
+	AboutProvider Subject = "provider" // only for limits
 )
 
 var subjectsOfRoutes = []Subject{AboutApplication, AboutEnvironment, AboutLabel}

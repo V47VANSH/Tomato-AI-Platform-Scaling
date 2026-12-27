@@ -43,6 +43,10 @@ async def check_limit(visit: Visit, wish: NewLimit, except_for: UUID | None = No
     check_may_cover(visit, wish.covers)
     if (wish.covers == "chosen") != bool(wish.chosen_teams):
         raise Invalid("Choose the teams that the limit is for, or let it count for all.")
+    named = {name for one in [*wish.only_for, *wish.exceptions] if one.about == "provider" for name in one.values}
+    # A name that no account has would never count, and nobody would notice.
+    if unknown := named - await rows.find_accounts(visit.connection, named):
+        raise Invalid(f'Your team sees no provider account called "{min(unknown)}".')
     for limit in await rows.list_limits(visit.connection, visit.team_id, with_use=False):
         if limit.name == wish.name and limit.id != except_for:
             raise Conflict(f'There is a limit with the name "{wish.name}" already.')

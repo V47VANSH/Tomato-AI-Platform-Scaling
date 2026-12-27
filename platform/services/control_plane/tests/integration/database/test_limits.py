@@ -90,6 +90,43 @@ def test_what_was_used_of_a_limit(database: Database, console: ConsoleForTests, 
         assert (mina["counter"],) not in ingester.execute("SELECT counter FROM billing.limits_in_use()").fetchall()
 
 
+def test_a_limit_for_a_provider_account(
+    database: Database, console: ConsoleForTests, team_a: Team, olga: Person
+) -> None:
+    def only(name: str) -> list[dict[str, object]]:
+        return [{"about": "provider", "values": [name]}]
+
+    name = f"account-{uuid.uuid4().hex[:8]}"
+    with database.transaction("control_platform") as admin:
+        admin.execute(
+            """INSERT INTO control.providers (name, kind, base_url) VALUES (%s, 'openai_format', 'https://x.example')""",
+            [name],
+        )
+    wish: dict[str, Any] = {"name": f"Account {uuid.uuid4()}", "for_each": "provider", "covers": "chosen"}
+    wish |= {"chosen_teams": [str(team_a.id)]}
+    status, problem = make_limit(console, olga, PLATFORM, **wish, only_for=only("no-such-account"))
+    assert (status, "no-such-account" in json.dumps(problem)) == (422, True)
+    assert make_limit(console, olga, PLATFORM, **wish, exceptions=only("no-such-account"))[0] == 422
+
+    status, made = make_limit(console, olga, PLATFORM, **wish, only_for=only(name))
+    assert status == 201
+    add(database, record(str(team_a.id), counted_in=[count(made["id"], f"provider:{name}")]))
+    [found] = [one for one in read_limits(console, olga, PLATFORM)["own"] if one["id"] == made["id"]]
+    assert [(used["subject"], used["requests"]) for used in found["used_by"]] == [(name, 1)]
+    assert found["only_for"] == [{"about": "provider", "label": "", "values": [name]}]
+    console.ask(olga, "DELETE", f"/api/teams/{PLATFORM}/limits/{made['id']}")
+
+
+def test_no_policy_asks_for_the_provider_account(console: ConsoleForTests, team_a: Team, manager: Person) -> None:
+    """A policy looks at the question before anybody knows who will answer it."""
+    group = console.ask(
+        manager, "POST", f"/api/teams/{team_a.id}/guardrail-groups", {"name": "g", "checks": [{"kind": "sql"}]}
+    )[1]
+    form = {"name": "P", "group_id": group["id"], "places": ["question"]}
+    form |= {"only_for": [{"about": "provider", "values": ["groq"]}]}
+    assert console.ask(manager, "POST", f"/api/teams/{team_a.id}/policies", form)[0] == 422
+
+
 def test_no_team_can_change_a_limit_of_the_company(
     database: Database, console: ConsoleForTests, team_a: Team, team_b: Team, manager: Person, olga: Person
 ) -> None:

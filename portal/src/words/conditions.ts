@@ -23,7 +23,7 @@ export function writeConditions(conditions: Condition<string>[]): string {
   return describeConditions(conditions).join("\n");
 }
 
-const SUBJECTS = ["application", "environment", "person", "model", "route"];
+const SUBJECTS = ["application", "environment", "person", "model", "route", "provider"];
 
 export function describeConditions(conditions: Condition<string>[]): string[] {
   return conditions.map(({ about, label, values }) => {
