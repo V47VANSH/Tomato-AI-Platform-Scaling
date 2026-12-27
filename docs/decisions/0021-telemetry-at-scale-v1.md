@@ -6,7 +6,7 @@
 ## Context
 
 The first design kept request text inside `traces` and let the dashboard calculate percentiles over raw rows. That works for a demo.
-At the [estimated](../operations-v4.md#capacity-plan) 430,000 requests a day it already means about 7 GB a day and slow pages, and
+At the [estimated](../operations-v5.md#capacity-plan) 430,000 requests a day it already means about 7 GB a day and slow pages, and
 ten times more at 10x.
 
 ## Decision

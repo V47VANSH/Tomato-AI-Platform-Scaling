@@ -20,7 +20,7 @@ The model name in the request chooses the behaviour, so tests can run at the sam
 |---|---|
 | `mock-ok` | Says "This is a fixed answer from the mock provider." |
 | `mock-long` | Says the same 350 times, which takes about a minute. For tests that interrupt an answer. The gateway itself ends it after 60 seconds, as [every try](../../../docs/decisions/0029-whole-answers-from-streams-v1.md) |
-| `mock-20-seconds` | Says the same 110 times: an answer as long as [the capacity plan](../../../docs/operations-v4.md#capacity-plan) expects. For load tests |
+| `mock-20-seconds` | Says the same 110 times: an answer as long as [the capacity plan](../../../docs/operations-v5.md#capacity-plan) expects. For load tests |
 | `mock-tool-call` | Calls the first tool in the request with the arguments `{"mock_argument": "mock value"}`. When the last message is a tool's result, it answers in words, so an agent's loop ends |
 | `mock-support` | Helps a customer of Tomato: it calls `read_orders`, then `refund` for the items that the customer names, and says what came out. For tests of the support chat |
 | `mock-error-429` | "Too many requests", with `Retry-After: 1` |

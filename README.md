@@ -116,7 +116,7 @@ A program draws these charts [from kept test runs](docs/scaling-v1.md#see-for-yo
 | [Architecture](docs/architecture-v7.md) | The services, the files, one request step by step, and a glossary |
 | [Database](docs/database-v5.md) | Every table and why it exists |
 | [How it grows](docs/scaling-v1.md) | Charts: how far it goes, how gateways are added, and what breaks first |
-| [Operations](docs/operations-v4.md) | Targets, capacity, metrics, and what happens in each outage |
+| [Operations](docs/operations-v5.md) | Targets, capacity, metrics, and what happens in each outage |
 | [Decisions](docs/decisions/README.md) | Every design choice, its alternatives and its cost |
 | [Smaller choices](docs/decisions/smaller-choices.md) | Every choice made while building, with its reason |
 | [Testing](tests/README.md) | How correctness, resilience and speed are proven |

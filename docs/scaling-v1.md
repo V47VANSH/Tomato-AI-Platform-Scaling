@@ -39,7 +39,7 @@ A wave of callers in a cluster on one computer, with gateways of half the usual 
 
 ![For each part, how many times the traffic of the launch it can carry, from a free provider account at 0.002 times to the ledger at 2,200 times](charts/what-breaks-first.svg)
 
-The launch is an [estimate](operations-v4.md#capacity-plan): 40 teams, 17 requests a second, 333 answers in progress at once.
+The launch is an [estimate](operations-v5.md#capacity-plan): 40 teams, 17 requests a second, 333 answers in progress at once.
 
 | Order | What | When | What to do |
 |---|---|---|---|
@@ -50,7 +50,7 @@ The launch is an [estimate](operations-v4.md#capacity-plan): 40 teams, 17 reques
 | 5 | **Postgres for traces** | At about 265 times | By then the traces are in ClickHouse |
 | 6 | **The ledger** | At about 2,200 times | One ingester is fastest. Two or more wait for each other |
 
-What else happens at ten times the traffic, such as a queue that fills in 12 minutes instead of two hours, is in [operations](operations-v4.md#what-breaks-first-at-10-times-the-traffic).
+What else happens at ten times the traffic, such as a queue that fills in 12 minutes instead of two hours, is in [operations](operations-v5.md#what-breaks-first-at-10-times-the-traffic).
 
 ## Each part alone
 

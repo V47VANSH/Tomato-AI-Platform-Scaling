@@ -44,18 +44,18 @@ paid provider accounts.** The free ones are enough to demonstrate and be tested,
 
 ### Size of each service
 
-The sizes at the launch. Gateway, embedder, console, MCP gateway and databases were [measured](../tests/load/README.md), the others are still guesses. The sizes for 10 times the traffic are all guesses.
+The sizes at the launch. Gateway, embedder, console, MCP gateway and databases were [measured](../../tests/load/README.md), the others are still guesses. The sizes for 10 times the traffic are all guesses.
 
 | Service | Launch | 10 times | Add a copy when |
 |---|---|---|---|
-| Gateway | 2 copies, 2 CPU, 1 GB | 7 copies of the same size: each accepts 500 answers at once | CPU above 60%. In [Kubernetes](../infra/kubernetes/README.md) this happens by itself |
+| Gateway | 2 copies, 2 CPU, 1 GB | 7 copies of the same size: each accepts 500 answers at once | CPU above 60%. In [Kubernetes](../../infra/kubernetes/README.md) this happens by itself |
 | Embedder | 2 copies, 2 CPU, 1.5 GB. Its two models alone take 0.9 GB | 4 copies | p95 above 40 ms |
 | Ingester | 1 copy, 1 CPU, 512 MB | 3 copies | Oldest waiting record above 30 seconds |
 | Control plane | 2 copies, 0.5 CPU, 512 MB | 3 copies | CPU above 60% |
 | Agent runtime | 2 copies, 1 CPU, 1 GB | 6 copies | Running agents above 70% of the limit |
 | MCP gateway | 2 copies, 0.5 CPU, 512 MB. With 1 CPU it passes on 1,900 calls a second | 4 copies | Open calls above 70% of the limit |
 | Eval runner | 1 copy, 0.5 CPU, 512 MB | 2 copies | Runs waiting longer than 5 minutes |
-| Console | 1 copy, 1 CPU, 512 MB ([measured](../tests/load/README.md)) | 2 copies | CPU above 60% |
+| Console | 1 copy, 1 CPU, 512 MB ([measured](../../tests/load/README.md)) | 2 copies | CPU above 60% |
 | Redis for limits | 1 GB with a replica | 4 GB with a replica | Memory above 60% |
 | Redis for the trace queue | 2 GB | 12 GB | Memory above 60% |
 | Main Postgres | 2 CPU, 8 GB, 50 GB disk, 200 connections, with a replica | 4 CPU, 16 GB, 200 GB | Disk or connections above 70% |
@@ -157,7 +157,7 @@ Before the first release, each row gets a test in `tests/chaos`. The Supabase on
 
 ## What breaks first at 10 times the traffic
 
-The same as a picture, with the measurements behind it: [how it grows](scaling-v1.md#what-breaks-first).
+The same as a picture, with the measurements behind it: [how it grows](../scaling-v1.md#what-breaks-first).
 
 1. **Provider quotas**, long before our code. Remedy: paid tiers, several accounts, provisioned capacity.
 2. **Telemetry storage**, at about 70 GB a day. Remedy: object storage for text and ClickHouse for traces, behind the interface that already exists.
@@ -169,7 +169,7 @@ The same as a picture, with the measurements behind it: [how it grows](scaling-v
 
 | | First live version | For a real client |
 |---|---|---|
-| Layout | One host, Docker Compose, two gateway copies behind a proxy | Kubernetes, in at least two zones. [The files](../infra/kubernetes/README.md) are here, and [tested](../tests/kubernetes/README.md) in a cluster on one computer ([ADR 0074](decisions/0074-kubernetes-for-many-gateways-v1.md)) |
+| Layout | One host, Docker Compose, two gateway copies behind a proxy | Kubernetes, in at least two zones. [The files](../../infra/kubernetes/README.md) are here, and [tested](../../tests/kubernetes/README.md) in a cluster on one computer ([ADR 0074](../decisions/0074-kubernetes-for-many-gateways-v1.md)) |
 | Postgres and Redis | Containers on that host | Managed, with replicas and automatic failover |
 | Keys and passwords | Environment on the host | A secret manager, with scheduled changes |
 | Backups | Daily dump copied off the host | Continuous, restore to any minute, restore rehearsed every quarter |

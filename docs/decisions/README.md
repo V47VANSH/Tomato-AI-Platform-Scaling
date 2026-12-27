@@ -21,7 +21,7 @@ The design changed several times before any code. The reasons matter as much as 
 | A list for each kind of thing: tools for roles, knowledge for roles, servers for teams | One access list for everything ([0041](0041-one-way-to-give-access-v2.md)) | Seven kinds of things would have needed seven ways, and models had none |
 | Customer chat as a console page | A separate public page ([0027](0027-customers-and-employees-v2.md)) | The console is for employees only |
 | MCP gateway in Python | Go ([0002](0002-go-python-typescript-v1.md)) | It does the same checks as the LLM gateway, so the security code is written once |
-| Capacity of 5 requests a second | 17 ([operations](../operations-v4.md#capacity-plan)) | The brief's test size was mistaken for a traffic forecast |
+| Capacity of 5 requests a second | 17 ([operations](../operations-v5.md#capacity-plan)) | The brief's test size was mistaken for a traffic forecast |
 
 ## Index
 

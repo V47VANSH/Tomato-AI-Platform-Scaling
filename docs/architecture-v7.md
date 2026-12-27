@@ -480,7 +480,7 @@ The audit log can only be added to, and an entry is saved together with the chan
 ## Scale and failure
 
 Targets, the capacity plan, behaviour in each outage and what breaks first at 10 times the traffic are in
-[operations](operations-v4.md).
+[operations](operations-v5.md).
 
 ## Glossary
 

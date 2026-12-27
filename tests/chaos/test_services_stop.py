@@ -1,6 +1,6 @@
 """Stop one service after the other, while people keep asking.
 
-This tries what the outage table of docs/operations-v4.md promises.
+This tries what the outage table of docs/operations-v5.md promises.
 """
 
 import time

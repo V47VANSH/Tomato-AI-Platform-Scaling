@@ -95,7 +95,7 @@ One gateway on 2 cores, with our two small models on 2 cores of their own:
 
 All numbers: [results](results.md).
 
-| Part | Can do | Runs out first | For the launch we need ([our estimate](../../docs/operations-v4.md#capacity-plan)) |
+| Part | Can do | Runs out first | For the launch we need ([our estimate](../../docs/operations-v5.md#capacity-plan)) |
 |---|---|---|---|
 | Control plane, 0.5 cores | About 240 requests a second with one query each | Its own CPU. Postgres is at 16% | Far less: only the console and new keys use it, never an LLM request |
 | **The console:** a whole page of a team, as a browser gets it | About 25 a second. Whoever is alone has 95 of 100 pages within 100 ms | The CPU of the control plane, with its half a core. The console itself uses 0.7 of its core | A few a second: employees look at it, and no LLM request waits for it |

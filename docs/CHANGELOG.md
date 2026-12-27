@@ -6,6 +6,7 @@ record explains itself, so it needs no row here; a new version of one does.
 
 | Date | Document | Version | What changed | Why |
 |---|---|---|---|---|
+| 27 December 2026 | `operations` | 5 | The page for executives and the backups are marked as not built | The document described both as if they existed. The first live version has neither |
 | 27 December 2026 | `scaling` | 1 | First version. Charts of how far the platform goes, how gateways are added, and what breaks first | The numbers were spread over load tests and operations, and an outside reader could not see at a glance where the limits are |
 | 27 December 2026 | `operations` | 4 | Files for Kubernetes that add gateways by themselves, open answers as a limit of the gateways, and a link to the charts of how it grows | The files were built and tested, and the document only said that a real client would need them |
 | 27 December 2026 | `database` | 5 | A limit for a provider account, with all of its models | A provider sends its bill for an account and not for a model, and the document must not contradict the code |
