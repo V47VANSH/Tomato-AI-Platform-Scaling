@@ -5,6 +5,7 @@ import { SupportDoor } from "@/app/sign-in/support-door";
 import { VisitorButtons } from "@/app/sign-in/visitor-buttons";
 import { Centre } from "@/components/centre";
 import { Notice } from "@/components/notice";
+import { TestLogins } from "@/components/test-logins";
 import { readNext } from "@/session/doors";
 import { settings } from "@/settings";
 
@@ -40,6 +41,7 @@ export default async function SignInPage({ searchParams }: Parts) {
             </p>
           </>
         )}
+        <TestLogins />
         <SignInForm next={readNext(next)} hasFocus={!settings.visitors} />
         <p className="text-muted text-xs">No account, or a forgotten password? A platform admin can help you.</p>
       </div>

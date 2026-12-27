@@ -40,6 +40,10 @@ export const settings = {
   get visitorNote() {
     return process.env.TOMATO_VISITOR_NOTE ?? "";
   },
+  /** Where the test logins of this installation are written down, for whoever should try it. Empty: it has none. */
+  get testLoginsAt() {
+    return process.env.TOMATO_TEST_LOGINS_URL ?? "";
+  },
   /** False where nobody has set up the chat for customers (docs/decisions/0067). */
   get hasSupportChat() {
     return !!process.env.TOMATO_SUPPORT_KEY;

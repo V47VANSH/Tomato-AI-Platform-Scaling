@@ -97,7 +97,7 @@ The design changed several times before any code. The reasons matter as much as 
 | [0068](0068-numbers-for-assistants-v1.md) | Our own tool server answers questions about spending and delay, with a report key | Accepted |
 | [0069](0069-shadows-and-shares-v1.md) | Copies of requests try a model after the caller has the answer, and one report compares the models of a route | Accepted |
 | [0070](0070-usual-names-v1.md) | The console uses the names that other gateways use, and explains each page and the way of a request | Accepted |
-| [0071](0071-visitors-v2.md) | Visitors try the platform with two shared accounts, behind two buttons on the sign-in page | Accepted |
+| [0071](0071-visitors-v3.md) | Visitors try the platform with two shared accounts, behind two buttons or with published logins | Accepted |
 | [0072](0072-deployment-by-pipeline-v1.md) | A push to main reaches the server by itself, if every check has passed, and is taken back if it does not start | Accepted |
 | [0073](0073-limits-for-provider-accounts-v1.md) | A limit can count for a provider account, and a used-up one sends requests to another account | Accepted |
 | [0074](0074-kubernetes-for-many-gateways-v1.md) | Files for Kubernetes that add gateways by themselves, tested; the demo stays on one server | Accepted |

@@ -502,6 +502,7 @@ A decision record has alternatives and costs. Here one line is enough. If a row 
 | Coverage of the Python services is measured with greenlets | SQLAlchemy asks the database in one. Without the setting, everything after the first question counted as never run, and well tested files showed 43% | `platform/pyproject.toml` |
 | Each program that a Go mistake starts may use 2 GB | One mistake made an endless loop that took 3.5 GB, and the whole run was stopped with it. Now only that program stops, and the mistake counts as noticed | `tests/mutation/run.py` |
 | Our own lists of planned mistakes are checked at every push: does each still find its text in the code? | A changed line made four of them useless for days, and only the next long run would have said so | `tests/mutation/run.py check` |
+| `ARCHITECTURE.md` in the main folder says on one page what `docs/` says in full, and has no version | Whoever judges the project looks there first. It repeats little and links to the versioned documents, which stay the ones that count | `ARCHITECTURE.md` |
 
 ## The console
 

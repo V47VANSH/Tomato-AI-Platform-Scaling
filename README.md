@@ -8,7 +8,7 @@ outage took customer support down for three hours, nobody knows which prompt ver
 phone numbers leak into logs. This platform puts one controlled door in front of every provider.
 
 > **It is online, all at one address.** [Console](https://tomato.vanshbansal.in) · [Support chat](https://tomato.vanshbansal.in/support) · API: `https://tomato.vanshbansal.in/v1`.
-> [How to try it](#try-the-live-platform) · [Find something quickly](#find-something-quickly) · [Charts: how it grows](#how-it-grows-and-what-breaks-first)
+> [Test logins](#test-logins) · [Feature status](#feature-status) · [Architecture](ARCHITECTURE.md) · [Setup](#run-it) · [Charts: how it grows](#how-it-grows-and-what-breaks-first) · [AI usage log](#ai-usage-log)
 >
 > Teams get keys, budgets, guardrails and routes in the console, try models
 > in its playground, and see what every request did and cost. One command starts all of it, with a mock LLM provider.
@@ -16,17 +16,35 @@ phone numbers leak into logs. This platform puts one controlled door in front of
 
 ## Try the live platform
 
-The [console](https://tomato.vanshbansal.in) opens without an account of your own. Its first page has three ways in:
+### Test logins
 
-- **Talk to the refund agent**: be a customer whose order went wrong.
-- **Run the whole platform**: caps, guardrails, routes and refund limits for all teams.
-- **Work in one team**: agents, prompts, keys, budgets and traces.
+**The console:** open [tomato.vanshbansal.in](https://tomato.vanshbansal.in) and sign in with one of these accounts.
+
+| Side | Email | Password | What you can do |
+|---|---|---|---|
+| **Admin** | `visitor.platform@demo.example` | `Tomato-Visitors-2026` | Choose "Platform" at the top left, and run the whole platform: caps, guardrails, routes, provider accounts and refund limits for all teams, spend by team, system health |
+| **Team** | `visitor.team@demo.example` | `Tomato-Visitors-2026` | Work in the teams Customer App and Customer Support: prompts, comparisons, keys, budgets, tools, agents, approvals and traces |
+
+**The refund agent:** press "Talk to the refund agent" on the same page, or open the [support chat](https://tomato.vanshbansal.in/support), and choose a customer. Customers are invented and need no password.
+
+| Customer | Password | What happened to their orders |
+|---|---|---|
+| **Asha** | none | A dessert for ₹180 was missing today, and yesterday's pizza came cold |
+| **Ravi** | none | The order is still on the way |
+| **Meera** | none | Food for a whole party, for ₹7,100 |
+
+These logins are made for trying the platform, and everybody shares them, so write nothing private. What you change is real and counts from the next request. Some time after the last change, the settings go back by themselves, so nothing can stay broken.
+For the API, one call makes a team with a key: [below](#ask-the-gateway).
+
+### Things to try
 
 **See a change reach a customer:** as the platform, open "Teams and budget caps", then "Refunds" of Customer Support, and set the limit for one order to ₹100. Now a missing dessert for ₹180 is no longer refunded at once: it waits under "Tool approvals" of Customer Support, and the requests of that chat are under "Request traces".
 
-Teams marked "example" are invented. Why the buttons are safe is in [decision 71](docs/decisions/0071-visitors-v2.md).
+Teams marked "example" are invented. Why these logins are safe to publish is in [decision 71](docs/decisions/0071-visitors-v3.md).
 
-The gateway needs a key. This makes a test team with one, and asks a question. Every setting of the team can be left out:
+### Ask the gateway
+
+It needs a key. This makes a test team with one, and asks a question. Every setting of the team can be left out:
 
 ```
 curl -X POST https://tomato.vanshbansal.in/api/eval/team -H "Content-Type: application/json" \
@@ -41,6 +59,36 @@ curl https://tomato.vanshbansal.in/v1/chat/completions -H "Authorization: Bearer
 - The answer's headers say what happened: `X-Tomato-Provider`, `X-Tomato-Cache`, `X-Tomato-Fallback-Count` and `Server-Timing`.
 
 It runs on one server with 8 cores, from [the same Compose file](compose.yaml) as on a PC, with [a few changes for a server](infra/server/compose.yaml).
+
+## Feature status
+
+Everything that the brief asks for is built and can be tried on the live platform.
+
+| | Feature | Status | Where to see it |
+|---|---|---|---|
+| M1 | OpenAI-compatible gateway: streaming, tool calls, keys for each team | Done, with Groq, DeepSeek, Gemini and OpenRouter | `/v1/chat/completions`, [contract tests](tests/contract/README.md) |
+| M2 | Cheapest, fastest and best quality; fallback, retries, circuit breaker, chaos header | Done | "Virtual models", [routing](gateway/internal/routing/README.md), [breaker](gateway/internal/resilience/README.md) |
+| M3 | Budgets in tokens and ₹, requests per minute, clear 429s | Done | "Budgets and rate limits", [limits](gateway/internal/limits/README.md) |
+| M4 | Semantic cache with threshold, lifetime and hit rate, apart for each team | Done. Off for a new team until it chooses it; on for teams made by `/api/eval/team` | "Cache", [decision 64](docs/decisions/0064-a-judge-for-the-cache-v1.md) |
+| M5 | Personal data hidden before the provider and in logs, blocked topics, JSON schema with one repair | Done | "Guardrails", [privacy tests](tests/privacy/README.md) |
+| M6 | Prompt versions with variables, data sets, comparisons of versions and models, release without a deployment | Done | "Prompts", "Evaluations" |
+| M7 | A trace for each request, dashboard with p50, p95, errors and spend by team | Done | "Overview", "Request traces" |
+| M8 | Refund agent with tools on an invented orders database, through the gateway | Done | [Support chat](https://tomato.vanshbansal.in/support), "Agents" |
+| G1 | Admin console | Done | [Console](https://tomato.vanshbansal.in) |
+| G2 | Load test with 50 streams: less than 50 ms at p95 | Done: 5.7 ms | [How fast it is](#how-fast-it-is) |
+| G3 | Shadow traffic with a comparison report | Done | "Virtual models", the report of `search-ab` |
+| Bonus | MCP server over the platform: "Which team spent the most yesterday?" | Done | `https://tomato-api.vanshbansal.in/mcp/tomato`, with a key for reports |
+| Bonus | A/B routing with online numbers | Done | "Virtual models", `search-ab` |
+| Bonus | Personal data in Hindi | Done | "Playground": मेरा नंबर ९८१२३ ४५६७८ है। |
+
+**Beyond the brief:** a gateway for MCP tools with approvals by a person, documents that agents can search, roles, an audit log that shows if an entry was changed, settings as a file, and autoscaling on Kubernetes.
+
+**Not built, or limited:**
+
+- Automatic backups, and the [summary page for executives](docs/operations-v5.md#executive-summary-page). Both are only planned.
+- The live platform is one server. Kubernetes was tested on one computer, not in a cloud.
+- Load tests use a mock provider, because real ones have quotas. So they show our delay, not that of a provider.
+- Personal data means phone numbers, email addresses, Aadhaar and PAN. Names and postal addresses are not hidden.
 
 ## What is in it
 
@@ -113,6 +161,7 @@ A program draws these charts [from kept test runs](docs/scaling-v1.md#see-for-yo
 | Document | Answers |
 |---|---|
 | [Product](docs/product-v3.md) | Who uses each part, how the demo runs, and what must be true at the end |
+| [Architecture on one page](ARCHITECTURE.md) | The diagram, the data model and the trade-offs |
 | [Architecture](docs/architecture-v7.md) | The services, the files, one request step by step, and a glossary |
 | [Database](docs/database-v5.md) | Every table and why it exists |
 | [How it grows](docs/scaling-v1.md) | Charts: how far it goes, how gateways are added, and what breaks first |
@@ -142,7 +191,7 @@ docs/        Versioned design documents, decisions, archive and change log
 
 ## Run it
 
-Needs Docker Desktop.
+Needs Docker with Compose: Docker Desktop, or Docker Engine on Linux. Every setting is explained in [.env.example](.env.example), and none has to be filled in to start.
 
 ```
 cp .env.example .env
@@ -210,3 +259,31 @@ Real answers need a free key of at least one provider in `.env`: Groq, Gemini or
 Without any, [the contract tests](tests/contract/README.md#run-them) show the gateway with pretend providers.
 
 `python scripts/check_databases.py` confirms the layout of the databases. All other commands: [contributing](CONTRIBUTING.md#commands).
+
+## AI usage log
+
+This platform was built with an AI coding assistant: Claude Code, with the model Claude Opus. It wrote most of the code, the tests and the documents, in many small steps, under the direction of one person.
+
+| Work | What the assistant did | What the author did |
+|---|---|---|
+| Goals and design | Compared alternatives and wrote the [decision records](docs/decisions/README.md) | Set the goals and the order of work, chose or changed the important decisions, and planned and set all the product features and the positioning |
+| Gateway, control plane, console | Wrote the code, one part after the other | Specified the design and [coding practices](CONTRIBUTING.md), set out the working and logging rules for the agent, iterated over the workflow, and reviewed the code and commits in phases |
+| Tests | Wrote and ran them | Set all the testing parameters and methods, asked for tests by data-flow coverage, and for planted mistakes instead of a percentage of lines |
+| Live platform | Wrote the deployment files and the pipeline, and prepared the example data | Owns the server, the accounts and the keys, and decided when something is published |
+
+**How its work was checked**, because an assistant can be wrong and sound sure:
+
+- [Planted mistakes](tests/mutation/README.md): programs break the code in more than 4,500 small ways, and the tests must notice.
+- [Complete output](tests/results/summary.md) of the tests and of [every full load run](tests/load/runs/README.md), also the bad ones.
+- Trying it on the live platform with real providers, not only with the mock provider.
+
+**Where it was wrong at first, and what changed:**
+
+| First answer | Found by | Now |
+|---|---|---|
+| Planned for 5 requests a second | A second review of the design: that was the size of the brief's test, not a forecast | 17 a second, and a [plan for ten times more](docs/operations-v5.md#capacity-plan) |
+| Refuse all requests when Redis is down | The same review: it would have repeated the outage that the brief describes | [Go on with small limits](docs/decisions/0019-redis-outage-v1.md) |
+| The cache trusts a threshold for likeness | "Is it vegetarian?" and "Is it not vegetarian?" are 0.99 alike | [Exact checks, and a second model as judge](docs/decisions/0064-a-judge-for-the-cache-v1.md) |
+| A conversation with tools worked with the mock provider | Sending a whole conversation to the real Groq, which refused fields of its own answer | The [adapter for Groq](gateway/internal/providers/groq.go) removes them |
+
+**AI inside the product:** answers come from models at Groq, DeepSeek, Google and OpenRouter. Two small open models run on our own server for the cache and the search in documents ([embedder](platform/services/embedder/README.md)).

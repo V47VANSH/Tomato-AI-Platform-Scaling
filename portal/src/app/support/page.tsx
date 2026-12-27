@@ -10,6 +10,7 @@ import { Button } from "@/components/button";
 import { Logo } from "@/components/logo";
 import { LookAgain } from "@/components/look-again";
 import { Notice } from "@/components/notice";
+import { TestLogins } from "@/components/test-logins";
 import { settings } from "@/settings";
 import { type Chat, Closed, listPersons, type Order, type Person, readChat, type Refund } from "@/support/desk";
 import { readVisitor, VISITOR_COOKIE, type Visitor } from "@/support/visitor";
@@ -108,6 +109,7 @@ function Entrance({ persons, problem }: { persons: Person[]; problem: string }) 
             </li>
           ))}
         </ul>
+        <TestLogins />
         <p className="text-muted text-xs">
           Please do not write anything personal about yourself. An AI answers here. Employees follow each request in the{" "}
           <Link href="/" prefetch={false} className="underline">

@@ -420,6 +420,8 @@ services:
       TOMATO_VISITOR_EMAILS: ${TOMATO_VISITOR_EMAILS:-}
       TOMATO_VISITOR_PASSWORD: ${TOMATO_VISITOR_PASSWORD:-}
       TOMATO_VISITOR_NOTE: ${TOMATO_VISITOR_NOTE:-}
+      # Where the test logins are written down. The sign-in page and the support chat then say so.
+      TOMATO_TEST_LOGINS_URL: ${TOMATO_TEST_LOGINS_URL:-}
       # The chat for customers at /support. Without a key it is closed.
       TOMATO_SUPPORT_KEY: ${TOMATO_SUPPORT_KEY:-}
       TOMATO_SUPPORT_AGENT: ${TOMATO_SUPPORT_AGENT:-customer-support-refund-helper}

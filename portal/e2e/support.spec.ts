@@ -35,6 +35,7 @@ test("a small refund is made at once, and a large one waits for a person", async
   await page.getByRole("link", { name: "Talk to the refund agent" }).click();
   await expect(page).toHaveURL("/support");
   await expectEverybodyCanUse(page);
+  await expect(page.getByRole("link", { name: "README of the code repository" })).toBeVisible();
   await picture(page, "support-entrance");
   await page.getByRole("button", { name: "Go on as Asha" }).click();
   await expect(page.getByText("Hello Asha!")).toBeVisible();

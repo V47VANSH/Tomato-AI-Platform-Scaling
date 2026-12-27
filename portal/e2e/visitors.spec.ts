@@ -30,6 +30,8 @@ test("a visitor gets in with one click, sees no email of others, and cannot lock
   expect(await page.content()).not.toContain(PASSWORD);
   expect(await page.content()).not.toContain(WORKS);
 
+  await expect(page.getByRole("link", { name: "README of the code repository" })).toBeVisible();
+
   await page.getByRole("button", { name: "Work in one team" }).click();
   await expect(page).toHaveURL(`/teams/${team.id}/overview`);
   await page.goto("/new-password");
