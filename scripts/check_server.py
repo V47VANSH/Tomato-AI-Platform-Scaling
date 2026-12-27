@@ -1,4 +1,5 @@
-"""Check that on a server every service starts again after a crash, and that no log can fill the disk.
+"""Check that on a server every service starts again after a crash, that no log can fill the disk, and that the page
+"System health" can reach every part it asks.
 
 Nothing has to run for it:  python scripts/check_server.py
 """
@@ -7,6 +8,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 REPOSITORY = Path(__file__).resolve().parent.parent
 ENDS_BY_ITSELF = ["prepare-database"]
@@ -33,18 +35,31 @@ def find_problems(name, service):
     return problems
 
 
+def find_unreachable_parts(services):
+    """The control plane asks every part how it is. It needs a network that both are in."""
+    asks = services["control-plane"]
+    problems = []
+    for part in asks["environment"]["TOMATO_PARTS"].split(","):
+        name, address = part.strip().split("=", 1)
+        service = services[urlsplit(address).hostname]
+        if not asks["networks"].keys() & service["networks"].keys():
+            problems.append(f"{name}: the control plane has no network with it, so the health page says that it is away")
+    return problems
+
+
 def main():
     services = read_services()
     problems = []
     for name, service in services.items():
         problems += find_problems(name, service)
+    problems += find_unreachable_parts(services)
 
     for problem in problems:
         print("WRONG ", problem)
     if problems:
-        print("Repair it in infra/server/compose.yaml.")
+        print("Repair it in compose.yaml or infra/server/compose.yaml.")
         sys.exit(1)
-    print(f"ok     {len(services)} services: they start again, and their logs have a limit")
+    print(f"ok     {len(services)} services: they start again, their logs have a limit, and the health page reaches all parts")
 
 
 if __name__ == "__main__":

@@ -79,7 +79,7 @@ Copy `.env.example` to `.env` and fill it in. `.env` is never committed. Keys go
 | `docker compose --env-file .env --env-file tests/pretend-login.env up -d --wait` | Everything with a [pretend login service](platform/services/mock_login/README.md), so that the console can be tried without an account at Supabase |
 | `docker compose logs -f control-plane` | Follows the log of one service |
 | `python scripts/check_databases.py` | Checks that they have the designed layout |
-| `python scripts/check_server.py` | Checks that [on a server](infra/server/compose.yaml) every service starts again after a crash, and that logs have a limit |
+| `python scripts/check_server.py` | Checks that [on a server](infra/server/compose.yaml) every service starts again after a crash, that logs have a limit, and that the health page can reach every part |
 | `python scripts/scan_images.py` | Looks for known security holes in the images, after `docker compose build` |
 | `python scripts/check_live.py <gateway> <console>` | Asks a running installation from outside, up to one answer of a real model |
 | `uvx pytest==9.2.0 tests/deploy` | Tests [how a new version gets to the server](infra/server/README.md) |

@@ -224,6 +224,7 @@ services:
     <<: *our-service
     image: tomato/control-plane # built by prepare-database
     command: ["python", "-m", "control_plane"]
+    networks: [default, models] # the page "Health" also asks the embedder
     mem_limit: 512m
     environment:
       CONTROL_PLANE_HOST: 0.0.0.0 # inside its container, so that others can reach it
